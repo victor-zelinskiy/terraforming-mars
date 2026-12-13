@@ -347,7 +347,7 @@ export function focusCommandRun(ctx: FocusCommandCtx): Array<ConsoleCommand> {
 }
 
 /** The Action Browser's grid contract (unchanged grammar, now testable). */
-export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean, none?: boolean}): Array<ConsoleCommand> {
+export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean, none?: boolean, filtered?: boolean}): Array<ConsoleCommand> {
   // NOTHING TO FILTER IS NOT A FILTERED-OUT LIST (2026-12-05): the table holds no action card at all — a reset and two
   // filter chords are three verbs that can change nothing. The one verb that does something is offered.
   if (ctx.none === true) {
@@ -357,7 +357,7 @@ export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean
     // Empty state: the reset + the filter chords lead (the filters are what
     // emptied the grid).
     return [
-      {control: 'stickR', label: 'Reset'},
+      {control: 'stickR', label: 'Reset filter'},
       {control: 'bumperL', control2: 'bumperR', label: 'Availability'},
       {control: 'triggerL', control2: 'triggerR', label: 'Activation'},
       {control: 'back', label: 'Close'},
@@ -366,7 +366,9 @@ export function browseCommandRun(ctx: {empty: boolean, focusedAvailable: boolean
   return [
     {control: 'confirm', label: 'Perform', enabled: ctx.focusedAvailable},
     {control: 'secondary', label: 'Inspect'},
-    {control: 'stickR', label: 'Reset'},
+    // (WHAT it resets is said — «Сбросить» alone is what a card game calls a discard — and it is lit while there is
+    //  something to reset: the hand's own rule.)
+    {control: 'stickR', label: 'Reset filter', enabled: ctx.filtered === true},
     {control: 'back', label: 'Close'},
   ];
 }

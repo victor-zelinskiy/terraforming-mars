@@ -771,6 +771,11 @@ const previewMap = computed((): Map<CardName, ActionPreview> => {
 const activeFilter = computed((): ActionFilterState => {
   return props.repeat ? consoleRepeatPickUi.filter : consoleCardActionsUi.filter;
 });
+/** The filter stands away from the pose the surface opens at — what R3 would put back. */
+const filterMoved = computed((): boolean => {
+  const at = props.repeat ? defaultRepeatFilter() : defaultCardActionsFilter();
+  return activeFilter.value.availability !== at.availability || activeFilter.value.activation !== at.activation;
+});
 /** The repeat request (candidates + source card), when in repeat mode. */
 const repeatRequest = computed(() => {
   return props.repeat ? consoleRepeatPickState.request : undefined;
@@ -953,6 +958,7 @@ const footCommands = computed((): Array<ConsoleCommand> => {
     empty: model.value.tiles.length === 0,
     focusedAvailable: focusedTile.value?.status === 'available',
     none: noActionCards.value,
+    filtered: filterMoved.value,
   });
   if (!props.repeat) {
     return run;
@@ -2581,7 +2587,7 @@ function stepActivation(step: 1 | -1): void {
   activeFilter.value.activation = cycleActivation(activeFilter.value.activation, step);
 }
 function resetFilters(): void {
-  // R3 «Сбросить» lands on the SAME pose the surface opens at — from the one
+  // R3 «Сбросить фильтр» lands on the SAME pose the surface opens at — from the one
   // source, never a second hand-written copy (they had already drifted once).
   const reset = props.repeat ? defaultRepeatFilter() : defaultCardActionsFilter();
   activeFilter.value.availability = reset.availability;
