@@ -95,6 +95,22 @@ describe('A DRAWN REVEAL WAITING FOR ITS TAKE — the player\'s time, never the 
       .to.deep.equal({overdue: false, door: false, standing: []});
   });
 
+  it('…and under a hold that only HANDS THE SCREEN OVER (the generation\'s rise): the reveal is read for 20 s, nothing is filed', async () => {
+    const live = await toTheDrawnReveal();
+    // (The registry's own words of `generation-scene` in its rise: it waits for the player's take, and plays nothing.)
+    const {registerAnimationHoldSupplier, unregisterAnimationHoldSupplier} = live.pageModules.animationHold;
+    registerAnimationHoldSupplier('replay:a rise', () => true, {waitsFor: 'player', handsOver: () => true});
+    try {
+      for (let s = 0; s < 20; s++) {
+        await live.advance(1_000);
+      }
+      expect({take: takeState(), overdue: overdue(live), door: doorRan(live)}, `the player reads, the rise waits with the plate · ${told(live)}`)
+        .to.deep.equal({take: 'ready', overdue: false, door: false});
+    } finally {
+      unregisterAnimationHoldSupplier('replay:a rise');
+    }
+  });
+
   it('THE CONTROL — the same 20 s with a gate of the game\'s own in front of every surface: the bound is said, as before', async () => {
     const live = await toTheDrawnReveal();
     const gateOff = live.pageModules.inputAbsorb.registerInputAbsorber('replay:a gate of the game\'s own', () => true,

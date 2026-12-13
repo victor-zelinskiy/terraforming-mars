@@ -15,7 +15,14 @@
  *    `drawn` only while the flag is up (`revealController`), so reading the flag alone disqualified EVERY drawn reveal
  *    (FREEZE ZERO — the freeze gate 46758739040, seed d20261201, `reprocessing-plant-locked`: 13 of the Reds discard's
  *    15 s were a drawn reveal waiting for its take, charged to the game).
- *  · anything of the game's own beside it — a blocking hold, the feed's card being read, a hero, a landing, a nomad
+ *  · A LOOK THE PLAYER OPENED — the information screen, the played table, a sheet, a workspace they browse — is theirs,
+ *    and so is the wait of whatever it keeps from the screen: a drawn batch that has not presented under it, the
+ *    generation's rise behind that batch. They close it, and the game's time runs again.
+ *  · A HOLD THAT HANDS THE SCREEN OVER PLAYS NOTHING (`AnimationHoldOptions.handsOver` — the generation scene's rise):
+ *    it waits for what the player is still owed, so it is nobody's time by itself. Counted as a scene of the game's, it
+ *    charged the game with every reveal a player read under a rise. (Both — the autopilot's browser game 251045: the
+ *    Parliament's first presentation filed as overdue over a rise, a drawn batch, and a pilot in «Информация».)
+ *  · anything of the game's own beside it — a hold that PLAYS, the feed's card being read, a hero, a landing, a nomad
  *    move, a gate that swallows every press — makes the time the game's.
  *
  * ⚠️ READ IMPERATIVELY ONLY — at the looks of the plate's clock (`ANNOUNCE_LOOK_MS`, the door's `whoseTime`). The
@@ -31,7 +38,12 @@ export type PresentationTimeFacts = {
   revealMode: ConsoleRevealMode | undefined,
   /** The drawn reveal takes a press right now — its own word (`consoleRevealOverlayState.drawnRevealOffersTake`). */
   drawnRevealOffersTake: boolean,
+  /** The blocking holds that PLAY something (`blockingHoldsPlaying` — one that hands the screen over is not among them). */
+  playingHolds: number,
+  /** Any blocking hold at all, a handing-over one included: the screen's own word (`reviewHeld`) counts them too. */
   blockingHolds: number,
+  /** The look the player opened over the game, by its name; '' — none (`mandatoryController.playersLookOver`). */
+  playersLook: string,
   /** The feed's card is read for the decision (`notificationFeedReadForDecision`). */
   feedRead: boolean,
   rawDrawnRevealPending: boolean,
@@ -44,20 +56,18 @@ export type PresentationTimeFacts = {
 
 /** The reason the bound waited for nothing but the player's own ('' — the time was the game's). */
 export function presentationHeldByThePlayerFrom(f: PresentationTimeFacts): string {
-  const holds = f.blockingHolds > 0;
+  if (f.playingHolds > 0 || !f.feedRead || f.playedHeroHolds || f.tilePlacementHolds || f.nomadMoveHolds || f.globalGates > 0) {
+    return '';
+  }
+  if (f.playersLook !== '') {
+    return `the player looks at ${f.playersLook}`;
+  }
   const drawn = f.revealMode === 'drawn';
-  if (drawn && !f.drawnRevealOffersTake) {
+  if ((drawn && !f.drawnRevealOffersTake) || (f.rawDrawnRevealPending && !drawn)) {
     return '';
   }
-  const review = f.reviewHeld && !holds;
+  const review = f.reviewHeld && f.blockingHolds === 0;
   const reveal = f.revealMode !== undefined;
-  if (!review && !reveal) {
-    return '';
-  }
-  if (holds || !f.feedRead || (f.rawDrawnRevealPending && !drawn) || f.playedHeroHolds || f.tilePlacementHolds || f.nomadMoveHolds ||
-    f.globalGates > 0) {
-    return '';
-  }
   return [review ? 'the player keeps the turn review open' : '', reveal ? 'a reveal waits for the player to take it' : '']
     .filter((word) => word !== '').join(' + ');
 }
