@@ -811,6 +811,11 @@ html.con-profile-tv {
         &__name { font-size: 1.3rem; }
         /* A tile has the height for the longest standard rule (Шахтёр, Теплотехник) whole. */
         &__desc { font-size: var(--con-t-secondary); -webkit-line-clamp: 4; }
+        /* THE TILES OF A ROW STAND LEVEL: each column was centred by its own words, so a rule of two lines beside one of three
+           put the name, «ВЫ» and the seats' lanes a few pixels off its neighbour's. Every tile keeps the height of the longest
+           rule, and a finished race — it draws no lanes — the height of the lanes. */
+        &__top { min-height: calc(1.3rem * 1.1 + .3rem + 4 * 1.34 * var(--con-t-secondary)); }
+        &__main:not(:has(> .con-ma__field))::after { content: ''; flex: none; height: 2.88rem; }
         &__metric-value { font-size: 1.9rem; }
         /* Adaptive stage: three tile rows (Venus — FB′) — the medal takes the tile's height, never grows the tile. */
         &__stage { min-height: 6rem; max-height: 15rem; }
