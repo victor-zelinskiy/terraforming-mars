@@ -376,6 +376,13 @@ describe('e2e layout-honesty judge', () => {
       expect(art[0].detail).to.contain('fighter.png').and.to.contain('512×512').and.to.contain('38×38');
     });
 
+    it('A FACE IS MADE SMALL BY ZOOM: a card squeezed narrower than its sheet is named by its host', () => {
+      const face = judgeLayout({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0, squeezed: [
+        {sig: 'span.con-composer__lane-mini', label: 'lane-card', box: [1723, 1056, 136, 456], own: 136, sheet: 320}]});
+      expect(face.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['squeezed', 'art/squeezed/span.con-composer__lane-mini', 184]]);
+      expect(face[0].detail).to.contain('320 px').and.to.contain('136 px');
+    });
+
     it('text hidden on purpose is asked nothing', () => {
       expect(said(screen([text({tight: [1, 1], cover: {sig: 'img.icon', at: 3, of: 3, shared: 0.1}, frame: {sig: 'section.zone', box: [0, 0, 10, 10]}})]))).to.deep.equal([]);
     });
