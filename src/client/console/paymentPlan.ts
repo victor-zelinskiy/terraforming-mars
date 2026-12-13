@@ -417,13 +417,9 @@ const PAY_UNIT_LABELS: Readonly<Record<string, string>> = {
   microbes: 'Microbes', floaters: 'Floaters', seeds: 'Seeds',
   auroraiData: 'Data', graphene: 'Graphene', kuiperAsteroids: 'Asteroids', spireScience: 'Science',
   lunaArchivesScience: 'Science', corruption: 'Corruption',
-  // The row NAMES its source card — steel stored ON Modular Floodgates is a
-  // different pool from the player-board lane above it, and the label is what
-  // keeps the two from ever reading as one number.
-  floodgateSteel: 'Modular Floodgates',
-  // A lane names its RESOURCE (like `floaters`); only floodgate steel names
-  // its card, because stored steel is otherwise indistinguishable from the
-  // player-board lane beside it. A mech has no such twin.
+  // A lane names its RESOURCE (like `floaters`) and then the card its units lie on: «Сталь · Модульные гидрозатворы» beside the
+  // player's own «Сталь». (It named the card alone, under a steel icon, and a list that said everywhere else what is spent did not.)
+  floodgateSteel: 'Steel',
   mechs: 'Mechs',
   constructionMechs: 'Mechs',
   // Supercomputer's data read as data, like Aurorai's: the two never share a
@@ -445,6 +441,7 @@ const PAY_UNIT_LABELS: Readonly<Record<string, string>> = {
 const PAY_UNIT_SOURCE_LABELS: Readonly<Record<string, string>> = {
   mechs: 'Mechs · EVA Mechs',
   constructionMechs: 'Mechs · Construction Mechs',
+  floodgateSteel: 'Steel · Modular Floodgates',
   auroraiData: 'Data · Aurorai',
   supercomputerData: 'Data · Supercomputer',
 };
@@ -464,8 +461,7 @@ export function paymentUnitLabel(unit: string): string {
  * floater is not the player's stock: it lives on ONE card, and a table may hold seven mech holders of which one pays.
  * So a card-bound row always says whose units it spends — «Мехи · Строительные мехи», «Данные · Суперкомпьютер» — read
  * off the one table the server's `pay()` spends from (`CARD_FOR_SPENDABLE_RESOURCE`), never a second list. A lane
- * whose own label already IS its card (Modular Floodgates' stored steel) and every stock lane (steel, titanium, heat,
- * plants) answer `undefined`.
+ * whose own label already IS its card and every stock lane (steel, titanium, heat, plants) answer `undefined`.
  */
 export function paymentLaneSource(unit: string): CardName | undefined {
   if (!(SPENDABLE_CARD_RESOURCES as ReadonlyArray<string>).includes(unit)) {

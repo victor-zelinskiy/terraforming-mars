@@ -1821,7 +1821,7 @@ html.con-profile-tv {
            block (user: the CTA must not be the most readable thing). Result
            chips + production/tag rows read at hero size; the source card
            (left) is slightly reined so the two columns balance. */
-        &__resulthero { padding: 0.9rem 1.1rem; gap: 0.7rem; }
+        &__resulthero { padding: 0.9rem 0; gap: 0.7rem; } /* (no frame stands around it any more: it starts where the payment under it does) */
         &__sub-title--result { font-size: var(--con-t-body); }
         /* THE RESULT STRIP IS METADATA, not a control — the COMPACT family,
            the same one «ВЫ ПОЛУЧИТЕ» and the `2 → 3` delta take. It used to be
@@ -2177,7 +2177,7 @@ html.con-profile-tv {
        «Горные м…», «Поедате…» — six names of seven). Two lines, every tile the same; the plate's own fit counts the taller tile
        and gives «+N» the rest. A short list stands in wider tiles (`--dact-wide`, the fit's own reading). */
     .con-dacts { --dact-wide: 6.2; }
-    .con-dact__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; height: 2.3em; box-sizing: content-box; }
+    .con-dact__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.15; height: 2.3em; box-sizing: content-box; padding-bottom: 0; margin-bottom: .3rem; } /* (the clamp clips at the PADDING's edge: a third line's tops stood in it) */
     .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */

@@ -231,7 +231,7 @@ export type ConsoleActionGroup = {
    * the card is worth right now, `toNext` how many more resources buy the next
    * point. `undefined` for a card that merely stores a resource.
    */
-  vp: {points: number, toNext: number} | undefined;
+  vp: {points: number, toNext: number, step: number} | undefined;
   /** The card's action buttons IN GRID ORDER (`joinLeft` marks the one that
    *  shares a row with the sibling to its left — where the «или» joint goes). */
   tiles: ReadonlyArray<ConsoleActionFlatTile>;
@@ -876,7 +876,7 @@ function branchChoiceKinds(
  * — the same one the ДОП.РЕСУРСЫ panel uses); undefined when the card's VP
  * rule doesn't count what is stored on it.
  */
-function resourceVp(cardName: CardName, amount: number): {points: number, toNext: number} | undefined {
+function resourceVp(cardName: CardName, amount: number): {points: number, toNext: number, step: number} | undefined {
   const scoring = resourceScoring(cardName);
   if (scoring === undefined) {
     return undefined;
@@ -885,7 +885,8 @@ function resourceVp(cardName: CardName, amount: number): {points: number, toNext
   // Resources needed for point (points + 1): the smallest n with
   // floor(n * each / per) > points.
   const needed = Math.ceil(((points + 1) * scoring.per) / scoring.each);
-  return {points, toNext: Math.max(0, needed - amount)};
+  // (What that reach pays is the card's own: Physics Complex gives TWO for one — the chip said «+1 через 1» of every card.)
+  return {points, toNext: Math.max(0, needed - amount), step: Math.max(1, accumulatedVp(cardName, needed) - points)};
 }
 
 /** Build a source group's variant tiles, refining each by its preview branch. */

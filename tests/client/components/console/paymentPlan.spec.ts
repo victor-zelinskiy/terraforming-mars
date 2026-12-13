@@ -401,10 +401,9 @@ describe('paymentPlan (T3 native payment math)', () => {
       });
     }
 
-    it('К-P1 (the owner\'s decision 2026-10-12): EVERY card-bound lane names the card its units leave — a stock lane and a lane whose label IS its card never do', () => {
+    it('К-P1 (the owner\'s decision 2026-10-12): EVERY card-bound lane names the card its units leave — the floodgates\' steel too («Сталь · Модульные гидрозатворы») — a stock lane never does', () => {
       for (const unit of SPENDABLE_CARD_RESOURCES) {
-        const expected = unit === 'floodgateSteel' ? undefined : CARD_FOR_SPENDABLE_RESOURCE[unit];
-        expect(paymentLaneSource(unit), unit).to.eq(expected);
+        expect(paymentLaneSource(unit), unit).to.eq(CARD_FOR_SPENDABLE_RESOURCE[unit]);
       }
       for (const unit of ['steel', 'titanium', 'heat', 'plants', 'megacredits']) {
         expect(paymentLaneSource(unit), unit).to.eq(undefined);

@@ -523,6 +523,9 @@
     border-top: 0.05rem solid rgba(150, 180, 215, 0.14);
   }
   &__mod { display: flex; align-items: flex-start; gap: 0.55rem; }
+  /* (In the dossier the condition is named and told beside its badge: the badge keeps the sign alone — «СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ · Случайные
+     достижения и награды» said it twice, and the two rows' words began at two different edges.) */
+  &__mod .cmod__label { display: none; }
   &__mod-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
   &__mod-name { font-size: 0.74rem; font-weight: 700; color: #e6eef8; }
   &__mod-desc { font-size: 0.64rem; line-height: 1.35; color: #a9bacd; }

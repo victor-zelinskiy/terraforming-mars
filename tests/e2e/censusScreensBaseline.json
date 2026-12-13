@@ -7,6 +7,21 @@
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
   "classes": {
+    "text/tiny/span.pcard-mi__inside": {
+      "accepted": "a digit printed inside the coin of a party's formula: with five effects the formula already takes its whole tile (`fitEffectFormulas`), the tile's name is the reading and X opens the party's face"
+    },
+    "text/tiny/span.pcard-mi__digit": {
+      "accepted": "a digit printed inside the coin of a party's formula: with five effects the formula already takes its whole tile (`fitEffectFormulas`), the tile's name is the reading and X opens the party's face"
+    },
+    "text/beneath/div.global-numbers-value.arc-scale__digit/div.con-mandatory": {
+      "accepted": "the plate that asks for a press stands over the board's top: on the maps with the Venus arc a few of its digits are behind it, and the strip says the scale"
+    },
+    "text/beneath/span.board-space-bonus-times/div.con-bcur.con-bcur--legal": {
+      "accepted": "the cell the player has chosen wears its tile's ghost: what the cell gives is in the panel, not under the ghost"
+    },
+    "text/tiny/span.pvpcard__vp-mark": {
+      "accepted": "letters drawn inside a glyph (a card that scores points): the glyph is read by its shield"
+    },
     "text/cut/span.con-handdock__pager-now.con-handdock__pager-now--next>b": {
       "accepted": "the hand dock's pager digit: a few pixels of its line's leading under the foot of its pill — no ink is lost"
     },
