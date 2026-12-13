@@ -41287,7 +41287,9 @@ dialog.con-zoom {
         &--filled { background: rgba(18, 30, 40, 0.85); }
         &--focused { .con-cursor-on(); }
     }
-    &__lane-mini { display: inline-flex; width: 3.4rem; flex: 0 0 auto; > * { width: 100%; } }
+    /* The holder's whole face, small: the face is a fixed sheet, so it is ZOOMED to the lane. (Its box alone was squeezed to the
+       lane's width and the print stayed at its own: the art lay over the first letters of the name beside it.) */
+    &__lane-mini { display: inline-flex; flex: 0 0 auto; > * { zoom: calc(.3 * var(--con-ui-scale, 1)); margin: 0; } }
     &__lane-body { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
     &__lane-name { font-size: .8rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 12rem; }
     &__lane-count { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; color: @con-text-dim; font-variant-numeric: tabular-nums; b { color: @con-text; } }
