@@ -34341,7 +34341,8 @@ html.console-mode {
         &--activated { background: fade(@con-cyan, 10%); box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 34%); }
         &--futile { background: rgba(215, 226, 238, 0.07); box-shadow: inset 0 0 0 .05rem rgba(215, 226, 238, 0.34); }
     }
-    &__verdict-mark { flex-shrink: 0; align-self: center; font-size: 1rem; font-weight: 800; line-height: 1; }
+    /* (Beside the HEAD's first line: centred on the box it stood against the second line of a heading that wraps.) */
+    &__verdict-mark { flex-shrink: 0; align-self: flex-start; margin-top: .2rem; font-size: 1rem; font-weight: 800; line-height: 1; }
     &__verdict--futile &__verdict-mark { color: #dfe7f0; }
     &__verdict--futile &__verdict-reason { color: fade(#e3eaf2, 86%); }
     &__verdict--available &__verdict-mark { color: @con-mint; }
@@ -41192,6 +41193,9 @@ dialog.con-zoom {
 /* …and the LONG names give it: a short name is never cut (`ConsoleStatusStrip.shortName`). The shrink fell on every seat
    alike, and five seats beside one long name read «A…», «Br…», «E…» on the couch's 4K. */
 .con-status__pname.con-status__pname--short { flex: 0 0 auto; }
+/* (A short name is as wide as its letters: the floor of a name that yields kept 2.6rem for «Io» and «Zn», and the fourth seat's frame
+   stood on the planet's scale while the two beside them were cut to «Mi…» — the couch's 4K, every pill «ПОКУПКА КАРТ».) */
+.con-status__ribbon--dense .con-status__pname.con-status__pname--short { min-width: 0; }
 .con-status__player:has(> .con-status__pname--short) { flex-shrink: 0; }
 /* …AND A CHIP KNOWS HOW SMALL IT MAY BE: its dot, the name's first letters, its whole pill. A flex row's own floor is the WHOLE
    name (a line that does not wrap), so the chip had none at all — and at five seats the one that acts, the widest pill of the

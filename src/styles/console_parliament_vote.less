@@ -816,6 +816,10 @@ html.con-profile-handheld .con-vledger {
    that may not grow), and a number read from a sofa is carried by weight and tracking, not by size. ── */
 html.con-profile-tv .con-vledger {
     gap: .18rem .3rem;
+    /* LB and RB stand TOGETHER at the head, as every walk of the console has them: at the two ends of a track that wraps, RB stood in
+       the middle of its second line (five seats, two gains each). */
+    > .con-vledger__glyph:first-child { order: -2; }
+    > .con-vledger__glyph:last-child { order: -1; }
     &__chip { gap: .16rem; padding: .08rem .3rem .1rem .22rem; }
     &__you { font-size: .68rem; }
     &__part {

@@ -252,7 +252,7 @@ describe('a plate of the Information asks its own width', () => {
       expect(vue).to.contain('translateTextWithParams(\'Difficulty: ${0}\'');
       const ru = read('src', 'locales', 'ru', 'console.json');
       expect(ru).to.contain('"and ${0} more corporation(s)": "ещё ${0} {корпорация|корпорации|корпораций}"');
-      expect(ru).to.contain('"Difficulty: ${0}": "Сложность: ${0}"');
+      expect(ru).to.contain('"Difficulty: ${0}": "Уровень сложности: ${0}"');
     });
 
     it('CONTROL — the chassis\'s own head (the tail an overlay, the meta rigid) is told apart', () => {
