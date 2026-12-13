@@ -1064,6 +1064,9 @@ export function createSupervisorController(shell: SupervisorPort) {
     const announceId = shell.mandatoryGateHeld && beat !== undefined ? `announce:${beat.key}` : undefined;
     const deferredId = consoleState.task.deferred && wf !== undefined ? `deferred:${wf.promptId ?? ''}` : undefined;
     const owedNow = owedConclusions();
+    // THE PAD IS THE BEAT'S while the top frame plays one (the arbiter's reading — `judgedTransientBeat`): whatever waits
+    // for a press meanwhile waits for that frame, whose own node carries the beat's bound.
+    const padOfTheBeat = top !== undefined && judgedTransientBeat() !== undefined ? `surface:${top.kind}` : undefined;
     const admission = (family: PromptSurface): string | undefined => {
       const block = promptAdmissionBlock(family, signals);
       if (block === undefined) {
@@ -1112,8 +1115,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       // for the frame to finish it, not for a press. Read as «answer the question» it was a `dead-end` the length of
       // the beat (the Hydronetwork's ceremony under the free turn — two green tests of the whole suite, CI run
       // 45093794154: «the screen takes no press: held by beat»). The frame's own node carries the beat's bound.
-      const beatHoldsQuestion = top !== undefined && judgedTransientBeat() !== undefined &&
-        frameAnswering(task)?.kind !== top.kind ? `surface:${top.kind}` : undefined;
+      const beatHoldsQuestion = top !== undefined && frameAnswering(task)?.kind !== top.kind ? padOfTheBeat : undefined;
       const held = announceId ?? deferredId ?? admission(task?.kind === 'space' ? 'placement' : 'host') ?? claimHoldsQuestion ?? beatHoldsQuestion;
       out.push({
         id: questionId, family: 'question', owner: 'server',
@@ -1123,12 +1125,15 @@ export function createSupervisorController(shell: SupervisorPort) {
         detail: `${wf?.type ?? ''}${task !== undefined ? ` / ${task.kind}` : ''}`,
       });
     }
-    // THE PLATE — the player's A on it, while it can be seen; else what hides it.
+    // THE PLATE — the player's A on it, while it can be seen; else what hides it. The chip's beacon asks for a walk to the
+    // board, and no press walks anywhere out of a beat: read as the player's, the plate over a play still drawing its
+    // cards was a `dead-end` five seconds in (#416 — Stratospheric Expedition closed the chairman's quest and drew two).
     if (announceId !== undefined) {
       const targets: Array<WaitTarget> = shell.mandatoryAnnounceVisible ? [{kind: 'player', what: 'A on the plate'}] :
-        shell.mandatoryChipAttention ? [{kind: 'player', what: 'the chip\'s beacon → the board home'}] :
-          top !== undefined ? [{kind: 'node', id: `surface:${top.kind}`}] :
-            [{kind: 'motion', what: 'the first presentation'}];
+        padOfTheBeat !== undefined ? [{kind: 'node', id: padOfTheBeat}] :
+          shell.mandatoryChipAttention ? [{kind: 'player', what: 'the chip\'s beacon → the board home'}] :
+            top !== undefined ? [{kind: 'node', id: `surface:${top.kind}`}] :
+              [{kind: 'motion', what: 'the first presentation'}];
       out.push({
         // (No bound here: the first presentation's bound is the announce machine's own state — `pending` → `late`.)
         id: announceId, family: 'announce', owner: 'consoleMandatoryGate', targets, recovery: 'announce-serve',
