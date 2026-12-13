@@ -21,6 +21,10 @@ import {drainBatchTail, expireSupersededStagedTail, parkedBatchTailLength, repla
 import {buildPlayCardBatch} from '../../src/client/console/consolePlayCardComposer';
 import {orderedPreResponses, orderedStepResponses} from '../../src/client/console/consoleActionComposer';
 import {testGame} from '../TestGame';
+import {midGame} from './midGameTable';
+import {SpaceType} from '../../src/common/boards/SpaceType';
+import {TileType} from '../../src/common/TileType';
+import {CardRequirements} from '../../src/server/cards/requirements/CardRequirements';
 import {TestPlayer} from '../TestPlayer';
 import {setRulingParty} from '../TestingUtils';
 import {Pets} from '../../src/server/cards/base/Pets';
@@ -169,6 +173,12 @@ const PROFILES: ReadonlyArray<Profile> = [
     },
   },
   {
+    // What a play that needs something of the table finds: cities, an ocean, every production, a colony, holders.
+    label: 'mid-game',
+    options: {...REDUX, deltaProjectExpansion: true, promoCardsOption: true},
+    apply: (game, player) => midGame(game, player, player.cardsInHand[0]),
+  },
+  {
     label: 'reds',
     options: {turmoilExtension: true, venusNextExtension: true, coloniesExtension: true},
     apply: (game, player) => {
@@ -196,6 +206,42 @@ function forEachInScopeProjectCard(cb: (Factory: new () => ICard, name: string, 
   }
 }
 
+/** A state only this card asks of the table (a rule of its own, not its printed requirement — that one is met for all). */
+const OWN_STATE: Partial<Record<CardName, (game: IGame, player: TestPlayer, opponent: TestPlayer) => void>> = {
+  [CardName.LAW_SUIT]: (_game, player, opponent) => {
+    player.removingPlayers.push(opponent.id);
+  },
+  // Four cities on Mars, and an ocean no city stands beside.
+  [CardName.NEW_HOLLAND]: (game, player) => {
+    const land = game.board.getSpaces(SpaceType.LAND).filter((space) => space.tile === undefined);
+    const ocean = game.board.getSpaces(SpaceType.OCEAN).find((space) => space.tile === undefined)!;
+    const beside = game.board.getAdjacentSpaces(ocean);
+    land.filter((space) => !beside.includes(space)).slice(0, 4).forEach((space) => game.simpleAddTile(player, space, {tileType: TileType.CITY}));
+    game.simpleAddTile(player, ocean, {tileType: TileType.OCEAN});
+  },
+  [CardName.LUXURY_FOODS]: (_game, player) => {
+    player.tagsForTest = {venus: 1, earth: 1, jovian: 1};
+  },
+  [CardName.DESPERATE_MEASURES]: (game) => {
+    const cell = game.board.getSpaces(SpaceType.LAND).find((space) => space.tile === undefined)!;
+    cell.tile = {tileType: TileType.EROSION_MILD};
+  },
+  [CardName.CORPORATE_ESPIONAGE]: (_game, player) => {
+    player.tagsForTest = {building: 3, power: 3, earth: 3, space: 3, science: 3, plant: 3, microbe: 3, animal: 3, jovian: 3, venus: 3};
+  },
+  [CardName.BANNED_DELEGATE_REDUX]: (game, _player, opponent) => {
+    game.parliament?.placeVote(opponent, game.parliament.slots[0], 'reserve');
+  },
+  [CardName.RECRUITMENT_REDUX]: (game) => {
+    game.parliament?.addNeutralVote(game.parliament.slots[0]);
+  },
+  [CardName.VOTE_OF_NO_CONFIDENCE_REDUX]: (game, _player, opponent) => {
+    if (game.parliament !== undefined) {
+      game.parliament.chairman = opponent.id;
+    }
+  },
+};
+
 type Table = {game: IGame, player: TestPlayer, card: IProjectCard};
 
 /** A rich table: holders of every common resource, a played event, a building with production, a hand of four, plenty to pay with. */
@@ -208,6 +254,10 @@ function table(Factory: new () => ICard, profile: Profile): Table | undefined {
   } catch {
     return undefined;
   }
+  // (The contract is about the card's QUESTIONS, whenever it may be played: its printed requirement is met, whatever it
+  // is. A third of the scope used to stop at its temperature, its tags or its party, and was never replayed.)
+  const bare = card as unknown as {properties: {compiledRequirements: CardRequirements}};
+  bare.properties = {...bare.properties, compiledRequirements: CardRequirements.compile([])};
   player.playedCards.push(new Pets(), new Tardigrades(), new Dirigibles(), new PhysicsComplex(), new BribedCommittee(), new Mine());
   player.cardsInHand = [card, new Algae(), new Lichen(), new KelpFarming()];
   player.megaCredits = 200;
@@ -220,6 +270,7 @@ function table(Factory: new () => ICard, profile: Profile): Table | undefined {
   opponent.megaCredits = 20;
   opponent.playedCards.push(new Pets());
   profile.apply(game, player);
+  OWN_STATE[card.name]?.(game, player, opponent);
   return {game, player, card};
 }
 
@@ -405,22 +456,26 @@ type Outcome = {failure?: string, info?: string};
  * player who leaves it for after the draw; it must then be asked live, honestly, and `undefined` means the play has no
  * such question (nothing to walk).
  */
-function replayOne(Factory: new () => ICard, name: string, module: GameModule, profile: Profile, unaddressed: boolean, defer = false): Outcome | undefined {
+/** `position` — which of the branches the player may choose; `'end'` — there is none at it (or the card cannot be played here). */
+function replayOne(Factory: new () => ICard, name: string, module: GameModule, profile: Profile, unaddressed: boolean, defer: boolean, position: number): Outcome | 'end' | undefined {
   const a = table(Factory, profile);
   if (a === undefined || !playable(a)) {
-    return undefined;
+    return 'end';
   }
   let preview: ActionPreview;
   try {
     preview = playPreviewWithTableQuestions(a.player, a.card);
   } catch (e) {
-    return {info: `${module}/${name} [${profile.label}] :: the preview threw ${(e as Error).message}`};
+    return position > 0 ? 'end' : {info: `${module}/${name} [${profile.label}] :: the preview threw ${(e as Error).message}`};
   }
   if (preview.kind === 'dynamic') {
-    return undefined;
+    return 'end';
   }
-  const branch = preview.branches.find((b) => b.available);
-  if (branch === undefined || !preCollects(preview, branch)) {
+  const branch = preview.branches.filter((b) => b.available)[position];
+  if (branch === undefined) {
+    return 'end';
+  }
+  if (!preCollects(preview, branch)) {
     return undefined;
   }
   const captured = capture(preview, branch, defer);
@@ -555,23 +610,49 @@ function sweep(unaddressed: boolean, defer = false): {failures: Array<string>, i
   let verified = 0;
   forEachInScopeProjectCard((Factory, name, module) => {
     for (const profile of PROFILES) {
-      const outcome = replayOne(Factory, name, module, profile, unaddressed, defer);
-      if (outcome === undefined) {
-        continue;
-      }
-      verified++;
-      if (outcome.failure !== undefined) {
-        failures.push(outcome.failure);
-      }
-      if (outcome.info !== undefined) {
-        infos.push(outcome.info);
+      for (let position = 0; ; position++) {
+        const outcome = replayOne(Factory, name, module, profile, unaddressed, defer, position);
+        if (outcome === 'end') {
+          break;
+        }
+        if (outcome === undefined) {
+          continue;
+        }
+        verified++;
+        if (outcome.failure !== undefined) {
+          failures.push(outcome.failure);
+        }
+        if (outcome.info !== undefined) {
+          infos.push(outcome.info);
+        }
       }
     }
   });
   return {failures, infos, verified};
 }
 
+/** Cards none of the tables lets play, each with its reason. */
+const NEVER_PLAYED: Readonly<Record<string, string>> = {
+  'promo/Double Down': 'it copies a prelude of the seat\'s own: this table deals the card into the hand, where no prelude stands beside it',
+  'prelude/Eccentric Sponsor': 'it plays a card of the hand this table deals it into — itself among them',
+  'prelude/Ecology Experts': 'the same: its question is the next card of the hand, the start\'s own step',
+};
+
 describe('card-play replay coverage (the pre-select contract for PLAYS)', () => {
+  it('every card of the scope is PLAYED on at least one of the tables — one that is not is judged by nobody', () => {
+    const never: Array<string> = [];
+    forEachInScopeProjectCard((Factory, name, module) => {
+      const played = PROFILES.some((profile) => {
+        const t = table(Factory, profile);
+        return t !== undefined && playable(t);
+      });
+      if (!played) {
+        never.push(`${module}/${name}`);
+      }
+    });
+    expect(never, 'give them a table').to.deep.eq(Object.keys(NEVER_PLAYED));
+  }).timeout(600_000);
+
   it('every pre-collected answer of every in-scope play lands on its own prompt — nothing parked, nothing asked twice', () => {
     const {failures, infos, verified} = sweep(false);
     if (process.env.TM_REPLAY_COVERAGE_VERBOSE !== undefined) {
