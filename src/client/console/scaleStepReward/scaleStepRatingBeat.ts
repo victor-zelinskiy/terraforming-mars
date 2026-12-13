@@ -21,9 +21,13 @@
  * member) the marker's settle breath, then ONE RATING TOKEN PER STEP is born
  * on the marker's rim and flies to the rail's rating cell — the cell ticks on
  * each touchdown; a Venus 16 % track bonus is its own token, born on the 16 %
- * chip it came from → the table's answer (the Greens' M€) ticks one beat
- * after the last touchdown, never before → the step's other payees (TR24's
+ * chip it came from → the step's other payees (TR24's
  * tokens — `scaleStepRewardBeat.ts` waits for this member) → the cover.
+ * The table's answer to the rating (the ruling Greens' 2 M€ per step) is the
+ * card-reaction chain's: the server records it as the party's own reaction
+ * (`tr-increase`), and the chain waits for this beat's touchdown. This beat
+ * once told it by the NUMBER (the M€ moved by 2 per step): a greenery beside
+ * one ocean pays exactly that, and the ocean's 2 M€ were held twice.
  *
  * HOLDS — the census scene's own shape (`scaleStepRewardBeat.ts`), deliberately
  * NOT a `railReward` entry: that module's registry raises a BLOCKING hold for
@@ -32,8 +36,7 @@
  * colony trade's) would wait for a beat that waits for the workspace. So the
  * PROMISE is checked by the rail module's pure half (`verifyRailReward` — the
  * viewer's rating rose by exactly the steps the scales made (+ the 16 %
- * bonus), in the action phase, the same seat; the answer is the M€ delta only
- * when it is exactly 2 M€ per rating; a row that moved otherwise is not held
+ * bonus), in the action phase, the same seat; a row that moved otherwise is not held
  * and names itself — PL-1810: a rise ONE short is the steps less a step a card ATE, accepted only when P57's server
  * mark flipped `armed → spent` in the same response (the eaten first step flies nothing; any other shortfall plays
  * nothing and names itself in the trail `scale-step:refused`)), the counters are held on the PANEL (`beginPanelRewardHold`
@@ -71,11 +74,10 @@ import {
   beginPanelRewardHold, heldStock, noteTransferTrail, releasePanelRewardHold, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
-  RATING_RAIL_KEY, ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, TransferPoint, railRowKey,
+  RATING_RAIL_KEY, ResourceTransferSpec, TransferPoint, railRowKey,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {SCALE_STEP_BREATH_MS, SCALE_STEP_STAGE_DUE_MS, scaleStepTokenOrigins} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {mergeStepWitness, noteStepAway, scaleStepStageAway, ScaleStepWitness, stepWitness} from '@/client/console/scaleStepReward/scaleStepStageAway';
-import {freshCardReactions} from '@/client/console/cardReaction/cardReactionModel';
 import {SCALE_STEP_RATING_UNIT, claimTeller} from '@/client/console/resourceTransfer/oneTeller';
 import {transferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
@@ -104,17 +106,14 @@ function temperatureProductionSteps(game: GameModel, resource: 'heat' | 'plants'
   const bonus = resource === 'heat' ? 'heatproduction' : 'plant';
   return getGlobalParameterTracks(game.gameOptions?.boardName ?? BoardName.THARSIS).temperature.filter((t) => t.bonus === bonus).map((t) => t.value);
 }
-/** The ruling Greens' answer per rating step (`PartyEffects.GREENS_MEGACREDITS_PER_TR`) — the only answer this beat recognizes. */
-const GREENS_MEGACREDITS_PER_TR = 2;
-
 /**
- * THE STORY — a scale step pays its rating: one token per step off the marker's rim onto the rating cell, the ruling
- * Greens' answer after (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): the
+ * THE STORY — a scale step pays its rating: one token per step off the marker's rim onto the rating cell
+ * (FREEZE ZERO, stage 8 — `story/storyBook.ts`). Told by its DOOR only today (slice 1b): the
  * steps whose rating the views did not keep are said untold in every build — it was a line behind a build flag, and
  * printed on a partial mismatch that flew the rest (the rating steps the views kept still fly).
  */
 const SCALE_STEP_RATING_STORY = declareStory('token:scale-step-rating', {
-  says: 'a scale step pays its rating: one token per step off the rim of the marker onto the rating cell, the answer of the Greens after',
+  says: 'a scale step pays its rating: one token per step off the rim of the marker onto the rating cell',
   witness: 'touchdown',
   measured: true,
 });
@@ -146,8 +145,6 @@ export type ScaleStepRatingPlan = {
    * Absent when nothing was eaten.
    */
   skipped?: number;
-  /** The ruling Greens' answer (2 M€ per rating step) — only when the M€ moved by exactly that. */
-  reaction?: number;
   /**
    * The temperature track's heat-production bonuses the steps crossed (PL-1841 ② — −24 / −20 °C), each a token born on
    * its printed chip; only when the viewer's heat production rose by exactly that many (else nothing — the row ticks).
@@ -175,20 +172,6 @@ function scaleSteps(scale: {accent: ScaleStepRatingAccent, unit: number}, from: 
  * the tile's; a direct TR beside a scale step is nobody's to fly; a rival's
  * step never moves the viewer's rating; the World Government pays no rating).
  */
-/** The viewer's M€ the fresh card-reaction records moved in this response (CN) — what the step's own answer stands beside. */
-function cardReactionMegacredits(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): number {
-  const viewer = after?.thisPlayer?.color;
-  let sum = 0;
-  for (const record of freshCardReactions(before?.game.cardReactions, after?.game.cardReactions, before?.thisPlayer?.color === viewer)) {
-    for (const impact of record.impacts) {
-      if (impact.kind === 'stock' && impact.resource === 'megacredits' && impact.to === viewer) {
-        sum += impact.amount;
-      }
-    }
-  }
-  return sum;
-}
-
 export function scaleStepRatingPlan(
   before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, heldByOthers = 0,
 ): ScaleStepRatingPlan | undefined {
@@ -232,9 +215,6 @@ export function scaleStepRatingPlan(
   if (skipped > 0 && !(ratingStepEaten(was, now) && rating === paid - 1)) {
     return undefined;
   }
-  // A CARD's answer on the same row (the server's card-reaction record — Homeostasis Bureau's 3 M€ per step, CN) is
-  // subtracted before the match: the party's answer stands beside it, never refused for it.
-  const megacredits = now.megacredits - was.megacredits - cardReactionMegacredits(before, after);
   const tBefore = before.game.temperature;
   const tAfter = after.game.temperature;
   const crossedOf = (resource: 'heat' | 'plants'): ReadonlyArray<number> => typeof tBefore === 'number' && typeof tAfter === 'number' ?
@@ -251,9 +231,6 @@ export function scaleStepRatingPlan(
     ...(heatBonus.length > 0 ? {heatBonus} : {}),
     ...(plantBonus.length > 0 ? {plantBonus} : {}),
     ...(skipped > 0 ? {skipped} : {}),
-    // The answer is recognized only on a rise that is the scales' alone — beside another owner's rating the M€ row
-    // carries that owner's answer too, and a guessed split is never flown.
-    ...(heldByOthers === 0 && megacredits === GREENS_MEGACREDITS_PER_TR * rating ? {reaction: megacredits} : {}),
   };
 }
 
@@ -315,8 +292,6 @@ type Entry = {
   origins: Array<TokenOrigin>;
   /** The rating tokens still held on the panel (one spec per token, released on its touchdown). */
   cause: Array<ResourceTransferSpec>;
-  /** The table's answer still held (released one beat after the last touchdown). */
-  reactions: Array<ResourceTransferSpec>;
   /** The screens the step was made under (`scaleStepStageAway`). */
   madeUnder: ScaleStepWitness;
 };
@@ -469,9 +444,6 @@ function releaseHeld(e: Entry): void {
   for (const spec of e.cause.splice(0)) {
     releasePanelRewardHold(spec);
   }
-  for (const spec of e.reactions.splice(0)) {
-    releasePanelRewardHold(spec);
-  }
 }
 
 /**
@@ -504,21 +476,12 @@ export function seedScaleStepRatingHold(before: PlayerViewModel | undefined, aft
   }
   const origins = originsOf(plan);
   const cause: Array<ResourceTransferSpec> = origins.map(() => ({channel: 'stock', resource: RATING_RAIL_KEY, amount: 1}));
-  const reactions: Array<ResourceTransferSpec> = plan.reaction === undefined ? [] :
-    [{channel: 'stock', resource: 'megacredits', amount: plan.reaction}];
-  // A CARD's answer to the step on the same row (Homeostasis Bureau's 3 M€ per temperature step — the server's
-  // card-reaction record, CN) is a KNOWN move of the M€ row: the Greens' answer is verified beside it, never refused
-  // for a payment this beat was not told about; the card's own share is the reaction chain's (flown off its face).
   const known: Record<string, number> = {};
   if (heldThisResponse > 0) {
     known[railRowKey(cause[0])] = heldThisResponse;
   }
-  const cardShares = cardReactionMegacredits(before, after);
-  if (cardShares !== 0) {
-    known['stock:megacredits'] = (known['stock:megacredits'] ?? 0) + cardShares;
-  }
   const verdict = verifyRailReward({
-    cause, reactions, ...(Object.keys(known).length > 0 ? {known} : {}),
+    cause, reactions: [], ...(Object.keys(known).length > 0 ? {known} : {}),
   }, before, after);
   if (verdict.mismatches.length > 0) {
     // THE DOOR, for the rating steps the views did not keep (the cell ticks for them with no token).
@@ -543,14 +506,13 @@ export function seedScaleStepRatingHold(before: PlayerViewModel | undefined, aft
     origins.push(...plantOrigins);
     verdict.cause.push(...plantSpecs);
   }
-  beginPanelRewardHold([...verdict.cause, ...verdict.reactions]);
+  beginPanelRewardHold(verdict.cause);
   // A beat still owed for an earlier response plays this one's tokens too.
   const previous = entry;
   entry = {
     plan,
     origins: [...(previous?.origins ?? []), ...origins],
     cause: [...(previous?.cause ?? []), ...verdict.cause],
-    reactions: [...(previous?.reactions ?? []), ...verdict.reactions],
     madeUnder: mergeStepWitness(previous?.madeUnder, stepWitness()),
   };
   scaleStepRatingState.tokens = entry.cause.length;
@@ -691,7 +653,7 @@ function birthPoints(origins: ReadonlyArray<TokenOrigin>): Array<TransferPoint |
   return out;
 }
 
-/** Fly the entry's tokens off their birth points; each touchdown releases one rating; the answer a beat after the last. */
+/** Fly the entry's tokens off their birth points; each touchdown releases one rating. */
 async function pay(e: Entry, myEpoch: number): Promise<void> {
   scaleStepRatingState.phase = 'flying';
   const points = birthPoints(e.origins);
@@ -726,14 +688,6 @@ async function pay(e: Entry, myEpoch: number): Promise<void> {
   // Whatever a token's honest fallback did not release (never strand a counter).
   for (const spec of e.cause.splice(0)) {
     releasePanelRewardHold(spec);
-  }
-  // THE ANSWER — one beat after the last touchdown, on the animation clock.
-  const answers = e.reactions.splice(0);
-  if (answers.length > 0) {
-    await gsapWait(motionMs(TOUCHDOWN_TICK_GAP_MS));
-    for (const spec of answers) {
-      releasePanelRewardHold(spec);
-    }
   }
 }
 

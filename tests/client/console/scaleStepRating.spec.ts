@@ -7,8 +7,9 @@
  *     phase, by exactly the steps the scales made (+ the Venus 16 % bonus);
  *     anything else (an ocean, a direct TR beside the step, a rival's step,
  *     the Solar phase, another seat's view) is nobody's to fly.
- *  2. THE ANSWER — the Greens' 2 M€ per rating step is the plan's reaction
- *     only when the M€ moved by exactly that.
+ *  2. THE ANSWER IS NOT THIS BEAT'S — the Greens' 2 M€ per rating step is the
+ *     server's own record, told by the card-reaction chain: M€ that moved by
+ *     that very number (an ocean beside a greenery) are never taken for it.
  *  3. THE HAND-OVER — a chain that raises a scale and carries no rating of its
  *     own drops the STOCK M€ answers (the scale-step beat's), keeps a
  *     PRODUCTION answer, and keeps everything when it flies its own rating.
@@ -70,19 +71,14 @@ function trBranch(): ActionPreviewBranch {
 }
 
 describe('scaleStepRatingPlan (pure) — the promise off the diff', () => {
-  it('a Venus step the viewer made: one rating step, the Greens\' 2 M€ as the answer', () => {
+  it('a Venus step the viewer made: one rating step — whatever the M€ did beside it', () => {
     const plan = scaleStepRatingPlan(view({}, {venusScaleLevel: 6}), view({terraformRating: 21, megacredits: 22}, {venusScaleLevel: 8}));
-    expect(plan).deep.eq({moves: [{accent: 'venus', key: 'venusScaleLevel', steps: 1, after: 8}], rating: 1, venusBonus: false, reaction: 2});
+    expect(plan).deep.eq({moves: [{accent: 'venus', key: 'venusScaleLevel', steps: 1, after: 8}], rating: 1, venusBonus: false});
   });
 
-  it('no answer when the M€ moved by anything but 2 per rating step (the Reds rule; the card paid M€ too)', () => {
-    expect(scaleStepRatingPlan(view({}, {venusScaleLevel: 6}), view({terraformRating: 21}, {venusScaleLevel: 8}))?.reaction).is.undefined;
-    expect(scaleStepRatingPlan(view({}, {venusScaleLevel: 6}), view({terraformRating: 21, megacredits: 25}, {venusScaleLevel: 8}))?.reaction).is.undefined;
-  });
-
-  it('14 → 16 %: the step AND the track bonus — two rating steps, the bonus named, the Greens\' 4', () => {
+  it('14 → 16 %: the step AND the track bonus — two rating steps, the bonus named', () => {
     const plan = scaleStepRatingPlan(view({}, {venusScaleLevel: 14}), view({terraformRating: 22, megacredits: 24}, {venusScaleLevel: 16}));
-    expect(plan).deep.include({rating: 2, venusBonus: true, reaction: 4});
+    expect(plan).deep.include({rating: 2, venusBonus: true});
     expect(plan?.moves).deep.eq([{accent: 'venus', key: 'venusScaleLevel', steps: 1, after: 16}]);
   });
 
@@ -92,7 +88,7 @@ describe('scaleStepRatingPlan (pure) — the promise off the diff', () => {
       {accent: 'temperature', key: 'temperature', steps: 2, after: -26},
       {accent: 'oxygen', key: 'oxygenLevel', steps: 1, after: 1},
     ]);
-    expect(plan).deep.include({rating: 3, reaction: 6});
+    expect(plan).deep.include({rating: 3});
   });
 
   it('nothing to fly: an ocean (the tile\'s own beat), a direct TR beside the step, a rival\'s step, the Solar phase, two seats, a lowering', () => {
@@ -107,9 +103,9 @@ describe('scaleStepRatingPlan (pure) — the promise off the diff', () => {
 });
 
 describe('PL-1810 — a step a CARD ATE (P57 Preservation Program) is named by the server, never a refused story', () => {
-  it('Venus +3 with the skip ARMED → spent in the same response: the rise is 2 — the plan plays the 2 that paid, the Greens\' 4', () => {
+  it('Venus +3 with the skip ARMED → spent in the same response: the rise is 2 — the plan plays the 2 that paid', () => {
     const plan = scaleStepRatingPlan(view({ratingSkip: 'armed'}, {venusScaleLevel: 0}), view({terraformRating: 22, megacredits: 24, ratingSkip: 'spent'}, {venusScaleLevel: 6}));
-    expect(plan).deep.include({rating: 2, skipped: 1, reaction: 4, venusBonus: false});
+    expect(plan).deep.include({rating: 2, skipped: 1, venusBonus: false});
   });
 
   it('the same shortfall with NO eaten step (the mark already spent, or no card) is no scale story — refused', () => {
@@ -128,7 +124,7 @@ describe('PL-1810 — a step a CARD ATE (P57 Preservation Program) is named by t
   });
 });
 
-describe('withoutScaleStepAnswers — the Greens\' TR answer is the scale-step beat\'s, never the chain\'s', () => {
+describe('withoutScaleStepAnswers — the Greens\' TR answer comes after the scale step\'s rating, never with the chain\'s price', () => {
   it('a scale step with no rating in the chain: the stock M€ answer is dropped, a production answer stays', () => {
     expect(withoutScaleStepAnswers(venusBranch(), {}, [], [mc(2), mcProd(1)])).deep.eq([mcProd(1)]);
   });
@@ -200,13 +196,13 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
     return el;
   }
 
-  it('the seed holds the rating (and the answer) on the panel and the beat waits; nothing is held twice; a reset releases', () => {
+  it('the seed holds the rating on the panel, and the rating alone, and the beat waits; nothing is held twice; a reset releases', () => {
     mountMarker();
     watchable = false;
     noteScaleMarkerSettled('venus', 6);
     seedScaleStepRatingHold(view({}, {venusScaleLevel: 6}), view({terraformRating: 21, megacredits: 22}, {venusScaleLevel: 8}));
     expect(heldStock(RATING_RAIL_KEY), 'the rating is held').eq(1);
-    expect(heldStock('megacredits'), 'the Greens\' answer is held').eq(2);
+    expect(heldStock('megacredits'), 'two M€ beside one step are another teller\'s (a greenery\'s ocean)').eq(0);
     expect(scaleStepRatingBusy()).is.true;
     expect(scaleStepRatingState.phase).eq('waiting');
     // A second seed while the rating is still held (another owner, or this one) holds nothing more.
@@ -214,11 +210,10 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
     expect(heldStock(RATING_RAIL_KEY)).eq(1);
     resetScaleStepRating();
     expect(heldStock(RATING_RAIL_KEY), 'a reset releases').eq(0);
-    expect(heldStock('megacredits')).eq(0);
     expect(scaleStepRatingBusy()).is.false;
   });
 
-  it('a CARD\'s answer on the same row (Homeostasis Bureau\'s 3 M€ — the server\'s card-reaction record, CN) is a KNOWN move: the Greens\' answer is still held, never refused', () => {
+  it('a CARD\'s answer on the same row (Homeostasis Bureau\'s 3 M€ — the server\'s card-reaction record, CN) beside the party\'s own: both are the reaction chain\'s, the rating is held', () => {
     mountMarker();
     watchable = false;
     noteScaleMarkerSettled('venus', 6);
@@ -226,10 +221,10 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
       seq: 7, root: {}, owner: 'blue' as Color, kind: 'card', card: CardName.HOMEOSTASIS_BUREAU, channel: 'global-parameter',
       impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 3, to: 'blue' as Color}],
     };
-    // 20 → 25: the Greens' 2 for the step AND the card's 3 — the M€ row moved by both.
+    // 20 → 25: the Greens' 2 for the step AND the card's 3.
     seedScaleStepRatingHold(view({}, {venusScaleLevel: 6, cardReactions: []}), view({terraformRating: 21, megacredits: 25}, {venusScaleLevel: 8, cardReactions: [reaction]}));
     expect(heldStock(RATING_RAIL_KEY), 'the rating is held').eq(1);
-    expect(heldStock('megacredits'), 'the Greens\' 2 M€ held — the card\'s 3 are the reaction chain\'s').eq(2);
+    expect(heldStock('megacredits'), 'the beat holds neither').eq(0);
     expect(scaleStepRatingState.degraded).is.false;
   });
 
@@ -240,13 +235,12 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
     expect(scaleStepRatingBusy()).is.false;
   });
 
-  it('PL-1810 — the eaten step: the seed holds the TWO steps that paid (never three, never none) and the Greens\' 4', () => {
+  it('PL-1810 — the eaten step: the seed holds the TWO steps that paid (never three, never none)', () => {
     mountMarker();
     watchable = false;
     noteScaleMarkerSettled('venus', 0);
     seedScaleStepRatingHold(view({ratingSkip: 'armed'}, {venusScaleLevel: 0}), view({terraformRating: 22, megacredits: 24, ratingSkip: 'spent'}, {venusScaleLevel: 6}));
     expect(heldStock(RATING_RAIL_KEY), 'two tokens — the eaten step flies nothing').eq(2);
-    expect(heldStock('megacredits'), 'the Greens answer the rating that ROSE').eq(4);
     expect(scaleStepRatingState.tokens).eq(2);
   });
 
