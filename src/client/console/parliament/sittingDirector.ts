@@ -102,6 +102,7 @@ import {
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {cardResourceIconKey} from './influenceYieldModel';
 import {scheduleParliamentBeat} from './parliamentBeat';
+import {oweWaveSeries, trackWave} from './waveSeries';
 import {Rect, runCardDealFlight} from './consoleParliamentVoteMotion';
 import {SittingBeat} from './sittingBeats';
 import {BandRenewalCue} from './parliamentBand';
@@ -997,14 +998,6 @@ function beatEnactMove(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: n
 
 // ── НАГРАДА ────────────────────────────────────────────────────────────────
 
-/** A wave the run launched — the run rests only once it has touched down. */
-function trackWave(runState: StageRun, wave: Promise<void>): void {
-  runState.pending++;
-  void wave.finally(() => {
-    runState.pending = Math.max(0, runState.pending - 1);
-  });
-}
-
 /** The ruling party's plaque in the government — the source of the party's ANSWER (the law is the party's, never the resolution's). */
 function rulerPlaqueEl(root: HTMLElement): HTMLElement | undefined {
   return root.querySelector<HTMLElement>('[data-parl-ruler] .con-pseal') ?? root.querySelector<HTMLElement>('[data-parl-ruler]') ?? undefined;
@@ -1162,6 +1155,9 @@ function beatReward(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         rows.forEach((g) => release(g.rewards));
         return;
       }
+      // (THE WHOLE PARAGRAPH IS ONE DEBT of the run — the impulse, the levy, each gain, the rows, the party's answer: between two
+      //  of them nothing is in the air, and the beat is not over. `waveSeries.ts`.)
+      const told = oweWaveSeries(runState);
       let handedOff = false;
       const handle = runActionCommitMotion({
         cardWrapEl: card,
@@ -1172,7 +1168,10 @@ function beatReward(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
         onHandoff: () => {
           handedOff = true;
           const afterOwn = () => flyRows(() => {
-            void nextTick(() => probeTick(flyReactions));
+            void nextTick(() => probeTick(() => {
+              flyReactions();
+              told();
+            }));
           });
           // THE GAINS IN TURN: one wave per record in the server's order — the next leaves only once the
           // previous one has landed. A run driven to its end («дожать») releases what is still to fly.
@@ -1222,6 +1221,7 @@ function beatReward(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
             rows.forEach((g) => release(g.rewards));
             release(reactions);
             sittingMotion.colonyRow = '';
+            told();
           }
         },
       });
