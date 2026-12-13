@@ -54,7 +54,7 @@ import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/comp
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {agendaTrackOnScreen, armBoardCardBonus, boardCardBonusState, isAgendaReveal} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {onIntakeTouchdown} from '@/client/console/handDock/handDeliveryState';
-import {agendaCardOwed, flushAgendaBonus, markAgendaBonusLanded, markAgendaCardLifted, takeAgendaBonus} from './parliamentRewardBeat';
+import {agendaCardOwed, markAgendaBonusLanded, markAgendaCardLifted, takeAgendaBonus} from './parliamentRewardBeat';
 
 /**
  * THE WALK'S MOTION STATE its holders read (the tier's glide hold, the
@@ -200,6 +200,13 @@ export type AgendaWalkHooks = {
 export type AgendaWalkHandle = {
   /** End the walk (idempotent): every wait of its phrase ends — the tier takes the poses to their end. */
   skip: () => void;
+  /**
+   * SET THE MARKER DOWN on the last step, whatever leg the phrase is in (idempotent): the walk ends, and every step it
+   * crossed without reaching gives its reward NOW, in the walk's order — the caller's landing hook gives the last
+   * one's alone. A walk with nowhere to glide used to land in silence: the rating of step ⑥ stood held while the card
+   * of ⑦ was shown and taken, until the whole play left the screen (#421).
+   */
+  land: () => void;
   /** The walk has NOT finished (its last leg is not released yet). */
   active: () => boolean;
 };
@@ -216,6 +223,8 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
   // is over: the wait that stands ends with it, the phrase paces no dead screen.
   const run = consoleSessionScope().open('scene', 'agenda-walk-phrase');
   run.detail = `${record.player} ${record.from}→${record.to}`;
+  /** The legs whose reward has been asked of the stage — the rest of them are owed by whoever ends the walk early. */
+  let given = 0;
   /** A wait came AND the walk still stands (a run ended in the very stretch that met it plays nothing more). */
   const stands = (came: boolean): boolean => came && run.ended === undefined;
   const finish = (): void => {
@@ -252,6 +261,7 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
       // of this run too): the walk waits for the report as long as it stands, and its end ends this wait.
       const rewarded = createFlowSignal();
       const reward = run.wait(signalled(`the reward of step ${leg.to} has landed`, rewarded), {bound: 'player', accepts: run});
+      given = leg.index + 1;
       stage.rewardStep(leg, () => rewarded.emit(), run);
       if (!stands((await reward).status === 'met')) {
         return false;
@@ -284,6 +294,16 @@ export function runAgendaWalk(record: AgendaWalkRecordLike, stage: AgendaWalkSta
       // (The tier tears its director down on every ending, the landing among them — `finishAgendaGlide`: said as that.)
       if (run.ended === undefined) {
         run.end({how: 'cancelled', reason: 'the walk\'s director was torn down (skip)'});
+      }
+    },
+    land: () => {
+      if (run.ended !== undefined) {
+        return;
+      }
+      run.end({how: 'cancelled', reason: 'the marker was set down on the walk\'s last step'});
+      // (On a run that is over: a card step is let go to the standard draw, a chip flies off its node — or ticks.)
+      for (const leg of legs.filter((crossed) => !crossed.last && crossed.index >= given)) {
+        stage.rewardStep(leg, () => {}, run);
       }
     },
     active: () => run.ended === undefined,
@@ -324,7 +344,8 @@ export function deliverAgendaStepReward(root: HTMLElement, generation: number | 
     root.querySelector<HTMLElement>(`.con-parl__step[data-step="${step}"]`);
   const r = node?.getBoundingClientRect();
   if (r === undefined || r.width < 2) {
-    flushAgendaBonus('unmeasurable-step');
+    // ITS OWN hold alone: the steps after it have rewards of their own to show.
+    markAgendaBonusLanded(step);
     done();
     return;
   }

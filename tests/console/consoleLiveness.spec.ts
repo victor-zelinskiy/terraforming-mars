@@ -273,7 +273,7 @@ describe('consoleLiveness', () => {
 
     it('the arbiter\'s sample and the doors of finished frames both read it (the wiring)', () => {
       const supervisor = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/supervisor/supervisorController.ts'), 'utf8');
-      expect(supervisor, 'the sample carries the look').to.match(/playerLook: playerLookStands\(\)/);
+      expect(supervisor, 'the sample carries the look').to.match(/playerLook: playerLookStands\(\) \|\| drawnRevealOffersTake\(\)/);
       // (The reaper of finished frames read it here until 2026-11-23; what concludes a finished frame now is its owner's
       // doors by level — and every one of them asks «no look the player reads».)
       const outcome = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/shell/outcomeController.ts'), 'utf8');

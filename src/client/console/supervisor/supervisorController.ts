@@ -17,6 +17,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {consoleCardActionsUi} from '@/client/console/consoleCardActions';
 import {transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
 import {lookAtViewDebt, ViewDebtLook, viewFetchOnWire} from '@/client/console/transport/viewDelivery';
+import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
@@ -745,8 +746,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       // pad's own word).
       beatOwed: beat !== undefined || statusJudged,
       stranded: leakDetectorState.stranded !== undefined,
-      // …and a look the player opened is the player's time, whatever waits under it (`LivenessSample.playerLook`).
-      playerLook: playerLookStands(),
+      // …and a look the player opened is the player's time, whatever waits under it (`LivenessSample.playerLook`) — as a
+      // drawn card is that offers its take.
+      playerLook: playerLookStands() || drawnRevealOffersTake(),
       doorActed,
       signature,
     });

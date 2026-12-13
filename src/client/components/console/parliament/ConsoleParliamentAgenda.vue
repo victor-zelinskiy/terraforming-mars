@@ -366,6 +366,9 @@ function playAgendaWalk(record: AgendaWalkRecordLike, opts?: {
   // marker. Its marker now reads the model (the hold is gone); its owner continues from the landing.
   const displaced = onGlideLanded;
   onGlideLanded = undefined;
+  if (displaced !== undefined) {
+    agendaWalk?.land();
+  }
   stopAgendaGlide();
   displaced?.();
   let landedFired = false;
@@ -525,8 +528,10 @@ function raiseAgendaGlideHold(): void {
   agendaGlideHold = markRaw(hold);
 }
 function finishAgendaGlide(step: number): void {
-  agendaWalk?.skip();
+  // (Before its owner's landing hook: the steps the walk crossed without a leg pay first, the last one after them.)
+  const walk = agendaWalk;
   agendaWalk = undefined;
+  walk?.land();
   agendaGlide = undefined;
   agendaFlight.value = undefined;
   parliamentHolds.agendaAwaits = undefined;
