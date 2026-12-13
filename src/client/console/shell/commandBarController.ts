@@ -53,7 +53,7 @@ import {PARLIAMENT_DRAW_ZONE} from '@/client/console/parliament/parliamentDraw';
 import {COLONY_LEDGER_STAGE, colonyBonusPayoutArmed} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
-import {noteBarRung} from '@/client/console/servingOwnerMeasure';
+import {layerRung, noteBarRung} from '@/client/console/servingOwnerMeasure';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {placementFlowState} from '@/client/console/tilePlacement/placementFlow';
 import {MOVE_SOURCE_BANNER} from '@/client/console/tilePlacement/placementMove';
@@ -691,7 +691,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       return [...(panelCommands('externalDraw') ?? [])];
     }
     if (consoleState.fallbackActive) {
-      noteBarRung('fallback');
+      noteBarRung(layerRung(consoleState.fallbackScopeId, false));
       return [
         {control: 'confirm', label: 'Select'},
         {control: 'back', label: 'Back'},
