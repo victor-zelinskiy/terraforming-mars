@@ -90,6 +90,7 @@ export function furnishedTable(module: GameModule): [IGame, TestPlayer] {
     coloniesExtension: true, venusNextExtension: true, preludeExtension: true, prelude2Expansion: true, promoCardsOption: true,
     aresExtension: module === 'ares',
     turmoilReduxExpansion: module === 'turmoilRedux' || module === 'turmoil' || module === 'prelude2',
+    deltaProjectExpansion: module === 'deltaProject',
     // (Colonies whose settlement pays nothing on the rail.)
     customColoniesList: [ColonyName.PLUTO, ColonyName.TITAN, ColonyName.ENCELADUS, ColonyName.MIRANDA, ColonyName.CERES],
   });
