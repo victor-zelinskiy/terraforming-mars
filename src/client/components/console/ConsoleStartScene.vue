@@ -1524,7 +1524,7 @@ import {
   claimWorkspaceOutcome, markWorkspaceOutcomeAnswerIn, markWorkspaceOutcomeBeatDone, markWorkspaceOutcomePresenting,
   releaseWorkspaceOutcome, retractWorkspaceOutcomeSlot, setWorkspaceOutcomeSlot, workspaceOutcomeState,
 } from '@/client/console/consoleWorkspaceOutcome';
-import {claimPlayOutcome, playOutcomeZone, playOwesTargetPick} from '@/client/console/played/consolePlayOutcomeClaim';
+import {claimPlayOutcome, playClaimAnswersFor, playOutcomeZone, playOwesTargetPick} from '@/client/console/played/consolePlayOutcomeClaim';
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
@@ -2911,16 +2911,6 @@ const startEffectBeat = computed((): 'idle' | 'staged' | 'depart' | 'landed' | '
 /** Presence key of the live drawn-reveal event (claim lifecycle driver). */
 const revealEventKey = computed((): string => {
   return currentRevealEvent() === undefined ? '' : 'ev';
-});
-/**
- * …AND IT IS OURS — the event under a claim of this workspace, read as a LEVEL: the event may rise under our claim, and
- * the claim may come to us under an event that already stands. A project played from the hand step answers while the hand
- * still holds the claim, and the claim is handed to the start as that step leaves (`rehomePlayOutcome`): the event's own
- * edge had passed by then, nobody asked the seat for the source, and the shelf that waits for its card to be taken lay
- * over the drawn cards for as long as they stood (#412).
- */
-const ourRevealKey = computed((): string => {
-  return outcome.host === 'start' ? revealEventKey.value : '';
 });
 /** The ceremony status rail: the focused queue card's NAME (the SOURCE
  *  card while an embedded reveal owns the zone). */
@@ -10209,6 +10199,21 @@ function poseStepRoomReceded(): void {
   }
 }
 /**
+ * THE STEP'S SOURCE RISES INTO ITS SEAT — asked by the step itself, as it comes on screen. Idempotent: a draw's event
+ * asks at its own edge, and a card the hero brought is seated already (the funnel answers both at once). The funnel's
+ * emerge waits for the card's own transaction to end — one mover per card.
+ *
+ * JUDGED BY WHAT IT WAS FOR: the take is over, the step still stands, and its card still lies on the shelf that waits
+ * for it — the shelf stays over the step, and the page says so itself.
+ */
+async function seatStepSource(source: CardName): Promise<void> {
+  await seat.take('effect', source);
+  if (sceneRoot() !== undefined && embedPresenting.value && outcome.sourceCard === source && shelfKeepsStepSource.value &&
+      !seat.starting.value && !seatHolds(source)) {
+    invariantBroken('start-step:source-unseated', `the step of «${source}» stands, the seat was asked for its card and the card still lies on «РАЗЫГРАНО»`);
+  }
+}
+/**
  * ADOPT the unowned pick (`orphanStepSource`): the same claim the press
  * would have armed, with what it would hold by now — the beat long played,
  * the answer in, the step on stage — and the zone published. The pick then
@@ -10765,7 +10770,8 @@ function mountHeroSeat(name: CardName): void {
  * answer, before the card lifts. A draw the press could not declare — its preview not back yet (box game 3021's road),
  * or a draw no preview of the pressed card announces (Point Luna's own Earth tag, CI game 594) — is in the answer: a
  * NEW drawn-card reveal, which this press's claim takes into this workspace (its 'chain' — everything the press sets
- * off). Then the seat mounts NOW and the hero flies into it: one flight, the declared road's story — the reward wave
+ * off). So is a QUESTION of the play's own: a pick, or a payment (Galilean Mining's 5 M€), which the same claim answers
+ * for (`playClaimAnswersFor`) and the step that asks it stands beside its source. Then the seat mounts NOW and the hero flies into it: one flight, the declared road's story — the reward wave
  * born on the card in its seat, the step presenting beside a card that stands. Only into a seat that is the effect's
  * and empty; anything else keeps the press's landing (the funnel's take then waits for the card's transaction).
  * Mounts the seat when it answers true.
@@ -10780,7 +10786,7 @@ function seatFromAnswer(name: CardName, answer: PlayerViewModel, before: PlayerV
     return false;
   }
   const known = new Set((before?.cardDrawReveals ?? []).map((r) => r.id));
-  if (!(answer.cardDrawReveals ?? []).some((r) => !known.has(r.id))) {
+  if (!(answer.cardDrawReveals ?? []).some((r) => !known.has(r.id)) && !playClaimAnswersFor(taskFor(answer))) {
     return false;
   }
   mountHeroSeat(name);
@@ -11469,7 +11475,7 @@ watch(() => deploymentSettled.value, (now: boolean) => {
  * returns to the queue context. A claim that never produced anything is
  * dropped by its own 20 s backstop.
  */
-watch(() => ourRevealKey.value, (now: string, was: string) => {
+watch(() => revealEventKey.value, (now: string, was: string) => {
   if (outcome.host !== 'start') {
     return;
   }
@@ -11750,15 +11756,21 @@ watch(() => props.playerView, () => {
  * off a fading slot (FREEZE ZERO stage 8). The capture lets it go — the
  * proxy already stands over the face in that turn. One reaction, the order
  * in its body.
+ *
+ * …SO A STEP THAT COMES ON SCREEN ASKS THE SEAT FOR ITS SOURCE, WHATEVER ITS
+ * KIND (`seatStepSource`). A draw's own event asked alone, at its edge: a
+ * payment has no such event (Galilean Mining's 5 M€), and the event of a
+ * project played from the hand step had passed before the claim came to the
+ * start (#412) — nobody asked, the card stayed on the shelf, and the shelf
+ * that waits for it lay over the step for as long as it stood.
  */
-watch(() => [embedPresenting.value, shelfKeepsStepSource.value] as const, (now, was) => {
-  const [presenting, keeps] = now;
+watch(() => [embedPresenting.value, shelfKeepsStepSource.value, outcome.sourceCard] as const, (now, was) => {
+  const [presenting, keeps, source] = now;
   if (presenting && was[0] !== true) {
     runQueueRelease();
-    // (The shelf waits for the seat to take its card; a seat nobody asked never will.)
-    if (keeps && seat.owner.value === undefined && !seat.starting.value) {
-      invariantBroken('start-step:source-unasked', `the step of «${outcome.sourceCard}» is presented, its card lies on «РАЗЫГРАНО» and nobody asked the seat for it`);
-    }
+  }
+  if (presenting && keeps && (was[0] !== true || was[2] !== source)) {
+    void seatStepSource(source as CardName);
   }
   if (presenting && !keeps) {
     runPlayedDockRelease(); // latch-guarded: once per presenting step

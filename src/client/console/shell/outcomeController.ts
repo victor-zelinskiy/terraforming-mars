@@ -31,7 +31,7 @@ import {consolePlayCardUi, releaseConsolePlayCardCommands, restoreConsolePlayCar
 import {consoleActionComposerUi, resetConsoleActionComposerUi} from '@/client/console/consoleActionComposerUi';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {currentRevealEvent, drawnCardsState, serverRevealConsumed} from '@/client/components/drawnCards/drawnCardsState';
-import {ConsoleTask, TaskKind, taskFor, followUpStepStage, DELEGATE_GRANT_STEP_STAGE, AGENDA_WALK_STEP_STAGE, AGENDA_WALK_SEAT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE} from '@/client/console/consoleTaskRouter';
+import {ConsoleTask, taskFor, followUpStepStage, DELEGATE_GRANT_STEP_STAGE, AGENDA_WALK_STEP_STAGE, AGENDA_WALK_SEAT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE} from '@/client/console/consoleTaskRouter';
 import {chairmanQuestFlow} from '@/client/console/parliament/consoleChairmanQuest';
 import {cardGrantOwedTo} from '@/client/console/cardGrantHost';
 import {isHydroMarkerActive, hydroTraversalPending} from '@/client/console/hydroMarker/consoleHydroMarker';
@@ -41,7 +41,7 @@ import {PRESS_UNLANDED, workspaceClaimsColonyRevealBatch, workspaceClaimsDrawRev
 import {boardBeatParkPending} from '@/client/console/boardBeatPark';
 import {PARLIAMENT_DRAW_ZONE} from '@/client/console/parliament/parliamentDraw';
 import {colonyBonusPayoutLive, colonyBonusPayoutArmed} from '@/client/console/colonyLedger/colonyBonusPayout';
-import {isPlayOutcomeHost, playOwesTargetPick} from '@/client/console/played/consolePlayOutcomeClaim';
+import {isPlayOutcomeHost, playClaimAnswersFor, playOwesTargetPick} from '@/client/console/played/consolePlayOutcomeClaim';
 import {boardCardBonusClaimsReveal} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {applyOutcomeAdoption, outcomeAdoptionHost, resolveOutcomeAdoption, sameAdoptionDecision, OutcomeAdoptionDecision} from '@/client/console/consoleOutcomeAdoption';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
@@ -81,25 +81,6 @@ const PARLIAMENT_WARM_SETTLE_MS = 450;
  * `motionCeilingMs` — never shrunk by a faster setting.
  */
 const COMMIT_WAVE_LEFT_CEILING_MS = 9000;
-
-/**
- * WHICH PROMPTS A CARD PLAY'S CLAIM ANSWERS FOR — the card questions its own
- * draw raises: the pick over the cards it turned over (`deckSelect` is the
- * DRAW & SELECT surface, `cardSelect` the buy/keep browser) and the payment
- * that finishes a buy (pick-then-pay is ONE decision).
- *
- * Everything else the same response may carry — a placement, an OrOptions
- * branch, a resource pick, a discard from hand — is the play's ordinary
- * follow-up and keeps its own surface, so the claim must let go of it.
- *
- * The one addition is not a KIND but a shape: a MARKED optional effect
- * (`effectDecisionBelongsToWorkspace`) is a `choice` like any other, and only
- * the server's `choiceContext` tells it apart from the branch pick beside it —
- * which is why it is asked as a predicate at the call site rather than added to
- * this set.
- */
-const PLAY_CLAIMED_TASK_KINDS: ReadonlySet<TaskKind> =
-  new Set<TaskKind>(['deckSelect', 'cardSelect', 'payment']);
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -289,7 +270,7 @@ export function createOutcomeController(shell: OutcomePort) {
     // then discard») stood answered in the colonies when the generation turned; its `pick` claim read the draft's
     // `cardSelect` as its own follow-up, served it on a screen that no longer stood, and outlived its host saying so.
     if (task !== undefined && workspaceClaimsPick() &&
-        PLAY_CLAIMED_TASK_KINDS.has(task.kind) && !betweenGenResearchLive(shell.playerView)) {
+        playClaimAnswersFor(task) && !betweenGenResearchLive(shell.playerView)) {
       return true;
     }
     // The optional effect the press woke up — structural on both sides.
@@ -1287,7 +1268,7 @@ export function createOutcomeController(shell: OutcomePort) {
           // `choiceContext` marker, and a shape this console can actually
           // present — so an ordinary un-hostable OrOptions branch still
           // releases the claim exactly as before.
-          PLAY_CLAIMED_TASK_KINDS.has(task?.kind as TaskKind) ||
+          playClaimAnswersFor(task) ||
             shell.effectDecisionBelongsToWorkspace || shell.venusBonusBelongsToWorkspace :
           // The prompt exists but the gate is still holding it: it may yet be
           // ours once it opens — but only a prompt of a kind THIS claim can
