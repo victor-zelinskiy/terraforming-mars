@@ -71,7 +71,7 @@ function judge(card: ICard, module: GameModule): Verdict {
       player.popWaitingFor();
       const bare = asked.spaces.find((s) => s.bonus.length === 0 && game.board.getAdjacentSpaces(s).every((n) => n.tile === undefined));
       const space = bare ?? asked.spaces[0];
-      const {own, rest} = cellRows(player, asked, space, card);
+      const {own, tile, rest} = cellRows(player, asked, space, card);
       const others = asked.spaces.filter((s) => s !== space).slice(0, 8).map((s) => cellRows(player, asked, s, card).own);
       const lossOnEveryCell = (row: string, amount: number) => amount < 0 && others.every((rows) => rows[row] === amount);
       const decided: Rows = {};
@@ -82,7 +82,7 @@ function judge(card: ICard, module: GameModule): Verdict {
           late.push(`${row} ${amount}`);
         }
       }
-      cells = sum(cells, rest, decided);
+      cells = sum(cells, tile, rest, decided);
       visited = true;
       const from = asked.tileMove?.sources.find((source) => source.to.includes(space))?.from;
       player.defer(asked.process({type: 'space', spaceId: space.id, movedFrom: from?.id}));
