@@ -55,11 +55,19 @@ export class UnitedNationsMarsInitiative extends CorporationCard implements IAct
     return undefined;
   }
   // Pay 3 M€ to raise your TR 1 step more (only if TR was raised this generation).
+  // A seat that may pay with more than M€ (Helion beside it — a second corporation of a campaign, a merger) chooses HOW
+  // inside the composer, as with every paid action: told «−3 M€» it was asked after the press, and paid in heat (#426).
   public actionPreview(player: IPlayer) {
-    return actionPreviews.singleBranch(this, player, [], [
-      actionPreviews.stockCost(player, Resource.MEGACREDITS, ACTION_COST),
-      actionPreviews.trGain(player, 1),
-    ]);
+    const pay = actionPreviews.paymentStep(player, ACTION_COST, this.paymentOptions);
+    const rating = actionPreviews.trGain(player, 1);
+    return pay !== undefined ?
+      actionPreviews.singleBranch(this, player, [pay], [rating]) :
+      actionPreviews.singleBranch(this, player, [], [actionPreviews.stockCost(player, Resource.MEGACREDITS, ACTION_COST), rating]);
+  }
+
+  /** The bill of the action — one for the composer's step and the live question: a collected answer is addressed by them. */
+  private get paymentOptions() {
+    return {title: TITLES.payForCardAction(this.name), cause: cardSource(this)};
   }
 
   /**
@@ -75,7 +83,7 @@ export class UnitedNationsMarsInitiative extends CorporationCard implements IAct
   }
 
   public action(player: IPlayer) {
-    player.game.defer(new SelectPaymentDeferred(player, 3, {title: TITLES.payForCardAction(this.name), cause: cardSource(this)}))
+    player.game.defer(new SelectPaymentDeferred(player, ACTION_COST, this.paymentOptions))
       .andThen(() => player.increaseTerraformRating());
     return undefined;
   }
