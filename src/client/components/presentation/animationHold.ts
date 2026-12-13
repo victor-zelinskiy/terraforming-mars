@@ -136,6 +136,16 @@ export type AnimationHoldOptions = {
    * arrive in ONE view; never in 30 before).
    */
   handsOver?: () => boolean,
+  /**
+   * THE STEP THE FLOW IS ON — for a hold that stands over a CHAIN of steps, each bounded by its own wait (a card's
+   * reaction: the cause's scenes, the rating's touchdown, the rise, the payouts). The word's CHANGE is progress: a net
+   * that asks «did this hold outlive one animation?» counts from the last step (`movedAt`), never from the first — the
+   * law the chain's own waits already keep (#260). A flow stuck on one step changes nothing and is a leak as before; the
+   * hold's ceiling counts from the rising edge whatever the steps. Built of the flow's own reactive facts, never of time.
+   * WHY: the feed called a reaction «leaked» at 12.6 s while it was rising — it had waited out the play, its pay-back and
+   * the rating one after another, each in its bound (#415, a whole game played by a pad).
+   */
+  step?: () => string,
 };
 
 /**
@@ -158,6 +168,10 @@ type SupplierEntry = {
   heldForPlayer: (() => string | undefined) | undefined,
   handsOver: (() => boolean) | undefined,
   expire: (() => void) | undefined,
+  /** The flow's own step (`AnimationHoldOptions.step`), the last word it said and when that word came. */
+  step: (() => string) | undefined,
+  stepSaid: string | undefined,
+  stepSince: number | undefined,
   stop: () => void,
   /** The hold's run while it stands and is bounded (the ceiling is a timer owned by it). `undefined` = not holding,
    *  or past its ceiling (masked until an honest false). */
@@ -305,6 +319,9 @@ export function registerAnimationHoldSupplier(label: string, supplier: () => boo
     heldForPlayer: options?.heldForPlayer,
     handsOver: options?.handsOver,
     expire: options?.expire,
+    step: options?.step,
+    stepSaid: undefined,
+    stepSince: undefined,
     stop: () => {},
     run: undefined,
     heldSince: undefined,
@@ -314,15 +331,45 @@ export function registerAnimationHoldSupplier(label: string, supplier: () => boo
   // its OWNER RECOVERY runs, so the wedge behind the hold ends too, not just
   // the hold's own count. The watch is the FAST PATH; the sweep in
   // `refreshAnimationHolds` is the truth (see armCeiling/disarmCeiling).
-  entry.stop = watch(() => safeRead(label, supplier), (holding) => {
+  const stopHolding = watch(() => safeRead(label, supplier), (holding) => {
     if (holding) {
       armCeiling(label, entry);
     } else {
       disarmCeiling(label, entry);
     }
   }, {immediate: true});
+  // (The flow's steps are read at their own edges, and by the sweep as the net — `noteHoldStep`.)
+  const stopSteps = entry.step === undefined ? undefined : watch(() => sayStep(entry), () => noteHoldStep(entry));
+  entry.stop = () => {
+    stopHolding();
+    stopSteps?.();
+  };
   suppliers.set(label, entry);
   store.version++;
+}
+
+/** The word of the flow's step right now — a throwing hook says nothing. */
+function sayStep(entry: SupplierEntry): string | undefined {
+  try {
+    return entry.step?.();
+  } catch {
+    return undefined;
+  }
+}
+
+/** A standing hold whose flow came to ANOTHER step moved now (its first word is the rising edge's own, no step). */
+function noteHoldStep(entry: SupplierEntry): void {
+  if (entry.step === undefined || entry.heldSince === undefined) {
+    return;
+  }
+  const said = sayStep(entry);
+  if (said === undefined || said === entry.stepSaid) {
+    return;
+  }
+  if (entry.stepSaid !== undefined) {
+    entry.stepSince = Date.now();
+  }
+  entry.stepSaid = said;
 }
 
 /** Take a supplier's run off the entry and end it (idempotent) — the registry's own endings all go through here, so
@@ -449,6 +496,7 @@ function armCeiling(label: string, entry: SupplierEntry): void {
     return;
   }
   entry.heldSince = entry.heldSince ?? Date.now();
+  noteHoldStep(entry);
   const run = openHoldRun(label);
   entry.run = run;
   // (A hold claims a story is PLAYING: the page's paint is witnessed for as long as it stands — see the ceiling below.)
@@ -486,6 +534,8 @@ function armCeiling(label: string, entry: SupplierEntry): void {
 function disarmCeiling(label: string, entry: SupplierEntry): void {
   endSupplierRun(entry, {how: 'done'});
   entry.heldSince = undefined;
+  entry.stepSaid = undefined;
+  entry.stepSince = undefined;
   store.expired.delete(label);
 }
 
@@ -647,6 +697,7 @@ export function refreshAnimationHolds(): void {
     }
     if (safeRead(label, entry.supplier)) {
       armCeiling(label, entry); // no-op while expired — the mask holds until an honest false
+      noteHoldStep(entry);
     } else {
       disarmCeiling(label, entry);
     }
@@ -895,12 +946,17 @@ export function activeAnimationHoldDetails(): Array<string> {
   return details;
 }
 
+/** A live hold as a wait: since when it stands, its bound, whom it waits for — and when its flow last came to another step. */
+export type ActiveHoldWait = {
+  label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string, movedAt?: number,
+};
+
 /**
  * THE HOLDS AS WAITS (the wait graph, Э4 — a mechanism enters the graph BY CONSTRUCTION): every hold standing now, with
  * its scope, since when it holds and its ceiling. Read by the graph's hold source once a tick (never reactive).
  */
-export function activeAnimationHoldWaits(): Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string}> {
-  const out: Array<{label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string}> = [];
+export function activeAnimationHoldWaits(): Array<ActiveHoldWait> {
+  const out: Array<ActiveHoldWait> = [];
   for (const [label, entry] of suppliers) {
     if (entry.heldSince !== undefined && !store.expired.has(label) && !store.quarantined.has(label)) {
       // …and the DYNAMIC half of `waitsFor: 'player'` (`heldForPlayer` — the hold's own present-tense word, honoured only
@@ -914,7 +970,8 @@ export function activeAnimationHoldWaits(): Array<{label: string, scope: Animati
         }
       }
       out.push({label, scope: entry.scope, since: entry.heldSince, maxHoldMs: entry.maxHoldMs, waitsFor: entry.waitsFor,
-        ...(playersNow !== undefined ? {playersNow} : {})});
+        ...(playersNow !== undefined ? {playersNow} : {}),
+        ...(entry.stepSince !== undefined ? {movedAt: entry.stepSince} : {})});
     }
   }
   for (const hold of store.manual.values()) {

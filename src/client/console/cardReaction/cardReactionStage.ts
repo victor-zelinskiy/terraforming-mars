@@ -87,6 +87,8 @@ export const cardReactionState = reactive({
    * never «a leaked hold».
    */
   waitingOnPlayer: '',
+  /** …and the scenes it waits out right now (the blocking holds that play, by name; `''` = none) — a step of the chain's hold. */
+  waitsOut: '',
   /** The faces the layer paints right now (seated reactors and warm faces). */
   faces: [] as Array<ReactorFace>,
   /** The chain on stage: the cards in order, how many landed, how many were summarized (ticked past the ceiling). */
