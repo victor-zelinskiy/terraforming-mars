@@ -383,6 +383,8 @@
                 inset 0 0 .3rem rgba(226, 255, 206, 0.5);
         }
         .con-tileplace__coin-body {
+            /* (The amount hangs on the token's corner, outside its box: the coin's own clip — for the sheen this token has not — cut it.) */
+            overflow: visible;
             background: url('./assets/resources/plant.png') center / contain no-repeat;
         }
         /* The amount rides the framework's own dark seat, not the struck-gold ink. */
@@ -419,6 +421,7 @@
                 inset 0 0 .3rem rgba(255, 228, 206, 0.5);
         }
         .con-tileplace__coin-body {
+            overflow: visible;
             background: url('./assets/resources/data.png') center / contain no-repeat;
         }
         .con-tileplace__coin-value {
@@ -453,6 +456,7 @@
                 inset 0 0 .3rem rgba(232, 255, 214, 0.5);
         }
         .con-tileplace__coin-body {
+            overflow: visible;
             background: url('./assets/resources/animal.png') center / contain no-repeat;
         }
         .con-tileplace__coin-value {
