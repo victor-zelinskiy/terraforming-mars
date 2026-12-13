@@ -176,6 +176,8 @@ export type LayoutRead = {
   rings?: Array<RingMeasure>,
   /** The words a cursor's ring lies over, partly — none of them its own tile's (absent in a read older than the question). */
   touched?: Array<{sig: string, label: string, text: string, by: string, px: number}>,
+  /** The boxes the cursor stands on, whatever it draws there (absent in a read older than the question). */
+  hosts?: Array<[number, number, number, number]>,
   /** The units of the screen (absent in a read older than the question). */
   units?: Array<UnitMeasure>,
   /** The framed bands of the screen with nothing painted in them (absent in a read older than the question). */
@@ -434,7 +436,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   //  — and less than a line apart: two rows of a list stand a line apart at least, and a figure is no caption. A plate hung on
   //  a CARD goes by its own card: two refused corporations wear «Недостаточно M€» at the foot of their pictures, and the
   //  pictures are of two heights. And a tile under the CURSOR is lifted off its row.)
-  const lifted = (t: TextMeasure): boolean => (read.rings ?? []).some((r) => overhang(t.box, r.box).every((px) => px <= tol));
+  const lifted = (t: TextMeasure): boolean => [...(read.hosts ?? []), ...(read.rings ?? []).map((r) => r.box)].some((box) => overhang(t.box, box).every((px) => px <= tol));
   const onCard = (t: TextMeasure): boolean => (read.units ?? []).some((u) => overhang(t.box, u.box).every((px) => px <= tol));
   const captions = read.texts.filter((t) => t.em !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t) && /\p{L}{4}/u.test(t.text) && !onCard(t) && !lifted(t));
   captions.forEach((t, i) => {

@@ -1142,11 +1142,15 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   const r2 = (n: number) => Math.round(n * 2) / 2;
   const rings: Array<RingMeasure> = [];
   const touched: NonNullable<LayoutRead['touched']> = [];
+  // (Every host the cursor stands on, whatever ring it draws — a colony's tile wears an inset one, and is lifted all the same.)
+  const grownHosts: Array<Box> = [];
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
     // THE HOST is where the token turns on: the token inherits, so everything inside a lit host reads it too.
     if (!lit(el) || lit(el.parentElement) || !visible(el)) {
       continue;
     }
+    const host = el.getBoundingClientRect();
+    grownHosts.push([r2(host.left), r2(host.top), r2(host.width), r2(host.height)]);
     const own = hardRing(getComputedStyle(el).boxShadow);
     let layer = 0;
     for (const pseudo of ['::after', '::before']) {
@@ -1213,6 +1217,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   out.rings = rings;
   out.touched = touched;
+  out.hosts = grownHosts;
   return out;
 }
 
