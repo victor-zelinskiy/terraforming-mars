@@ -926,7 +926,8 @@ describe('playPrimaryVerb — one button, one promise', () => {
   /** The commit rail's verb follows the play STATE, so A never says «Разыграть»
    *  while something still blocks the play. */
   it('re-labels the commit rail for whatever actually blocks the play', () => {
-    expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-payment'}}).label).to.eq('Configure payment');
+    expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-payment'}, paymentEditor: true})).to.deep.eq({label: 'Configure payment', enabled: true});
+    expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-payment'}}), 'one source: the bumpers mend it, A does nothing').to.deep.eq({label: 'Play now', enabled: false});
     expect(playPrimaryVerb({focused: 'cta', primary: {kind: 'need-preselect', rowIndex: 1}}).label).to.eq('Choose an option');
     const blocked = playPrimaryVerb({focused: 'cta', primary: {kind: 'blocked-requirement', reason: 'x'}});
     expect(blocked.enabled).to.eq(false);
