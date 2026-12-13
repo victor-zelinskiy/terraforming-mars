@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {advanceHeldByNobody, HELD_BY_NOBODY_LOOKS, HeldLook, HeldStreak, NO_HELD_STREAK} from '@/client/console/heldByNobody';
+import {advanceHeldByNobody, HELD_BY_NOBODY_LOOKS, HeldLook, HeldStreak, holdHasAMover, NO_HELD_STREAK} from '@/client/console/heldByNobody';
 
 /*
  * A QUESTION HELD BY NOBODY (#419): three stands of thirty seconds in two whole games, and no record — the Parliament
@@ -31,6 +31,13 @@ describe('heldByNobody — a held question has a mover', () => {
       expect(walk(times(40, look)).said, JSON.stringify(look)).to.deep.equal([]);
       expect(walk([...times(HELD_BY_NOBODY_LOOKS - 1), look, ...times(HELD_BY_NOBODY_LOOKS - 1)]).said, `${JSON.stringify(look)} starts the count again`).to.deep.equal([]);
     }
+  });
+
+  it('a hold that names its mover is nobody\'s fault — «the sitting opens it» is the one word that names none', () => {
+    for (const hold of ['announce-gate', 'lateral', 'parked', 'deferred', 'yielded', 'hand-pick', 'handoff', 'board-story']) {
+      expect(holdHasAMover(hold), hold).to.equal(true);
+    }
+    expect([holdHasAMover('sitting'), holdHasAMover('')]).to.deep.equal([false, false]);
   });
 
   it('another question is another stand', () => {
