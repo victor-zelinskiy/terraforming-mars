@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {spawnSync} from 'node:child_process';
-import {mkdtempSync, writeFileSync} from 'node:fs';
+import {mkdtempSync, readFileSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -38,5 +38,11 @@ describe('the e2e flake ledger', () => {
   it('CONTROL — a test whose whole FILE is absent (a shard that brought no report) stays judged', () => {
     const {code} = run(history, [{file: 'other.spec.ts', title: 'anything', status: 'expected'}]);
     expect(code, 'absence is no cure').to.equal(1);
+  });
+
+  it('a run of CHOSEN tests (`grep`) is no run of the window: the workflow leaves the ledger to whole passes', () => {
+    const workflow = readFileSync('.github/workflows/playwright-e2e.yml', 'utf8');
+    const step = workflow.slice(workflow.indexOf('- name: Update flake ledger'));
+    expect(step.slice(0, step.indexOf('run:'))).to.contain('inputs.grep == \'\'').and.to.contain('inputs.retries == \'\'');
   });
 });
