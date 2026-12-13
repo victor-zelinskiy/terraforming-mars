@@ -553,7 +553,7 @@
                     <template v-for="m in [soleMark(row.choice)]" :key="row.id + '#sole'">
                       <span v-if="m !== undefined" class="con-composer__sole" data-seeded-mark :data-hint="$t(m.hint)">{{ $t(m.mark) }}</span>
                     </template>
-                    <span v-if="chosenImpact(row.choice) !== ''" class="con-composer__row-impact">
+                    <span v-if="chosenImpact(row.choice) !== ''" class="con-composer__row-impact" v-bind="chosenImpactPromise(row.choice)">
                       <i v-if="chosenImpactIcon(row.choice)" class="con-composer__row-impact-icon" :class="iconClass(chosenImpactIcon(row.choice))" aria-hidden="true"></i>{{ chosenImpact(row.choice) }}
                     </span>
                     <!-- The SECOND payout of a multi pick, in cards (Strategic Shift) — its own icon, the same arithmetic. -->
@@ -900,6 +900,7 @@ import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, option
 import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleDeclinePlate.vue';
 import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
 import ConsoleAmountOperation from '@/client/components/console/foundation/ConsoleAmountOperation.vue';
 import ConsoleVenusBonusRow from '@/client/components/console/foundation/ConsoleVenusBonusRow.vue';
@@ -4024,6 +4025,12 @@ function chosenImpact(c: ComposerChoice): string {
   }
   const from = card.resources ?? 0;
   return `${from} → ${Math.max(0, from + c.amount)}`;
+}
+/** The same gain as a promise of the press (`poolPromise`): the price beside it is not the whole of what the pool comes to. */
+function chosenImpactPromise(c: ComposerChoice): Record<string, string | number> {
+  const multi = multiPicks.value[c.id];
+  const gain = c.multiSelect?.revealGain;
+  return multi === undefined || gain === undefined || !isMultiCardChoice(c) ? {} : promiseAttrs(poolStep(gain.resource, multi.length * gain.amount));
 }
 /**
  * The multi-pick's SECOND payout, in cards («+N» beside the cards icon — Strategic Shift's draw per card thrown):
