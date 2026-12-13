@@ -748,7 +748,7 @@
                   <template v-for="m in [soleMark(item.choice)]" :key="item.id + '#sole'">
                     <span v-if="m !== undefined" class="con-composer__sole" data-seeded-mark :data-hint="$t(m.hint)">{{ $t(m.mark) }}</span>
                   </template>
-                  <span v-if="chosenImpact(item.choice) !== ''" class="con-composer__row-impact">{{ chosenImpact(item.choice) }}</span>
+                  <span v-if="chosenImpact(item.choice) !== ''" class="con-composer__row-impact" v-bind="chosenImpactPromise(item.choice)">{{ chosenImpact(item.choice) }}</span>
                 </div>
               </template>
             </div>
@@ -1220,6 +1220,7 @@ import {isBoilerplateTitle} from '@/client/console/consoleTaskSummary';
 // The «ДАЛЕЕ» row's inline tile pictogram (the same art as the card face).
 import {tileIconStyle} from '@/client/console/consoleTileIcon';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {holderGainOutcome, holderGainOutcomeReading, holderLossOutcome, holderLossOutcomeReading, holderRoleIcons, holderRoleOf} from '@/client/console/holderRoles';
 import {readingLineText} from '@/client/console/readingText';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
@@ -4662,6 +4663,12 @@ function nestedAnswerOf(c: ComposerChoice): {pick: string, input: PlayerInputMod
   const answered = orDescents.value[c.id];
   return answered !== undefined && picks.value[c.id] === String(answered.item.optionIndex) ?
     {pick: answered.pick, input: answered.item.nested} : undefined;
+}
+/** The same gain as a promise of the press (`poolPromise`) — a multi pick pays a pool of the viewer's. */
+function chosenImpactPromise(c: ComposerChoice): Record<string, string | number> {
+  const multi = multiPicks.value[c.id];
+  const gain = c.multiSelect?.revealGain;
+  return multi === undefined || gain === undefined ? {} : promiseAttrs(poolStep(gain.resource, multi.length * gain.amount));
 }
 function chosenImpact(c: ComposerChoice): string {
   // Multi-select payout (generic revealGain metadata).
