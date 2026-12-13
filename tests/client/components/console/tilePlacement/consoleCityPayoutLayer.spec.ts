@@ -157,7 +157,7 @@ describe('ConsoleCityPayoutLayer — the stage of a tile that pays a card', () =
     const read = wrapper.find('[data-city-payout-read]');
     expect(read.find('.con-citypay__read-icon').classes()).to.include.members(iconClassFor('animal').split(' '));
     expect(read.find('.con-citypay__read-from').text()).to.eq('2');
-    expect(read.find('.con-citypay__read-to').text()).to.eq('2');
+    expect(read.classes(), 'nothing has landed: the count alone, never «2 → 2»').to.include('con-citypay__read--start');
 
     // The plate is measured: the card takes its box.
     cityPayoutState.card = pets(200, 280, model);
@@ -173,6 +173,7 @@ describe('ConsoleCityPayoutLayer — the stage of a tile that pays a card', () =
     expect(wrapper.findAll('.con-citypay__flash')).to.have.length(1);
     expect(wrapper.find('.con-citypay__read-from').text(), 'the reading keeps where it started').to.eq('2');
     expect(wrapper.find('.con-citypay__read-to').text()).to.eq('4');
+    expect(wrapper.find('[data-city-payout-read]').classes()).to.not.include('con-citypay__read--start');
 
     // A card the view carries no model for: the pristine printed face.
     cityPayoutState.card = pets(200, 280, undefined);
