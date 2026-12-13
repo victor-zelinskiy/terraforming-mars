@@ -1433,13 +1433,13 @@ export function seedTilePlacementRewardHold(): void {
   // cell's own printed bonus and the move's rating stay the scene's own promise, never a reaction's share.
   declareHeldAnswers([
     ...repeatedSpecs(pendingBonuses, Math.max(0, pendingBonusRepeats - 1)),
-    // …and what the ENACTED LAW paid for the cell («СРАБАТЫВАНИЕ КАРТЫ», iteration 4): the law's record names the
-    // same rows — declared, the seeder ATTACHES the law to this scene, and the law's wave asks for it.
-    ...lawWaveSpecsOf(pendingLawWave),
     ...pendingAresFlights.map((f) => f.spec),
     ...pendingCityPayouts.filter((p) => p.own).flatMap((p) => cityPayoutReactionSpecs(p.payout)),
     ...(pendingMoveReward?.reactions ?? []),
   ]);
+  // …and what the ENACTED LAW paid for the cell («СРАБАТЫВАНИЕ КАРТЫ», iteration 4): the law's record names the same rows —
+  // declared IN ITS NAME, the seeder ATTACHES the law to this scene, and the law's wave asks for it.
+  declareHeldAnswers(lawWaveSpecsOf(pendingLawWave), pendingLawWave?.resolution);
   // …and the points they bring their cards (the museum's «1 per 2 data»): the VP cell is derived (PL-014 / PL-073).
   beginPanelVpHold(ownCityPayoutVp(pendingCityPayouts));
   // The score cell's ledger nets them out of each card's share — the payout's own token brings them (TR55, К-V3:

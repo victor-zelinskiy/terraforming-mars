@@ -465,15 +465,23 @@ export function seedCardReactionHolds(
   // holder's cell keeps the raw-hold attribution: the hero's card half and the board's cell scene hold AND fly those
   // themselves (the cell scene from the CELL — named in the contract as not migrated).
   const hostHeld: Record<string, number> = {};
+  // …and what a host declared IN A REACTOR's NAME is that reactor's alone, whoever stands first in line for the row.
+  const namedHeld = new Map<string, number>();
+  const named = (reactor: string, row: string): string => `${reactor} ${row}`;
   for (const spec of declared) {
     const row = railRowKey(spec);
+    if (spec.answerOf !== undefined) {
+      namedHeld.set(named(spec.answerOf, row), (namedHeld.get(named(spec.answerOf, row)) ?? 0) + spec.amount);
+      continue;
+    }
     hostHeld[row] = Math.max(0, (hostHeld[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount));
   }
   for (const row of Object.keys(heldNow)) {
     if (row.startsWith('card-resource:')) {
       // …never LESS than a host's declaration on the same row: a scene that told the answer with the commit held (the
       // live pick's receive — TR78) declares the row and holds nothing, and used to be zeroed here into a second chain.
-      hostHeld[row] = Math.max(hostHeld[row] ?? 0, heldNow[row] - (heldBefore[row] ?? 0));
+      const inNames = [...namedHeld].reduce((sum, [key, n]) => key.endsWith(` ${row}`) ? sum + n : sum, 0);
+      hostHeld[row] = Math.max(hostHeld[row] ?? 0, heldNow[row] - (heldBefore[row] ?? 0) - inNames);
     }
   }
   let queued = false;
@@ -484,7 +492,11 @@ export function seedCardReactionHolds(
     for (const spec of [...group.rail, ...group.cards]) {
       const row = railRowKey(spec);
       const signed = spec.direction === 'loss' ? -spec.amount : spec.amount;
-      if (signed > 0 && (hostHeld[row] ?? 0) >= signed) {
+      const inName = namedHeld.get(named(group.card, row)) ?? 0;
+      if (signed > 0 && inName >= signed) {
+        namedHeld.set(named(group.card, row), inName - signed);
+        rows.add(row);
+      } else if (signed > 0 && (hostHeld[row] ?? 0) >= signed) {
         hostHeld[row] -= signed;
         rows.add(row);
       } else if (signed > 0) {
