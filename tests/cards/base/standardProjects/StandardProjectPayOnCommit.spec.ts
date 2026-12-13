@@ -39,6 +39,7 @@ describe('StandardProject pay-on-commit', () => {
     runAllActions(game);
     const selectSpace = cast(player.popWaitingFor(), SelectSpace);
     expect(selectSpace.placementContext?.cancellable).is.true;
+    expect(selectSpace.placementContext?.price, 'the prompt says what its pick charges').deep.eq({megacredits: 25});
     expect(game.board.getCities(player)).is.empty;
 
     selectSpace.process({type: 'space', spaceId: selectSpace.spaces[0].id});
@@ -47,6 +48,14 @@ describe('StandardProject pay-on-commit', () => {
     expect(player.megaCredits).eq(5);
     expect(game.board.getCities(player)).has.length(1);
     expect(player.production.megacredits).eq(1);
+  });
+
+  it('a price split over two stocks is said as it was split — and a card\'s own pool is no row of the stock', () => {
+    player.megaCredits = 30;
+    player.heat = 10;
+    new CityStandardProject().payAndExecute(player, Payment.of({megacredits: 15, heat: 10, auroraiData: 1}));
+    runAllActions(game);
+    expect(cast(player.popWaitingFor(), SelectSpace).placementContext?.price).deep.eq({megacredits: 15, heat: 10});
   });
 
   it('City: cancelling spends nothing, places nothing, and flags the action cancelled', () => {

@@ -5,8 +5,9 @@ import {Priority} from './Priority';
 import {PlacementType} from '../boards/PlacementType';
 import {Message} from '../../common/logs/Message';
 import {createMarsSelectSpace} from '../boards/marsSelectSpaceHelper';
-import {cancellablePlacement} from '../inputs/placementContext';
+import {cancellablePlacement, priceOfPayment} from '../inputs/placementContext';
 import {CardName} from '../../common/cards/CardName';
+import {Payment} from '../../common/inputs/Payment';
 import {InputError} from '../inputs/InputError';
 
 /**
@@ -47,6 +48,8 @@ export class StandardProjectPlacement extends DeferredAction<undefined> {
        * AFTER the tile is placed.
        */
       canAffordOptions?: CanAffordOptions,
+      /** The project's own payment, chosen and not yet taken: the cell's press takes it, and the prompt says so. */
+      payment?: Payment,
       commit: (space: Space) => void,
     }) {
     super(player, opts.priority ?? Priority.DEFAULT);
@@ -88,7 +91,9 @@ export class StandardProjectPlacement extends DeferredAction<undefined> {
       // project: the card is right there, and dropping it left every standard
       // placement on the board saying only «стандартный проект» when it could
       // say which one (and let the player open it).
-      placementContext: cancellablePlacement({kind: 'standardProject', card: this.opts.sourceCard}),
+      placementContext: cancellablePlacement(
+        {kind: 'standardProject', card: this.opts.sourceCard},
+        this.opts.payment === undefined ? undefined : priceOfPayment(this.opts.payment)),
       onCancel: () => {
         this.player.pendingPlacementCancelled = true;
       },

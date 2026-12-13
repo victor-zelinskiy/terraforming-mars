@@ -230,6 +230,12 @@ export type PlacementContext = {
   reason?: string | Message;
   /** Where the placement came from, for the banner's source line. */
   source?: ChoiceContextSource;
+  /**
+   * WHAT THE PICK ITSELF CHARGES — a pay-on-commit placement (a standard project) has taken nothing yet: the stock still
+   * reads whole, and the press on the cell takes the project's price with the cell's own. By the stock row's icon key
+   * (`megacredits`, `heat` — Helion); absent when the placement is paid for already, on an older server too.
+   */
+  price?: Partial<Record<keyof Units, number>>;
 }
 
 /**

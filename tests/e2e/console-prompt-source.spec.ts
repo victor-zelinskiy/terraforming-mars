@@ -110,12 +110,15 @@ async function createGame(request: APIRequestContext): Promise<string> {
 }
 
 
-/** Serve a fixed prompt on every poll. */
-async function injectPrompt(page: Page, waitingFor: unknown): Promise<void> {
+/** Serve a fixed prompt on every poll — and the production it asks about: a view that disagrees with its own prompt is no server's. */
+async function injectPrompt(page: Page, waitingFor: {payProduction?: {units: Record<string, number>}}): Promise<void> {
   await page.route('**/api/player*', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     body.waitingFor = waitingFor;
+    for (const [unit, amount] of Object.entries(waitingFor.payProduction?.units ?? {})) {
+      body.thisPlayer[`${unit === 'megacredits' ? 'megacredit' : unit === 'plants' ? 'plant' : unit}Production`] = amount;
+    }
     await route.fulfill({response, json: body});
   });
 }

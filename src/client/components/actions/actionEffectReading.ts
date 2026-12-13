@@ -82,10 +82,10 @@ export function gainHasNoEffect(effect: ActionEffect): boolean {
 /**
  * WHAT A CHIP PROMISES, AS A FIGURE THAT CAN BE CHECKED (`poolPromise`): the viewer's own pool it moves and its «now →
  * then» — or the bare step of a chip that prints a delta. Undefined where the chip speaks of none — a card's resources (a `host`, a note naming the target), a unit a law
- * replaced or refused, a victory-point reading.
+ * replaced or refused, a victory-point reading, a pool of another seat (`ofTarget`).
  */
 export function chipPromiseOf(effect: ActionEffect): PoolPromise | undefined {
-  if (effect.host !== undefined || (effect.icons?.length ?? 0) > 1 || divertedChip(effect) || vetoedChip(effect)) {
+  if (effect.host !== undefined || effect.ofTarget === true || (effect.icons?.length ?? 0) > 1 || divertedChip(effect) || vetoedChip(effect)) {
     return undefined;
   }
   const production = effect.note === 'production';

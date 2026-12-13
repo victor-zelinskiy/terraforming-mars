@@ -111,6 +111,7 @@ function chipsFromMetadata(m: OptionMetadata | undefined): Array<ActionEffect> {
       amount: m.amount,
       current: m.player?.current,
       resulting: m.player?.resulting,
+      ...(m.player !== undefined && !gain ? {ofTarget: true as const} : {}),
     });
   } else if (m.global !== undefined) {
     out.push({

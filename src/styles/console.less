@@ -12142,6 +12142,9 @@ html.console-mode {
         line-height: 1.2;
         color: @con-text;
     }
+    /* WHO asked, and what the pick pays for it (a standard project: nothing was taken yet). One line; a long name of the
+       source gives the price the next one rather than a cut. */
+    &__source { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; min-width: 0; }
     &__staged-price {
         grid-area: price;
         display: inline-flex;

@@ -109,6 +109,7 @@ export class GreeneryStandardProject extends StandardProjectCard {
       title: 'Select space for greenery tile',
       spaces,
       canAffordOptions,
+      payment,
       commit: (space) => this.commitInScope(player, () => {
         // Charge BEFORE placing — see CityStandardProject for why the order is
         // load-bearing (the tile's own costs must be measured against what is

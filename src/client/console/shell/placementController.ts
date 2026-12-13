@@ -35,6 +35,7 @@ import {resolutionZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {openConsoleCardZoom} from '@/client/console/consoleCardZoom';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {promptSourceView, PromptSourceView} from '@/client/console/promptSource';
+import type {StockPrice} from '@/client/console/afterPrice';
 import {PlacementConversion, PlacementShape, StagedPlayPlate, stagedPlayPlate} from '@/client/console/placementDossier';
 import {cardGrantOwedTo} from '@/client/console/cardGrantHost';
 import {placementKicker} from '@/client/console/consoleTaskSummary';
@@ -541,6 +542,9 @@ export function createPlacementController(shell: PlacementPort) {
     }
     return stagedPlayPlate({card: arm.cardName, flow: arm.flow, phase: placementFlowState.phase, receipt: arm.receipt});
   });
+
+  /** What a LIVE pay-on-commit prompt charges with the pick (a standard project's own price — `placementContext.price`). */
+  const placementDuePrice = computed((): StockPrice | undefined => placementRawSpaceModel.value?.placementContext?.price);
 
   const placementStagedBar = computed((): PlacementStagedState | undefined => {
     const arm = stagedPlayState.arm;
@@ -1715,6 +1719,7 @@ export function createPlacementController(shell: PlacementPort) {
     placementMoveFrom,
     placementStaged,
     placementStagedPlate,
+    placementDuePrice,
     placementStagedBar,
     planetFocusTarget,
     scaleStoryReadBlocked,
