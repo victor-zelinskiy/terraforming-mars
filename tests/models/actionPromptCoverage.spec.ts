@@ -15,15 +15,6 @@ import {SelectPayment} from '../../src/server/inputs/SelectPayment';
 import {SelectPaymentDeferred} from '../../src/server/deferredActions/SelectPaymentDeferred';
 import {AndOptions} from '../../src/server/inputs/AndOptions';
 import {StormCraftIncorporated} from '../../src/server/cards/colonies/StormCraftIncorporated';
-import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
-import {Fish} from '../../src/server/cards/base/Fish';
-import {Tardigrades} from '../../src/server/cards/base/Tardigrades';
-import {TechnologyDemonstration} from '../../src/server/cards/base/TechnologyDemonstration';
-import {TitaniumMine} from '../../src/server/cards/base/TitaniumMine';
-import {Trees} from '../../src/server/cards/base/Trees';
-import {IProjectCard} from '../../src/server/cards/IProjectCard';
-import {SpaceType} from '../../src/common/boards/SpaceType';
-import {MarsArmyMechs} from '../../src/server/cards/turmoilRedux/MarsArmyMechs';
 import {Supercomputer} from '../../src/server/cards/turmoilRedux/Supercomputer';
 import {DIVERTED_RESEARCH_ID} from '../../src/server/parliament/resolutions/reds/DivertedResearch';
 import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes';
@@ -34,8 +25,9 @@ import {ActionPreviewBranch, ActionPreviewStep} from '../../src/common/models/Ac
 import {actionPreview} from '../../src/server/models/actionPreview';
 import {MAX_TEMPERATURE, MAX_VENUS_SCALE, MAX_OXYGEN_LEVEL} from '../../src/common/constants';
 import {testGame} from '../TestGame';
+import {midGame} from './midGameTable';
 import {TestPlayer} from '../TestPlayer';
-import {addCity, addOcean, setTemperature, setVenusScaleLevel, setOxygenLevel, churn} from '../TestingUtils';
+import {setTemperature, setVenusScaleLevel, setOxygenLevel, churn} from '../TestingUtils';
 import {PREMIUM_SCOPE_MODULES, inPremiumScope} from '../../src/common/cards/premiumScope';
 
 /*
@@ -233,38 +225,10 @@ const PROFILES: ReadonlyArray<Profile> = [
     },
   },
   {
-    // THE MIDDLE OF A GAME: an action that needs something of the table — a rating raised this generation, cards in the
-    // hand, a production to lower, a city beside an ocean, a colony, delegates in reserve, stages passed on the
-    // Hydronetwork, another action already used. A seat alone on an empty board let twenty-two cards of the scope never
-    // act, and every check of this file skipped them in silence.
+    // THE MIDDLE OF A GAME (`midGameTable.ts`): what an action that needs something of the table finds on it.
     label: 'mid-game',
     options: {turmoilReduxExpansion: true, coloniesExtension: true, venusNextExtension: true, deltaProjectExpansion: true},
-    apply: (game, player, card) => {
-      game.phase = Phase.ACTION;
-      player.hasIncreasedTerraformRatingThisGeneration = true;
-      player.production.override({megacredits: 3, steel: 3, titanium: 3, plants: 3, energy: 3, heat: 3});
-      player.heat = 20;
-      const others: ReadonlyArray<ICard> = [new Tardigrades(), new Fish(), new Dirigibles(), new Supercomputer(), new MarsArmyMechs()];
-      for (const other of others.filter((candidate) => candidate.name !== card.name)) {
-        other.resourceCount = 2;
-        player.playedCards.push(other as IProjectCard);
-      }
-      player.actionsThisGeneration.add(CardName.TARDIGRADES);
-      player.cardsInHand.push(new TitaniumMine(), new TechnologyDemonstration(), new Trees());
-      const ocean = addOcean(player);
-      const city = game.board.getAdjacentSpaces(ocean).find((space) => space.spaceType === SpaceType.LAND && space.tile === undefined);
-      addCity(player, city?.id);
-      player.popWaitingFor();
-      game.deferredActions.runAll(() => {});
-      const camp = game.board.getNonReservedLandSpaces().find((space) => space.tile === undefined);
-      game.nomadSpace = camp?.id;
-      game.colonies[0].addColony(player);
-      game.deferredActions.runAll(() => {});
-      player.popWaitingFor();
-      if (player.deltaProjectData !== undefined) {
-        player.deltaProjectData.position = 4;
-      }
-    },
+    apply: midGame,
   },
   {
     label: 'at the source of the Hydronetwork',

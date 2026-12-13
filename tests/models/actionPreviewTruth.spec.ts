@@ -11,12 +11,16 @@ import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {actionPreview} from '../../src/server/models/actionPreview';
 import {effectForecastForAction} from '../../src/server/models/effectForecast';
 import {GameModule} from '../../src/common/cards/GameModule';
+import {CardName} from '../../src/common/cards/CardName';
 import {PREMIUM_SCOPE_MODULES, inPremiumScope} from '../../src/common/cards/premiumScope';
 import {ColonyName} from '../../src/common/colonies/ColonyName';
 import {Payment} from '../../src/common/inputs/Payment';
 import {ActionPreviewBranch} from '../../src/common/models/ActionPreviewModel';
 import {SelectPaymentModel} from '../../src/common/models/PlayerInputModel';
 import {runAllActions} from '../TestingUtils';
+import {TitaniumMine} from '../../src/server/cards/base/TitaniumMine';
+import {SelfReplicatingRobots} from '../../src/server/cards/promo/SelfReplicatingRobots';
+import {midGame} from './midGameTable';
 import {Rows, cellRows, chipRows, furnishedTable, rowsOf, seatHolders, sum} from './previewTruth';
 
 /**
@@ -40,15 +44,45 @@ function paymentRows(branch: ActionPreviewBranch): Rows {
     {'stock:megacredits': -(step.input as SelectPaymentModel).amount} : {}));
 }
 
+/** A state only this card's action asks for — where neither the furnished table nor the middle of a game lets a branch act. */
+const OWN_STATE: Partial<Record<CardName, typeof midGame>> = {
+  // «If you have no energy resources, +1 energy production».
+  [CardName.FACTORUM]: (_game, player) => {
+    player.stock.override({megacredits: 60});
+  },
+  // «Double the resources on a card here»: a card hosted before.
+  [CardName.SELF_REPLICATING_ROBOTS]: (_game, _player, card) => {
+    const hosted = new TitaniumMine();
+    hosted.resourceCount = 2;
+    (card as SelfReplicatingRobots).targetCards.push(hosted);
+  },
+  // The first step of the Hydronetwork: the tags its path asks for.
+  [CardName.DELTA_PROJECT]: (_game, player) => {
+    player.tagsForTest = {building: 2, power: 2, earth: 2, space: 2, science: 2};
+  },
+};
+
+/** Branches no table lets act, each with its reason. */
+const NOT_JUDGED: Readonly<Record<string, string>> = {};
+
+/** What a pick of cards pays, said in the pick itself («+2 M€ for each» — Ceres Tech Market), for the one card answered. */
+function pickRows(branch: ActionPreviewBranch): Rows {
+  return sum(...branch.steps.map((step): Rows => {
+    const gain = step.kind === 'input' ? step.multiSelect?.revealGain : undefined;
+    return gain === undefined ? {} : {[`stock:${gain.resource}`]: gain.amount};
+  }));
+}
+
 type Verdict = {branches: number, judged: boolean, wrong: Array<string>};
 
-function activate(card: ICard, module: GameModule, position: number): Verdict {
+function activate(card: ICard, module: GameModule, position: number, furnish?: typeof midGame): Verdict {
   const [game, player] = furnishedTable(module);
   seatHolders(game, player, card);
   if (card.resourceType !== undefined) {
     card.resourceCount = 8;
   }
   player.playedCards.push(card as IProjectCard);
+  furnish?.(game, player, card);
   if (!isIActionCard(card)) {
     return {branches: 0, judged: false, wrong: []};
   }
@@ -103,7 +137,7 @@ function activate(card: ICard, module: GameModule, position: number): Verdict {
     const certainty = fact.condition?.chosen?.certainty ?? fact.certainty;
     return certainty === 'exact' || (certainty === 'deferred' && !visited);
   }).map((fact) => chipRows(fact.effects)));
-  const told = sum(chipRows(branch.effects), paymentRows(branch), table, cells);
+  const told = sum(chipRows(branch.effects), paymentRows(branch), pickRows(branch), table, cells);
   const wrong = Object.keys(before).flatMap((row) => {
     const moved = after[row] - before[row];
     return (told[row] ?? 0) === moved || (stopped && moved === 0) ? [] : [`${row}: told ${told[row] ?? 0}, moved ${moved}`];
@@ -117,6 +151,7 @@ describe('action-preview truth', function() {
 
   it('every branch of every card action moves on the rail exactly what its set-up says', () => {
     const wrong: Array<string> = [];
+    const unjudged: Array<string> = [];
     let judged = 0;
     for (const manifest of ALL_MODULE_MANIFESTS.filter((m) => SCOPE.includes(m.module))) {
       for (const [name, entry] of Object.entries({...manifest.projectCards, ...manifest.corporationCards, ...manifest.preludeCards})) {
@@ -125,7 +160,17 @@ describe('action-preview truth', function() {
           continue;
         }
         for (let position = 0, branches = 1; position < branches; position++) {
-          const verdict = activate(new Factory(), manifest.module, position);
+          // (A branch this table refuses is asked again in the middle of a game, then in its card's own state: what none
+          // of them lets act is NAMED below.)
+          let verdict = activate(new Factory(), manifest.module, position);
+          for (const furnish of [midGame, OWN_STATE[name as CardName]]) {
+            if (!verdict.judged && furnish !== undefined) {
+              verdict = activate(new Factory(), manifest.module, position, furnish);
+            }
+          }
+          if (!verdict.judged) {
+            unjudged.push(`${name} · branch ${position}`);
+          }
           branches = Math.max(branches, verdict.branches);
           judged += verdict.judged ? 1 : 0;
           wrong.push(...verdict.wrong.map((row) => `${name} · branch ${position} — ${row}`));
@@ -133,6 +178,7 @@ describe('action-preview truth', function() {
       }
     }
     expect(wrong, `told one number, moved another:\n  ${wrong.join('\n  ')}`).to.deep.eq([]);
+    expect(unjudged, 'branches no table lets act — judged by nobody').to.deep.eq(Object.keys(NOT_JUDGED));
     expect(judged, 'the sweep is not vacuous').to.be.greaterThan(190);
   });
 });
