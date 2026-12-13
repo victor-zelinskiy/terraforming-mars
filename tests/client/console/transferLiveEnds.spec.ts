@@ -125,8 +125,9 @@ describe('a flight end is an object — measured now', () => {
     const original = console.warn;
     console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
     let born: string | undefined;
+    const clock = motion = installMotionClock();
     try {
-      await runResourceTransfers({
+      await clock.drive(runResourceTransfers({
         specs: [{channel: 'stock', resource: 'megacredits', amount: 1}], source: {}, origins: [{x: 40, y: 40}],
         destination: {el: row, fx: 0.5, fy: 0.5}, arrival: 'auto',
         onLeft: () => {
@@ -135,7 +136,7 @@ describe('a flight end is an object — measured now', () => {
         onTouchdown: (_spec, report) => {
           born = report.born;
         },
-      });
+      }), 'the flight\'s end', 6_000);
     } finally {
       console.warn = original;
       unstage();
