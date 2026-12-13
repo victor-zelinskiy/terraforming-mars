@@ -147,20 +147,17 @@ means weight/size, never sub-70 % ink: `__desc` → `fade(@con-text, 88%)`
 (focused → full), way-finder 64 %, idle meta 66 %, cardScoped cyan 92 %,
 dossier ordinal 70 %, summary labels/notes 76-80 %.
 
-**DSL ink on dark canvases (`.con-dsl-dark-ink()` in `console.less`):** the
-render-DSL graphic carries the CARD FACE's near-black ink («или», colons,
-`card-text-normal/bold` formulas, the ± PNG sprites), which vanishes in the
-`__graphic` / `__rule-graphic` dark wells — the same latent bug the journal
-popover solved in `effects_overlay.less` §`.effect-item__render`. The mixin
-is the console-corrected port of that recipe: light text `#eaf3fc` for
-`.card-text-*:not(.card-plate)` and `.card-special`, dark ink kept INSIDE
-light plates (`.card-plate`, trade-discount numeral), cancelled-arrow
-`::after` recolored — and because the console paint baseline strips `filter`
-permanently (no `invert` for the ± sprites), the `card-minus`/`card-plus`
-boxes drop their PNG and DRAW the glyph via `::after`. Applied inside
-`.con-efx__graphic`, `.con-efx__rule-graphic` AND `.con-cardactions__graphic`
-(the actions canvas had the same latent ink). State stays box-shadow/color
-only.
+**The formula is the card's own (`ConsoleCardFormula.vue`):** the tile of an
+action, the tile of an effect, the dossier's rule, the repeated action (the
+composer, the play sheet, the Hydronetwork's pick) draw their printed formula
+through the premium face's renderer (`buildMechanics` → `PremiumMechanicsPanel`)
+— the gold arrow and the bronze plate that stand on the card beside them. The
+old face's nodes (`CardRenderEffectBoxComponent`, its red arrow, the dark-ink
+map that made it readable here) are gone from the console's browse screens. The
+host's well is the frame: the formula draws none (`.con-pformula--bare`). A
+source with no formula says its words (`text`). Guard:
+`tests/client/components/console/consoleCardFormula.spec.ts` walks every action
+and every effect of the scope — none draws an empty stage or an unknown chip.
 
 ## Input
 

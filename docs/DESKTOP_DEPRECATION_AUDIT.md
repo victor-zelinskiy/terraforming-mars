@@ -122,7 +122,7 @@ Format: `module` — console importer.
 | `card/CardFace.vue` | `ConsoleHandSection`, `ConsoleInfoMode`, `ConsolePlayCardConfirm`, `ConsoleRevealOverlay`, `ConsoleStartScene`, `ConsoleTaskHost`, `ConsoleDraftTray`, … |
 | `premiumCard/PremiumCard.vue`, `premiumCardTheme` | `ConsoleCardFaceLite`, `ConsolePlayedCardLite` |
 | `card/CardTitle/CardCost/CardTags/CardContent/CardExpansion/CardVictoryPoints/CardRequirementsComponent` | `ConsoleCardFaceLite` |
-| `card/CardRenderData`, `CardRenderEffectBoxComponent` | `ConsoleCardActions` |
+| `card/CardRenderData`, `CardRenderEffectBoxComponent` | the notification popovers (`EffectBlock`, `EffectDetailsPanel`) |
 | `card/CardZoomModal`, `CardZoomCard`, `cardZoomTypes` | `ConsoleShell`, `consoleCardZoom` |
 | **`WaitingFor.vue`** | `ConsoleShell` — ⚠️ pulls `PlayerInputFactory` → `Select*.vue`, `modalInputs/*`, `MandatoryInputModal`, `PlacementBanner` |
 | **`GameBoardView.vue`** | `ConsoleBoardSection` — ⚠️ pulls `Board`, `BoardSpace`, `moon/`, `pathfinders/`, `turmoil/`, arc-scale chain |

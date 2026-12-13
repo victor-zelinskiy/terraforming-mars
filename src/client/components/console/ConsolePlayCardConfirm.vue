@@ -361,10 +361,8 @@
                 <template v-else-if="row.kind === 'repeat'">
                   <div class="con-composer__row-label">{{ $t('Action to repeat') }}</div>
                   <div v-if="repeatResult !== undefined" class="con-composer__repeatpick">
-                    <div class="con-composer__repeatpick-graphic card-container" v-i18n v-strip-action-prefix>
-                      <CardRenderEffectBoxComponent v-if="repeatNode !== undefined && repeatNode.actionNode !== undefined" :effectData="repeatNode.actionNode" />
-                      <CardRenderData v-else-if="repeatNode !== undefined && repeatNode.renderRoot !== undefined" :renderData="repeatNode.renderRoot" />
-                      <span v-else class="con-composer__graphic-text">{{ repeatNode !== undefined ? repeatNode.text : '' }}</span>
+                    <div class="con-composer__repeatpick-graphic" v-i18n v-strip-action-prefix>
+                      <ConsoleCardFormula :node="repeatNode?.actionNode" :root="repeatNode?.renderRoot" :text="repeatNode?.text" textClass="con-composer__graphic-text" />
                     </div>
                     <span class="con-composer__repeatpick-name">{{ $t(repeatResult.chosenCard) }}</span>
                   </div>
@@ -827,8 +825,7 @@ import {Color} from '@/common/Color';
 import {displayNameForColor, participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
-import CardRenderEffectBoxComponent from '@/client/components/card/CardRenderEffectBoxComponent.vue';
-import CardRenderData from '@/client/components/card/CardRenderData.vue';
+import ConsoleCardFormula from '@/client/components/console/ConsoleCardFormula.vue';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 // ConsoleCardFaceLite — the answered target row's miniature (PL-269: the template used it while the Options form never
 // registered it, so the row rendered an unknown <consolecardfacelite> tag — no miniature, ever; the import is the binding now).

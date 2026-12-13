@@ -86,15 +86,9 @@
             <div v-if="tile.party !== undefined" class="con-cardactions__graphic con-cardactions__graphic--party">
               <ConsolePartyFormula :party="tile.party" :renderRoot="tile.node.renderRoot" size="compact" />
             </div>
-            <!-- THE LAW's action row — the printed formula off the face, the action row alone. -->
-            <div v-else-if="tile.resolutionAction !== undefined" class="con-cardactions__graphic card-container" v-i18n v-strip-action-prefix>
-              <CardRenderData v-if="tile.node.renderRoot !== undefined" :renderData="tile.node.renderRoot" />
-              <span v-else class="con-cardactions__graphic-text">{{ tile.node.text }}</span>
-            </div>
-            <div v-else class="con-cardactions__graphic card-container" v-i18n v-strip-action-prefix>
-              <CardRenderEffectBoxComponent v-if="tile.node.actionNode !== undefined" :effectData="tile.node.actionNode" />
-              <CardRenderData v-else-if="tile.node.renderRoot !== undefined" :renderData="tile.node.renderRoot" />
-              <span v-else class="con-cardactions__graphic-text">{{ tile.node.text }}</span>
+            <!-- …a card's own box, or a LAW's action rows alone: the printed formula, drawn as the face draws it. -->
+            <div v-else class="con-cardactions__graphic" v-i18n v-strip-action-prefix>
+              <ConsoleCardFormula :node="tile.node.actionNode" :root="tile.node.renderRoot" :text="tile.node.text" textClass="con-cardactions__graphic-text" />
             </div>
           </div>
 
@@ -170,8 +164,7 @@ import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {vI18n, vStripActionPrefix} from '@/client/directives/vDirectives';
 import ConsolePartyFormula from '@/client/components/console/parliament/ConsolePartyFormula.vue';
-import CardRenderEffectBoxComponent from '@/client/components/card/CardRenderEffectBoxComponent.vue';
-import CardRenderData from '@/client/components/card/CardRenderData.vue';
+import ConsoleCardFormula from '@/client/components/console/ConsoleCardFormula.vue';
 
 defineOptions({name: 'ConsoleActionGroupView'});
 const props = defineProps({
