@@ -2383,8 +2383,8 @@ const baseFootCommands = computed((): Array<ConsoleCommand> => {
       ];
     }
     return [
-      {control: 'bumperL', label: '−1'}, {control: 'bumperR', label: '+1'},
-      {control: 'triggerR', label: 'MAX'}, amountCommit, ...sourceHint.value, defer,
+      {control: 'bumperL', label: '−1', enabled: value.value > amountMin.value}, {control: 'bumperR', label: '+1', enabled: value.value < amountMax.value},
+      {control: 'triggerR', label: 'MAX', enabled: value.value < amountMax.value}, amountCommit, ...sourceHint.value, defer,
     ];
   }
   case 'distribute': {
@@ -2413,12 +2413,15 @@ const baseFootCommands = computed((): Array<ConsoleCommand> => {
       {...confirm, priority: 0}, ...sourceHint.value, defer,
     ];
   }
-  case 'payment':
+  case 'payment': {
+    // The bar says of the row under the cursor what the row's own pills say: at its limit a step is not lit.
+    const lane = paymentView.value?.rows.find((row) => row.unit === payFocusUnit.value);
     return [
       {control: 'dpad', label: 'Navigate'},
-      {control: 'bumperL', label: '−1'}, {control: 'bumperR', label: '+1'},
-      {control: 'triggerR', label: 'MAX'}, confirm, ...sourceHint.value, defer,
+      {control: 'bumperL', label: '−1', enabled: lane?.canDecrease !== false}, {control: 'bumperR', label: '+1', enabled: lane?.canIncrease !== false},
+      {control: 'triggerR', label: 'MAX', enabled: lane?.canIncrease !== false}, confirm, ...sourceHint.value, defer,
     ];
+  }
   case 'projectCard': {
     if (pcStage.value === 'pay') {
       // The PAY stage: the shared payment contract + B = one level back.
