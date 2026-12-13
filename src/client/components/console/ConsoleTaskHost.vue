@@ -76,7 +76,7 @@
             <template v-if="isBuyMode">
               <!-- Main total + muted "N × unit" breakdown — honest, printed-cost-free. -->
               <span class="con-task__buysum" :class="{'con-task__buysum--over': !cardBuyAffordable}">
-                <span class="con-task__buysum-total">{{ $t('Purchase') }}: −{{ buyTotal }}<i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i></span>
+                <span class="con-task__buysum-total">{{ $t('Purchase') }}: {{ buyTotal > 0 ? '−' : '' }}{{ buyTotal }}<i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i></span>
                 <span v-if="picks.length > 0" class="con-task__buysum-detail con-price-hint" data-purchase-price :data-hint="buyPriceHint">{{ picks.length }} × {{ buyCostPerCard }} {{ $t('per card') }}</span>
               </span>
               <!-- Wallet: you-have + after-purchase (only when affordable).
@@ -2043,7 +2043,8 @@ const companionCheckTag = computed((): string => {
   return cardModel.value?.deckPickPrompt?.companions?.check.tag ?? '';
 });
 const companionVerdictText = computed((): string => {
-  return translateText(companionCheckTag.value === Tag.VENUS ? 'Venus card — to your hand for free' : 'To your hand for free');
+  // (The band carries the check's own tag before the words: «Карта Венеры — …» said it twice and ran over the card beside it.)
+  return translateText('To your hand for free');
 });
 /**
  * A PAYING reveal the player cannot afford at all (`max 0` — «You cannot afford any cards»): the
