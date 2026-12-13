@@ -977,6 +977,23 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   out.crops = crops;
 
+  // ── A CARD'S FACE SQUEEZED BY ITS HOST ──────────────────────────────────────────────────────────────────────────
+  // (The face is a fixed sheet, `--pcard-w`: a host makes it small by ZOOM. A host that states a width squeezes the sheet's
+  //  box alone, and the print runs out of it over whatever stands beside. Both numbers are the face's own pixels.)
+  const squeezed: Array<{sig: string, label: string, box: Box, own: number, sheet: number}> = [];
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('.pcard'))) {
+    const sheet = parseFloat(getComputedStyle(el).getPropertyValue('--pcard-w'));
+    if (!(sheet > 0) || el.offsetWidth === 0 || el.offsetWidth >= sheet * 0.95 || !visible(el) || through(el) < 0.3 || squeezed.length >= 20) {
+      continue;
+    }
+    const r = el.getBoundingClientRect();
+    squeezed.push({
+      sig: el.parentElement === null ? sigOf(el) : sigOf(el.parentElement), label: labelOf(el),
+      box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], own: el.offsetWidth, sheet,
+    });
+  }
+  out.squeezed = squeezed;
+
   // ── THE CURSORS ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** The thickness of the HARD RING a box-shadow list draws outside its box: the largest spread of a shadow that is
    *  not inset, has no blur and is opaque enough to be a line (0 — the list draws none). */
