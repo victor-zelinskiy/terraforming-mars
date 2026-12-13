@@ -25,7 +25,7 @@ import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverla
 import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {presentationHeldByThePlayerFrom} from '@/client/console/announceWhoseTime';
 import {activeInputAbsorbers} from '@/client/console/inputAbsorb';
-import {frameServing, questionSurfaceAbsent, workspaceFrameFoldedAway, workspaceHostForStep, workspaceKindSpec, restoreWorkspaceStack, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFramePushedByPrompt, workspaceFrameKnownPhase, workspaceFrameParked, workspaceStackCollapsed, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {frameServing, questionSurfaceAbsent, workspaceFrameFoldedAway, workspaceHostForStep, workspaceKindSpec, restoreWorkspaceStack, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFramePushedByPrompt, workspaceFrameKnownPhase, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import type {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyResolutionFocusIntent, colonyResolutionUi} from '@/client/console/colonyTrade/colonyResolution';
@@ -793,6 +793,25 @@ export function createMandatoryController(shell: MandatoryPort) {
    * draft:gen19 did not come in its bound», the pilot reading the bot's turn review for fifteen seconds — filed as a
    * defect of the gate. No parenthesis in the words: the line prints them as `(planned: …)`.)
    */
+  /**
+   * THE LOOK THE PLAYER OPENED OVER THE GAME, by its name ('' — none): the information screen, the played table, a
+   * sheet, or a workspace they browse — the stack's top, anchored to nothing of the game's, nothing claimed in it.
+   */
+  function playersLookOver(): string {
+    if (infoModeState.open) {
+      return 'the information screen';
+    }
+    if (shell.playedTableVisible) {
+      return 'the played table';
+    }
+    if (consoleState.sheet !== undefined) {
+      return 'a sheet';
+    }
+    const top = workspaceStackCollapsed() ? undefined : workspaceStackState.frames[workspaceStackState.frames.length - 1];
+    return top !== undefined && top.anchor.type === 'always' && top.phase === 'browse' && !workspaceFrameParked(top.kind) &&
+      workspaceOutcomeState.sourceCard === '' ? `the workspace «${top.kind}»` : '';
+  }
+
   function presentationHeldByThePlayer(): string {
     // (The decision is pure — `announceWhoseTime.ts`, one rule per fact: a drawn reveal is the player's only while it
     // takes a press, by its own word; its batch's pending flag is the game's only before it presents.)
@@ -800,7 +819,9 @@ export function createMandatoryController(shell: MandatoryPort) {
       reviewHeld: isMandatoryPromptsHeldByScreen(),
       revealMode: shell.consoleRevealMode,
       drawnRevealOffersTake: drawnRevealOffersTake(),
+      playingHolds: blockingHoldsPlaying().length,
       blockingHolds: blockingAnimationHoldCount(),
+      playersLook: playersLookOver(),
       feedRead: notificationFeedReadForDecision(),
       rawDrawnRevealPending: shell.rawDrawnRevealPending,
       playedHeroHolds: shell.playedHeroHolds,
