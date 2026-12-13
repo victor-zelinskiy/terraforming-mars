@@ -178,20 +178,25 @@ export const TURN_SECTION_SHARE = 0.75;
  * move met a look only by chance — and the states that live there (a look at the colonies lent to a rival's trade, then
  * handed back) were walked by no pass of a whole window (2026-12-12). The road to each, by the board home's own wheel or
  * key, in turn by `n`; one opportunity in three is taken, so most foreign moves still land on the board.
+ *
+ * `stands` — what is on screen at the road's end. A road that leads nowhere is walked every night and proves nothing, so
+ * the bottle walks each of them to its end and back (`replayLooksReachTheirPlace`).
  */
-export const OFF_TURN_LOOKS: ReadonlyArray<{name: string, keys: ReadonlyArray<'Period' | 'Enter' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown' | 'ArrowLeft' | 'KeyY' | 'KeyR' | 'KeyM'>}> = [
-  {name: 'colonies', keys: ['Period', 'ArrowRight']},
-  {name: 'hand', keys: ['Period', 'Enter']},
-  {name: 'parliament', keys: ['Period', 'ArrowDown']},
-  {name: 'colonies', keys: ['Period', 'ArrowRight']},
-  {name: 'card-actions', keys: ['Period', 'ArrowUp']},
-  {name: 'journal', keys: ['KeyR']},
-  {name: 'hydro', keys: ['Period', 'ArrowLeft']},
-  {name: 'info', keys: ['KeyY']},
+export const OFF_TURN_LOOKS: ReadonlyArray<{
+  name: string, stands: string, keys: ReadonlyArray<'Period' | 'Enter' | 'ArrowUp' | 'ArrowRight' | 'ArrowDown' | 'ArrowLeft' | 'KeyY' | 'KeyR' | 'KeyM'>,
+}> = [
+  {name: 'colonies', stands: '.con-colonies', keys: ['Period', 'ArrowRight']},
+  {name: 'hand', stands: '.con-hand', keys: ['Period', 'Enter']},
+  {name: 'parliament', stands: '.con-parl', keys: ['Period', 'ArrowDown']},
+  {name: 'colonies', stands: '.con-colonies', keys: ['Period', 'ArrowRight']},
+  {name: 'card-actions', stands: '.con-cardactions', keys: ['Period', 'ArrowUp']},
+  {name: 'journal', stands: '.con-journal', keys: ['KeyR']},
+  {name: 'hydro', stands: '.con-hydro', keys: ['Period', 'ArrowLeft']},
+  {name: 'info', stands: '.con-info', keys: ['KeyY']},
   // «Сообщить о проблеме» to its comment: Menu, the third plate, the first category, ↑ off «Отправить», A — the on-screen
   // keyboard, which no test of any suite had opened. Never sent: the pilot leaves the system's card by B alone
   // (`SYSTEM_CARD`), before its thumb is free again — «В главное меню» stands on the same list.
-  {name: 'report', keys: ['KeyM', 'ArrowDown', 'ArrowDown', 'Enter', 'Enter', 'ArrowUp', 'Enter']},
+  {name: 'report', stands: '.cm-vk-overlay', keys: ['KeyM', 'ArrowDown', 'ArrowDown', 'Enter', 'Enter', 'ArrowUp', 'Enter']},
 ];
 /** The system menu's card and everything it opens. */
 export const SYSTEM_CARD = '.con-sys';
