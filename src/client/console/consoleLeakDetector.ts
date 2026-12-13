@@ -53,6 +53,7 @@ import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} fro
 import {noteOwnerEdgeLook, notePromptFlagsLook, noteServingOwnerLook} from '@/client/console/servingOwnerMeasure';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {submitInFlight} from '@/client/console/session/pressState';
+import {advanceHeldByNobody, HeldStreak, NO_HELD_STREAK} from '@/client/console/heldByNobody';
 
 /** Any of these rendered = SOME surface is serving the prompt. */
 const SERVING_SURFACES: ReadonlyArray<string> = [
@@ -648,6 +649,8 @@ export function screenShadowHeldBy(input: {blind: string, hold: string, claimHel
   return input.admission !== '' ? `admit:${input.admission}` : '';
 }
 let screenShadowContext: (() => ScreenShadowContext) | undefined;
+/** The stand of a question held by nobody, look by look (`heldByNobody.ts`). */
+let heldStreak: HeldStreak = NO_HELD_STREAK;
 export function registerScreenShadowContext(supplier: (() => ScreenShadowContext) | undefined): void {
   screenShadowContext = supplier;
 }
@@ -836,6 +839,16 @@ function runScreenShadow(view: PlayerViewModel | undefined, task: ConsoleTask | 
     beats,
   });
   noteScreenShadowPass(shape, verdict);
+  // A QUESTION HELD BY NOBODY (`heldByNobody.ts` — #419): the host workspace paints, so every verdict above agrees.
+  const held = advanceHeldByNobody(heldStreak, {
+    prompt: screenPromptToken(task, wf.promptId), held: ctx.facts?.claimHeld === true, claimed: ctx.claimHeld === true,
+    moving: isAnimationHoldActive() || submitInFlight() || beats.length > 0, aside: ctx.facts?.aside === true || consoleTaskDeferred, starved: pageStarvedNow() !== undefined,
+  });
+  heldStreak = {prompt: held.prompt, looks: held.looks};
+  if (held.broken && ctx.facts !== undefined) {
+    invariantBroken('question:held-by-nobody', `«${shape}» is held for a place of its workspace for ${held.looks} looks, no claim answers for it and nothing plays — ` +
+      questionFactsDigest({task: ctx.question ?? task, ...ctx.facts}));
+  }
   // THE ONE FUNCTION, MEASURED on the same look (stage 2 — counted, never judged, never said).
   if (ctx.facts !== undefined) {
     try {
@@ -1059,6 +1072,7 @@ export function stopConsoleLeakDetector(): void {
   resetForegroundWatchdog();
   clearScreenShadowStanding();
   screenStreak = {signature: '', ticks: 0};
+  heldStreak = NO_HELD_STREAK;
   plannedOnce.clear();
 }
 
