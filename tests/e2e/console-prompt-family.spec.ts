@@ -384,7 +384,9 @@ for (const profile of PROFILES) {
       await shoot('4-loss-settled');
       await page.keyboard.press('Enter');
       await expect(page.locator('.con-prodloss [data-prompt-outcome-item]')).toHaveCount(1, {timeout: 5000});
-      await expect(page.locator('.con-prodloss [data-prompt-outcome-item]')).toContainText('−1');
+      // «ВЫ ПОТЕРЯЕТЕ 1 · +4 → +3»: the words say the loss, the amount carries no second minus.
+      await expect(page.locator('.con-prodloss [data-prompt-outcome]')).toContainText(/ПОТЕРЯ/i);
+      await expect(page.locator('.con-prodloss [data-prompt-outcome-item]')).toHaveText(/^\s*1\s*\+\d+\s*→\s*\+\d+\s*$/);
       await expect(bar.locator('.con-cmdbar__cmd--danger')).toContainText(/ПРИНЯТЬ УБЫТОК/i);
       await shoot('5-loss-chosen');
       await page.keyboard.press('KeyX');
