@@ -12,6 +12,9 @@ import * as path from 'path';
  * embedded reveal FITS its card to the height it is given — and a height that follows the content is none: the fit
  * read its own output, the card stood at its natural size, and the stage's clip took what the room did not hold. The
  * draw kind states its height. What a browser shows is the contract's (`console-parliament-quest-card.spec.ts`).
+ *
+ * …and so does the ANSWER kind, the stage beside it («ИСТРЕБИТЕЛЬ»: which card takes the unit): the same fit, the same
+ * content-high stage — nothing was cut there, the two candidates stood small over an empty third of the room.
  */
 const ROOT = path.resolve(__dirname, '..', '..');
 const sheet = (name: string): string => fs.readFileSync(path.join(ROOT, 'src', 'styles', name), 'utf8')
@@ -19,12 +22,13 @@ const sheet = (name: string): string => fs.readFileSync(path.join(ROOT, 'src', '
 const chassis = sheet('console_parliament.less');
 const sitting = sheet('console_parliament_sitting.less');
 
-/** The body of the draw kind's rule (`''` — no such rule). */
-const drawRule = (text: string): string => {
-  const at = text.indexOf('\n.con-parl .con-parl__stage.con-parl__stage--draw {');
+/** The body of a stage kind's rule (`''` — no such rule). */
+const kindRule = (kind: 'draw' | 'answer', text: string): string => {
+  const at = text.indexOf(`\n.con-parl .con-parl__stage.con-parl__stage--${kind} {`);
   return at < 0 ? '' : text.slice(at, text.indexOf('\n}', at));
 };
-/** What leaves a draw stage with no height for its guest to be fitted to — an empty list is a stage that is the room. */
+const drawRule = (text: string): string => kindRule('draw', text);
+/** What leaves a stage with no height for its guest to be fitted to — an empty list is a stage that is the room. */
 function followsItsContent(rule: string): Array<string> {
   const found: Array<string> = [];
   if (!/\n\s*height:\s*100%;/.test(rule)) {
@@ -56,6 +60,12 @@ describe('the Parliament\'s draw stage is exactly the room', () => {
     const pdrawAt = sitting.indexOf('\n.con-pdraw {');
     const pdraw = sitting.slice(pdrawAt, sitting.indexOf('\n    &--solo', pdrawAt));
     expect(pdraw).to.match(/min-height:\s*0;/);
+  });
+
+  it('the answer kind states its height too, and its guest takes the room', () => {
+    expect(kindRule('answer', sitting), 'the answer kind\'s rule').to.not.equal('');
+    expect(followsItsContent(kindRule('answer', sitting))).to.deep.equal([]);
+    expect(kindRule('answer', sitting)).to.match(/> \.con-tans \{ flex: 1 1 auto; \}/);
   });
 
   it('CONTROL — the rule as it stood is told apart', () => {
