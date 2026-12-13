@@ -146,6 +146,21 @@ export function measureDiscardPileAnchor(): DiscardPileAnchor {
 }
 
 /**
+ * THE BOARD'S RAIL CAME BACK UNDER A STANDING PILE (or a workspace took its zone): the home is measured again. A trade draws its cards
+ * from inside the colonies, the pile comes out at the screen's edge, and then the reveal stands over the board — with the pile on the
+ * rail that had just been lit again. Answers how far the plate stands from its new home (px, what the component travels).
+ */
+export function reseatDiscardPile(): number {
+  const was = discardPileState.anchor;
+  if (!discardPileState.visible || was === undefined) {
+    return 0;
+  }
+  const at = measureDiscardPileAnchor();
+  discardPileState.anchor = at;
+  return was.left - at.left;
+}
+
+/**
  * OPEN — a holder takes a lease (idempotent per name). The first lease measures the home and brings the pile out;
  * a later one simply joins the standing pile (the count carries on: one episode, one pile).
  */
