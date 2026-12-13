@@ -8,12 +8,14 @@ import {IProjectCard} from '../../src/server/cards/IProjectCard';
 import {MarsArmyMechs} from '../../src/server/cards/turmoilRedux/MarsArmyMechs';
 import {Supercomputer} from '../../src/server/cards/turmoilRedux/Supercomputer';
 import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
+import {Space} from '../../src/server/boards/Space';
 import {IGame} from '../../src/server/IGame';
 import {SpaceType} from '../../src/common/boards/SpaceType';
 import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
+import {TileType} from '../../src/common/TileType';
 import {TestPlayer} from '../TestPlayer';
-import {addCity, addOcean} from '../TestingUtils';
+import {furnishBoard} from './previewTruth';
 
 /**
  * THE MIDDLE OF A GAME — what an action that needs something of the table finds: a rating raised this generation, cards in
@@ -29,9 +31,12 @@ export function midGame(game: IGame, player: TestPlayer, card: ICard): void {
   player.production.override({megacredits: 3, steel: 3, titanium: 3, plants: 3, energy: 3, heat: 3});
   player.heat = 20;
   const holders: ReadonlyArray<ICard> = [new Tardigrades(), new Fish(), new Dirigibles(), new Supercomputer(), new MarsArmyMechs()];
-  for (const holder of holders.filter((candidate) => candidate.name !== card.name && !player.tableau.has(candidate.name))) {
-    holder.resourceCount = 2;
-    player.playedCards.push(holder as IProjectCard);
+  for (const holder of holders.filter((candidate) => candidate.name !== card.name)) {
+    const standing = player.tableau.get(holder.name) ?? holder;
+    standing.resourceCount = Math.max(standing.resourceCount, 2);
+    if (standing === holder) {
+      player.playedCards.push(holder as IProjectCard);
+    }
   }
   player.actionsThisGeneration.add(CardName.TARDIGRADES);
   player.cardsInHand.push(new TitaniumMine(), new TechnologyDemonstration(), new Trees());
@@ -39,10 +44,14 @@ export function midGame(game: IGame, player: TestPlayer, card: ICard): void {
     game.deferredActions.runAll(() => {});
     player.popWaitingFor();
   };
-  const ocean = addOcean(player);
-  addCity(player, game.board.getAdjacentSpaces(ocean).find((space) => space.spaceType === SpaceType.LAND && space.tile === undefined)?.id);
-  settle();
-  game.nomadSpace = game.board.getNonReservedLandSpaces().find((space) => space.tile === undefined)?.id;
+  furnishBoard(game, player);
+  const beside = game.board.getOceanSpaces().flatMap((space) => game.board.getAdjacentSpaces(space))
+    .find((space) => space.spaceType === SpaceType.LAND && space.tile === undefined);
+  if (beside !== undefined) {
+    game.simpleAddTile(player, beside, {tileType: TileType.CITY});
+  }
+  const bare = (space: Space) => space.spaceType === SpaceType.LAND && space.tile === undefined;
+  game.nomadSpace = game.board.getNonReservedLandSpaces().find((space) => bare(space) && game.board.getAdjacentSpaces(space).filter(bare).length > 2)?.id;
   game.colonies[0]?.addColony(player);
   settle();
   if (player.deltaProjectData !== undefined) {

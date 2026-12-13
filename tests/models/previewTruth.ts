@@ -84,6 +84,24 @@ export function cellRows(player: TestPlayer, ask: SelectSpace, space: Space, car
   return {own: sum(...own), tile: sum(...tile), rest: sum(...rest)};
 }
 
+/** The player's tiles a card may ask for: two cities with a free cell between them, a greenery, one beside a cell of ore, an ocean. */
+export function furnishBoard(game: IGame, player: TestPlayer): void {
+  const board = game.board;
+  const free = (space: Space) => space.spaceType === SpaceType.LAND && space.tile === undefined;
+  const ore = (space: Space) => free(space) && (space.bonus.includes(SpaceBonus.STEEL) || space.bonus.includes(SpaceBonus.TITANIUM));
+  const between = board.spaces.find((space) => free(space) && space.bonus.length === 0 && board.getAdjacentSpaces(space).filter(free).length >= 5)!;
+  const around = board.getAdjacentSpaces(between).filter(free);
+  const [west, east] = around.flatMap((a) => around.filter((b) => a !== b && !board.getAdjacentSpaces(a).includes(b)).map((b) => [a, b]))[0];
+  game.simpleAddTile(player, west, {tileType: TileType.CITY});
+  game.simpleAddTile(player, east, {tileType: TileType.CITY});
+  game.simpleAddTile(player, around.find(free)!, {tileType: TileType.GREENERY});
+  // …and a tile of the player's beside a cell of ore (the Mining cards).
+  const beside = board.spaces.filter(ore).flatMap((space) => board.getAdjacentSpaces(space)).find((space) => free(space) && !around.includes(space) && space !== between)!;
+  game.simpleAddTile(player, beside, {tileType: TileType.GREENERY});
+  const oceans = board.spaces.filter((space) => space.spaceType === SpaceType.OCEAN && space.tile === undefined);
+  game.simpleAddTile(player, oceans[oceans.length - 1], {tileType: TileType.OCEAN});
+}
+
 /** A table every card finds something on: two cities with a free cell between them, a greenery, an ocean, holders. */
 export function furnishedTable(module: GameModule): [IGame, TestPlayer] {
   const [game, player, rival] = testGame(2, {
@@ -100,20 +118,7 @@ export function furnishedTable(module: GameModule): [IGame, TestPlayer] {
   setTemperature(game, -14);
   setOxygenLevel(game, 2);
   setVenusScaleLevel(game, 18);
-  const board = game.board;
-  const free = (space: Space) => space.spaceType === SpaceType.LAND && space.tile === undefined;
-  const ore = (space: Space) => free(space) && (space.bonus.includes(SpaceBonus.STEEL) || space.bonus.includes(SpaceBonus.TITANIUM));
-  const between = board.spaces.find((space) => free(space) && space.bonus.length === 0 && board.getAdjacentSpaces(space).filter(free).length >= 5)!;
-  const around = board.getAdjacentSpaces(between).filter(free);
-  const [west, east] = around.flatMap((a) => around.filter((b) => a !== b && !board.getAdjacentSpaces(a).includes(b)).map((b) => [a, b]))[0];
-  game.simpleAddTile(player, west, {tileType: TileType.CITY});
-  game.simpleAddTile(player, east, {tileType: TileType.CITY});
-  game.simpleAddTile(player, around.find(free)!, {tileType: TileType.GREENERY});
-  // …and a tile of the player's beside a cell of ore (the Mining cards).
-  const beside = board.spaces.filter(ore).flatMap((space) => board.getAdjacentSpaces(space)).find((space) => free(space) && !around.includes(space) && space !== between)!;
-  game.simpleAddTile(player, beside, {tileType: TileType.GREENERY});
-  const oceans = board.spaces.filter((space) => space.spaceType === SpaceType.OCEAN && space.tile === undefined);
-  game.simpleAddTile(player, oceans[oceans.length - 1], {tileType: TileType.OCEAN});
+  furnishBoard(game, player);
   for (const p of [player, rival]) {
     p.stock.override({megacredits: 60, steel: 60, titanium: 60, plants: 60, energy: 60, heat: 60});
     p.production.override({megacredits: 10, steel: 10, titanium: 10, plants: 10, energy: 10, heat: 10});
