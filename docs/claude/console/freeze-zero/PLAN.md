@@ -2772,8 +2772,8 @@ the class reddens every gate.
 nobody declared — the number to close, not the per-world counts, which move with chance. Three tables stand one step
 before five of them, and each opened them in the bottle: `scenario-career`, `scenario-amazonis`, `scenario-preludes`.
 The creator's screen is declared. Left:
-- `step:colony-look-handed-back` — a look at the colonies lent to a rival's trade;
-- `surface:virtual-keyboard` — the report of a problem, typed inside a game;
+- `step:colony-look-handed-back` — a look at the colonies lent to a rival's trade (walked since);
+- `surface:virtual-keyboard` — the report of a problem, typed inside a game (declared 2026-12-13: a retry's scope);
 - two moves of the claim: `live → released`, `live/stage: presenting → presentingOwed`.
 
 *The lessons:*
@@ -2783,6 +2783,39 @@ The creator's screen is declared. Left:
 - **a new judge is run on a runner before it lands**: the night's job never made the metadata the judge of the reward pages
   imports, and the whole night would have been red at its first line;
 - **a retry that asks the same question is no retry**: three attempts to install the browser stood on one foreign apt list.
+
+*The night of 2026-12-13 — the tier rises, and a table made for coverage finds a freeze:*
+
+**«Shown X, paid Y» is a defect.** Raised on a branch, the tier named five places the whole E2E had walked past in silence
+(the Venusian census, Development Craze, Arwind, the reprocessing plant, the ecological experiment). Each is cured and pinned
+by a replay, and the whole E2E names none (49077889623). Four audits stand beside it: what the play sheet, an action's set-up,
+a standard project and a trade SAY is what moves on the rail, for every card of the scope — four cards took production and did
+not say so (#414).
+
+**#419 — a question with no way to answer it**, met three times in two games of `scenario-career`, the table laid the day
+before for its coverage. The enactment page is booked as played BEFORE its first beat, the winner's question opened on the
+last beat's word, and a collapse of the sitting cut that word off for good. The question opens on the state now.
+- *No witness had said it:* the Parliament painted, so every one of them agreed. `heldByNobody.ts` is the law they lacked: a
+  held question has a mover. Ten looks with no claim, no beat and nothing on the wire are `question:held-by-nobody`, a defect.
+- *The class was swept:* forty-four sittings collapsed again and again in the bottle, none stranded, no false word.
+
+**A cure landed with a regression of its own.** «A question over a covered board lets the rail's rows go in 2.5 s» read the
+server's ask alone. Palladin's step to 0 °C asks an ocean while «Действия карт» still covers the board: the rating was let
+go, the scales' drain had nobody left to wait for, and the grid lit over a gliding marker. A question is asked once it STANDS
+before the player (`questionStands`), and a drain asks the markers themselves.
+
+**Stage 6 by the union of the worlds:** eight keys at the night's start. `surface:virtual-keyboard` was no gap — its scope is
+the retry of its own mount, and the pilots' road to the keyboard is held by a replay now. Five are opened by two tables in a
+real browser. Left: two rare moves of the claim, `live/host: bound → orphaned` and `live/stage: presenting → presentingOwed`.
+
+*The lessons:*
+- **a page booked as played before it plays owes its last word to nobody**: whatever waits for that word waits for a beat that
+  may be cut — open on the state the beat leads to;
+- **«the server asked» is not «the player is asked»**: one function says who serves a question and what holds it;
+- **a green run proves no order that stands on seconds**: the regression's own test stood on the edge of the 2.5 s. It was green
+  on CI for the branch and for main, red three of three on CI beside another batch, and red six of six on the box;
+- **a gate's window is of one world**: four one-game runs of another world took the places of four whole nights, and a clean
+  repeat read as a fall of coverage.
 
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
