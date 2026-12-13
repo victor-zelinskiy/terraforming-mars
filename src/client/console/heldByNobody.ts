@@ -15,6 +15,16 @@
  * A question the player put aside is theirs, a page that does not paint proves nothing.
  */
 
+/**
+ * DOES A NAMED HOLD HAVE A MOVER OF ITS OWN (`consoleLeakDetector.promptHeldReason`)? Every name there is one — a plate that
+ * waits for the player's press, a look they took beside the question, a parked stack, a bounded beat — but `sitting`:
+ * «the sitting's walk opens its question» is the very word the walk broke. (The gate on the hot branch, 2026-12-13: a
+ * sitting's draw announced, its plate up, the player in their hand — ten looks of the player's own time.)
+ */
+export function holdHasAMover(hold: string): boolean {
+  return hold !== '' && hold !== 'sitting';
+}
+
 /** Looks in a row before it is said — past every beat's own lead, well inside a player's patience. */
 export const HELD_BY_NOBODY_LOOKS = 10;
 
@@ -25,7 +35,7 @@ export type HeldLook = {
   held: boolean,
   /** …and an outcome claim stands: the hold is the claim's, with the claim's own bound. */
   claimed: boolean,
-  /** Something plays or flies — an animation hold, a beat on screen, a submit. */
+  /** Something plays or flies — an animation hold, a beat on screen, a submit — or the hold names its mover ({@link holdHasAMover}). */
   moving: boolean,
   /** The player put the question aside. */
   aside: boolean,
