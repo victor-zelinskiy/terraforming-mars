@@ -86,7 +86,7 @@ describe('colonyTradeEntry — the card-sourced colony trade', () => {
   it('finds the locked path by its CARD marker, never by its label', () => {
     const options = [
       option('Pay 1 energy'),
-      option('Потратьте 1 аэростат (действие Летающая платформа)', CardName.TITAN_FLOATING_LAUNCHPAD),
+      option('Потратьте 1 аэростат (действие карты «Летающая платформа»)', CardName.TITAN_FLOATING_LAUNCHPAD),
       option('Pay 7 M€'),
     ];
     expect(lockedTradePaymentIndex(options, CardName.TITAN_FLOATING_LAUNCHPAD)).to.eq(1);
