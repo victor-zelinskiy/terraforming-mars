@@ -10,7 +10,7 @@ import {cardReactionTellsTableAnswer, resetCardReactions, seedCardReactionHolds,
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
-import {AnimationHold, beginAnimationHold, registerAnimationHoldSupplier, registerPlayerCanAnswerProbe, unregisterAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
+import {activeAnimationHoldWaits, AnimationHold, beginAnimationHold, registerAnimationHoldSupplier, registerPlayerCanAnswerProbe, unregisterAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {parliamentWorldBeatState} from '@/client/console/parliament/parliamentWorldBeat';
 import {noteSittingWalkAtEnd, noteSittingWalkStep, resetSittingWalkOwed, sittingKeyOf, sittingStillOwesBeats, sittingWalkState} from '@/client/console/parliament/sittingWalkOwed';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
@@ -161,10 +161,14 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     const first = hold('remote-landing-test');
     await seed(801, false);
     await pass(5);
+    // (The chain's one hold says which scene it waits out: the feed counts its age from the last of them, #415.)
+    expect(cardReactionState.waitsOut).eq('remote-landing-test');
     const second = hold('payout-wave-test');
     await pass(1);
     first.release();
     await pass(5);
+    expect(cardReactionState.waitsOut, 'another scene').eq('payout-wave-test');
+    expect(activeAnimationHoldWaits().find((wait) => wait.label === 'card-reaction')?.movedAt, '…is another step').to.be.a('number');
     const third = hold('scale-story-test');
     second.release();
     await pass(3.5);
@@ -177,7 +181,10 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
   it('(A, control) one scene standing unchanged past the budget is said — the line NAMES the set that stood', async () => {
     hold('stuck-scene-test');
     await seed(802, false);
-    await pass(11);
+    await pass(1);
+    const step = activeAnimationHoldWaits().find((wait) => wait.label === 'card-reaction')?.movedAt;
+    await pass(10);
+    expect(activeAnimationHoldWaits().find((wait) => wait.label === 'card-reaction')?.movedAt, 'one scene — no step').eq(step);
     expect(ended(), 'inside the budget').deep.eq([]);
     await pass(2);
     expect(ended(), 'past the budget').deep.eq(['card-reaction:blocking-quiet']);
