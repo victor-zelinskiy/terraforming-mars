@@ -54,7 +54,7 @@
         <!-- The exchange behind a conversion placement — `8 🌱 → 1 [tile]` —
              structural (convert plants), never parsed from the title. -->
         <div v-if="conversion !== undefined" class="con-context__formula">
-          <span class="con-context__f-num">{{ conversion.amount }}</span>
+          <span class="con-context__f-num" v-bind="promiseAttrs(poolStep(conversion.icon, -conversion.amount))">{{ conversion.amount }}</span>
           <span class="con-context__f-ico" :class="conversionIconClass" aria-hidden="true"></span>
           <span class="con-context__f-arrow" aria-hidden="true">→</span>
           <span class="con-context__f-num con-context__f-num--res">1</span>
