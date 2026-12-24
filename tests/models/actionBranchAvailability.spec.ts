@@ -1,5 +1,7 @@
 import {expect} from 'chai';
 import {testGame} from '../TestGame';
+import {midGame} from './midGameTable';
+import {IProjectCard} from '../../src/server/cards/IProjectCard';
 import {ALL_MODULE_MANIFESTS} from '../../src/server/cards/AllManifests';
 import {isIActionCard, ICard, IActionCard} from '../../src/server/cards/ICard';
 import {GameModule} from '../../src/common/cards/GameModule';
@@ -113,11 +115,14 @@ describe('action availability: card level vs variant level', () => {
       },
     ];
     const dead: Array<string> = [];
+    const all = new Map<CardName, {Factory: new () => ICard, module: GameModule}>();
+    const acted = new Set<CardName>();
     let walked = 0;
     let actable = 0;
     for (const fixture of fixtures) {
       const [/* game */, player] = testGame(2);
       walked += eachActionCard(player, (card) => fixture.prep(player, card), ({card, module, preview}) => {
+        all.set(card.name, {Factory: card.constructor as new () => ICard, module});
         let can: boolean;
         try {
           can = card.canAct(player);
@@ -128,11 +133,40 @@ describe('action availability: card level vs variant level', () => {
           return;
         }
         actable++;
+        acted.add(card.name);
         if (preview.branches.length > 0 && preview.branches.every((b) => b.available === false)) {
           dead.push(`${card.name} [${module}] (${fixture.label}): canAct=true, all ${preview.branches.length} branches blocked`);
         }
       });
     }
+    // …and every card none of these let act, in the middle of a game — on a table of its own.
+    const never: Array<string> = [];
+    for (const [name, {Factory, module}] of all) {
+      if (acted.has(name)) {
+        continue;
+      }
+      const [game, player] = testGame(2, {turmoilReduxExpansion: true, coloniesExtension: true, venusNextExtension: true, deltaProjectExpansion: true});
+      const card = new Factory() as ICard & IActionCard;
+      player.playedCards.push(card as unknown as IProjectCard);
+      player.stock.override({megacredits: 60, steel: 10, titanium: 10, plants: 10, energy: 10, heat: 10});
+      if (card.resourceType !== undefined) {
+        card.resourceCount = 8;
+      }
+      midGame(game, player, card);
+      if (name === CardName.DELTA_PROJECT) {
+        player.deltaProjectData!.position = 0;
+        player.tagsForTest = {building: 2, power: 2, earth: 2, space: 2, science: 2};
+      }
+      if (!card.canAct(player)) {
+        never.push(`${module}/${name}`);
+        continue;
+      }
+      const branches = actionPreview(player, card).branches;
+      if (branches.length > 0 && branches.every((b) => b.available === false)) {
+        dead.push(`${name} [${module}] (mid-game): canAct=true, all ${branches.length} branches blocked`);
+      }
+    }
+    expect(never, 'no fixture lets these act — judged by nobody').to.deep.eq([]);
     // Anti-vacuous floors: a guard that walked nothing, or found nothing
     // actable, is worthless however green it is.
     expect(walked, 'no action cards previewed — the manifest walk broke?').is.greaterThan(150);
