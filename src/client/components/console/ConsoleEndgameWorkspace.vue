@@ -2017,12 +2017,16 @@ function fitMedalBox(box: HTMLElement): void {
     }
   }
   // (NONE IS LEFT ALONE: where the last row would hold one medallion the rows are evened — the champion's four of a campaign
-  //  stood three and one under the neighbours' rows of four.)
+  //  stood three and one under the neighbours' rows of four. Even rows are as wide as their widest medallions, column by column:
+  //  on a seat that cannot hold them the rows stay as they wrapped — a medallion alone, never one past the seat's edge.)
   const tops = Array.from(box.children).map((el) => (el as HTMLElement).offsetTop);
   const last = tops[tops.length - 1];
   if (tops.length > 2 && tops[0] !== last && tops.filter((top) => top === last).length === 1) {
     box.style.setProperty('--eg-medal-cols', String(Math.ceil(tops.length / 2)));
     box.setAttribute('data-eg-medals-even', '');
+    if (box.scrollWidth > box.clientWidth + 1 || over()) {
+      box.removeAttribute('data-eg-medals-even');
+    }
   }
 }
 function fitMedals(): void {
