@@ -81,7 +81,9 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
     let derive: (() => ReadonlyArray<Space>) | undefined;
     if (this.options.spaces !== undefined) {
       availableSpaces = this.payable(this.options.spaces);
-      placementType = this.options.on;
+      // (A card's own list is an ocean's all the same: with no kind the board asks no dossier, and the player lays an ocean
+      //  that says nothing of what it brings — PolderTECH Dutch's first action.)
+      placementType = this.options.on ?? 'ocean';
     } else {
       const on = this.options?.on || 'ocean';
       // Oceans aren't subject to Ares hazard adjacency costs (upstream 2815fd6882).

@@ -402,7 +402,10 @@ function boardCellPreviewOf(
   // …and the ENACTED RESOLUTION's passive answers the placement through its
   // own declared twin, fed the same facts (Development Craze repeats the
   // cell's bonuses) — after the party facts, which it does not double.
-  facts.push(...resolutionPassiveFacts(player, space, ctx, facts));
+  // (A gain the law pays a second time is a gain like the first: Meat Industry answers the echoed animal, Topsoil Contract the
+  //  echoed microbe — each under the line it answers.)
+  const law = resolutionPassiveFacts(player, space, ctx, facts);
+  facts.push(...law, ...gainReactionLines(player, law, options?.sourceCard, facts), ...ratingReactionLines(player, law));
   // THE SECOND OFFER IS PAID OUT OF WHAT THE TILE HAS BROUGHT: the water beside the cell, the law's echo of it and what
   // the first step itself paid are in the purse when the next bill comes up. Told with them, until nothing is added.
   if (ctx.grantsPlacementBonus && !ctx.bonusesCovered && space.bonus.some((bonus) => PRINTED_OFFER.has(bonus))) {

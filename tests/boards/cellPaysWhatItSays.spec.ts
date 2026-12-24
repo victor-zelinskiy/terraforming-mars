@@ -32,6 +32,12 @@ import {MainBeltAsteroids} from '../../src/server/cards/prelude2/MainBeltAsteroi
 import {CometAiming} from '../../src/server/cards/promo/CometAiming';
 import {PreservationProgram} from '../../src/server/cards/prelude2/PreservationProgram';
 import {SuitableInfrastructure} from '../../src/server/cards/prelude2/SuitableInfrastructure';
+import {Decomposers} from '../../src/server/cards/base/Decomposers';
+import {GreatAquifer} from '../../src/server/cards/prelude/GreatAquifer';
+import {LakefrontResorts} from '../../src/server/cards/turmoil/LakefrontResorts';
+import {PolderTechDutch} from '../../src/server/cards/promo/PolderTechDutch';
+import {SolarFarm} from '../../src/server/cards/ares/SolarFarm';
+import {TopsoilContract} from '../../src/server/cards/promo/TopsoilContract';
 import {DEVELOPMENT_CRAZE_ID} from '../../src/server/parliament/resolutions/marsFirst/DevelopmentCraze';
 import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
 
@@ -142,6 +148,61 @@ describe('the cell pays what its dossier says', () => {
     game.events.endScope();
     runAllActions(game);
     expect(told(preview, 'megacredits')).eq(player.megaCredits - before);
+  });
+
+  it('a gain the law pays a second time wakes the table a second time: Topsoil Contract answers the echoed microbe', () => {
+    const [game, player] = table({turmoilReduxExpansion: true, coloniesExtension: true});
+    player.playedCards.push(new TopsoilContract(), new Decomposers());
+    seatEnacted(game.parliament!, DEVELOPMENT_CRAZE_ID);
+    const cell = quietCell(game, player);
+    cell.bonus = [SpaceBonus.MICROBE];
+    const preview = boardCellPreview(player, cell, 'city', {tileType: TileType.CITY});
+    const before = player.megaCredits;
+    game.addCity(player, cell);
+    runAllActions(game);
+    expect(player.megaCredits - before, 'two microbes, two answers').eq(2);
+    expect(told(preview, 'megacredits')).eq(player.megaCredits - before);
+  });
+
+  it('«once per action» over two oceans: the second cell promises no answer the first ocean has already taken', () => {
+    const [game, player] = table();
+    player.playedCards.push(new LakefrontResorts(), new SuitableInfrastructure());
+    const before = player.megaCredits;
+    game.events.beginAction(player, {kind: 'system'}, {category: 'card-play'});
+    new GreatAquifer().play(player);
+    game.events.endScope();
+    const said: Array<number> = [];
+    for (let ocean = 0; ocean < 2; ocean++) {
+      runAllActions(game);
+      const prompt = cast(player.popWaitingFor(), SelectSpace);
+      const cell = prompt.spaces.find((space) => game.board.getAdjacentSpaces(space).every((near) => near.tile === undefined))!;
+      cell.bonus = [];
+      said.push(told(boardCellPreview(player, cell, 'ocean', {tileType: TileType.OCEAN, sourceCard: CardName.GREAT_AQUIFER}), 'megacredits'));
+      prompt.cb(cell);
+    }
+    runAllActions(game);
+    expect(said).deep.eq([2, 0]);
+    expect(player.megaCredits - before).eq(2);
+  });
+
+  it('Solar Farm over a hazard: the covered print is not paid, so no «if you choose plants» is offered', () => {
+    const [game, player] = table({aresExtension: true, aresHazards: false});
+    const cell = quietCell(game, player);
+    cell.bonus = [SpaceBonus.STANDARD_RESOURCE];
+    const read = () => told(boardCellPreview(player, cell, 'land', {tileType: TileType.SOLAR_FARM, sourceCard: CardName.SOLAR_FARM}), 'energy', {production: true});
+    player.cardsInHand.push(new SolarFarm());
+    expect(read(), 'a print that is paid may be taken in plants').eq(1);
+    game.simpleAddTile(player, cell, {tileType: TileType.EROSION_MILD});
+    expect(read()).eq(0);
+  });
+
+  it('PolderTECH Dutch\'s ocean names its kind, so the board has a dossier to ask for', () => {
+    const [game, player] = table();
+    new PolderTechDutch().initialAction(player);
+    runAllActions(game);
+    const prompt = cast(player.popWaitingFor(), SelectSpace);
+    expect(prompt.placementType).eq('ocean');
+    expect(prompt.sourceCard).eq(CardName.POLDERTECH_DUTCH);
   });
 
   describe('Ares neighbours', () => {
