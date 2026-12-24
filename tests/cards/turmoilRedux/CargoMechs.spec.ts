@@ -6,6 +6,7 @@ import {ForestryMechs} from '../../../src/server/cards/turmoilRedux/ForestryMech
 import {CouncilSeat} from '../../../src/server/cards/turmoilRedux/CouncilSeat';
 import {ConstructionMechs} from '../../../src/server/cards/turmoilRedux/ConstructionMechs';
 import {RestrictedArea} from '../../../src/server/cards/base/RestrictedArea';
+import {VeynonDynamics} from '../../../src/server/cards/turmoilRedux/VeynonDynamics';
 import {Viron} from '../../../src/server/cards/venusNext/Viron';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
@@ -299,6 +300,30 @@ describe('CargoMechs', () => {
       expect(draw, 'the copied draw').is.not.undefined;
       expect(draw!.correlationId).eq(copied!.correlationId);
       expect(t.game.gameLog.find((m) => m.category === 'copied-action'), 'the group\'s head').is.not.undefined;
+    });
+
+    it('a copied action that ASKS: what its answer does is the copy\'s too, not this card\'s own (Veynon Dynamics\' mech, put here)', () => {
+      owned(t, 1, 0);
+      const veynon = new VeynonDynamics();
+      t.player.playedCards.push(veynon);
+      t.player.actionsThisGeneration.add(veynon.name);
+      t.game.events.beginAction(t.player, {kind: 'card', card: CardName.CARGO_MECHS, owner: t.player.color}, {category: 'card-action'});
+      t.player.defer(t.card.action(t.player));
+      t.game.events.endScope();
+      runAllActions(t.game);
+      t.player.process({type: 'card', cards: [veynon.name]});
+      runAllActions(t.game);
+      const ask = t.player.getWaitingFor();
+      t.player.process(ask instanceof OrOptions ? {type: 'or', index: 0, response: {type: 'option'}} : {type: 'card', cards: [CardName.CARGO_MECHS]});
+      runAllActions(t.game);
+      if (t.player.getWaitingFor() instanceof SelectCard) {
+        t.player.process({type: 'card', cards: [CardName.CARGO_MECHS]});
+        runAllActions(t.game);
+      }
+      expect(t.card.resourceCount, 'the mech paid is back').eq(1);
+      const copied = t.game.events.events.find((e) => e.type === 'copied-action');
+      const gain = t.game.events.events.find((e) => e.type === 'card-resource-changed' && (e.impact.cardResources?.[0]?.amount ?? 0) > 0);
+      expect(gain?.parentId, 'the copy\'s own effect').eq(copied?.id);
     });
 
     it('a mech gone between the ask and the answer: no copy and no charge', () => {

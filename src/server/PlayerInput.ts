@@ -8,6 +8,7 @@ import {BotAttackPromptMeta} from '../common/models/BotAttackPromptModel';
 import {ExternalDrawTakeMeta} from '../common/models/ExternalDrawPromptModel';
 import {DeltaBonusPromptMeta} from '../common/models/DeltaBonusPromptModel';
 import {CardName} from '../common/cards/CardName';
+import type {CapturedEventContext} from './events/EventRecorder';
 
 export interface PlayerInput {
     type: PlayerInputType;
@@ -30,6 +31,9 @@ export interface PlayerInput {
     // a copied action. Stamped by `Player.setWaitingFor` from the live event
     // scope — never by a card. Serialized in getWaitingFor.
     copiedActionSource?: CardName;
+    // THE SCOPE THE ANSWER RUNS IN, when it is not the one the prompt is set under: a copied action that RETURNS its prompt
+    // (`EventRecorder.withCopiedActionFrom`) — the scope of the copy is closed by the time anybody asks. Never serialized.
+    eventScope?: CapturedEventContext;
     // ANOTHER SEAT'S MOVE raised this question. Stamped by `DeferredActionsQueue.run`
     // off the action's priority — never by a card. Serialized in getWaitingFor.
     raisedByAnotherSeat?: true;

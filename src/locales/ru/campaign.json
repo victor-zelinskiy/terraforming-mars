@@ -436,5 +436,6 @@
   "Your lineage": "Ваша линия",
   "Your picked corporation goes back too": "Выбранная корпорация тоже уйдёт в колоду",
   "Your purchase": "Ваша покупка",
-  "${0} pays a capped merger fee: ${1} M€ waived — the lineage cannot pay it": "${0} платит взнос за слияние по возможности: ${1} M€ списано — линии нечем заплатить остаток"
+  "${0} pays a capped merger fee: ${1} M€ waived — the lineage cannot pay it": "${0} платит взнос за слияние по возможности: ${1} M€ списано — линии нечем заплатить остаток",
+  "${0} pays ${1} M€ for the starting hand: ${2} more had left the purse before the bill": "${0} платит за стартовую руку ${1} M€: ещё ${2} ушли из кошелька до оплаты"
 }

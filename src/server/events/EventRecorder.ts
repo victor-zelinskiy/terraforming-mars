@@ -327,7 +327,10 @@ export class EventRecorder {
   private ensureTriggerMarker(ctx: EventContext): void {
     if (ctx.kind === 'effect' && ctx.triggerEmitted === false) {
       const marker = this.emit(
-        {type: 'effect-triggered', source: ctx.source, player: ctx.playerColor, trigger: ctx.trigger, impact: {}, tags: ['passive-effect']},
+        // (…and WHICH TILE woke it: an answer deferred behind the next tile — Lakefront Resorts', Arctic Algae's for an ocean — is
+        //  still the first one's, and nothing else in the stream says so.)
+        {type: 'effect-triggered', source: ctx.source, player: ctx.playerColor, trigger: ctx.trigger, impact: {}, tags: ['passive-effect'],
+          ...(ctx.trigger === 'tile-placed' && ctx.cause?.space !== undefined ? {space: ctx.cause.space} : {})},
         {...ctx, triggerEmitted: true}); // emit the marker under the PARENT of the effect scope
       if (ctx.rootId === undefined) {
         ctx.rootId = marker.id;
@@ -833,11 +836,13 @@ export class EventRecorder {
     this.beginCopiedAction(player, source, copiedCard);
     try {
       const out = fn();
-      const asInput = out as unknown as {type?: unknown, copiedActionSource?: CardName};
+      const asInput = out as unknown as {type?: unknown, copiedActionSource?: CardName, eventScope?: CapturedEventContext};
       if (asInput !== undefined && asInput !== null &&
-          typeof asInput === 'object' && typeof asInput.type === 'string' &&
-          asInput.copiedActionSource === undefined) {
-        asInput.copiedActionSource = copiedCard.name;
+          typeof asInput === 'object' && typeof asInput.type === 'string') {
+        asInput.copiedActionSource ??= copiedCard.name;
+        // …AND ITS ANSWER RUNS INSIDE THE COPY: the prompt is set after this scope has closed, and what the answer did — Veynon
+        // Dynamics' mech, copied by Cargo Mechs, onto Cargo Mechs — was recorded as the copier's own, outside the copy.
+        asInput.eventScope ??= this.captureContext();
       }
       return out;
     } finally {
