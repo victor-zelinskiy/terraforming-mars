@@ -230,8 +230,9 @@ export type ActionEffect = {
   /** CLIENT-STAMPED (`client/console/afterPrice.ts`), never sent: `current` is counted on from the price of this very press
    *  (or from a chip before it), so it is not what the rail reads now — the chip's checkable promise is its step. */
   chained?: true;
-  /** CLIENT-STAMPED (`client/console/consoleOrChoice.ts`), never sent: the pool is ANOTHER SEAT's — an attack's target names its
-   *  owner beside the chip, and the chip promises nothing about the viewer's own row of the same resource. */
+  /** The pool is ANOTHER SEAT's — an attack's target names its owner beside the chip, and the chip promises nothing about the
+   *  viewer's own row of the same resource. Stamped by the client on the chip it makes of an option's target
+   *  (`client/console/consoleOrChoice.ts`), and by the server where an option sends both sides (`StealResources.previewTake`). */
   ofTarget?: true;
   /** Unit suffix for global parameters (`'%'` / `'°C'`); omitted for plain counts. */
   unit?: string;

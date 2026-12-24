@@ -237,6 +237,12 @@ export type MarsBotCorp = {
   onMegacreditsGained?(game: IGame, amount: number): void;
 
   /**
+   * READ-ONLY mirror of {@link onMegacreditsGained} — what this corporation does when an operation of YOURS pays MarsBot
+   * `amount` M€ (Sponsored Academies' one, in place of the card it cannot draw). The live hook with no mirror is an `unknown`.
+   */
+  megacreditsGainedForecast?(game: IGame, amount: number): ReadonlyArray<EffectForecastFact>;
+
+  /**
    * MarsBot's marker ADVANCED one space on `trackIndex` (the space it landed
    * on is `position`). Fires for EVERY successful advance — a card's printed
    * tag, a cascade, a corporation's own starting tag — and never for a

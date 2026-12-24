@@ -49,7 +49,15 @@ import {Research} from '../../src/server/cards/base/Research';
 import {ImportedHydrogen} from '../../src/server/cards/base/ImportedHydrogen';
 import {NeptunianPowerConsultants} from '../../src/server/cards/promo/NeptunianPowerConsultants';
 import {LakeMarineris} from '../../src/server/cards/base/LakeMarineris';
-import {maxOutOceans, setOxygenLevel, setTemperature, setVenusScaleLevel} from '../TestingUtils';
+import {maxOutOceans, runAllActions, setOxygenLevel, setTemperature, setVenusScaleLevel} from '../TestingUtils';
+import {IGame} from '../../src/server/IGame';
+import {Payment} from '../../src/common/inputs/Payment';
+import {EcologicalExperiment} from '../../src/server/cards/turmoilRedux/EcologicalExperiment';
+import {GiantSolarShade} from '../../src/server/cards/venusNext/GiantSolarShade';
+import {PreservationProgram} from '../../src/server/cards/prelude2/PreservationProgram';
+import {SponsoredAcademies} from '../../src/server/cards/venusNext/SponsoredAcademies';
+import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
+import {seatEnacted} from '../parliament/parliamentArrange';
 import {PlasmaFans} from '../../src/server/cards/turmoilRedux/PlasmaFans';
 import {globalGain} from '../../src/server/cards/actionPreviews';
 import {MAX_TEMPERATURE, OXYGEN_LEVEL_FOR_TEMPERATURE_BONUS, TEMPERATURE_BONUS_FOR_HEAT_1, VENUS_LEVEL_FOR_CARD_BONUS, VENUS_LEVEL_FOR_TR_BONUS} from '../../src/common/constants';
@@ -740,6 +748,86 @@ describe('effectForecast — the bonus steps a raise crosses (PL-147)', () => {
     expect(temperature!.certainty).eq('skipped');
     expect(temperature!.note).eq('The temperature is at its maximum');
     expect(facts.find((f) => f.id.endsWith('greens-tr'))!.effects[0].amount, 'the oxygen step alone').eq(2);
+  });
+});
+
+describe('effectForecast — in the engine\'s own order', () => {
+  function reduxTable(): {game: IGame, player: TestPlayer, other: TestPlayer} {
+    const [game, player, other] = testGame(2, {turmoilReduxExpansion: true, coloniesExtension: true, venusNextExtension: true, prelude2Expansion: true});
+    game.phase = Phase.ACTION;
+    player.megaCredits = 60;
+    return {game, player, other};
+  }
+
+  it('the track\'s rating at 16 % Venus is paid before the raise\'s own: under UNMI\'s veto the bonus lifts the seat, and the raise is what is refused', () => {
+    // (Behind the top by three, a raise of three with the bonus degree on the way: the engine pays the bonus, then the three.)
+    for (const [behind, gained] of [[5, 4], [3, 4], [1, 1], [0, 0]]) {
+      const {game, player, other} = reduxTable();
+      seatEnacted(game.parliament!, UNMI_VETO_ID);
+      setVenusScaleLevel(game, 10);
+      other.setTerraformRating(player.terraformRating + behind);
+      const card = new GiantSolarShade();
+      const preview = cardPlayPreview(player, card);
+      const own = preview.branches[0].effects.filter((effect) => effect.icon === 'tr' && effect.vetoed === undefined).reduce((sum, effect) => sum + effect.amount, 0);
+      const bonus = effectForecastForPlay(player, card, preview).facts.filter((fact) => fact.id.endsWith('venus-tr-bonus') && fact.certainty === 'exact').length;
+      const before = player.terraformRating;
+      card.play(player);
+      runAllActions(game);
+      expect(player.terraformRating - before, `${behind} behind the top: the engine`).eq(gained);
+      expect(own + bonus, `${behind} behind the top: the composer`).eq(gained);
+    }
+  });
+
+  it('Ecological Experiment raises the temperature first: at its last degree the 8 % oxygen bonus is a named skip', () => {
+    const {game, player} = reduxTable();
+    setOxygenLevel(game, OXYGEN_LEVEL_FOR_TEMPERATURE_BONUS - 1);
+    setTemperature(game, MAX_TEMPERATURE - 2);
+    const bonus = playForecast(player, new EcologicalExperiment()).facts.find((fact) => fact.id.endsWith('oxygen-temperature-bonus'));
+    expect(bonus?.certainty).eq('skipped');
+  });
+
+  it('a rating Preservation Program eats wakes nobody: Pharmacy Union\'s step pays the ruling Greens nothing', () => {
+    const {game, player} = reduxTable();
+    const union = new PharmacyUnion();
+    union.resourceCount = 2;
+    const program = new PreservationProgram();
+    game.phase = Phase.PRELUDES;
+    program.play(player);
+    game.phase = Phase.ACTION;
+    player.playedCards.push(union, program);
+    const card = new Research();
+    player.cardsInHand.push(card);
+    const greens = playForecast(player, card).facts.find((fact) => fact.id.endsWith('greens-tr'));
+    const before = {rating: player.terraformRating, cash: player.megaCredits};
+    player.playCard(card);
+    runAllActions(game);
+    expect([player.terraformRating - before.rating, player.megaCredits - before.cash], 'two science tags: the first step is eaten').deep.eq([1, 2]);
+    expect(greens?.effects[0].amount).eq(2);
+  });
+
+  it('a loss «of up to 4 M€» reads the purse with what the play has brought by then: Topsoil Contract\'s M€ behind an empty one', () => {
+    const {game, player} = reduxTable();
+    player.playedCards.push(new PharmacyUnion(), new TopsoilContract());
+    const card = new Decomposers();
+    player.cardsInHand.push(card);
+    player.megaCredits = player.getCardCost(card);
+    const loss = playForecast(player, card).facts.find((fact) => fact.id.endsWith('microbe'))?.effects.find((effect) => effect.icon === 'megacredits');
+    player.playCard(card, {...Payment.EMPTY, megacredits: player.megaCredits});
+    runAllActions(game);
+    expect(player.megaCredits, 'the microbe brought one, the union took it').eq(0);
+    expect(loss?.amount).eq(1);
+  });
+
+  it('the M€ a play pays MarsBot may empty Mining Guild\'s bank: the building track\'s advance is told', () => {
+    const [game, human] = testAutomaGame({corporation: MarsBotCorpId.C06_MINING_GUILD}, '-fc-bank');
+    game.playerIsFinishedWithResearchPhase(human);
+    const card = new SponsoredAcademies();
+    human.cardsInHand.push(card, new Research(), new Bushes());
+    const answer = () => playForecast(human, card).facts.find((fact) => fact.source.kind === 'automa-corporation');
+    game.automa!.corpResources = 5;
+    expect(answer(), 'four stay on the card').is.undefined;
+    game.automa!.corpResources = 1;
+    expect(answer()?.effects).deep.eq([{direction: 'gain', icon: 'track', amount: 1, note: 'building track'}]);
   });
 });
 

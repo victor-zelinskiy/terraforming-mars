@@ -11,7 +11,7 @@ import {ChoiceContextSource} from '../../common/models/PlayerInputModel';
 import {disabledPlayerTarget, removeCorpPlantsFromBot, stealResourceFromPlayer, skip} from '../inputs/optionMetadata';
 import {AutomaTargeting} from '../automa/AutomaTargeting';
 // Runtime-only reads (a late-bound circular import, like AddResourcesToCard's).
-import {SKIP_REASON, SKIPPED_LABEL, skippedAttackChip} from '../cards/actionPreviews';
+import {SKIP_REASON, SKIPPED_LABEL, skippedAttackChip, stockGain} from '../cards/actionPreviews';
 import {recordSkippedEffect} from './skippedEffect';
 import {LogHelper} from '../LogHelper';
 
@@ -174,6 +174,28 @@ export class StealResources extends DeferredAction {
         }));
     }
     return options;
+  }
+
+  /**
+   * THE THIEF'S OWN GAIN, for a composer that hosts the pick (`previewOptions`): one number where every target pays the same;
+   * where they part — a corporation card of MarsBot's holding three of the four — none, and each option says its own take beside
+   * the target's loss. A constant «+4» over a target that gives three was a promise nobody kept.
+   */
+  public previewTake(options: OrOptions): number | undefined {
+    const targets = options.options.flatMap((option) => option instanceof SelectOption && option.metadata?.kind === 'steal' ? [{option, metadata: option.metadata}] : []);
+    const takes = new Set(targets.map(({metadata}) => metadata.amount ?? 0));
+    if (takes.size <= 1) {
+      return [...takes][0] ?? this.count;
+    }
+    for (const {option, metadata} of targets) {
+      const pool = metadata.player;
+      const taken = metadata.amount ?? 0;
+      option.withMetadata({...metadata, effects: [
+        {direction: 'cost', icon: this.resource, amount: taken, ofTarget: true, ...(pool === undefined ? {} : {current: pool.current, resulting: pool.resulting})},
+        stockGain(this.player, this.resource, taken),
+      ]});
+    }
+    return undefined;
   }
 
   /** READ-ONLY preview of the steal OrOptions (no solo-mode mutation) — for the

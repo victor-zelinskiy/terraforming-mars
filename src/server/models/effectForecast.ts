@@ -205,8 +205,10 @@ function cardPlayedFacts(player: IPlayer, card: ICard, ctx: EffectForecastContex
     facts.push(forecast.unknown(ruleSource('Pathfinders track', player), 'The Pathfinders track advances on this tag'));
   }
 
-  // 5. The MarsBot corporation watching the human side of the table.
-  const bot = AutomaCorporations.humanCardPlayedForecast(game, player, card, ctx);
+  // 5. The MarsBot corporation watching the human side of the table — the card itself, and the M€ the play pays the bot.
+  const watched = AutomaCorporations.humanCardPlayedForecast(game, player, card, ctx);
+  const paid = AutomaCorporations.botGainedMegacreditsForecast(game, card.paysMarsBot?.(player) ?? 0);
+  const bot = watched === undefined || paid === undefined ? undefined : watched === null && paid === null ? null : [...watched ?? [], ...paid ?? []];
   if (bot === undefined) {
     const corp = AutomaCorporations.activeCorp(game);
     const marsBot = marsBotOf(game);
@@ -720,6 +722,22 @@ const BONUS_SCALE_OF: Partial<Record<GlobalParameter, BonusScale>> = {
   [GlobalParameter.TEMPERATURE]: 'temperature',
 };
 
+/** The scales a declared raise moves, in the order `Executor.execute` moves them — whatever order the chips print them in. */
+const ENGINE_SCALES: ReadonlyArray<GlobalParameter> = [GlobalParameter.TEMPERATURE, GlobalParameter.OXYGEN, GlobalParameter.VENUS];
+
+/**
+ * A DECLARED RAISE OF SEVERAL SCALES, in the engine's order: Ecological Experiment prints the oxygen first, the engine raises
+ * the temperature first — and with the temperature at its last degree the 8 % oxygen bonus then has nothing left to raise.
+ */
+function inEngineOrder(grants: ReadonlyArray<EffectForecastGrant>, behavior: Behavior | undefined): ReadonlyArray<EffectForecastGrant> {
+  const scaleOf = (grant: EffectForecastGrant): number => grant.kind === 'global' ? ENGINE_SCALES.indexOf(grant.parameter) : -1;
+  if (behavior?.global === undefined) {
+    return grants;
+  }
+  const moved = grants.filter((grant) => scaleOf(grant) >= 0).sort((a, b) => scaleOf(a) - scaleOf(b));
+  return grants.map((grant) => scaleOf(grant) >= 0 ? moved.shift() ?? grant : grant);
+}
+
 /**
  * THE BONUS STEPS A RAISE CROSSES (PL-147) — the engine's own thresholds
  * (`Game.claimCrossedScaleBonuses` and the `constants` it reads): Venus 8 %
@@ -739,7 +757,7 @@ const BONUS_SCALE_OF: Partial<Record<GlobalParameter, BonusScale>> = {
  * of the player's choice past the board's first cell (16 %; 22 % on a 33 % track) — an honest unknown. The 0 °C ocean with
  * no ocean left is a named skip, never silence. Read-only.
  */
-function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGrant>): {facts: Array<EffectForecastFact>, grants: Array<EffectForecastGrant>} {
+function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGrant>, behavior?: Behavior): {facts: Array<EffectForecastFact>, grants: Array<EffectForecastGrant>} {
   const game = player.game;
   const facts: Array<EffectForecastFact> = [];
   const extra: Array<EffectForecastGrant> = [];
@@ -748,7 +766,7 @@ function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGra
   // The veto (RX42) is asked event by event: the operation's own steps are in before a degree of the track pays — the one
   // that lifts the seat level with the top is gained, the degree behind it is refused, and the Greens pay nothing for it.
   const done: Array<EffectForecastGrant> = [];
-  const vetoed = (): boolean => ratingVetoedAfter(player, raisedBy([...done, ...extra]));
+  const vetoed = (behind: number = 0): boolean => ratingVetoedAfter(player, raisedBy([...done, ...extra]) - behind);
   // The MAP's track layout (`game.globalParameterTracks`, upstream b745cb9a00): Amazonis Planitia moves the oxygen
   // step to 11 % and the Venus rating to 22 %, and prints its own extra bonuses (7 % oxygen card, 16 % Venus colony,
   // −12 °C plant production). Every reason names the MAP's threshold (`trackBonusReason`).
@@ -780,8 +798,9 @@ function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGra
       }
       if (crossesBonus('venus', 'tr', from, to)) {
         const reason = reasonOf('venus', 'tr', 'Crossing 16 % Venus raises your TR a step');
-        // …refused for a seat first by rating under the veto (RX42) — a named skip, no grant.
-        if (vetoed()) {
+        // …refused for a seat first by rating under the veto (RX42) — a named skip, no grant. (THIS degree is paid BEFORE the
+        // raise's own steps — `Game.increaseVenusScaleLevel` — so they are not in the rating it is judged by.)
+        if (vetoed(steps)) {
           facts.push(forecast.skipped(source, [trGain(player, 1)], reason, {id: 'venus-tr-bonus', note: 'Your terraform rating is the highest — the enacted resolution ignores the gain'}));
         } else {
           facts.push(forecast.exact(source, [trGain(player, 1)], reason, {id: 'venus-tr-bonus'}));
@@ -851,7 +870,7 @@ function scaleBonusPass(player: IPlayer, grants: ReadonlyArray<EffectForecastGra
       }
     }
   };
-  for (const grant of grants) {
+  for (const grant of inEngineOrder(grants, behavior)) {
     done.push(grant);
     if (grant.kind !== 'global') {
       continue;
@@ -1324,11 +1343,21 @@ function branchIndependentTiles(player: IPlayer, branches: ReadonlyArray<ActionP
   return {perBranch, shared};
 }
 
-function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, operation: 'play' | 'action'): EffectForecast {
+/** The M€ an effect moves in the supply — signed. */
+function cashOf(effect: ActionEffect): number {
+  return effect.icon !== 'megacredits' || effect.note !== undefined ? 0 : effect.direction === 'gain' ? effect.amount : -effect.amount;
+}
+
+/**
+ * `brought` — the M€ the play has paid the seat by the time an answer QUEUED behind it charges the purse (Pharmacy Union's «lose
+ * up to 4 M€»): the card's own, and what answered it at once — Topsoil Contract's M€ for the microbe. Known only once the facts are,
+ * so a play that charges a purse is told a second time, with it.
+ */
+function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, operation: 'play' | 'action', brought?: number): EffectForecast {
   const behavior = operation === 'play' ? card.behavior : card.actionBehavior;
   const branches = preview.branches;
   const single = branches.length <= 1;
-  const baseCtx: EffectForecastContext = {operation, card, tiles: []};
+  const baseCtx: EffectForecastContext = {operation, card, tiles: [], ...(brought === undefined ? {} : {brought})};
 
   // The branch-independent tiles: a single branch's own; with several, the
   // tiles EVERY available branch places (a card's own placement rides every
@@ -1361,7 +1390,7 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
     ownEffects.push(...effects);
     // A WORLD GOVERNMENT move (P67): no bonus step is the player's, no «when YOU raise» reactor answers (PL-052).
     ownWorld = isWorldGovernmentMove(effects);
-    const bonuses = ownWorld ? {facts: [] as Array<EffectForecastFact>, grants: grantsOf(effects)} : scaleBonusPass(player, grantsOf(effects));
+    const bonuses = ownWorld ? {facts: [] as Array<EffectForecastFact>, grants: grantsOf(effects)} : scaleBonusPass(player, grantsOf(effects), behavior);
     ownGrants = bonuses.grants;
     facts.push(...bonuses.facts);
     facts.push(...grantFacts(player, player, card, ownGrants, ownWorld ? {...ctx, world: true} : ctx));
@@ -1382,7 +1411,7 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
       // only the option's OWN remainder is asked as a branch-tied tile pass.
       const world = isWorldGovernmentMove(branch.effects);
       const branchCtx: EffectForecastContext = {...baseCtx, tiles: perBranchTiles[pos], branchPos: pos, ...(world ? {world: true as const} : {})};
-      const bonuses = world ? {facts: [] as Array<EffectForecastFact>, grants: grantsOf(branch.effects)} : scaleBonusPass(player, grantsOf(branch.effects));
+      const bonuses = world ? {facts: [] as Array<EffectForecastFact>, grants: grantsOf(branch.effects)} : scaleBonusPass(player, grantsOf(branch.effects), behavior);
       branchGrants[pos] = bonuses.grants;
       const branchFacts = [
         ...bonuses.facts,
@@ -1394,6 +1423,7 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
       // (The cascade BEFORE the facts are tied to the option: tied, every one is `conditional`, and a conditional fact
       // cascades nothing.)
       branchFacts.push(...cascadeFacts(player, card, branchFacts, branchCtx));
+      branchFacts.splice(0, branchFacts.length, ...withRefusedRatings(player, branchFacts, [...branch.effects, ...facts.flatMap(paidToYou)]));
       branchGrants[pos] = [...bonuses.grants, ...grantsOfAnswers(branchFacts)];
       if (branchFacts.length > 0) {
         byBranch[pos] = branchFacts.map((fact) => asBranchFact(fact, pos));
@@ -1403,6 +1433,9 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
   // The cascade of the first-order facts (Saturn's production → Manutech's
   // steel, Pets' animal → Meat Industry's M€), on each recipient's own table.
   facts.push(...cascadeFacts(player, card, facts, ctx));
+  // (A RATING THE FUNNEL WILL REFUSE PAYS NOBODY: struck before the parties and the table answer the sum — Pharmacy Union's step
+  //  eaten by Preservation Program woke the ruling Greens for two M€ that never came.)
+  facts.splice(0, facts.length, ...withRefusedRatings(player, facts, ownEffects));
   ownGrants = [...ownGrants, ...grantsOfAnswers(facts)];
   // Turmoil Redux: the acting seat's PARTY EFFECTS answer its own grants and
   // tiles — the branch-independent ones in `facts`, an option's own inside it.
@@ -1446,6 +1479,15 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
     }
   }
 
+  if (brought === undefined && operation === 'play') {
+    const charged = facts.some((fact) => fact.sequence !== undefined && paidToYou(fact).some((effect) => effect.icon === 'megacredits' && effect.direction === 'cost'));
+    const cash = !charged ? 0 : [...ownEffects, ...facts.filter((fact) => fact.sequence === undefined && fact.timing === 'immediate').flatMap(paidToYou)]
+      .reduce((sum, effect) => sum + Math.max(0, cashOf(effect)), 0);
+    if (cash > 0) {
+      return buildForecast(player, card, preview, operation, cash);
+    }
+  }
+
   // The explicit target marker first (`host`), then the arrow rule over it. ONE ANSWER PER OPERATION last (P63 · GD):
   // a `once` reactor asked on every chip and in every cascade states its answer once — an option's list once beside
   // what the play's own facts already said.
@@ -1475,7 +1517,9 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
 function withRefusedRatings(player: IPlayer, facts: ReadonlyArray<EffectForecastFact>, own: ReadonlyArray<ActionEffect>): Array<EffectForecastFact> {
   const law = vetoingLaw(player);
   const refused = ratingVetoed(player);
-  let skips = ratingSkipArmed(player) && !own.some((effect) => effect.icon === 'tr' && effect.direction === 'gain');
+  // (…one step of the generation, once: a fact struck by an earlier pass has taken it.)
+  let skips = ratingSkipArmed(player) && !own.some((effect) => effect.icon === 'tr' && effect.direction === 'gain') &&
+    !facts.some((fact) => fact.effects.some((effect) => effect.vetoed?.card !== undefined));
   if (!refused && !skips) {
     return [...facts];
   }
@@ -1494,6 +1538,11 @@ function withRefusedRatings(player: IPlayer, facts: ReadonlyArray<EffectForecast
       return effect;
     }),
   });
+}
+
+/** The chips a fact pays the acting seat for certain. */
+function paidToYou(fact: EffectForecastFact): ReadonlyArray<ActionEffect> {
+  return fact.certainty === 'exact' && fact.recipient.kind === 'you' ? fact.effects : [];
 }
 
 /** `partial` when at least one live hook stayed uncomputed — the ONE reading of a fact list, for every builder. */

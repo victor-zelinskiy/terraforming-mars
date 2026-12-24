@@ -8,6 +8,8 @@ import {MarsBotDividendResult, dividendResult, perUnitTerm} from '../../../commo
 import {marsBotDividendInfo} from '../../../common/automa/MarsBotDividendData';
 import {botTileSpaces} from './MarsBotDividendReads';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
+import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
+import * as forecast from '../../cards/effectForecastPreviews';
 
 const INFO = marsBotCorpInfo(MarsBotCorpId.C06_MINING_GUILD);
 /** The printed bank: 10 M€ on the card, refilling into building-track advances. */
@@ -75,6 +77,28 @@ export const MarsBotMiningGuild: MarsBotCorp = {
 
   onMegacreditsGained(game: IGame, amount: number): void {
     drainBank(game, amount);
+  },
+
+  /** The forecast mirror: how many times the gain empties the bank — each a space of the building track, while it has one. */
+  megacreditsGainedForecast(game: IGame, amount: number): ReadonlyArray<EffectForecastFact> {
+    const automa = game.automa;
+    const index = automa?.board.getTrackIndexForTag(BANK.trackTag);
+    if (automa === undefined || index === undefined) {
+      return [];
+    }
+    const track = automa.board.tracks[index];
+    let bank = automa.corpResources;
+    let advances = 0;
+    for (let left = amount; left >= bank && track.position + advances < track.maxPosition; bank = BANK.size) {
+      left -= bank;
+      advances++;
+    }
+    const bot = marsBotOf(game);
+    return advances === 0 ? [] : [forecast.exact(
+      {kind: 'automa-corporation', name: INFO.original, owner: bot.color, channel: 'automa-corporation'},
+      [{direction: 'gain', icon: 'track', amount: advances, note: 'building track'}],
+      'The M€ MarsBot gains empty the bank on its corporation card',
+      {id: 'mining-guild-bank', recipient: {kind: 'bot', color: bot.color}})];
   },
 };
 

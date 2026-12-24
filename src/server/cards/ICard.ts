@@ -184,6 +184,11 @@ export interface ICard {
    */
   placementPreview?(player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact>;
   /**
+   * The M€ playing this card pays MarsBot in place of what it cannot take (Sponsored Academies' draw). Read by the effect
+   * forecast alone: the bot's corporation may answer the gain, and that answer is told before the press.
+   */
+  paysMarsBot?(player: IPlayer): number;
+  /**
    * Optional READ-ONLY mirror of {@link onTilePlaced} — what this card gives its
    * OWNER when `activePlayer` places the previewed tile. It is what stops a
    * placement from surprising anyone: an opponent's Arctic Algae gains 2 plants
