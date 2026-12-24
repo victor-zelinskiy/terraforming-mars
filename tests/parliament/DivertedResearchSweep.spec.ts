@@ -29,6 +29,8 @@ import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes'
 import {DIVERTED_RESEARCH_ID} from '../../src/server/parliament/resolutions/reds/DivertedResearch';
 import {divertedNetCatches, resetDivertedNet} from '../../src/server/parliament/resolutions/DivertedTerraforming';
 import {Supercomputer} from '../../src/server/cards/turmoilRedux/Supercomputer';
+import {SpaceType} from '../../src/common/boards/SpaceType';
+import {midGame} from '../models/midGameTable';
 import {testGame} from '../TestGame';
 import {TestPlayer} from '../TestPlayer';
 import {runAllActions} from '../TestingUtils';
@@ -147,6 +149,16 @@ function candidates(): Array<Candidate> {
 
 type Table = {game: IGame, player: TestPlayer, opponent: TestPlayer, holder: Supercomputer};
 
+/** A state only this card's play asks of the table. */
+const OWN_STATE: Partial<Record<CardName, (t: Table, card: ICard) => void>> = {
+  // A greenery of the player's to take away.
+  [CardName.KAGUYA_TECH]: (t, card) => midGame(t.game, t.player, card),
+  // A hazard to protect or to clear.
+  [CardName.DESPERATE_MEASURES]: (t) => {
+    t.game.board.getSpaces(SpaceType.LAND).find((space) => space.tile === undefined)!.tile = {tileType: TileType.EROSION_MILD};
+  },
+};
+
 function table(name: CardName): Table {
   const [game, player, opponent] = testGame(2, {turmoilReduxExpansion: true, coloniesExtension: true, venusNextExtension: true});
   game.phase = Phase.ACTION;
@@ -253,7 +265,12 @@ function walkPrompts(t: Table, walk: Walk): void {
 
 type Verdict = {failure?: string, info?: string};
 
-function judge(t: Table, walk: Walk, label: string, printed: number, before: {oxygen: number, temperature: number, oceans: number}): Verdict {
+type Snapshot = {oxygen: number, temperature: number, oceans: number, greeneries: number};
+
+const greeneriesOf = (t: Table): number =>
+  t.game.board.spaces.filter((s) => s.player === t.player && s.tile !== undefined && GREENERY_TILES.has(s.tile.tileType)).length;
+
+function judge(t: Table, walk: Walk, label: string, printed: number, before: Snapshot): Verdict {
   const problems: Array<string> = [];
   const game = t.game;
   if (game.getOxygenLevel() > before.oxygen) {
@@ -265,7 +282,7 @@ function judge(t: Table, walk: Walk, label: string, printed: number, before: {ox
   if (game.board.getOceanSpaces().length > before.oceans) {
     problems.push('an ocean tile landed');
   }
-  if (game.board.spaces.some((s) => s.player === t.player && s.tile !== undefined && GREENERY_TILES.has(s.tile.tileType))) {
+  if (greeneriesOf(t) > before.greeneries) {
     problems.push('a greenery tile landed');
   }
   if (walk.greeneryOrOceanCell) {
@@ -301,14 +318,16 @@ function judge(t: Table, walk: Walk, label: string, printed: number, before: {ox
   return {};
 }
 
-function snapshot(game: IGame) {
-  return {oxygen: game.getOxygenLevel(), temperature: game.getTemperature(), oceans: game.board.getOceanSpaces().length};
+function snapshot(t: Table): Snapshot {
+  const game = t.game;
+  return {oxygen: game.getOxygenLevel(), temperature: game.getTemperature(), oceans: game.board.getOceanSpaces().length, greeneries: greeneriesOf(t)};
 }
 
 describe('DivertedResearch — the sweep over the scope (the worklist)', () => {
   it('every in-scope card that raises oxygen / temperature or places a greenery / ocean obeys the law on its PLAY and on its ACTION', () => {
     const leaking = new Map<string, string>();
     const infos: Array<string> = [];
+    const unacted: Array<string> = [];
     let walked = 0;
     for (const c of candidates()) {
       const module = `${c.module}/${c.name}`;
@@ -317,7 +336,8 @@ describe('DivertedResearch — the sweep over the scope (the worklist)', () => {
         resetDivertedNet();
         const t = table(c.name);
         const card = new c.Factory();
-        const before = snapshot(t.game);
+        OWN_STATE[c.name]?.(t, card);
+        const before = snapshot(t);
         const walk: Walk = {where: [], greeneryOrOceanCell: false};
         try {
           if (card.type === CardType.CORPORATION) {
@@ -351,10 +371,17 @@ describe('DivertedResearch — the sweep over the scope (the worklist)', () => {
           if (card.resourceType !== undefined) {
             card.resourceCount = 4;
           }
-          if (!isIActionCard(card) || !card.canAct(t.player)) {
+          if (!isIActionCard(card)) {
             break;
           }
-          const before = snapshot(t.game);
+          if (!card.canAct(t.player)) {
+            midGame(t.game, t.player, card); // (a city, a colony, the nomads' camp — asked again in the middle of a game)
+          }
+          if (!card.canAct(t.player)) {
+            unacted.push(module);
+            break;
+          }
+          const before = snapshot(t);
           const walk: Walk = {where: [], greeneryOrOceanCell: false};
           let branches = 1;
           try {
@@ -407,6 +434,8 @@ describe('DivertedResearch — the sweep over the scope (the worklist)', () => {
     }
     resetDivertedNet();
     expect(walked, 'the sweep walked something (anti-vacuity)').greaterThan(40);
+    // (What the sweep cannot walk is judged by nobody: it is NAMED, never left to a note no green run prints.)
+    expect({'no table lets it act': unacted, 'not walked to the end': infos}).to.deep.eq({'no table lets it act': [], 'not walked to the end': []});
     const regressions = [...leaking.entries()].filter(([key]) => !LEFTOVER_DIVERT_WORKLIST.has(key));
     expect(regressions.map(([, where]) => where),
       `\nCards breaking the replacing law (the engine entries / the exit pass are the fix, never the card):\n${regressions.map(([, where]) => where).join('\n')}\n\nINFO (not walked to the end):\n${infos.join('\n')}\n`).is.empty;
