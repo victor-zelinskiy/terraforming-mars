@@ -819,6 +819,15 @@ export class AutomaCorporations {
     AutomaCorporations.activeCorp(game)?.onMegacreditsGained?.(game, amount);
   }
 
+  /** The READ-ONLY twin of {@link onBotGainedMegacredits}, in the conventions of {@link humanCardPlayedForecast}. */
+  public static botGainedMegacreditsForecast(game: IGame, amount: number): ReadonlyArray<EffectForecastFact> | undefined | null {
+    const corp = AutomaCorporations.activeCorp(game);
+    if (corp === undefined || corp.onMegacreditsGained === undefined || amount <= 0) {
+      return null;
+    }
+    return corp.megacreditsGainedForecast?.(game, amount);
+  }
+
   /** Corporation Effect dispatch — EVERY path that resolves a bot project card calls this first. */
   public static onProjectCardResolving(game: IGame, card: IProjectCard): void {
     AutomaCorporations.activeCorp(game)?.onProjectCardResolving?.(game, card);

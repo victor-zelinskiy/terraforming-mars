@@ -158,7 +158,7 @@ export class PharmacyUnion extends CorporationCard implements ICorporationCard {
     // press it was empty, and the line said «−0 M€» for the eight the two printed microbe tags cost.)
     // …and the play's own price has left it, where M€ is all the player can pay with.
     const purse = own && card.name === this.name ? cardOwner.megaCredits + this.startingMegaCredits :
-      own && ctx.operation === 'play' ? forecast.purseAfterPlay(cardOwner, card) : cardOwner.megaCredits;
+      own && ctx.operation === 'play' ? forecast.purseAfterPlay(cardOwner, card) + (ctx.brought ?? 0) : cardOwner.megaCredits;
     const mcLoss = (): number => Math.min(purse, 4);
 
     let orderChoiceAsked = false;

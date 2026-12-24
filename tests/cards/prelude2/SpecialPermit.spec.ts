@@ -13,6 +13,8 @@ import {CardType} from '@/common/cards/CardType';
 import {Tag} from '@/common/cards/Tag';
 import {Phase} from '@/common/Phase';
 import {ColonyName} from '@/common/colonies/ColonyName';
+import {MarsBotCorpId} from '@/common/automa/AutomaTypes';
+import {OptionMetadata} from '@/common/models/PlayerInputModel';
 import {Parliament} from '@/server/parliament/Parliament';
 import {Game} from '@/server/Game';
 import {GameCards} from '@/server/GameCards';
@@ -280,6 +282,28 @@ describe('SpecialPermit — on a Turmoil Redux table', () => {
       const steps = preview.branches.flatMap((b) => b.steps ?? []);
       expect(steps, 'one step: the target').has.length(1);
       expect(JSON.stringify(t.game.serialize()), 'the preview never mutates').eq(before);
+    });
+
+    it('targets that pay differently say it themselves: MarsBot\'s corporation card with three plants gives three, and no headline promises four', () => {
+      const [game, human, bot] = testAutomaGame({turmoilReduxExpansion: true, coloniesExtension: true, corporation: MarsBotCorpId.C02_ECOLINE}, '-permit-eco');
+      game.phase = Phase.ACTION;
+      bot.megaCredits = 20;
+      game.automa!.corporation = MarsBotCorpId.C02_ECOLINE;
+      game.automa!.corpResources = 3;
+      const card = new SpecialPermit();
+      human.cardsInHand.push(card);
+      const gains = () => {
+        const [branch] = cardPlayPreview(human, card).branches;
+        const step = branch.steps[0];
+        const options = step.kind === 'input' && step.input.type === 'or' ? step.input.options : [];
+        return {
+          headline: branch.effects.filter((effect) => effect.icon === 'plants').map((effect) => effect.amount),
+          targets: options.map((option) => (option as {metadata?: OptionMetadata}).metadata?.effects?.find((effect) => effect.direction === 'gain')?.amount),
+        };
+      };
+      expect(gains()).deep.eq({headline: [], targets: [4, 3]});
+      game.automa!.corpResources = 6;
+      expect(gains(), 'every target pays the four').deep.eq({headline: [4], targets: [undefined, undefined]});
     });
 
     it('dealt with Turmoil Redux + Prelude 2 (the marker); absent without Prelude 2', () => {

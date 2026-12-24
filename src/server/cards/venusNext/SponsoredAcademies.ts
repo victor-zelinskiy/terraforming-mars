@@ -17,6 +17,9 @@ import {UnplayableReason} from '../../../common/cards/UnplayableReason';
 import * as reason from '../actionReasons';
 import {cardSource, discardForCards} from '../../inputs/discardPrompt';
 
+/** «MarsBot gains 1 M€ instead of the free card draw» (Automa FAQ, rulebook p.11). */
+const MARSBOT_MEGACREDITS = 1;
+
 export class SponsoredAcademies extends Card implements IProjectCard {
   constructor() {
     super({
@@ -61,7 +64,7 @@ export class SponsoredAcademies extends Card implements IProjectCard {
     for (const p of player.opponents) {
       // Automa FAQ (rulebook p.11): "MarsBot gains 1 M€ instead of the free card draw."
       if (p.isMarsBot) {
-        p.stock.add(Resource.MEGACREDITS, 1, {log: true});
+        p.stock.add(Resource.MEGACREDITS, MARSBOT_MEGACREDITS, {log: true});
         continue;
       }
       // A human opponent's draw is EXTERNAL — it lands outside their own flow,
@@ -78,6 +81,11 @@ export class SponsoredAcademies extends Card implements IProjectCard {
       }, Priority.DRAW_CARDS);
     }
     return undefined;
+  }
+
+  /** What MarsBot is paid by this play — its corporation may answer the gain (Mining Guild's bank). */
+  public paysMarsBot(player: IPlayer): number {
+    return player.opponents.some((p) => p.isMarsBot) ? MARSBOT_MEGACREDITS : 0;
   }
 
   /** THE discard this card asks — ONE source + exchange for the live `DiscardCards` and the preview's marker. */

@@ -67,13 +67,16 @@ export class SpecialPermit extends Card implements IProjectCard {
 
   // PRE-COLLECT the target IN the play composer, after Air Raid: the steal is MANDATORY for the full 4, so the
   // candidates are the opponents with ≥ 4 unprotected plants (Botanical Experience: 8); one with fewer is shown
-  // disabled with its reason (the near miss). The +4 plants chip is what the PLAYER nets. Read-only — the steal's
+  // disabled with its reason (the near miss). The plants chip is what the PLAYER nets — said once where every target pays the
+  // same, on each target where they part (`StealResources.previewTake`: MarsBot's corporation card may hold three). Read-only — the steal's
   // builder mutates nothing (each option's attack lives in its `andThen`).
   public cardPlayPreview(player: IPlayer): ActionPreview {
-    const stealOptions = new StealResources(player, Resource.PLANTS, 4, undefined, true, cardSource(this)).previewOptions();
+    const steal = new StealResources(player, Resource.PLANTS, 4, undefined, true, cardSource(this));
+    const stealOptions = steal.previewOptions();
+    const take = stealOptions === undefined ? 4 : steal.previewTake(stealOptions);
     const stealStep = stealOptions !== undefined ? actionPreviews.orOptionsStep(player, stealOptions) : undefined;
-    return actionPreviews.playPreview(this, player, [
-      actionPreviews.stockGain(player, Resource.PLANTS, 4),
+    return actionPreviews.playPreview(this, player, take === undefined ? [] : [
+      actionPreviews.stockGain(player, Resource.PLANTS, take),
     ], [stealStep]);
   }
 }

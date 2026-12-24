@@ -47,6 +47,7 @@ import {NET_PHASE, isWorldGovernmentMove} from '../cards/actionPreviews';
 import {highestOtherRating, ratingVetoed, ratingVetoLaw} from '../parliament/ratingVetoGate';
 import {ResolutionDefinition} from '../parliament/resolutions/IResolution';
 import {UNMI_VETO_REASON} from '../parliament/resolutions/reds/UnmiVeto';
+import {crossesTrackBonus} from '../../common/boards/GlobalParameterTracks';
 import {tileKindOfStep} from './divertedTerraforming';
 
 /** The law whose veto may touch `player`'s rating (the seat is in its aspect) — the pass's gate, read once per door. */
@@ -160,6 +161,13 @@ export function vetoEffects(player: IPlayer, effects: ReadonlyArray<ActionEffect
   };
   for (const effect of effects) {
     if (!isRatingGain(effect)) {
+      // (The rating PRINTED ON THE VENUS TRACK is paid before the raise's own steps — `Game.increaseVenusScaleLevel`: it may be the
+      //  step that lifts the seat to the top, and the raise's own are then the ones refused. The forecast tells its line.)
+      if (effect.icon === 'venus' && effect.direction === 'gain' && effect.diverted === undefined && projected < others &&
+          effect.current !== undefined && effect.resulting !== undefined &&
+          crossesTrackBonus(player.game.globalParameterTracks, 'venus', 'tr', effect.current, effect.resulting)) {
+        projected += 1;
+      }
       out.push(effect);
       continue;
     }
