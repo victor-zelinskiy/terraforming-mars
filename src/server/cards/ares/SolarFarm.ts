@@ -14,6 +14,7 @@ import {ActionPreview} from '../../../common/models/ActionPreviewModel';
 import {AdjacencyBonus} from '../../ares/AdjacencyBonus';
 import {Space} from '../../boards/Space';
 import {BoardFact} from '../../../common/boards/BoardInformationFacts';
+import {PlacementPreviewContext} from '../../boards/PlacementPreviewContext';
 import {Resource} from '../../../common/Resource';
 import * as actionPreviews from '../actionPreviews';
 import * as placementPreviews from '../placementPreviews';
@@ -113,11 +114,12 @@ export class SolarFarm extends Card implements IProjectCard {
    * placement panel showed only "cell bonus +2 plants" and the player learned the
    * production — the card's actual payload — after committing.
    */
-  public placementPreview(player: IPlayer, space: Space): ReadonlyArray<BoardFact> {
+  public placementPreview(player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
     const energy = this.energyFor(space);
     // Amazonis Planitia's «a standard resource of your choice» cell: PLANTS chosen there count as a plant bonus
-    // (`onStandardResourcePlacementBonus`) — the step is the player's choice, named as such, never a silent 0.
-    if (space.bonus.includes(SpaceBonus.STANDARD_RESOURCE)) {
+    // (`onStandardResourcePlacementBonus`) — the step is the player's choice, named as such, never a silent 0. (Over a hazard
+    // the cell's print is not paid, so nobody asks for that choice.)
+    if (space.bonus.includes(SpaceBonus.STANDARD_RESOURCE) && !ctx.bonusesCovered) {
       return [placementPreviews.productionChange(player, this, Resource.ENERGY, energy + 1,
         'Energy production if you choose plants as the cell bonus')];
     }

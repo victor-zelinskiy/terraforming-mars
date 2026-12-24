@@ -7,6 +7,7 @@ import {IGame} from '../../IGame';
 import {Resource} from '../../../common/Resource';
 import {Phase} from '../../../common/Phase';
 import {OncePerAction} from '@/server/utils/OncePerAction';
+import {GainProduction} from '../../deferredActions/GainProduction';
 import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
 import {EffectForecastGrant} from '../EffectForecastContext';
 import * as actionPreviews from '../actionPreviews';
@@ -85,6 +86,14 @@ export class SuitableInfrastructure extends PreludeCard {
     return this.oncePerAction.spent(game);
   }
 
+  /**
+   * …or is about to be: a production step already on its way to the owner (Lakefront Resorts' for the first ocean of two)
+   * takes the one answer, and the second cell promises none.
+   */
+  private static owedThisAction(owner: IPlayer): boolean {
+    return owner.game.deferredActions.queuedFor(owner).some((action) => action instanceof GainProduction && (action.options.count ?? 1) > 0);
+  }
+
   /** Rules 1 · 2 · 3. */
   public onProductionGain(player: IPlayer, _resource: Resource, amount: number) {
     if (!SuitableInfrastructure.answers(player, player.game.activePlayer, amount)) {
@@ -97,7 +106,7 @@ export class SuitableInfrastructure extends PreludeCard {
 
   /** Rule 4 — the mirror: one exact «+2 M€» per operation, never for an action that already paid. */
   public grantForecast(cardOwner: IPlayer, activePlayer: IPlayer, grant: EffectForecastGrant): ReadonlyArray<EffectForecastFact> {
-    if (grant.kind !== 'production' || !SuitableInfrastructure.answers(cardOwner, activePlayer, grant.amount) || this.paidThisAction(cardOwner.game)) {
+    if (grant.kind !== 'production' || !SuitableInfrastructure.answers(cardOwner, activePlayer, grant.amount) || this.paidThisAction(cardOwner.game) || SuitableInfrastructure.owedThisAction(cardOwner)) {
       return [];
     }
     return [forecast.exact(
