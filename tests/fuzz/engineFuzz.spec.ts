@@ -20,7 +20,11 @@ import {playCampaign} from './campaignFuzz';
 import {coverageOf, FUZZ_AXES} from './fuzzCoverage';
 import {describeShrunk, shrink, ShrinkLimits} from './shrink';
 import {ActionPreview} from '../../src/common/models/ActionPreviewModel';
-import {cellPreviewOf} from './cellIsPaid';
+import {testGame} from '../TestGame';
+import {runAllActions} from '../TestingUtils';
+import {createMarsSelectSpace} from '../../src/server/boards/marsSelectSpaceHelper';
+import {LakefrontResorts} from '../../src/server/cards/turmoil/LakefrontResorts';
+import {CellIsPaid, cellPreviewOf} from './cellIsPaid';
 import {previewsOf} from './chipsArePaid';
 import {rewardPageReading} from './shownIsPaid';
 
@@ -317,6 +321,45 @@ describe('engineFuzz — random legal games on the real engine', () => {
       }});
       expect(lied.violations.filter((violation) => violation.key.startsWith('P-cell|')), 'the lie is named').to.not.be.empty;
     }).timeout(60_000);
+
+    it('P-cell — a tile laid by a prompt that names no kind: the board asked no dossier for it', () => {
+      const lay = (placementType: 'city' | undefined) => {
+        const [game, player] = testGame(2);
+        const judge = new CellIsPaid();
+        const cells = game.board.getAvailableSpacesForCity(player).filter((space) => space.bonus.length === 0);
+        player.setWaitingFor(createMarsSelectSpace(player, 'Lay a city', cells, {placementType}).andThen((space) => {
+          game.addCity(player, space);
+          return undefined;
+        }));
+        judge.look(player, {type: 'space', spaceId: cells[0].id});
+        player.process({type: 'space', spaceId: cells[0].id});
+        return judge.judge(game).map((finding) => finding.parts);
+      };
+      expect(lay(undefined)).to.deep.eq([['no card', 'no kind']]);
+      expect(lay('city')).to.deep.eq([]);
+    });
+
+    it('P-cell — an answer is the tile’s that woke it: an ocean’s Lakefront Resorts, paid behind the greenery laid after it', () => {
+      // (One greenery with a dossier, an ocean nobody looked at before it: the ocean's answer waits in the queue and lands behind the greenery.)
+      const [game, player] = testGame(2);
+      player.playedCards.push(new LakefrontResorts());
+      const judge = new CellIsPaid();
+      game.events.beginAction(player, {kind: 'system'}, {category: 'card-play'});
+      const ocean = game.board.getAvailableSpacesForOcean(player)[0];
+      game.addOcean(player, ocean);
+      const cells = game.board.getAvailableSpacesForGreenery(player).filter((space) => space.bonus.length === 0);
+      player.setWaitingFor(createMarsSelectSpace(player, 'Lay a greenery', cells, {placementType: 'greenery'}).andThen((space) => {
+        game.addGreenery(player, space);
+        return undefined;
+      }));
+      game.events.endScope();
+      judge.look(player, {type: 'space', spaceId: cells[0].id});
+      player.process({type: 'space', spaceId: cells[0].id});
+      runAllActions(game);
+      expect(player.production.megacredits, 'Lakefront Resorts answered the ocean').to.eq(1);
+      expect(judge.judge(game).map((finding) => finding.what)).to.deep.eq([]);
+      expect(judge.compared, 'the greenery was held to its dossier').to.eq(1);
+    });
 
     it('I2 — a question nobody can answer (the judge of the engine, then the generator over the wire model)', () => {
       const {invariants} = invariantsOf((game, step) => {
@@ -709,6 +752,22 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    covered print pays nothing, and neither did the seat (`MarsBoard.paysEnergy`; both held by `placementDebts.spec`);
    *  · 2080020074 — World Government Advisor raised Venus and Aphrodite paid its 2 M€ as foretold: the government's act
    *    has a root of its own, which the judge did not read (`chipsArePaid.withTheWorldsActs`). No defect of the game.
+   * …and THE NIGHTS OF 2026-12-14 … 24 (findings #436 … #483, thirty classes of some ninety thousand games, nine roots). What
+   * was the game's is held by specs of its own (`cellPaysWhatItSays`, `effectForecast` § in the engine's own order, `CargoMechs`,
+   * `SpecialPermit`, `CampaignMissionSetup`); a game of each root is replayed here:
+   *  · 2080700786 (#466; #437 #447 #482) — PolderTECH Dutch's ocean named no kind of placement: the board asked no dossier for
+   *    it, and what answered the ocean — Arctic Algae, behind the greenery laid after it — was held against the greenery. The
+   *    ocean says its kind, a tile laid by a prompt that names none is a finding, and a reaction names the tile that woke it;
+   *  · 2080810565 (#477; #455 #457) — a bonus Development Craze pays again woke Meat Industry again, and no line said so;
+   *  · 2080330425 (#444) — the mech a copied Veynon Dynamics put on Cargo Mechs was recorded as Cargo Mechs' own;
+   *  · 2080110978 (#438) — the rating printed at 16 % Venus is paid before the raise's own steps, and UNMI's veto was judged
+   *    in the other order;
+   *  · 2080920085 (#479; #436 #440 #445) — the judge set aside the ocean Development Craze pays again, dossier and all;
+   *  · 2080220477 (#441; #448 #452 #462) — the city's price in production, and Tharsis Republic's answer to it, are paid behind
+   *    the ocean of the colony the cell prints: past the point where the judge stopped reading;
+   *  · 2080450662 (#453) — the ruling Greens' answers to the chain's later tiles were taken for the printed colony's;
+   *  · 2080500654 (#456; #458) — the 0 °C ocean landed before the card's own tile, and the composer's sum was cut at the first;
+   *  · 2081000950 (#480) — a data Diverted Research laid down before the tile, paid behind it.
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -718,7 +777,8 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(result.violations.map((violation) => violation.key), `seed ${seed}`).to.deep.eq([]);
     }).timeout(60_000);
   }
-  for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074]) {
+  for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
+    2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');

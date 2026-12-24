@@ -92,7 +92,16 @@ type Movement = {n: number, own: boolean, atOnce: boolean, early: boolean};
  * the cell PRINTS one (all it pays is its own), or one LAID the tile (its other gains are the trade's). `played` — the
  * cards behind the whole chain: what they take is their line, whoever's the plants (Big Asteroid's, past the 0 °C ocean).
  */
-type Scene = {seat: Color, card: CardName | undefined, at: number, answered: number, askers: ReadonlySet<string>, colony: 'print' | 'layer' | undefined, played: ReadonlySet<string | undefined>};
+type Scene = {
+  seat: Color, card: CardName | undefined, at: number, answered: number, askers: ReadonlySet<string>, colony: 'print' | 'layer' | undefined, played: ReadonlySet<string | undefined>,
+  /** Every tile of the chain that has a dossier here, in its order: the event that laid it, and its cell. */
+  laid: ReadonlyArray<{at: number, space: SpaceId}>,
+  /** Reactions that had fired before the first of them: what they still pay behind it is not the tile's. */
+  older: ReadonlySet<number>,
+};
+
+/** The cell whose tile woke this reaction — `undefined` for any other trigger (and for a save from before the stream said it). */
+const cellBehind = (event: GameEvent): SpaceId | undefined => event.type === 'effect-triggered' && event.trigger === 'tile-placed' ? event.space : undefined;
 
 /**
  * Every movement behind the tile, by seat and row: `own` — the placing card's own effect, `atOnce` — in the placing answer,
@@ -101,14 +110,20 @@ type Scene = {seat: Color, card: CardName | undefined, at: number, answered: num
 function paid(events: ReadonlyArray<GameEvent>, scene: Scene): Map<string, Array<Movement>> {
   const {seat, card, askers, colony} = scene;
   const rows = new Map<string, Array<Movement>>();
-  // (…nor what a reactor that lays a tile of its own brings about: MarsBot's, a bonus ocean's — that is another tile's.)
-  const layers = new Set(events.filter((event) => event.type === 'tile-placed' && event.parentId !== undefined).map((event) => event.parentId));
-  const aside = new Set<number>();
-  // (…nor what answers a printed colony's own payout, behind it.)
+  // (…nor what a reactor that lays a tile of its own brings about: MarsBot's, a bonus ocean's — that is another tile's. Unless the
+  // tile it lays is one of the chain's: the ocean Development Craze pays again has a dossier like the first one's.)
+  const laid = new Set(scene.laid.map((tile) => tile.at));
+  const cells = new Set(scene.laid.map((tile) => tile.space));
+  const layers = new Set(events.filter((event) => event.type === 'tile-placed' && event.parentId !== undefined && !laid.has(event.id)).map((event) => event.parentId));
+  const aside = new Set<number>(scene.older);
+  // (…nor what answers a printed colony's own payout, behind it — up to the chain's next tile, whose answers are its own.)
   const colonyPaid = colony === 'print' ? events.find((event) => event.source?.kind === 'colony')?.id ?? Infinity : Infinity;
+  const tileAfterColony = Math.min(...scene.laid.map((tile) => tile.at).filter((at) => at > colonyPaid));
   for (const event of events) {
     const source = event.source !== undefined && 'card' in event.source ? event.source.card : undefined;
-    if (event.type === 'effect-triggered' && ((event.id > colonyPaid && event.trigger !== 'tile-placed') || NOT_THE_TILE.has(String(event.trigger)) || source === INSURER || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
+    // (A reaction is the tile's that SET IT OFF, wherever it lands: an ocean's Arctic Algae pays behind the greenery laid after it.)
+    const cell = cellBehind(event);
+    if (event.type === 'effect-triggered' && ((event.id > colonyPaid && event.id < tileAfterColony && event.trigger !== 'tile-placed') || (cell !== undefined && !cells.has(cell)) || NOT_THE_TILE.has(String(event.trigger)) || source === INSURER || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
         (event.parentId !== undefined && aside.has(event.parentId)))) {
       aside.add(event.id);
     }
@@ -153,29 +168,38 @@ function placementIn(answer: unknown, model: PlayerInputModel | undefined): {spa
 }
 
 type Placed = {seat: Color, seen: number, space: SpaceId, card: CardName | undefined, preview: BoardPlacementPreview};
+/** A cell answered to a prompt that names no kind of placement: the board asks no dossier for it. */
+type Nameless = {seat: Color, seen: number, space: SpaceId, card: CardName | undefined};
 type Laid = Placed & {at: number, answered: number, roots: ReadonlySet<number>, byColony: boolean};
 
 export class CellIsPaid {
   public compared = 0;
   private before: Placed | undefined;
+  private nameless: Nameless | undefined;
   private open: Array<Laid> = [];
 
   constructor(private readonly read: CellReader = cellPreviewOf) {}
 
   public look(player: IPlayer, answer: InputResponse): void {
     this.before = undefined;
+    this.nameless = undefined;
     const standing = player.getWaitingFor();
     const placement = standing === undefined ? undefined : placementIn(answer, Server.getWaitingFor(player, standing));
     if (placement === undefined) {
       return;
     }
     const {space, prompt} = placement;
+    const events = player.game.events.events;
+    const seen = events[events.length - 1]?.id ?? -1;
+    if (prompt.placementType === undefined) {
+      this.nameless = {seat: player.color, seen, space, card: prompt.sourceCard};
+      return;
+    }
     const preview = this.read(player, space, prompt);
     if (preview === undefined || preview.placesTile === false) {
       return;
     }
-    const events = player.game.events.events;
-    this.before = {seat: player.color, seen: events[events.length - 1]?.id ?? -1, space, card: prompt.sourceCard, preview};
+    this.before = {seat: player.color, seen, space, card: prompt.sourceCard, preview};
   }
 
   public judge(game: IGame): Array<CellFinding> {
@@ -192,6 +216,14 @@ export class CellIsPaid {
     }
     const standing = new Set(game.openEventCorrelations());
     const out: Array<CellFinding> = [];
+    // A TILE LAID WITH NO DOSSIER: the console asks a cell's dossier by the KIND of the prompt, so a placement that names none is
+    // committed blind — PolderTECH Dutch's ocean, Noctis City on its reserved area.
+    const nameless = this.nameless;
+    this.nameless = undefined;
+    if (nameless !== undefined && events.some((event) => event.id > nameless.seen && event.type === 'tile-placed' && event.space === nameless.space)) {
+      out.push({seat: nameless.seat, parts: [String(nameless.card ?? 'no card'), 'no kind'],
+        what: `the placement of ${nameless.card ?? 'no card'} on ${nameless.space} names no kind: the board asked no dossier, and a tile was laid`});
+    }
     const closed = this.open.filter((placed) => ![...placed.roots].some((root) => standing.has(root)));
     this.open = this.open.filter((placed) => !closed.includes(placed));
     // (The tiles one seat lays in one chain are judged TOGETHER: what answers the first — Lakefront Resorts for an ocean
@@ -217,13 +249,27 @@ export class CellIsPaid {
       // (Up to a tile nobody looked at: another seat's, in the same sitting — it has a dossier of its own.)
       const next = sitting.find((event) => event.id > placed.at && event.type === 'tile-placed' && !laid.has(event.id) &&
         events.find((cause) => cause.id === event.parentId)?.type !== 'effect-triggered')?.id ?? Infinity;
-      const behind = sitting.filter((event) => event.id < next);
+      // (PAST that tile only what is known to be this chain's: the answers its own cells woke, and the price in production the
+      // placing card still owes for its tile — both are asked behind the ocean a printed colony pays.)
+      const cells = new Set(tiles.map((tile) => tile.space));
+      const late = new Set<number>();
+      sitting.filter((event) => event.id >= next).forEach((event) => {
+        const cell = cellBehind(event);
+        const owed = placed.card !== undefined && event.type === 'production-changed' && event.source !== undefined && 'card' in event.source &&
+          event.source.card === placed.card && Units.keys.some((unit) => (event.impact.production?.[unit] ?? 0) < 0);
+        if ((cell !== undefined && cells.has(cell)) || owed || (event.parentId !== undefined && late.has(event.parentId))) {
+          late.add(event.id);
+        }
+      });
+      const behind = sitting.filter((event) => event.id < next || late.has(event.id));
+      const reactors = new Set(tiles.flatMap((tile) => events.find((event) => event.id === tile.at)?.parentId ?? []));
+      const older = new Set(events.filter((event) => roots.has(event.correlationId) && event.id <= placed.seen && event.type === 'effect-triggered' && !reactors.has(event.id)).map((event) => event.id));
       this.compared += tiles.length;
       const askers = new Set(tiles.flatMap((tile) => [...askersOf(tile.preview)]));
       const says: Rows = new Map();
       tiles.forEach((tile) => told(tile.preview, tile.seat, askers).forEach((n, row) => says.set(row, (says.get(row) ?? 0) + n)));
       const pays = paid(behind, {
-        seat: placed.seat, card: placed.card, at: placed.at, answered: tiles[tiles.length - 1].answered, askers,
+        seat: placed.seat, card: placed.card, at: placed.at, answered: tiles[tiles.length - 1].answered, askers, laid: tiles, older,
         colony: colony ? 'print' : tiles.some((tile) => tile.byColony) ? 'layer' : undefined,
         played: new Set(events.filter((event) => roots.has(event.correlationId) && event.type === 'action')
           .map((event) => event.source !== undefined && 'card' in event.source ? event.source.card : undefined)),
