@@ -4,6 +4,7 @@ import {EventSource} from '../../src/common/events/EventSource';
 import {GameEvent} from '../../src/common/events/GameEvent';
 import {ActionEffect, ActionPreview} from '../../src/common/models/ActionPreviewModel';
 import {EffectForecastFact} from '../../src/common/models/EffectForecastModel';
+import {TileType} from '../../src/common/TileType';
 import {Units} from '../../src/common/Units';
 import {cardResourceIcon} from '../../src/server/cards/actionPreviews';
 
@@ -83,12 +84,25 @@ const nameOf = (source: EventSource | undefined): string | undefined => source =
 /** The triggers a PLAY pulls by itself, wherever its tile lands — past the first tile every other one is the cell's. */
 const OF_THE_PLAY: ReadonlySet<string> = new Set(['card-played', 'card-played-by-any', 'tag-added']);
 
-/** What the chain's effects paid, by the marker each of them stands under. `cell` — the answers to the tile counted in. */
-function answered(chain: ReadonlyArray<GameEvent>, played: CardName, cell: boolean): Ledger {
+/** Whose answers are counted past a tile: every one's, none's, or those to the tiles the card did not lay itself. */
+type PastTile = 'all' | 'none' | 'not the card\'s';
+
+/** What the chain's effects paid, by the marker each of them stands under. */
+function answered(chain: ReadonlyArray<GameEvent>, played: CardName, past: PastTile, own: ReadonlySet<TileType>): Ledger {
   const paid: Ledger = new Map();
-  const tileAt = chain.find((event) => event.type === 'tile-placed')?.id ?? Infinity;
-  const markers = new Map(chain.filter((event) => event.type === 'effect-triggered' && (cell || event.id < tileAt || OF_THE_PLAY.has(String(event.trigger))))
-    .map((event) => [event.id, event]));
+  // (THE CUT FALLS AT THE CARD'S OWN TILE: the ocean of 0 °C may land before it — Metallic Asteroid's — and its rating is in the
+  // composer's sum. The stream names both by the card, so the tile itself tells them apart.)
+  let behind: 'none' | 'bonus' | 'own' = 'none';
+  const markers = new Map<number, GameEvent>();
+  for (const event of chain) {
+    if (event.type === 'tile-placed') {
+      behind = event.tile === TileType.OCEAN && own.size > 0 && !own.has(TileType.OCEAN) ? 'bonus' : 'own';
+    }
+    if (event.type === 'effect-triggered' &&
+        (behind === 'none' || past === 'all' || (past !== 'none' && behind === 'bonus') || OF_THE_PLAY.has(String(event.trigger)))) {
+      markers.set(event.id, event);
+    }
+  }
   for (const event of chain) {
     const marker = event.parentId === undefined ? undefined : markers.get(event.parentId);
     const name = nameOf(marker?.source);
@@ -122,7 +136,8 @@ export type ReactionReading = {compared: number, off: ReadonlyArray<{source: str
 export function reactionsOf(preview: ActionPreview, branches: ReadonlyArray<{position: number, whole: boolean}>, chain: ReadonlyArray<GameEvent>, seat: Color, played: CardName): ReactionReading {
   // (A rating or a step that comes after the tile — the 0 °C ocean's — is in the composer's sum or left to the cell's
   // dossier: either reading is honest.)
-  const [paid, withCell] = [answered(chain, played, false), answered(chain, played, true)];
+  const own = new Set(preview.branches.flatMap((branch) => branch.steps).flatMap((step) => step.kind === 'boardPlacement' && step.tileType !== undefined ? [step.tileType] : []));
+  const [paid, withBonus, withCell] = (['none', 'not the card\'s', 'all'] as const).map((past) => answered(chain, played, past, own));
   const tile = chain.some((event) => event.type === 'tile-placed');
   const readings = branches.map(({position, whole}): ReactionReading => {
     const {promised, open} = told(preview, position, seat);
@@ -133,12 +148,12 @@ export function reactionsOf(preview: ActionPreview, branches: ReadonlyArray<{pos
     // table asks or a cell on the way may have woken it. And a line whose trigger is the tile's comes after it — the cell's dossier tells that one.)
     const sources = [...new Set([...promised.keys(), ...paid.keys()])].filter((source) => !open.has(source) && (known.has(source) ? !((tile || declinable) && !paid.has(source)) : whole && !tile && open.size === 0));
     const off = sources.flatMap((source) => {
-      const [says, pays, all] = [promised, paid, withCell].map((ledger) => ledger.get(source) ?? new Map<string, number>());
+      const [says, pays, bonus, all] = [promised, paid, withBonus, withCell].map((ledger) => ledger.get(source) ?? new Map<string, number>());
       return [...new Set([...says.keys(), ...pays.keys()])].filter((row) => {
         const [told, least, most] = [says.get(row) ?? 0, pays.get(row) ?? 0, all.get(row) ?? 0];
         // (More than the line said, behind an answer of the player's or the table's: a copy, a microbe put here, a colony
         // built. And a loss «of up to N» takes what the payment left.)
-        return told !== least && told !== most && !((open.size > 0 || !whole) && (told === 0 || least / told > 1)) && !(told < 0 && least <= 0 && least > told);
+        return told !== least && told !== most && told !== (bonus.get(row) ?? 0) && !((open.size > 0 || !whole) && (told === 0 || least / told > 1)) && !(told < 0 && least <= 0 && least > told);
       })
         .map((row) => ({source: source.slice(source.indexOf(':') + 1), row: row.slice(row.indexOf('/') + 1), told: says.get(row) ?? 0, paid: pays.get(row) ?? 0, foretold: known.has(source)}));
     });
