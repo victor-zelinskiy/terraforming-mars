@@ -7,6 +7,7 @@ import {CardName} from '../../src/common/cards/CardName';
 import {cast} from '../../src/common/utils/utils';
 import {SelectCard} from '../../src/server/inputs/SelectCard';
 import {ICorporationCard, isICorporationCard} from '../../src/server/cards/corporation/ICorporationCard';
+import {Server} from '../../src/server/models/ServerModel';
 import {newCorporationCard} from '../../src/server/createCard';
 import {
   campaignCorporationQueue,
@@ -152,6 +153,21 @@ describe('CampaignMissionSetup', () => {
 
     p1.process({type: 'option'});
     expect(p1.megaCredits).eq(57 + 5 + 48 - 42 - 6);
+  });
+
+  it('the hand\'s bill asks for no more than the seat holds: a rival\'s microbe took from the purse after the opening was checked', () => {
+    const {game, p1} = newMissionGame(missionOptions());
+    p1.pickedCorporationCard = newCorporationCard(CardName.THORGATE)!;
+    p1.cardsInHand.push(...p1.dealtProjectCards.slice(0, 2));
+    runCampaignDeploymentChain(p1, {deferCardPayment: true});
+    p1.process({type: 'option'});
+    p1.process({type: 'card', cards: [CardName.THORGATE]});
+    p1.megaCredits = 4;
+    const marker = Server.getWaitingFor(p1, p1.getWaitingFor()!)?.startGamePrompt;
+    expect([marker?.kind, marker?.payment?.megacredits], 'the prompt names what will be charged').deep.eq(['corporationPay', 4]);
+    p1.process({type: 'option'});
+    expect(p1.megaCredits).eq(0);
+    expect(game.gameLog.some((line) => line.message.includes('had left the purse before the bill')), 'the rest is named').is.true;
   });
 
   it('a crash mid-sequence resumes exactly where it stopped (queue skips played corps)', () => {

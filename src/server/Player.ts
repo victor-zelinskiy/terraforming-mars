@@ -2095,7 +2095,14 @@ export class Player implements IPlayer {
       megacreditsPaid = cardsBought * price;
     }
     const payForBoughtCards = () => {
-      this.stock.deduct(Resource.MEGACREDITS, megacreditsPaid);
+      // (THE BILL NEVER ASKS FOR MORE THAN THE SEAT HOLDS. The hand was checked against the opening's purse, and a rival's
+      //  corporation deployed before the payment may have taken from it since — Recyclon's microbe tag wakes this seat's Pharmacy
+      //  Union. What is missing is waived and NAMED, as the merger's fee is.)
+      const held = Math.min(megacreditsPaid, this.megaCredits);
+      this.stock.deduct(Resource.MEGACREDITS, held);
+      if (held < megacreditsPaid) {
+        this.game.log('${0} pays ${1} M€ for the starting hand: ${2} more had left the purse before the bill', (b) => b.player(this).number(held).number(megacreditsPaid - held));
+      }
       if (megacreditsPaid > 0) {
         PathfindersExpansion.addToSolBank(this);
       }
@@ -3884,7 +3891,7 @@ export class Player implements IPlayer {
     // `null` = «this prompt starts a new chain» (the action menu — see
     // `takeAction`); one-shot, so the very next prompt captures normally.
     this.waitingForContext = this.waitingForContextOverride === null ?
-      undefined : this.game?.events?.captureContext();
+      undefined : input.eventScope ?? this.game?.events?.captureContext();
     this.waitingForContextOverride = undefined;
     // The card-intake law's R6: the open batch learns what it is waiting on.
     this.notePendingAnswer(input);

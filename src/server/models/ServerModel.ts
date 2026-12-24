@@ -621,7 +621,11 @@ export class Server {
     // Start-of-game-flow marker (corp initial action / prelude selection) — set
     // centrally so any input type carries it without touching per-type toModel.
     if (waitingFor.startGamePrompt !== undefined) {
-      model.startGamePrompt = waitingFor.startGamePrompt;
+      const {payment} = waitingFor.startGamePrompt;
+      // (The starting hand's bill as it will be charged — never more than the seat holds NOW: a rival's deployment may shrink the
+      //  purse while the prompt stands, `Player.payForBoughtCards`.)
+      model.startGamePrompt = payment === undefined ? waitingFor.startGamePrompt :
+        {...waitingFor.startGamePrompt, payment: {...payment, megacredits: Math.min(payment.megacredits, player.megaCredits)}};
     }
     // Bonus-action marker — a card-granted action outside the normal turn
     // structure (Head Start). Always the TOP-LEVEL prompt (it IS the action
