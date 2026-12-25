@@ -349,7 +349,8 @@ jobs:
       # THE COVERAGE LEDGER OF THIS PASS (FREEZE ZERO, stage M ⑥ — «the three coverage ledgers produced BY CI per pass with
       # per-world columns»): per world, every key of the kernel's state space walked · declared · open. The gate judges what
       # one pass can prove — a declaration it falsified, a move off the universe, a row with no reason, a world missing, no
-      # sha — and holds the WINDOW's open keys (this pass and the last whole passes before it) to a ceiling that only falls.
+      # sha — holds what NO pass ever walked (the committed record and the passes before this one) to a ceiling that only
+      # falls, and names a key the passes used to walk and stopped walking (its regular rate read off the last 24 passes).
       # The pass's own open rows are printed as stage 6's worklist, never red (every night deals a fresh range).
       - name: The earlier passes' coverage ledgers (the window)
         if: ${{ !cancelled() }}

@@ -15,14 +15,20 @@
  * key honestly reached last night may be unreached tonight, and a gate on «open» would flap):
  *   ① a DECLARED row this pass WALKED — the declaration is falsified and falls (the law of every excuse, stage M ③);
  *   ② a move walked off its machine's universe; a declared row with no reason; a world expected and missing; no sha;
- *   ③ THE RATCHET ON A WINDOW — the union of this pass and the last whole passes before it (`--history`): per world its open
- *      count may only fall (`--ceiling`); a fall is printed, to be locked in by the diff that lowers the ceiling.
+ *   ③ THE RATCHET ON THE RECORD — a key no pass EVER walked and nobody declared (`autopilotRecord.json`, the passes before
+ *      this one, this one): per world the count may only fall (`--ceiling`); a fall is printed, to be locked in by the diff
+ *      that lowers the ceiling. (It was the union of four passes until 2026-12-25: thirteen nights of ONE commit, ec7dc73b09,
+ *      read the browser's window at 11 … 31 and the player's at 35 … 63 against ceilings of 14 and 62. The deal is fresh every
+ *      night, and a short window measured the deal.)
+ *   ④ A KEY THAT WENT SILENT — walked regularly by the passes before, and by none of the last ones: red when that silence is no
+ *      luck (`vanishedKeys`). This is the regression the window was for, and it names its key.
  * The open rows of THIS pass are printed per world and never red. Stage 4's number is the UNION of the worlds: printed too.
  *
  *   node scripts/ci/coverage-ledger.mjs bottle=<dir> browser=<dir> player=<dir> [--expect bottle,browser,player]
- *        [--games bottle=24,browser=24,player=6] [--sha <sha>] [--history <dir>] [--window 4]
+ *        [--games bottle=24,browser=24,player=6] [--sha <sha>] [--history <dir>] [--window 24] [--record <file>]
  *   node scripts/ci/coverage-ledger.mjs --history <dir> --expect … --games … --history-full   (exit 0: the window is in <dir>)
  *        [--ledger <file>] [--ceiling <file>] [--scope <file>] [--cards-ledger <file>] [--out <file>] [--gate]
+ *   node scripts/ci/coverage-ledger.mjs --learn <dir>   (what the whole passes under <dir> walked joins the record)
  *
  * THE CARDS AXIS rides the same pass: the universe is the committed scope (`autopilotCardScope.json`),
  * «walked» is a card the pilot's own hands played (the door's and the fixture's are columns of their own, never walked),
@@ -43,6 +49,13 @@ export const CARD_SCOPE = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilo
 export const CARDS_DECLARED = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotCardsDeclared.json');
 /** The input types one pass of a world may leave unanswered, with their reasons (push C — `{note, worlds: {<world>: {<type>: why}}}`). */
 export const TYPES_DECLARED = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotInputTypesUnanswered.json');
+
+/** What the pilots have EVER walked, per world and axis (`--learn` — `{note, runs, worlds: {<world>: {kernel, cards, types}}}`). */
+export const RECORD = path.join(ROOT, 'tests', 'client', 'bottle', 'autopilotRecord.json');
+/** How many whole passes the regular walk of a key is read off: this one and the ones before it. */
+export const WINDOW_PASSES = 24;
+/** A key's silence is no luck below this chance (some 320 keys a world, a pass a night: one false word in a month at most). */
+export const VANISHED_CHANCE = 1e-4;
 
 /** One key of the kernel's state space, as both the ledger and this report name it. */
 export const flowKey = (id) => `flow · ${id}`;
@@ -189,11 +202,12 @@ export function worldColumn(kernel, ledger) {
 }
 
 /**
- * THE WINDOW: the union of what this pass and the earlier WHOLE passes walked in one world, held against the world's
- * universe now and its ledger — the open keys of the window. `history` — earlier ledgers' `{worlds: {<world>: {walked}}}`.
+ * THE KEYS NOBODY EVER WALKED in one world: what this pass, the earlier WHOLE passes and the record walked, held against the
+ * world's universe now and its ledger. `history` — earlier ledgers' `{worlds: {<world>: {walked}}}`; `record` — the committed
+ * memory of the passes whose artifacts are gone (`RECORD`).
  */
-export function windowOpen(world, kernel, ledger, history, part = 'kernel') {
-  const walked = new Set(kernel.walked);
+export function windowOpen(world, kernel, ledger, history, part = 'kernel', record = undefined) {
+  const walked = new Set([...kernel.walked, ...(record?.worlds?.[world]?.[part] ?? [])]);
   for (const earlier of history) {
     for (const key of earlier?.[part]?.worlds?.[world]?.walked ?? []) {
       walked.add(key);
@@ -202,8 +216,43 @@ export function windowOpen(world, kernel, ledger, history, part = 'kernel') {
   return kernel.universe.filter((key) => !walked.has(key) && !ledger.has(key)).sort();
 }
 
+/** The least a key's rate may be, seen in `seen` of `of` passes (Wilson, one-sided 95 %): a handful of passes proves no habit. */
+export function leastRate(seen, of) {
+  if (of === 0) {
+    return 0;
+  }
+  const z = 1.64;
+  const p = seen / of;
+  const middle = p + (z * z) / (2 * of);
+  const spread = z * Math.sqrt((p * (1 - p)) / of + (z * z) / (4 * of * of));
+  return Math.max(0, (middle - spread) / (1 + (z * z) / of));
+}
+
 /**
- * THE VERDICT of one pass — the reds of ① ② ③ with their words; never «open» of the pass itself.
+ * THE KEYS THAT WENT SILENT: walked by the passes before the silence often enough that the passes since would hardly all have
+ * missed them. `history` — the earlier whole passes, newest first. The luck of a deal is left alone: a scene one pass in ten
+ * meets may be missed for months. Asked of the kernel and of the input types; a CARD is dealt in rotation, and the passes that
+ * do not hold it say nothing about it.
+ */
+export function vanishedKeys(world, kernel, ledger, history, part = 'kernel') {
+  const passes = [new Set(kernel.walked), ...history.map((earlier) => new Set(earlier?.[part]?.worlds?.[world]?.walked ?? []))];
+  const out = [];
+  for (const key of kernel.universe) {
+    const silent = passes.findIndex((walked) => walked.has(key));
+    if (silent <= 0 || ledger.has(key)) {
+      continue; // walked by this very pass, or by none on record
+    }
+    const before = passes.slice(silent);
+    const seen = before.filter((walked) => walked.has(key)).length;
+    if ((1 - leastRate(seen, before.length)) ** silent < VANISHED_CHANCE) {
+      out.push({key, seen, of: before.length, silent});
+    }
+  }
+  return out;
+}
+
+/**
+ * THE VERDICT of one pass — the reds of ① ② ③ ④ with their words; never «open» of the pass itself.
  * `worlds` — `{<world>: {kernel, column, windowOpen}}`; `expect` — the worlds the pass was asked to play; `ceiling` —
  * `{open: {<world>: n}}`.
  *
@@ -216,13 +265,21 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narro
   const notes = [];
   const judgeWindow = (world, what, now, cap, rose) => {
     if (cap === undefined) {
-      reasons.push(`${world}: no ceiling for its window's open ${what} (${now} now) — write it in the ceiling file`);
+      reasons.push(`${world}: no ceiling for the ${what} nobody ever walked (${now} now) — write it in the ceiling file`);
     } else if (narrow.includes(world)) {
-      notes.push(`${world}: the window's open ${what} stand at ${now}, the ceiling at ${cap} — a narrow pass, the whole ones are judged on it`);
+      notes.push(`${world}: the ${what} nobody ever walked stand at ${now}, the ceiling at ${cap} — a narrow pass, the whole ones are judged on it`);
     } else if (now > cap) {
-      reasons.push(`${world}: the window's open ${what} rose ${cap} → ${now} — ${rose}`);
+      reasons.push(`${world}: the ${what} nobody ever walked rose ${cap} → ${now} — ${rose}`);
     } else if (now < cap) {
-      notes.push(`${world}: the window's open ${what} fell ${cap} → ${now} — lock it in: lower the ceiling`);
+      notes.push(`${world}: the ${what} nobody ever walked fell ${cap} → ${now} — lock it in: \`--learn\` the passes, lower the ceiling`);
+    }
+  };
+  const judgeVanished = (world, vanished) => {
+    if (narrow.includes(world)) {
+      return;
+    }
+    for (const {key, seen, of, silent} of vanished ?? []) {
+      reasons.push(`${world}: «${key}» went silent — ${seen} of ${of} passes walked it, and none of the last ${silent}`);
     }
   };
   if (typeof sha !== 'string' || sha.trim() === '') {
@@ -243,7 +300,8 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narro
     for (const key of w.kernel.unlisted) {
       reasons.push(`${world}: «${key}» was walked and no machine's universe holds it`);
     }
-    judgeWindow(world, 'keys', w.windowOpen.length, ceiling?.open?.[world], 'a key no recent pass walks and nobody declared');
+    judgeWindow(world, 'keys', w.windowOpen.length, ceiling?.open?.[world], 'a key no pass has walked and nobody declared');
+    judgeVanished(world, w.vanished);
   }
   // THE CARDS AXIS — the same three reds over the cards the pilot's hands played (`cards` — `{<world>: {kernel, column,
   // windowOpen}}` built from `cardsOfWorld`; absent — a pass judged on the kernel alone).
@@ -254,7 +312,7 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narro
     for (const key of w.column.silent) {
       reasons.push(`${world}: «${key}» is declared with no reason`);
     }
-    judgeWindow(world, 'cards', w.windowOpen.length, ceiling?.cards?.open?.[world], 'a card no recent pass\'s hands play and nobody declared');
+    judgeWindow(world, 'cards', w.windowOpen.length, ceiling?.cards?.open?.[world], 'a card no pass\'s hands have played and nobody declared');
   }
   if (cards !== undefined) {
     for (const world of expect) {
@@ -272,7 +330,8 @@ export function ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narro
     for (const key of w.column.silent) {
       reasons.push(`${world}: «${key}» is declared with no reason`);
     }
-    judgeWindow(world, 'input types', w.windowOpen.length, ceiling?.types?.open?.[world], 'a type no recent pass\'s screen answers and nobody declared');
+    judgeWindow(world, 'input types', w.windowOpen.length, ceiling?.types?.open?.[world], 'a type no pass\'s screen has answered and nobody declared');
+    judgeVanished(world, w.vanished);
   }
   if (types !== undefined) {
     for (const world of expect) {
@@ -487,6 +546,32 @@ export function historyFull(dir, k, games) {
     .filter((earlier) => gamesOf(earlier)[world] >= Math.max(games[world], CEILING_GAMES[world] ?? 0)).length >= k);
 }
 
+/**
+ * WHAT THE PASSES WALKED JOINS THE RECORD — a union, never a replacement: a pass's artifact lives ninety days, and what it
+ * walked was walked. A key the universe no longer holds leaves by itself (the gate reads the universe of the pass).
+ */
+export function learnRecord(record, ledgers) {
+  const worlds = {};
+  const added = [];
+  const names = new Set([...Object.keys(record?.worlds ?? {}), ...ledgers.flatMap((ledger) => Object.keys(ledger?.kernel?.worlds ?? {}))]);
+  for (const world of [...names].sort()) {
+    worlds[world] = {};
+    for (const part of ['kernel', 'cards', 'types']) {
+      const known = new Set(record?.worlds?.[world]?.[part] ?? []);
+      const all = new Set(known);
+      ledgers.forEach((ledger) => (ledger?.[part]?.worlds?.[world]?.walked ?? []).forEach((key) => all.add(key)));
+      added.push(...[...all].filter((key) => !known.has(key)).map((key) => `${world} · ${key}`));
+      worlds[world][part] = [...all].sort();
+    }
+  }
+  const runs = [...new Set([...(record?.runs ?? []), ...ledgers.map((ledger) => Number(ledger.run ?? 0)).filter((run) => run > 0)])].sort((a, b) => a - b);
+  return {record: {note: record?.note ?? RECORD_NOTE, runs, worlds}, added: added.sort()};
+}
+
+const RECORD_NOTE = 'WHAT THE AUTOPILOT HAS EVER WALKED, per world and axis: the memory of the coverage ledger (`scripts/ci/coverage-ledger.mjs` § THE ' +
+  'RATCHET ON THE RECORD). Written by `node scripts/ci/coverage-ledger.mjs --learn <dir of downloaded autopilot-report artifacts>`, never by hand; it only ' +
+  'grows. A key absent here, declared nowhere and walked by no pass is the worklist of stage 6.';
+
 function argValue(args, name) {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -494,14 +579,22 @@ function argValue(args, name) {
 
 function main() {
   const args = process.argv.slice(2);
-  const valued = new Set(['--expect', '--games', '--sha', '--history', '--window', '--ledger', '--ceiling', '--out', '--scope', '--cards-ledger', '--types-ledger']);
+  const valued = new Set(['--expect', '--games', '--sha', '--history', '--window', '--ledger', '--ceiling', '--out', '--scope', '--cards-ledger', '--types-ledger', '--record', '--learn']);
   const positional = args.filter((a, i) => !a.startsWith('--') && !valued.has(args[i - 1]));
   const passes = passesByWorld(positional).filter((p) => p.world !== '');
   const expect = (argValue(args, '--expect') ?? passes.map((p) => p.world).join(',')).split(',').filter((w) => w !== '');
   const games = Object.fromEntries((argValue(args, '--games') ?? '').split(',').filter((g) => g.includes('=')).map((g) => g.split('=')).map(([w, n]) => [w, Number(n)]));
   const asked = Object.keys(games).length === 0 ? undefined : Object.fromEntries(expect.map((world) => [world, games[world] ?? 0]));
   const sha = argValue(args, '--sha') ?? process.env.GITHUB_SHA ?? '';
-  const k = Number(argValue(args, '--window') ?? 4);
+  const k = Number(argValue(args, '--window') ?? WINDOW_PASSES);
+  const recordFile = argValue(args, '--record') ?? RECORD;
+  const record = fs.existsSync(recordFile) ? JSON.parse(fs.readFileSync(recordFile, 'utf8')) : undefined;
+  if (argValue(args, '--learn') !== undefined) {
+    const learned = learnRecord(record, readHistory(argValue(args, '--learn'), Number.POSITIVE_INFINITY));
+    fs.writeFileSync(recordFile, `${JSON.stringify(learned.record, null, 1)}\n`);
+    console.log(`the record: ${learned.record.runs.length} pass(es), ${learned.added.length} key(s) walked for the first time${learned.added.length > 0 ? `\n  ${learned.added.join('\n  ')}` : ''}`);
+    return;
+  }
   if (args.includes('--history-full')) {
     process.exit(historyFull(argValue(args, '--history'), Math.max(0, k - 1), asked ?? {}) ? 0 : 1);
   }
@@ -532,16 +625,16 @@ function main() {
       continue;
     }
     const ledger = worldLedger(ledgerRaw, world);
-    worlds[world] = {kernel, column: worldColumn(kernel, ledger), windowOpen: windowOpen(world, kernel, ledger, history)};
+    worlds[world] = {kernel, column: worldColumn(kernel, ledger), windowOpen: windowOpen(world, kernel, ledger, history, 'kernel', record), vanished: vanishedKeys(world, kernel, ledger, history)};
     const played = cardsOfWorld(files, scope);
     if (played !== undefined) {
       const cardLedger = worldCardLedger(cardsRaw, world);
-      cards[world] = {kernel: played, column: worldColumn(played, cardLedger), windowOpen: windowOpen(world, played, cardLedger, history, 'cards')};
+      cards[world] = {kernel: played, column: worldColumn(played, cardLedger), windowOpen: windowOpen(world, played, cardLedger, history, 'cards', record)};
     }
     const answered = typesOfWorld(files, reachable);
     if (answered !== undefined) {
       const typeLedger = worldTypeLedger(typesRaw, world);
-      types[world] = {kernel: answered, column: worldColumn(answered, typeLedger), windowOpen: windowOpen(world, answered, typeLedger, history, 'types')};
+      types[world] = {kernel: answered, column: worldColumn(answered, typeLedger), windowOpen: windowOpen(world, answered, typeLedger, history, 'types', record), vanished: vanishedKeys(world, answered, typeLedger, history, 'types')};
     }
   }
   const verdict = ledgerVerdict({sha, expect, worlds, ceiling, cards, types, narrow: narrowWorlds(asked)});
