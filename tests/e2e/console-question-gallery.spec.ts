@@ -32,7 +32,7 @@ if (ATLAS !== '') {
   test.describe('THE GALLERY OF THE QUESTIONS — every kind the server asks, on the couch\'s layout', () => {
     for (const {at, page: asked} of pagesOfThisPart()) {
       test(`the question ${at} · ${asked.kind.slice(0, 90)}`, async ({page, request}) => {
-        test.setTimeout(180_000);
+        test.setTimeout(300_000);
         await page.setViewportSize({width: 1920, height: 1080});
         const stood = await request.post(`/atlas/stand?page=${at}`);
         expect(stood.ok(), `the table stands on its question: ${stood.ok() ? '' : await stood.text()}`).toBe(true);
@@ -41,7 +41,8 @@ if (ATLAS !== '') {
         await settle(page, {timeoutMs: 12_000}).catch(() => undefined);
         await cinematicBeat(page, 1_500, 'the question as it stands — the census reads a screen at rest');
         await expect(page.locator('.con-stranded'), 'a question the console has no surface for').toHaveCount(0);
-        const walked = await noveltyWalk(page, memory, `question ${at}`, 30_000);
+        // (The end of a game is a ceremony and a workspace of its own behind it: it takes the time of several questions.)
+        const walked = await noveltyWalk(page, memory, `question ${at}`, asked.kind.startsWith('over') ? 150_000 : 30_000);
         test.info().annotations.push({type: 'walk', description: `${walked.presses} presses, ${walked.looks} looks`});
         await expect(page.locator('.con-root, .con-start__frame').first(), 'the console stands').toBeVisible();
       });

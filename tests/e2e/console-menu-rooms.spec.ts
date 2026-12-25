@@ -44,12 +44,15 @@ function gamesOf(name: string): Array<Record<string, unknown>> {
 async function localNetwork(page: Page, name: string, answers: Readonly<Record<string, Answer>>): Promise<void> {
   const couches = COUCHES.filter((couch) => answers[couch.id] !== undefined);
   await page.addInitScript((hosts) => {
-    (window as unknown as {desktopBridge: Record<string, unknown>}).desktopBridge = {
+    const spoken: Record<string, unknown> = {
+      desktopMode: false,
       getAppMode: () => Promise.resolve({requested: 'host', effective: 'host', embeddedStatus: 'ready', embeddedPort: 17325}),
       getLanState: () => Promise.resolve({visible: true, active: true, name: '', hosts}),
-      onLanHosts: () => undefined,
-      setLanName: () => Promise.resolve(),
     };
+    // (Whatever else the shell of the desktop is asked — the updates, the version, Steam — it answers with nothing.)
+    (window as unknown as {desktopBridge: unknown}).desktopBridge = new Proxy(spoken, {
+      get: (of, member) => member in of ? of[String(member)] : typeof member === 'string' && member !== 'then' && member !== 'platform' ? () => Promise.resolve(undefined) : undefined,
+    });
   }, couches.map((couch) => ({id: couch.id, name: couch.name, addresses: [couch.address], port: PORT, version: ''})));
   for (const couch of couches) {
     const answer = answers[couch.id];
@@ -94,7 +97,9 @@ test.describe('the rooms of the main menu', () => {
     await pressUntilVisible(page, 'Enter', '.cm-crew', {settleMs: 600});
     const addRow = page.locator('.cm-crew .cm-row').last();
     const openTypes = async (): Promise<void> => {
-      await pressUntil(page, 'ArrowDown', async () => /cm-row--cursor/.test(await addRow.getAttribute('class') ?? ''), {tries: 6, settleMs: 200});
+      // (The couch's crew stands side by side: a card a participant, the add card at the end of the row.)
+      await pressUntil(page, 'ArrowRight', async () => /cm-row--cursor/.test(await addRow.getAttribute('class') ?? ''), {tries: 6, settleMs: 200});
+      await expect(addRow, 'the cursor stands on «add»').toHaveClass(/cm-row--add.*cm-row--cursor|cm-row--cursor.*cm-row--add/);
       expect(await pressUntilVisible(page, 'Enter', '.cm-typepick', {settleMs: 400}), 'the add row opens the types').toBe(true);
     };
     await openTypes();
