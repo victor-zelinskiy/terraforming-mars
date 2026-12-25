@@ -1821,6 +1821,13 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       // the action did not happen. No-op when none armed.
       // Named in the flights' trail (`__conReady().transfer`): every module that unwinds after it says what it lost to.
       noteTransferTrail('transport:unwind', {why: `refused ${refusedWhy}: ${refusal?.message ?? ''}`.slice(0, 200)});
+      // THE RULES REFUSED WHAT THE PAGE OFFERED (#484: «Cannot spend all floaters…», five lit presses in a row). A refusal
+      // with a name is a recovery of its own (the question moved on, the run is another, a question with no answer); one
+      // with none is the server saying that this answer was never possible, and the screen had offered it. The player
+      // read it in an alert and nobody else ever heard: it is a defect of the page, by the server's own words.
+      if (refusal !== undefined && refusal.id === undefined) {
+        console.warn(`[transport] answer refused — «${refusal.message}» to the question «${currentView()?.waitingFor?.type ?? 'none'}» that the page offered`);
+      }
       abortAllConsoleTransactions({submit: scope.id, answered: false});
       const showAlert = r.showAlert.bind(r);
       if (refusal !== undefined) {

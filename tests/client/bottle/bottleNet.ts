@@ -40,6 +40,11 @@ export type WireFault =
   /** THE SERVER MAKES THE MOVE; its answer does not parse. */
   | 'malformed';
 
+/**
+ * What an injected refusal calls itself in the server's words. The page files a refusal of the rules as a defect of its
+ * own (`transport/answer-refused` — the screen offered an answer the server says no to); this one is the bottle's.
+ */
+export const INJECTED = '(an injected fault)';
 export const WIRE_FAULTS: ReadonlyArray<WireFault> = ['network', 'refused', 'stale', 'error500', 'silent', 'lost', 'malformed'];
 
 /** The server's own id of «the question has moved on» (`common/app/AppErrorId.ts` — a literal: the wire is plain data). */
@@ -159,9 +164,9 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
           wire.log.push({at: clock.now(), method, url: path, status: 0, bytes: 0});
           throw new TypeError('Failed to fetch');
         case 'refused':
-          return answered(400, JSON.stringify({message: 'The wire refused this request (an injected fault).'}));
+          return answered(400, JSON.stringify({message: `The wire refused this request ${INJECTED}.`}));
         case 'stale':
-          return answered(400, JSON.stringify({id: STALE_PROMPT_ID, message: 'The question has moved on (an injected fault).'}));
+          return answered(400, JSON.stringify({id: STALE_PROMPT_ID, message: `The question has moved on ${INJECTED}.`}));
         case 'error500':
           return answered(500, 'Internal server error');
         case 'silent':

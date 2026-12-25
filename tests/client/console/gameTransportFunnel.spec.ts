@@ -10,6 +10,7 @@ import {onPressUnanswered, onPressUnlanded, pressCanBeTaken} from '@/client/cons
 import {SUBMIT_NO_RESPONSE_MS, SUBMIT_PRESENT_MAX_MS} from '@/client/console/transport/submitMachine';
 import {ViewModel} from '@/common/models/PlayerModel';
 import {UNANSWERABLE_QUESTION, UNANSWERABLE_QUESTION_TEXT} from '@/common/app/AppErrorId';
+import {causeOf} from '@/common/diagnostics/cause';
 
 type FakeResponse = {ok: boolean, status: number, statusText?: string, json: () => Promise<unknown>};
 
@@ -168,6 +169,30 @@ describe('the submit funnel', () => {
     const broken = submitInput({type: 'option'});
     fetches[fetches.length - 1].resolve({ok: false, status: 500, statusText: 'Internal Server Error', json: () => Promise.resolve({})});
     expect(await broken.settled).to.deep.include({status: 'refused', why: 'http-500'});
+  });
+
+  it('a refusal of the RULES is filed by the server\'s own words: the page had offered that answer (#484); one with a name is its own recovery', async () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => {
+      said.push(args.map(String).join(' '));
+    };
+    const refuse = async (body: {id: string | undefined, message: string}): Promise<Array<string>> => {
+      const ticket = submitInput({type: 'option'});
+      fetches[fetches.length - 1].resolve({ok: false, status: 400, json: () => Promise.resolve(body)});
+      await ticket.settled;
+      return said.splice(0).filter((line) => line.startsWith('[transport]'));
+    };
+    try {
+      const lines = await refuse({id: undefined, message: 'Cannot spend all floaters to play Stratospheric Birds'});
+      expect(lines).to.have.length(1);
+      expect(causeOf(lines[0], 'warn')).to.deep.include({tier: 'defect', shape: 'transport/answer-refused'});
+      expect(causeOf(lines[0], 'warn')?.cls).to.contain('cannot-spend-all-floaters');
+      expect(await refuse({id: '#stale-prompt', message: 'The game moved on'}), 'the question had moved on').to.deep.eq([]);
+      expect(await refuse({id: UNANSWERABLE_QUESTION, message: 'nobody can answer it'}), 'the server\'s own defect, filed there').to.deep.eq([]);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('THE SERVER REFUSED TO ASK A QUESTION WITH NO ANSWER: said by a fixed i18n key — never the English line of the server — and the truth is re-fetched', async () => {
