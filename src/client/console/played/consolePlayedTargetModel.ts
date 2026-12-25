@@ -39,6 +39,7 @@ import {Tag} from '@/common/cards/Tag';
 import {NavRect, pickDirectional, pickStrictGrid} from '@/client/gamepad/spatialNav';
 import {ItemType} from '@/common/cards/render/Types';
 import {TableTargetStand} from '@/client/console/played/tableTargetZone';
+import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 
 /** The tableau sections a candidate can belong to — the same vocabulary the
  *  «Разыграно» surfaces use, so the origin reads the same everywhere. */
@@ -560,6 +561,7 @@ export type PlayedTargetModel = {
 /** The minimum a caller must know about a player to be grouped. */
 export type PlayedTargetPlayerRef = {
   name: string;
+  isMarsBot?: boolean;
   color: string;
   tableau: ReadonlyArray<{name: string}>;
 };
@@ -671,7 +673,7 @@ export function buildPlayedTargetModel(input: BuildPlayedTargetInput): PlayedTar
     if (group === undefined) {
       group = {
         id: owner.color,
-        name: owner.name,
+        name: participantDisplayName(owner),
         color: owner.color,
         self: owner.color === input.viewerColor,
         totalPlayed: owner.tableau.length,

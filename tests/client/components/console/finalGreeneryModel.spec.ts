@@ -25,6 +25,7 @@ import {
   finalGreeneryFinishCommand,
 } from '@/client/console/finalGreenery/finalGreeneryModel';
 import {placementCommands} from '@/client/console/tilePlacement/placementCommands';
+import {automaDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 
 /*
  * The finale beat, played ON THE BOARD (PL-295 / PL-296, the owner's decision 2026-10-14). One branch converts
@@ -176,6 +177,14 @@ describe('finalGreeneryModel', () => {
       {color: 'red', name: 'player2', isWaitingForInput: true},
     ], [], 'blue', true);
     expect(waiting.map((s) => `${s.color}:${s.state}`)).to.deep.eq(['blue:placing', 'red:answering']);
+  });
+
+  it('the bot stands in the order by the name every surface calls it, never by its saved one', () => {
+    const seats = finaleQueue([
+      {color: 'blue', name: 'player1'},
+      {color: 'green', name: 'the saved name', isMarsBot: true},
+    ], [], 'blue');
+    expect(seats.map((s) => s.name)).to.deep.eq(['player1', automaDisplayName()]);
   });
 
   it('WHO the table waits on: the live poll outranks the snapshot, and it is never the viewer', () => {

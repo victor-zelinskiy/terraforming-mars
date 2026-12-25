@@ -52,6 +52,7 @@
  */
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
+import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {CardModel} from '@/common/models/CardModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
@@ -726,7 +727,7 @@ function causePlateFor(group: CardReactionGroup): ReactionCausePlate | undefined
 
 /** A rival's caption: its seat's colour and name. */
 function seatCaptionOf(view: PlayerViewModel | undefined, owner: Color): ReactorCaption {
-  return {color: owner, name: view?.players?.find((p) => p.color === owner)?.name ?? owner};
+  return {color: owner, name: displayNameForColor(view?.players ?? [], owner)};
 }
 
 // ── THE RISE (shared by both shapes) ───────────────────────────────────────
