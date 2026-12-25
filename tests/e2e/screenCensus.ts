@@ -43,6 +43,9 @@ const KEY = 'screen-census';
 const FLIGHTS: ReadonlyArray<string> = Object.entries(coverageExemptions.blocks as Record<string, {kind: string}>)
   .filter(([, row]) => row.kind === 'motion').map(([block]) => block);
 
+/** The last picture asked of a page — a hand that leaves the screen waits for it (`letTheCensusLook`). */
+const pictures = new WeakMap<Page, Promise<void>>();
+
 export type ScreenCensus = {
   /** The screens read so far. */
   seen(): Promise<Array<ScreenSeen>>,
@@ -65,7 +68,10 @@ export async function armScreenCensus(page: Page, config: Partial<ScreenCensusCo
     // (A page armed twice keeps its first camera; a page that closes under a picture loses that picture, never the test.)
     await page.exposeBinding('__tmCensusShot', async (_source, name: unknown) => {
       if (typeof name === 'string' && /^[\w-]+$/.test(name)) {
-        await page.screenshot({path: path.join(dir, `${name}.jpg`), type: 'jpeg', quality: 60, animations: 'allow', caret: 'initial'}).catch(() => undefined);
+        const picture = page.screenshot({path: path.join(dir, `${name}.jpg`), type: 'jpeg', quality: 60, animations: 'allow', caret: 'initial'})
+          .then(() => undefined, () => undefined);
+        pictures.set(page, picture);
+        await picture;
       }
     }).catch(() => undefined);
   }
@@ -92,6 +98,11 @@ export async function letTheCensusLook(page: Page, pause: (ms: number) => Promis
   for (;;) {
     const owed = await page.evaluate(censusOwes, {waive: false}).catch(() => '' as const);
     if (owed === '') {
+      // (The look is taken, its PICTURE is a moment later: a press that did not wait for it had the camera catch the screen folding away.)
+      let bound: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([pictures.get(page), new Promise<void>((done) => {
+        bound = setTimeout(done, 2_500);
+      })]).finally(() => clearTimeout(bound));
       return;
     }
     const now = Date.now();
