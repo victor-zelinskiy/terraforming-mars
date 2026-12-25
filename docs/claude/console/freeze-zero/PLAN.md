@@ -2932,9 +2932,7 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   could not be measured simply ticked, in silence, in every build; the trade's sixty-second ceiling ended the scene with no
   word at all. *The book learned one thing:* a teller taken down inside the session's pass says its own true words
   («aborted»), and it is the player who left — `cut left`, in silence, for a story and for a door alike.
-  *Open:* the engine's own «no visible end» and the hero's two lines (`buildFlagPrintBaseline.json`), the trade's glide not
-  shown when the queue is parked on another seat (`TRADE_PARKED_NET_MS`, by design today), the receipts of the table (their
-  points are released with them: the receipt has no story of its own yet).
+  *Open:* the trade's glide not shown when the queue is parked on another seat (`TRADE_PARKED_NET_MS`, by design today).
 - **Stage 3 — the flag latches: 152 rows «not yet read», read one by one.** For each: every road from the raise (a throw, a
   silence, an early return, an unmount, a newer call), and who waits on the flag. 143 are lowered on every road, and the row
   says by what. Nine were latches, in seven places: two holds of the transport (an answer that threw between a conversion's or
@@ -2950,6 +2948,40 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   that comes is a flow going the wrong way: a defect of the class `workspace/off-protocol/<kind>/<from>/<to>`
   (`frameProtocolDefect.spec`). *Open of stage 9:* the judge per QUESTION (a lit verb that does not answer), the cursor's and the
   contract's rows.
+- **Stage 8 — no flight of tokens without its teller.** The build-flag list held the lines that SPEAK; the silence was bigger.
+  The transfer engine never fails: a token with nowhere to be born or to land is «degraded honestly», its counter ticks, and only a
+  caller that hands an `onDegrade` in hears of it. Of the 53 calls in the tree 41 handed none. A flight is a story now:
+  `runToldTransfers(CLASS, subject, run)` (`resourceTransfer/toldTransfers.ts`), the class beside its teller; the engine is called
+  raw by the bridge and by four tellers whose story stands from the seed (`toldFlightGuard.spec`, a new raw call is red by its
+  line). A host that finds nothing to be born on before it asks the engine says the same by `flightNotBegun`. The story is the
+  FLIGHT's: a cut of its host kills no token in the air (`cardReactionRunLaw` refused the first form of it), and a token that waits
+  for its surface to leave ends its unit at its own touchdown, after its run.
+  *What it will say is not known yet:* the bottle has no layout, so the browser's first passes over it are the first reading.
+- **A play's price, five times.** Project Inspection through a law read «expected −6, applied −7» and showed no price at all: the
+  copied action's own cost is in the same answer, and the play's promises did not know it (the Hydronetwork's did —
+  `repeatedActionMoves` serves both now). Of the five prices a play ships before it lifts, four kept «mismatch», «no row»,
+  «degraded» in a probe's word alone; `token:law-bill` · `token:played-price` · `token:played-target-spend` ·
+  `token:played-shipment` say them.
+- **THE FIRST E2E OVER THE NEW TELLERS** (run 51758367903, all twelve shards): eleven reds, four causes, every one a story and
+  nothing else — what the player had not been shown, and nobody had said.
+  1. *The marker of a traded colony* (`scale:colony-track-glide`, five tests, each on every attempt). Forward (the Unity action):
+     the card that receives the reward took the working area at the press, and the marker walked under it — the track is the
+     marker's until the step is over (`cardlandWaits`), and a payout takes the area only when what pays it is over
+     (`colonyPayoutPending`, `colonyTrackAdvancing` from the CLAIM that owes the step). Home (the delegates' vote): the stage was
+     receded under the vote whose answer commits the reset — a receded stage is a busy one (`stageBusy`). The replay found a third
+     by itself: the trade's 60 s ceiling counted the player's reading of the vote (`playersPartStands`).
+     `replayColonyMarkerSeen.bottle`; the walk is a promise now, opened at its cue and told at its landing.
+  2. *Development Craze* — by design: the law makes the CELL pay again and prints no steel; `repeatsTheHost`.
+  3. *Eden Alliance* — a sitting that came by the poll: `App.update` took the reactions under «another seat's root», and the
+     political phase's root is nobody's. The Greens paid with a number that changed. `replayWorldAnswerByThePoll.bottle`.
+  4. *Medical Institute* — two holes. The pick its effect asks is paid on stage before the commit, and the record of the same effect
+     came with it: the chain rose the card again to fly the same microbe (`seedPromptReceiveTold` — one unit, one teller). And the
+     chain plays beside a decision after six seconds: Research's two drawn cards covered the holder and its satellite, the tokens
+     had nowhere to land. Such units wait for the player and for the place (`waitDecisionClear` · `placeless`).
+- **A scene that threw was silent in every one of our runs.** Mocha started from a script swallows an unhandled rejection (only its
+  own CLI listens), and jsdom never fires the page's `unhandledrejection`: a payout whose first line threw left its own replay
+  green. The runner fails on an error nobody awaited and names its test (the suite of 11 549 held none); the bottle hands the
+  page's to the page (`listenForPageErrors`, the product's own road), so a walk of the autopilot files it as an error.
 - **The ci-fix lane had been half dead since 2026-11-17** — `docs/claude/ci-findings.md` § 3b; a workflow GitHub refuses to
   start is filed by `CI findings` now, whichever it is.
 
