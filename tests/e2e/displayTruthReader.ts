@@ -119,7 +119,7 @@ export function plantViewWitness(): void {
     const then = Number(el.getAttribute('data-chip-then'));
     let fall = false;
     for (let sib = el.previousElementSibling; sib !== null && !fall; sib = sib.previousElementSibling) {
-      fall = sib.getAttribute('data-phase') === 'THEN';
+      fall = sib.getAttribute('data-phase') === 'Then'; // (`THEN_PHASE`, actionPreviews.ts — the word is the key, never the print)
     }
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {})};
   });
