@@ -67,6 +67,7 @@ import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {placesSeen} from '@/client/console/resourceTransfer/placeSeen';
 import {declareStory} from '@/client/console/story/storyBook';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
@@ -322,7 +323,11 @@ async function executeBuild(): Promise<void> {
   if (!colonyBuildState.active) {
     return;
   }
-  // 2) The cube is waiting — NOW the bonus lifts out and leaves the slot.
+  // 2) The cube is waiting — NOW the bonus lifts out and leaves the slot (for a card that is seen: it surfaces with the press).
+  await placesSeen(pendingSpecs, run);
+  if (!colonyBuildState.active) {
+    return;
+  }
   startBonusExit();
   // 3) Wait for the bonus to CLEAR the slot bounds before the cube may descend
   //    (their flights may overlap, but never in the same area).

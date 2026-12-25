@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {nextTick} from 'vue';
+import {nextTick, watch} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyBenefit} from '@/common/colonies/ColonyBenefit';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -25,7 +25,8 @@ import {
   noteColonyTrackAdvanceGliding,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {gsap} from 'gsap';
-import {ManualFlowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, ManualFlowClock} from '@/client/console/kernel/flowClock';
+import {storyBookSnapshot} from '@/client/console/story/storyBook';
 import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 function manifest(over: Partial<ColonyTradeManifestModel> = {}): ColonyTradeManifestModel {
@@ -117,6 +118,58 @@ describe('consoleColonyTrade', () => {
     abortColonyTrade();
     expect(heldStock('titanium')).eq(0); // an abort releases exactly what it held
     expect(panelRewardHold.active).eq(false);
+  });
+
+  /*
+   * THE BONUS'S CARD STEPS FORWARD FIRST (Titan's two cards, E2E 2026-12-25): the hand-over between the waves is a CSS pose, and
+   * the bonus was sent off by a clock beside it. On a slow frame its card still stood at 46 % of its ink — no place to land —
+   * and the settlement's floater ticked with nothing flown, on every attempt.
+   */
+  it('two cards, two waves: the bonus sets out once its card is SEEN, however late a slow frame brings it forward', async () => {
+    const floaters = manifest({tradeIncome: {benefit: ColonyBenefit.ADD_RESOURCES_TO_CARD, quantity: 2, cardResource: CardResource.FLOATER},
+      colonyBonus: {benefit: ColonyBenefit.ADD_RESOURCES_TO_CARD, quantity: 1, cardResource: CardResource.FLOATER}});
+    const stage = document.createElement('div');
+    stage.className = 'con-colfocus';
+    const faceOf = (name: CardName, opacity: string): HTMLElement => {
+      const cell = document.createElement('div');
+      cell.style.opacity = opacity;
+      const face = document.createElement('div');
+      face.dataset.playedKey = name;
+      face.getBoundingClientRect = () => ({left: 100, top: 100, width: 200, height: 280, right: 300, bottom: 380, x: 100, y: 100}) as DOMRect;
+      cell.appendChild(face);
+      stage.appendChild(cell);
+      return cell;
+    };
+    faceOf(CardName.DIRIGIBLES, '1');
+    const waiting = faceOf(CardName.AERIAL_MAPPERS, '0.46');
+    const berth = document.createElement('div');
+    berth.dataset.colonyBonusSource = ColonyName.TRITON;
+    berth.getBoundingClientRect = () => ({left: 400, top: 300, width: 60, height: 60, right: 460, bottom: 360, x: 400, y: 300}) as DOMRect;
+    stage.appendChild(berth);
+    document.body.appendChild(stage);
+    let forwardAt: number | undefined;
+    const stop = watch(() => colonyTradeState.beat, (beat) => {
+      if (beat === 'bonus') {
+        flowClock().setTimeout(() => {
+          waiting.style.opacity = '1';
+          forwardAt = flowClock().now();
+        }, 800);
+      }
+    }, {flush: 'sync'});
+    const nowhere = (): number => Object.entries(storyBookSnapshot().tally['token:colony-trade-bonus']?.untold ?? {})
+      .reduce((sum, [why, n]) => why.startsWith('no-destination') ? sum + n : sum, 0);
+    const before = nowhere();
+    try {
+      armColonyTrade(ColonyName.TRITON, 'red', {incomeTargetCard: CardName.DIRIGIBLES, incomeTargetResource: 'floater',
+        bonusTargetCards: [CardName.AERIAL_MAPPERS], bonusTargetResources: ['floater']});
+      detectColonyTrade(view(floaters));
+      await motion.drive(runColonyTradeRewards(), 'the reward run');
+      expect(forwardAt, 'the wave waited for its card (anti-vacuous: it did come forward)').to.not.equal(undefined);
+      expect(nowhere() - before, 'the settlement\'s floater had a place to land').to.equal(0);
+    } finally {
+      stop();
+      stage.remove();
+    }
   });
 
   /*
