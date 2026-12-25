@@ -711,7 +711,7 @@ export function detectTilePlacement(
   // An OCEAN COVER grants no printed bonuses (the server skipped them:
   // `coveringExistingTile`) — flying them would be a lie about money.
   const space = prevSpaces !== undefined ? findSpace(prevSpaces, spaceId) : undefined;
-  pendingBonuses = landed.covers === undefined && space !== undefined ? paidPrintedBonuses(opts?.placements, spaceId, placementBonuses(space.bonus)) : [];
+  pendingBonuses = landed.covers === undefined && space !== undefined ? paidPrintedBonuses(opts?.placements, spaceId, placementBonuses(space.bonus), opts?.viewerColor) : [];
   // A MULTIPLIED printed bonus (TR79): the server's record of THIS placement says how many times each icon paid.
   pendingBonusRepeats = printedBonusRepeats(opts?.placements, spaceId, pendingBonuses);
   if (landed.replaces !== undefined) {

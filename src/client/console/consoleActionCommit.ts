@@ -722,6 +722,35 @@ export function actionKnownRailMoves(
   return known;
 }
 
+/**
+ * WHAT THE BRANCH MOVES ON ITS OWN CARD's POOL — the rows `actionKnownRailMoves` leaves out (they are no rows of the rail), for
+ * another owner of the same response that lands on that very card (a pre-selected Venus bonus, #446).
+ */
+export function ownPoolMoves(branch: ActionPreviewBranch | undefined, card: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const e of branch?.effects ?? []) {
+    if (e.note === 'on this card' && e.host === undefined && e.unit === undefined && e.amount > 0) {
+      const row = `${railRowKey({channel: 'card-resource', resource: e.icon})}@${card}`;
+      out[row] = (out[row] ?? 0) + (e.direction === 'cost' ? -e.amount : e.amount);
+    }
+  }
+  return out;
+}
+
+/** Two owners' moves of one response, row by row. */
+export function addRailMoves(a: Readonly<Record<string, number>> | undefined, b: Readonly<Record<string, number>>): Record<string, number> {
+  const out: Record<string, number> = {...a};
+  for (const [row, n] of Object.entries(b)) {
+    out[row] = (out[row] ?? 0) + n;
+  }
+  return out;
+}
+
+/** The same promise, checked with what another owner moves on its rows in the same response. */
+export function besideMoves<T extends RailReward | undefined>(reward: T, moves: Readonly<Record<string, number>>): T {
+  return reward === undefined ? reward : {...reward, known: addRailMoves(reward.known, moves)};
+}
+
 /** The answered heat-price splits of a branch's steps (Stormcraft's «heat + floaters at 2 heat each»), in step order. */
 function heatSplitsOf(branch: ActionPreviewBranch, stepResponses: Readonly<Record<number, unknown>>): Array<{heat: number, floaters: number, card?: string}> {
   const out: Array<{heat: number, floaters: number, card?: string}> = [];

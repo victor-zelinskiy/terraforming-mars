@@ -1183,7 +1183,7 @@ import {deckDrawState, requestDiscardStream} from '@/client/console/deckDraw/con
 import {CLAIM_BEAT_SAFETY_MS} from '@/client/console/consoleWorkspaceClaim';
 import {setWorkspaceFrameSlot, setWorkspaceFrameSourceCard, workspaceFrameHost, workspaceFrameKnown, workspaceStackRootKind} from '@/client/console/consoleWorkspaceStack';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
-import {ActionCommitSource, actionCommitState, actionKnownRailMoves, armActionCommit, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled, withdrawUnsentActionCommit} from '@/client/console/consoleActionCommit';
+import {ActionCommitSource, actionCommitState, actionKnownRailMoves, addRailMoves, armActionCommit, besideMoves, capsuleTimelineReading, commitKindForBranch, commitRailPlan, commitRewardSpecs, commitWaveSpecs, markActionCommitSettled, ownPoolMoves, withdrawUnsentActionCommit} from '@/client/console/consoleActionCommit';
 import {actionCommitRailHoldsCapsule, actionCommitRailState} from '@/client/console/consoleActionCommitRail';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {ActionCommitMotionHandle, COMMIT_HANDOFF_AT_MS, centreEndOf, pulseDeckPile, resolveActionCommitAnchors, resolveGainIconEnds, resolveResultIcon, resolveSpendIconEnds, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
@@ -1260,11 +1260,12 @@ import {
   WildStepPlan, wildStepAnswer, wildStepIncluded, wildStepParts, wildStepPlans, wildStepSpec, withWildStepCommitEffects,
 } from '@/client/console/wildChoice/wildChoiceComposer';
 import {
-  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
+  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectMoves, venusPreselectResponse, venusWhenHolds,
 } from '@/client/console/venusBonus/venusBonusPreselect';
 import {
   VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
 } from '@/client/console/venusBonus/venusBonusInner';
+import {VenusBonusPromptMeta} from '@/common/models/PlayerInputModel';
 import {armVenusBonusCell} from '@/client/console/scaleStepReward/venusBonusCellBeat';
 import {amountOperationVm, ConversionPromptVm} from '@/client/console/conversionPromptModel';
 import ConsoleRevealVerdict from '@/client/components/console/foundation/ConsoleRevealVerdict.vue';
@@ -5107,18 +5108,22 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
   }
   sub.value = {...subNow, focus: venusInnerClamp(meta, result.parts, result.focus)};
 }
+/** The Venus bonuses this commit carries, answered here. */
+function venusAnswers(branch: ActionPreviewBranch): Array<{meta: VenusBonusPromptMeta, parts: VenusBonusParts}> {
+  return Object.entries(venusParts.value).flatMap(([index, parts]) => {
+    const step = branch.steps[Number(index)];
+    const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
+    return meta !== undefined && venusPreselectResponse(meta, parts) !== undefined ? [{meta, parts}] : [];
+  });
+}
 /** THE CELL BEAT'S PROMISE (PL-1437) for every pre-selected bonus the commit carries — armed at the press. */
 function armVenusPreselects(branch: ActionPreviewBranch): void {
   // (…with the batch's other moves on the rail — #389: the action's price and chips and the table's answer ride the
   // same response as the bonus.)
-  const known = venusBatchKnown(actionKnownRailMoves(branch, captured.value),
+  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value), ownPoolMoves(branch, sourceKey.value)),
     reactionRailSpecs(forecastForFixedBranch(props.preview?.forecast, selectedPos.value ?? -1)?.facts));
-  for (const [index, parts] of Object.entries(venusParts.value)) {
-    const step = branch.steps[Number(index)];
-    const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
-    if (meta !== undefined && venusPreselectResponse(meta, parts) !== undefined) {
-      armVenusBonusCell(venusPreselectArm(meta, parts, known));
-    }
+  for (const {meta, parts} of venusAnswers(branch)) {
+    armVenusBonusCell(venusPreselectArm(meta, parts, known));
   }
 }
 // MAIN state: A(primary) acts on the FOCUSED row (select a branch / open
@@ -6700,6 +6705,8 @@ function playCommitBeat(pressed: ActionPreviewBranch, opts: {spendDepartsElsewhe
       {x: srcRect.left + srcRect.width / 2, y: srcRect.top + srcRect.height * 0.72} : undefined,
     rail: railPlan === undefined ? undefined : {
       ...railPlan,
+      // (…with what the pre-selected Venus bonus puts on the same rows in the same answer.)
+      reward: branch === undefined ? railPlan.reward : besideMoves(railPlan.reward, venusPreselectMoves(venusAnswers(branch))),
       origins: railOrigins,
       ring: ringRect !== undefined && ringRect.width > 2 ? {x: ringRect.left, y: ringRect.top, w: ringRect.width, h: ringRect.height} : undefined,
     },

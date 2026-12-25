@@ -26,7 +26,8 @@ import {VenusWildChoice, venusBaseCount, venusBonusResponse, venusWildTargets} f
 import {SpreadState, spreadComplete} from '@/client/console/cardResourceDistribution';
 import {STANDARD_UNITS} from '@/client/console/taskResponses';
 import {VenusBonusCellArm} from '@/client/console/scaleStepReward/venusBonusCellBeat';
-import {cardResourceKey, railRowKey, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {cardResourceKey, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {verifyRowKey} from '@/client/console/resourceTransfer/railReward';
 import {translateText} from '@/client/directives/i18n';
 
 /** «Шкала Венеры 16 % → 18 %» — the raise that earned the bonus (`VenusBonusPromptMeta.step`), or '' (an older save). ONE reading for the hosted surface and the composers' row. */
@@ -136,10 +137,27 @@ export function venusPreselectArm(meta: VenusBonusPromptMeta, parts: VenusBonusP
 export function venusBatchKnown(known: Readonly<Record<string, number>>, answers: ReadonlyArray<ResourceTransferSpec>): Record<string, number> {
   const out: Record<string, number> = {...known};
   for (const spec of answers) {
-    const row = railRowKey(spec);
+    // (A card's counter is a row of its own — the key the check reads: `railReward.verifyRowKey`.)
+    const row = verifyRowKey(spec);
     out[row] = (out[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
   }
   return out;
+}
+
+/**
+ * …and THE BONUS's OWN MOVES for the other owner of the same response (#446) — the commit's rail half, which verifies its
+ * price and its result row by row. Forced Precipitation spent two floaters, the bonus put one back on the very card, and each
+ * scene judged the row as if it were alone: «expected −2, applied −1» beside «expected +1, applied −1», both stories dropped.
+ */
+export function venusPreselectMoves(answers: ReadonlyArray<{meta: VenusBonusPromptMeta, parts: VenusBonusParts}>): Record<string, number> {
+  const specs = answers.flatMap(({meta, parts}): Array<ResourceTransferSpec> => {
+    const {units, card} = venusPreselectArm(meta, parts, {});
+    return [
+      ...Object.entries(units).map(([resource, amount]) => ({channel: 'stock' as const, resource, amount: amount ?? 0})),
+      ...(card === undefined ? [] : [{channel: 'card-resource' as const, resource: card.resource, amount: 1, targetCard: card.name}]),
+    ];
+  });
+  return venusBatchKnown({}, specs);
 }
 
 /**

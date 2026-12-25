@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {PlayerInputModel, VenusBonusPromptMeta} from '../../src/common/models/PlayerInputModel';
 import {
-  VENUS_SPREAD_LANES, venusBonusSummary, venusPartAnswered, venusPreselectArm, venusPreselectResponse, venusSpreadAmount,
+  VENUS_SPREAD_LANES, venusBonusSummary, venusPartAnswered, venusPreselectArm, venusPreselectMoves, venusPreselectResponse, venusSpreadAmount,
   venusWhenHolds, venusWildAsks, venusWildCandidates,
 } from '../../src/client/console/venusBonus/venusBonusPreselect';
 import {
@@ -13,6 +13,9 @@ import {ActionPreviewBranch} from '../../src/common/models/ActionPreviewModel';
 import {branchChoices, orderedStepResponses, venusBonusChoices} from '../../src/client/console/consoleActionComposer';
 import {venusBonusResponse} from '../../src/client/console/compositePrompts';
 import {playChoiceMode} from '../../src/client/console/consolePlayCardComposer';
+import {PlayerViewModel} from '../../src/common/models/PlayerModel';
+import {verifyRailReward} from '../../src/client/console/resourceTransfer/railReward';
+import {besideMoves, ownPoolMoves} from '../../src/client/console/consoleActionCommit';
 
 /*
  * THE VENUS BONUS, PRE-SELECTED (P89 · ledgers EL / EM) — the pure half every host stands on: ONE composer row for the
@@ -212,6 +215,35 @@ describe('venusBonusPreselect · a bonus ONE option earns (PL-1505 — Atmoscoop
     const steps = {0: {type: 'or', index: 0, response: {type: 'option'}}, 1: amounts({steel: 2})};
     expect(orderedStepResponses(branch, steps)).has.lengthOf(1);
     expect(orderedStepResponses(branch, {...steps, 0: {type: 'or', index: 1, response: {type: 'option'}}})).has.lengthOf(2);
+  });
+});
+
+describe('venusBonusPreselect · two owners of one row (#446)', () => {
+  /** The seat with `floaters` on Forced Precipitation and `megacredits` in hand. */
+  const view = (floaters: number, megacredits: number) => ({
+    id: 'p-viewer', game: {}, players: [],
+    thisPlayer: {color: 'blue', terraformRating: 20, megacredits, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tableau: [{name: CardName.FORCED_PRECIPITATION, resources: floaters}]},
+  } as unknown as PlayerViewModel);
+
+  it('a price of two floaters and the bonus\'s one back on the very card: each owner checks the row with the other\'s move', () => {
+    const meta = finalInput([CardName.FORCED_PRECIPITATION]).venusBonusPrompt!;
+    const parts = {spread: {megacredits: 1}, wild: {wild: 'onCard' as const, card: CardName.FORCED_PRECIPITATION}};
+    const branch = {
+      index: 1, title: 'x', available: true, steps: [], renderKeys: [],
+      effects: [{direction: 'cost', icon: 'floater', amount: 2, note: 'on this card'}, {direction: 'gain', icon: 'venus', amount: 2}],
+    } as unknown as ActionPreviewBranch;
+    const row = `card-resource:floater@${CardName.FORCED_PRECIPITATION}`;
+    const [before, after] = [view(3, 10), view(2, 11)];
+
+    const price = {cause: [{channel: 'card-resource' as const, resource: 'floater', amount: 2, targetCard: CardName.FORCED_PRECIPITATION, direction: 'loss' as const}], reactions: [], known: {}};
+    expect(verifyRailReward(price, before, after).mismatches, 'judged alone, the price is a lie').deep.eq([`${row}: expected -2, applied -1`]);
+    const moves = venusPreselectMoves([{meta, parts}]);
+    expect(moves).deep.eq({'stock:megacredits': 1, [row]: 1});
+    expect(verifyRailReward(besideMoves(price, moves), before, after).mismatches).deep.eq([]);
+
+    const back = {cause: [{channel: 'card-resource' as const, resource: 'floater', amount: 1, targetCard: CardName.FORCED_PRECIPITATION}], reactions: []};
+    expect(verifyRailReward({...back, known: {}}, before, after).mismatches, 'and so is the bonus').deep.eq([`${row}: expected +1, applied -1`]);
+    expect(verifyRailReward({...back, known: ownPoolMoves(branch, CardName.FORCED_PRECIPITATION)}, before, after).mismatches).deep.eq([]);
   });
 });
 

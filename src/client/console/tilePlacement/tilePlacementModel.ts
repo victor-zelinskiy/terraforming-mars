@@ -816,15 +816,18 @@ export function placementBonuses(bonus: ReadonlyArray<SpaceBonus>): Array<Placem
  * get the placement bonuses»): the server writes no record of it, and the cell's plant stays on the print. It flew to the
  * rail all the same, and the row dipped by what nobody paid — named by the rail's judge in a whole game of the autopilot
  * (251038, 2026-12-12: «stock:plants: the scenes of one answer hold +1, the server paid +0»).
+ * …and the seat that CHOSE the cell is not always the seat it paid (`SelectSpaceModel.creditedTo` — Icy Impactors: the first
+ * player picks where the owner's ocean lands): a record in another seat's name pays nothing on this rail (#431, game 268024).
  * No ring to ask (`undefined` — a caller with no view beside it): the print is taken at its word.
  */
 export function paidPrintedBonuses(
-  placements: ReadonlyArray<TilePlacementRecordModel> | undefined, spaceId: string, printed: ReadonlyArray<PlacementBonus>,
+  placements: ReadonlyArray<TilePlacementRecordModel> | undefined, spaceId: string, printed: ReadonlyArray<PlacementBonus>, viewer: Color | undefined,
 ): Array<PlacementBonus> {
   if (placements === undefined) {
     return [...printed];
   }
-  const record = [...placements].reverse().find((p) => p.spaceId === spaceId);
+  const newest = [...placements].reverse().find((p) => p.spaceId === spaceId);
+  const record = viewer === undefined || newest?.color === viewer ? newest : undefined;
   const left = new Map<string, number>();
   for (const [channel, sums] of [['stock', record?.paid], ['production', record?.produced]] as const) {
     for (const p of sums ?? []) {

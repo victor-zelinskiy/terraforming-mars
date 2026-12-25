@@ -875,7 +875,7 @@ import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {PARLIAMENT_MAX_POPULAR_SUPPORT} from '@/common/parliament/ParliamentTypes';
 import {extractPlayRewards} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {actionKnownRailMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
+import {actionKnownRailMoves, addRailMoves, besideMoves, ownPoolMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
 import {preselectedDiscardsOf} from '@/client/console/cardDiscard/preselectedDiscards';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
@@ -903,11 +903,12 @@ import ConsoleAmountOperation from '@/client/components/console/foundation/Conso
 import ConsoleVenusBonusRow from '@/client/components/console/foundation/ConsoleVenusBonusRow.vue';
 import ConsoleVenusBonusStep, {VenusBonusStepApi} from '@/client/components/console/foundation/ConsoleVenusBonusStep.vue';
 import {
-  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectResponse, venusWhenHolds,
+  VENUS_SPREAD_LANES, VenusBonusParts, venusBatchKnown, venusBonusMetaOf, venusPreselectArm, venusPreselectMoves, venusPreselectResponse, venusWhenHolds,
 } from '@/client/console/venusBonus/venusBonusPreselect';
 import {
   VenusInnerFocus, venusInnerBar, venusInnerClamp, venusInnerFootHints, venusInnerNav, venusInnerOpen, venusInnerPress, venusInnerStageKey,
 } from '@/client/console/venusBonus/venusBonusInner';
+import {VenusBonusPromptMeta} from '@/common/models/PlayerInputModel';
 import {armVenusBonusCell} from '@/client/console/scaleStepReward/venusBonusCellBeat';
 import {amountOperationVm, ConversionPromptVm} from '@/client/console/conversionPromptModel';
 import {targetImpactRows, targetImpactText, targetImpactIsLoss} from '@/client/components/modalInputs/targetImpactRows';
@@ -3805,15 +3806,19 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
  */
 function armVenusPreselects(payment: Payment): void {
   const branch = selectedBranch.value;
-  const known = venusBatchKnown(actionKnownRailMoves(branch, captured.value, payment),
+  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value, payment), ownPoolMoves(branch, props.cardName)),
     reactionRailSpecs(armedForecastFacts.value));
-  for (const [index, parts] of Object.entries(venusParts.value)) {
-    const step = branch?.steps[Number(index)];
-    const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
-    if (meta !== undefined && venusPreselectResponse(meta, parts) !== undefined) {
-      armVenusBonusCell(venusPreselectArm(meta, parts, known));
-    }
+  for (const {meta, parts} of venusAnswers()) {
+    armVenusBonusCell(venusPreselectArm(meta, parts, known));
   }
+}
+/** The Venus bonuses this commit carries, answered here. */
+function venusAnswers(): Array<{meta: VenusBonusPromptMeta, parts: VenusBonusParts}> {
+  return Object.entries(venusParts.value).flatMap(([index, parts]) => {
+    const step = selectedBranch.value?.steps[Number(index)];
+    const meta = step?.kind === 'venusBonus' && venusWhenHolds(step.when, captured.value) ? venusBonusMetaOf(step.input) : undefined;
+    return meta !== undefined && venusPreselectResponse(meta, parts) !== undefined ? [{meta, parts}] : [];
+  });
 }
 // ── amount / spendHeat helpers ──────────────────────────────────────
 function amountModel(c: ComposerChoice): SelectAmountModel {
@@ -5781,10 +5786,11 @@ function submit(): void {
     // …with the printed TAG each card answer was woken by (T06 GMO Contract): the landing scene births that answer's
     // token on the landed card's tag, the row ticking on its touchdown — never a number changing a beat later.
     // …and the rating's CARD answers (TR81 Lotus Innovations' data on itself) ride the same half, after the TR.
-    rail: withRailAnswerTags(playRailReward(b, heroRewardEffectsOf(b), captured.value, payment, [
+    // (…checked with what a pre-selected Venus bonus moves on the same rows.)
+    rail: withRailAnswerTags(besideMoves(playRailReward(b, heroRewardEffectsOf(b), captured.value, payment, [
       ...reactionRailSpecs(armedForecastFacts.value),
       ...ratingAnswerSpecs(armedForecastFacts.value),
-    ]),
+    ]), venusPreselectMoves(venusAnswers())),
     railAnswerTags(armedForecastFacts.value)),
     // …and THE TABLE'S ANSWER ON THE CARDS (К-S1 — PL-124): the holders of this seat the play wakes (an EXACT
     // forecast fact addressed to «you» whose source is a card — TR05's science data, Decomposers' microbe), with
@@ -5800,7 +5806,7 @@ function submit(): void {
     alloyPrice: playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(armedForecastFacts.value)),
     // …and THE PLAY'S OWN MOVES on the rail's rows (its price, its chips) — a law that plays this card for a price of
     // its own (RX36's bill, PL-725) checks its token against them: the bill departs first, this price at the landing.
-    known: actionKnownRailMoves(b, captured.value, payment),
+    known: addRailMoves(actionKnownRailMoves(b, captured.value, payment), venusPreselectMoves(venusAnswers())),
     // …and the price taken off a card THIS composer's own step chose (PL-268 — TR52's 2 data off a rival's census):
     // born on the answered target row, absorbed into the standing card's printed icons before the lift.
     targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value),

@@ -613,19 +613,30 @@ describe('paidPrintedBonuses — a printed icon flies when the server\'s record 
   const keys = (bonuses: ReturnType<typeof placementBonuses>) => bonuses.map((b) => `${b.spec.channel}:${b.spec.resource}#${b.bonusIndex}`);
 
   it('no record of the cell, or another cell\'s: the World Government\'s tile — nothing flies', () => {
-    expect(paidPrintedBonuses([], '20', printed)).deep.eq([]);
-    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 2}]}, '21')], '20', printed)).deep.eq([]);
+    expect(paidPrintedBonuses([], '20', printed, 'red')).deep.eq([]);
+    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 2}]}, '21')], '20', printed, 'red')).deep.eq([]);
   });
 
   it('an ordinary placement pays every icon; a record that paid less sends what it paid; production is its own counter', () => {
     const whole = record({paid: [{resource: 'plants', amount: 2}, {resource: 'titanium', amount: 1}], produced: [{resource: 'energy', amount: 1}]});
-    expect(paidPrintedBonuses([whole], '20', printed)).deep.eq(printed);
-    expect(keys(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 1}, {resource: 'energy', amount: 1}]})], '20', printed))).deep.eq(['stock:plants#0']);
-    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 4}]})], '20', printed.slice(0, 2)), 'a multiplied bonus keeps its icons').has.lengthOf(2);
+    expect(paidPrintedBonuses([whole], '20', printed, 'red')).deep.eq(printed);
+    expect(keys(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 1}, {resource: 'energy', amount: 1}]})], '20', printed, 'red'))).deep.eq(['stock:plants#0']);
+    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 4}]})], '20', printed.slice(0, 2), 'red'), 'a multiplied bonus keeps its icons').has.lengthOf(2);
+  });
+
+  /*
+   * THE CELL CHOSEN FOR ANOTHER SEAT (`SelectSpaceModel.creditedTo` — Icy Impactors: the first player picks where the owner's
+   * ocean lands). The bonus is the owner's; it flew to the chooser's rail (#431 — the autopilot's game 268024, cell 22).
+   */
+  it('a record in another seat\'s name pays nothing here — an older one of the viewer\'s own on that cell neither', () => {
+    const owners = record({seq: 9, color: 'blue', paid: [{resource: 'plants', amount: 2}]});
+    expect(paidPrintedBonuses([owners], '20', printed, 'red')).deep.eq([]);
+    expect(paidPrintedBonuses([record({paid: [{resource: 'plants', amount: 2}]}), owners], '20', printed, 'red')).deep.eq([]);
+    expect(keys(paidPrintedBonuses([owners], '20', printed, 'blue'))).deep.eq(['stock:plants#0', 'stock:plants#1']);
   });
 
   it('a caller with no ring beside it takes the print at its word', () => {
-    expect(paidPrintedBonuses(undefined, '20', printed)).deep.eq(printed);
+    expect(paidPrintedBonuses(undefined, '20', printed, 'red')).deep.eq(printed);
   });
 });
 

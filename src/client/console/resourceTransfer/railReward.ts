@@ -267,7 +267,7 @@ export type RailRewardVerdict = {
 };
 
 /** The row a spec lands on, for the diff check: a card's counter is its own row (`card-resource:floater@Aurora Station`). */
-function verifyRowKey(spec: ResourceTransferSpec): string {
+export function verifyRowKey(spec: ResourceTransferSpec): string {
   return spec.channel === 'card-resource' && spec.targetCard !== undefined ?
     `${railRowKey(spec)}@${spec.targetCard}` :
     railRowKey(spec);
