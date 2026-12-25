@@ -35,7 +35,8 @@ import {ResourceTransferSpec, mergeTransferSpecs, railRowKey} from '@/client/con
 import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPreviewModel';
 import {movementBonusTransfers, withMovementBonusOnFirstAnswer} from '@/client/console/hydroFlow/hydroMovementBonus';
 import {resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {actionKnownRailMoves, commitRewardSpecs} from '@/client/console/consoleActionCommit';
+import {commitRewardSpecs} from '@/client/console/consoleActionCommit';
+import {repeatedActionMoves} from '@/client/console/repeatedActionMoves';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import type {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
 import {buildRewardView, HydroPlayerSnapshot, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
@@ -1045,8 +1046,7 @@ export function createHydroController(shell: HydroPort) {
       mergeTransferSpecs([...baseRewards, ...movementSpecs]) : baseRewards;
     // WHAT ELSE THIS MOVE DOES TO THE RAIL in the answer that pays it: its price (`spend` — the steel share, the rest is
     // energy) and a copied action's own costs — the marker checks its promise beside them.
-    const known: Record<string, number> = repeatPick === undefined ? {} : {...actionKnownRailMoves(
-      previewBranchByIndex(actionPreviewMap().get(repeatPick.chosenCard), repeatPick.composed.branchIndex), {...repeatPick.composed.stepResponses})};
+    const known: Record<string, number> = repeatedActionMoves(repeatPick);
     const steelSpent = payload.spendSteel ?? 0;
     for (const [row, spent] of [['stock:energy', payload.spend - steelSpent], ['stock:steel', steelSpent]] as const) {
       if (spent > 0) {

@@ -60,7 +60,7 @@ import {
   killHeroTweens, HeroStageEls,
 } from '@/client/console/played/playedHeroDirector';
 import {
-  runResourceTransfers, abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, giveAnswerUp, registerAnswerHost, releasePanelRewardHold,
+  abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, giveAnswerUp, registerAnswerHost, releasePanelRewardHold,
   resetCardResourceLandings, noteCardResourceLanding,
   cardResourceLanded, surfaceClear, noteTransferTrail,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -82,6 +82,7 @@ import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisi
 import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {declareStory} from '@/client/console/story/storyBook';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
 import {paidOnRow} from '@/client/console/resourceTransfer/railTruth';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
@@ -108,8 +109,8 @@ const PLAYED_HERO_VP_RANK = 10;
 /*
  * THE PLAY's STORIES (FREEZE ZERO, stage 8 — `story/storyBook.ts`): what the card's landing promises the rail, by what
  * is promised. Each is told by its DOOR only today (slice 1b): a part the views did not keep ticks with the commit and is
- * said untold in every build — they were lines behind a build flag. A full teller (opened at the hold, told at the
- * touchdown) is slice 3. (The rail answer's own check and the law's bill stay on the worklist: see their sites.)
+ * said untold in every build — they were lines behind a build flag. What the play PAYS is told whole (2026-12-25): five
+ * prices leave before the card does, and four of them kept «mismatch», «no source», «degraded» in a probe's word alone.
  */
 /** The TABLE's answer to the play ON ITS CARDS — the tokens onto the holders' capsules (the rail answer stays the worklist's). */
 const PLAYED_ANSWER_STORY = declareStory('token:played-answer', {
@@ -128,9 +129,34 @@ const PLAYED_RAIL_ANSWER_STORY = declareStory('token:played-rail-answer', {
   witness: 'touchdown',
   measured: true,
 });
+/** What the landed card GIVES: its gains off its printed icons onto the rail and the cards it feeds. */
+const PLAYED_GAIN_STORY = declareStory('token:played-gain', {
+  says: 'the landed card pays: its gains leave its printed icons for the rail and the cards it feeds',
+  witness: 'touchdown',
+  measured: true,
+});
 /** The play's SHIPMENT — its price off the rail, absorbed into the standing card's printed cost. */
 const PLAYED_SHIPMENT_STORY = declareStory('token:played-shipment', {
   says: 'the play ships its price: tokens leave the rail and are absorbed into the printed cost of the standing card',
+  witness: 'touchdown',
+  measured: true,
+});
+
+/** The card's own PRICE paid with more than M€: a resource of a card (a floater of Dirigibles), the alloys of the rail. */
+const PLAYED_PRICE_STORY = declareStory('token:played-price', {
+  says: 'the card takes its price: tokens leave the pay row or the rail and are absorbed into its printed cost',
+  witness: 'touchdown',
+  measured: true,
+});
+/** What the play takes off a card the player CHOSE (TR52 — two data off a rival's census). */
+const PLAYED_TARGET_SPEND_STORY = declareStory('token:played-target-spend', {
+  says: 'the play takes its price off the chosen card: tokens leave that card and are absorbed into the printed icons',
+  witness: 'touchdown',
+  measured: true,
+});
+/** The price of the LAW a card is played through (Live Experiments), before the card's own. */
+const LAW_BILL_STORY = declareStory('token:law-bill', {
+  says: 'the law takes its price: a token leaves the rail and is absorbed into the law\'s printed cost',
   witness: 'touchdown',
   measured: true,
 });
@@ -737,7 +763,7 @@ async function answerHeroAfterWave(): Promise<void> {
     return;
   }
   const left = new Set(flown.map((f) => f.spec));
-  await runResourceTransfers({
+  await runToldTransfers(PLAYED_RAIL_ANSWER_STORY, `${card}: ${flown.map((f) => railRowKey(f.spec)).join(', ')}`, {
     specs: flown.map((f) => f.spec),
     source: {},
     origins: flown.map((f) => f.origin),
@@ -1713,6 +1739,16 @@ async function shipPrice(mine: () => boolean): Promise<void> {
   }
 }
 
+/** «Lichen: stock:plants +1» — what the card on stage gives, in its line's words. */
+function gainedAs(specs: ReadonlyArray<ResourceTransferSpec>): string {
+  return `${playedHeroState.card ?? 'the card'}: ${specs.map((spec) => `${railRowKey(spec)} +${spec.amount}${spec.targetCard !== undefined ? ` @ ${spec.targetCard}` : ''}`).join(', ')}`;
+}
+
+/** «Dirigibles: card-resource:floater −2» — a price in its line's words. */
+function pricedAs(card: string | undefined, specs: ReadonlyArray<ResourceTransferSpec>): string {
+  return `${card ?? 'the card'}: ${specs.map((spec) => `${railRowKey(spec)} −${spec.amount}${spec.targetCard !== undefined ? ` @ ${spec.targetCard}` : ''}`).join(', ')}`;
+}
+
 /** The fourth shipment (see `pendingDiscardDeparture`): resolves on the packet's departure, bounded. */
 function shipDiscardPrice(mine: () => boolean): Promise<void> | undefined {
   const departed = pendingDiscardDeparture;
@@ -1786,12 +1822,16 @@ function shipTargetSpends(mine: () => boolean, price: PlayCardPrice | undefined)
     }
     return ok;
   });
+  if (verified.length < specs.length) {
+    PLAYED_TARGET_SPEND_STORY.untold('mismatch', 'ticked', `${card}: ${playedHeroState.targetSpend}`, {units: specs.length - verified.length});
+  }
   if (verified.length === 0) {
     return undefined;
   }
   const el = standingSourceEl();
   if (el === undefined) {
     playedHeroState.targetSpend = 'no-source';
+    PLAYED_TARGET_SPEND_STORY.untold('no-destination', 'ticked', `${pricedAs(card, verified)} — the card is not standing on screen`);
     return undefined;
   }
   // The birth: the card the units leave — the answered target row's MINIATURE of THAT card, as painted; the row's
@@ -1801,12 +1841,13 @@ function shipTargetSpends(mine: () => boolean, price: PlayCardPrice | undefined)
     firstVisibleEnd('.con-composer--play .con-composer__target .con-ptsel__imp-icon');
   if (icon === undefined) {
     playedHeroState.targetSpend = 'no-row';
+    PLAYED_TARGET_SPEND_STORY.untold('no-source', 'ticked', `${pricedAs(card, verified)} — the chosen card's row is not on screen`);
     return undefined;
   }
   const anchors = resolveActionCommitAnchors(el, undefined);
   const origins = resolveSpendIconEnds(anchors, verified);
   playedHeroState.targetSpend = 'flying';
-  return runResourceTransfers({
+  return runToldTransfers(PLAYED_TARGET_SPEND_STORY, pricedAs(card, verified), {
     specs: verified,
     // A LOSS walks the geometry backwards: born at `destination` (the target row), absorbed at the printed icon —
     // both OBJECTS (T06), re-measured at the birth and on the final approach (the card lifts as the play lands).
@@ -1839,11 +1880,13 @@ function shipCardPrice(price: PlayCardPrice | undefined, mine: () => boolean): P
   const verdict = verifyRailReward(price.reward, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.price = `mismatch: ${verdict.mismatches.join('; ')}`;
+    PLAYED_PRICE_STORY.untold('mismatch', 'ticked', `${card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
   const el = standingSourceEl();
   if (el === undefined) {
     playedHeroState.price = 'no-source';
+    PLAYED_PRICE_STORY.untold('no-destination', 'ticked', `${pricedAs(card, verdict.cause)} — the card is not standing on screen`);
     return undefined;
   }
   // The absorb point: the printed COST badge of the standing card (its body when the face prints none).
@@ -1858,10 +1901,11 @@ function shipCardPrice(price: PlayCardPrice | undefined, mine: () => boolean): P
       firstVisibleEnd(`.con-composer--play .con-payrow[data-pay-unit="${unit}"] .con-payrow__icon`);
     if (icon === undefined) {
       playedHeroState.price = `no-row: ${unit ?? spec.resource}`;
+      PLAYED_PRICE_STORY.untold('no-source', 'ticked', `${pricedAs(card, [spec])} — its pay row is not on screen`);
       continue;
     }
     playedHeroState.price = 'flying';
-    flights.push(runResourceTransfers({
+    flights.push(runToldTransfers(PLAYED_PRICE_STORY, pricedAs(card, [spec]), {
       specs: [spec],
       // A LOSS walks the geometry backwards: born at `destination` (the pay row), absorbed at the source — both objects.
       source: {end: absorb},
@@ -1891,20 +1935,23 @@ function shipAlloyPrice(mine: () => boolean): Promise<void> | undefined {
     playedHeroState.alloyPrice = 'reduced';
     return undefined;
   }
+  const card = playedHeroState.card;
   const verdict = verifyRailReward(reward, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.alloyPrice = `mismatch: ${verdict.mismatches.join('; ')}`;
+    PLAYED_PRICE_STORY.untold('mismatch', 'ticked', `${card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
   const el = standingSourceEl();
   if (el === undefined) {
     playedHeroState.alloyPrice = 'no-source';
+    PLAYED_PRICE_STORY.untold('no-destination', 'ticked', `${pricedAs(card, verdict.cause)} — the card is not standing on screen`);
     return undefined;
   }
   const badge = el.querySelector<HTMLElement>('.pcard__cost-badge') ?? el.querySelector<HTMLElement>('.pcard__cost') ?? el;
   const absorb: TransferEnd = {el: badge, fx: 0.5, fy: 0.5};
   playedHeroState.alloyPrice = 'flying';
-  return runResourceTransfers({
+  return runToldTransfers(PLAYED_PRICE_STORY, pricedAs(card, verdict.cause), {
     specs: verdict.cause,
     source: {end: absorb},
     origins: verdict.cause.map(() => absorb),
@@ -1944,16 +1991,15 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
   const verdict = verifyRailReward(bill.reward, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.bill = `mismatch: ${verdict.mismatches.join('; ')}`;
-    // (Stage 8's worklist: the law's bill against the views — CI named Project Inspection «−6 expected, −7 applied»; read
-    // which move the check does not know before this is a door.)
-    if (process.env.NODE_ENV !== 'production') {
-      console.warn(`[played-hero] ${playedHeroState.card}: the law's bill was not shown as promised — ${verdict.mismatches.join('; ')}`);
-    }
+    // (The move the check did not know — «−6 expected, −7 applied», Project Inspection — was the copied action's own price:
+    // `repeatedActionMoves`.)
+    LAW_BILL_STORY.untold('mismatch', 'ticked', `${playedHeroState.card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
   const el = firstVisibleEnd(bill.targetSelector) as HTMLElement | undefined;
   if (el === undefined) {
     playedHeroState.bill = 'no-source';
+    LAW_BILL_STORY.untold('no-destination', 'ticked', `${pricedAs(playedHeroState.card, verdict.cause)} — the law's face is not on screen to take it in`);
     return undefined;
   }
   const anchors = resolveActionCommitAnchors(el, undefined);
@@ -1967,7 +2013,7 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
     return at === undefined ? undefined : centreEndOf(at);
   };
   playedHeroState.bill = 'flying';
-  return runResourceTransfers({
+  return runToldTransfers(LAW_BILL_STORY, pricedAs(playedHeroState.card, specs), {
     specs,
     source: {end: bodyEnd(anchors.cardEl)},
     origins,
@@ -2013,13 +2059,14 @@ function shipStockSpends(mine: () => boolean): Promise<void> | undefined {
   const el = standingSourceEl();
   if (el === undefined) {
     playedHeroState.shipment = 'no-source';
+    PLAYED_SHIPMENT_STORY.untold('no-destination', 'ticked', `${card}: the card is not standing on screen to take its shipment in`);
     return undefined;
   }
   const anchors = resolveActionCommitAnchors(el, undefined);
   const specs = verdict.cause;
   const origins = resolveSpendIconEnds(anchors, specs);
   playedHeroState.shipment = 'flying';
-  return runResourceTransfers({
+  return runToldTransfers(PLAYED_SHIPMENT_STORY, pricedAs(card, specs), {
     specs,
     source: {end: bodyEnd(anchors.cardEl)},
     origins,
@@ -2257,7 +2304,8 @@ export async function endPlayedHero(): Promise<void> {
       // first); a card that prints none keeps the shared spawn point.
       const payGains = (specs: ReadonlyArray<ResourceTransferSpec>) => {
         const origins = heroGainOrigins(playedHeroState.card ?? '', specs);
-        return runResourceTransfers({specs, source, ...(origins !== undefined ? {origins} : {}), arrival: 'auto', onArrive: release, onAbsorbed: stageAbsorb()});
+        return runToldTransfers(PLAYED_GAIN_STORY, gainedAs(specs),
+          {specs, source, ...(origins !== undefined ? {origins} : {}), arrival: 'auto', onArrive: release, onAbsorbed: stageAbsorb()});
       };
       for (const step of receiveSteps(cardTargetGroups(cardSpecs, playedHeroState.card as CardName), hooks)) {
         if (!mine()) {
@@ -3074,7 +3122,7 @@ async function flyHeroReactions(
   };
   const specs = reactions.map((r) => r.spec);
   if (playedHeroState.host === 'workspace' && hooks !== undefined) {
-    const payAnswers = (waveSpecs: ReadonlyArray<ResourceTransferSpec>) => runResourceTransfers({
+    const payAnswers = (waveSpecs: ReadonlyArray<ResourceTransferSpec>) => runToldTransfers(PLAYED_ANSWER_STORY, gainedAs(waveSpecs), {
       specs: waveSpecs,
       source,
       origins: waveSpecs.map((spec) => originsOnHolder(spec.targetCard as CardName, [spec])[0]),
@@ -3092,7 +3140,7 @@ async function flyHeroReactions(
     playedHeroState.reactions = 'flown';
     return;
   }
-  await runResourceTransfers({specs, source, origins: originsOf(specs), arrival: 'auto', onArrive: release});
+  await runToldTransfers(PLAYED_ANSWER_STORY, gainedAs(specs), {specs, source, origins: originsOf(specs), arrival: 'auto', onArrive: release});
   playedHeroState.reactions = 'flown';
 }
 
@@ -3204,7 +3252,7 @@ async function railWaveWithPrintedVp(
   // CHOSEN from the face's printed «?» (TR54) on that «?» — never out of the plate's middle while the face prints it.
   const origins = heroGainOrigins(card, specs);
   const wave = specs.length === 0 ? Promise.resolve() :
-    runResourceTransfers({
+    runToldTransfers(PLAYED_GAIN_STORY, gainedAs(specs), {
       specs, source, ...(origins !== undefined ? {origins} : {}), ...(destinationOf !== undefined ? {destinationOf} : {}),
       arrival: 'auto', onArrive: release,
     });

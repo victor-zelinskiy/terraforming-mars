@@ -30,6 +30,9 @@ import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {cardReceiveActive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {LANDING_SETUP_RELEASING_ATTR, releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 import {installMotionClock, MotionClock} from '../../testing/motionClock';
+import {actionPreviewStore, resetActionPreviews} from '@/client/console/actionPreviewStore';
+import {addRailMoves} from '@/client/console/consoleActionCommit';
+import {repeatedActionMoves} from '@/client/console/repeatedActionMoves';
 
 function viewWithTableau(names: Array<CardName>): PlayerViewModel {
   return {
@@ -400,6 +403,65 @@ describe('consolePlayedHero (the animation transaction)', function() {
       seedPlayedHeroRewardHold(before, after);
       await drive(endPlayedHero());
       expect(playedHeroState.phase).to.eq('idle');
+    });
+
+    /*
+     * THE COPIED ACTION'S PRICE IS A MOVE OF THE SAME ANSWER (2026-12-25). Project Inspection played through Live Experiments:
+     * the law takes 6 M€, the card its own price, and the action it repeats one more. CI had named it — «expected −6, applied
+     * −7» — and nothing of the price was shown: the check did not know the copied action was there.
+     */
+    it('a law\'s bill beside a REPEATED action\'s own price: known, it flies; not known, it is untold — and says so', async () => {
+      const law = document.createElement('div');
+      law.className = 'con-cardactions';
+      law.innerHTML = '<div class="con-composer__actlaw"><div class="pcard"><div class="pcard__mech"></div></div></div>';
+      document.body.appendChild(law);
+      law.querySelectorAll<HTMLElement>('div').forEach((el) => {
+        el.getBoundingClientRect = () => ({x: 100, y: 100, width: 200, height: 300, left: 100, top: 100, right: 300, bottom: 400, toJSON: () => ({})}) as DOMRect;
+      });
+      const COPIED = CardName.SEARCH_FOR_LIFE;
+      actionPreviewStore.previews = {[COPIED]: {branches: [{index: 0, available: true, steps: [],
+        effects: [{direction: 'cost', icon: 'megacredits', amount: 1}]}]}} as unknown as typeof actionPreviewStore.previews;
+      const pick = {chosenCard: COPIED, nodeIndex: 0, composed: {branchIndex: 0, preResponses: [], optionResponse: undefined, stepResponses: []}};
+      const played = async (copied: Record<string, number>): Promise<{bill: string, lines: Array<string>}> => {
+        mountStandingCard();
+        armPlayedHero(CardName.PROJECT_INSPECTION, true, {manualTableOpen: false, bill: {
+          reward: {
+            cause: [{channel: 'stock', resource: 'megacredits', amount: 6, direction: 'loss'}], reactions: [],
+            known: addRailMoves({'stock:megacredits': -17}, copied),
+          },
+          targetSelector: '.con-cardactions .con-composer__actlaw',
+        }});
+        const before = seat(0, 0, 50, []);
+        const after = seat(0, 0, 50 - 6 - 17 - 1, [CardName.PROJECT_INSPECTION]);
+        detectPlayedHero(after);
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        try {
+          await drive(runPlayedHero(after, before));
+        } finally {
+          console.warn = warn;
+        }
+        const {bill} = playedHeroState;
+        seedPlayedHeroRewardHold(before, after);
+        await drive(endPlayedHero());
+        standing?.remove();
+        return {bill, lines: said.filter((line) => line.startsWith('[story] untold token:law-bill'))};
+      };
+      try {
+        const known = await played(repeatedActionMoves(pick));
+        expect(known.bill, 'the token left the row').to.match(/^(flown|degraded)/);
+        expect(known.lines.filter((line) => line.includes('mismatch'))).to.deep.eq([]);
+        const blind = await played({});
+        expect(blind.bill).to.eq('mismatch: stock:megacredits: expected -23, applied -24 [promised -6, known -17, others 0]');
+        expect(blind.lines, 'untold, in every build').to.have.length(1);
+        expect(blind.lines[0]).to.contain('mismatch, shown ticked — Project Inspection: ');
+      } finally {
+        law.remove();
+        resetActionPreviews();
+      }
     });
 
     /*
