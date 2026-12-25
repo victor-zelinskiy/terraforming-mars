@@ -38,13 +38,13 @@ type Preset = {
   id: string;
   viewport: {width: number, height: number};
   profileQuery: string;
-  /** The full journey runs once (1080); the others prove composition. */
+  /** The full journey runs once — on the couch, where the game is played; the others prove composition. */
   journey: boolean;
 };
 
 const PRESETS: ReadonlyArray<Preset> = [
-  {id: 'standard-1080', viewport: {width: 1920, height: 1080}, profileQuery: '&consoleProfile=auto', journey: true},
-  {id: 'tv-4k', viewport: {width: 3840, height: 2160}, profileQuery: '&consoleProfile=tv', journey: false},
+  {id: 'standard-1080', viewport: {width: 1920, height: 1080}, profileQuery: '&consoleProfile=auto', journey: false},
+  {id: 'tv-4k', viewport: {width: 3840, height: 2160}, profileQuery: '&consoleProfile=tv', journey: true},
   {id: 'deck-handheld', viewport: {width: 1280, height: 800}, profileQuery: '&consoleProfile=handheld', journey: false},
 ];
 
@@ -200,7 +200,7 @@ for (const preset of PRESETS) {
     test.use({viewport: preset.viewport});
 
     test(`the workspace opens from the wheel and the browse layer fits (${preset.id})`, async ({page, request}) => {
-      // The 1080 journey walks five surfaces (vote · inspector · Information ·
+      // The journey walks five surfaces (vote · inspector · Information ·
       // composer + R3 · journal) — the default 30 s is a single surface's budget.
       test.setTimeout(preset.journey ? 300_000 : 120_000);
       const playerId = await bootFixture(page, request, 'parliament', {query: preset.profileQuery});
