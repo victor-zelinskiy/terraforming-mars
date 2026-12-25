@@ -896,6 +896,7 @@ import {orOptionDoor} from '@/client/console/handPickRouting';
 import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, optionalPickInputOf} from '@/client/console/optionalChoice';
 import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleDeclinePlate.vue';
 import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
+import {repeatedActionMoves} from '@/client/console/repeatedActionMoves';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
@@ -5783,6 +5784,8 @@ function submit(): void {
     capturedNow = {...capturedNow, [esp.index]: deltaEspionageStepResponse(projection, espionageCapture.value?.target, espionageOwnerAnswer.value)};
   }
   armCommitWitness();
+  // (What the COPIED action moves on the rail — Project Inspection — is in the same answer: every promise below knows it.)
+  const copied = esp !== undefined ? {} : repeatedActionMoves(repeatResult.value);
   // The Venus bonus this play pre-selected flies off its cell once the board tells the step (P89 · EL, PL-1437).
   armVenusPreselects(payment);
   emit('confirm', {
@@ -5821,7 +5824,7 @@ function submit(): void {
     rail: withRailAnswerTags(besideMoves(playRailReward(b, heroRewardEffectsOf(b), captured.value, payment, [
       ...reactionRailSpecs(armedForecastFacts.value),
       ...ratingAnswerSpecs(armedForecastFacts.value),
-    ]), venusPreselectMoves(venusAnswers())),
+    ]), addRailMoves(venusPreselectMoves(venusAnswers()), copied)),
     railAnswerTags(armedForecastFacts.value)),
     // …and THE TABLE'S ANSWER ON THE CARDS (К-S1 — PL-124): the holders of this seat the play wakes (an EXACT
     // forecast fact addressed to «you» whose source is a card — TR05's science data, Decomposers' microbe), with
@@ -5831,13 +5834,13 @@ function submit(): void {
     // …and THE PRICE THE PLAY TAKES OFF THE RAIL (the rail-spend law at the play door — PL-107): the branch's
     // stock cost chips (X87's plants and steel), flown by the landing scene INTO the standing card before it
     // lifts, each row ticking on its token's departure. Never the card's own price (the payment panel's).
-    spends: playSpendReward(props.cardName, b, captured.value, payment),
+    spends: besideMoves(playSpendReward(props.cardName, b, captured.value, payment), copied),
     // …and THE CARD'S OWN PRICE IN ALLOYS (PL-1841 ①): the steel / titanium of the payment, a token off the row into
     // the standing card's printed cost before the lift — the table's answer on the same row a known move (Palladin).
-    alloyPrice: playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(armedForecastFacts.value)),
+    alloyPrice: besideMoves(playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(armedForecastFacts.value)), copied),
     // …and THE PLAY'S OWN MOVES on the rail's rows (its price, its chips) — a law that plays this card for a price of
     // its own (RX36's bill, PL-725) checks its token against them: the bill departs first, this price at the landing.
-    known: addRailMoves(actionKnownRailMoves(b, captured.value, payment), venusPreselectMoves(venusAnswers())),
+    known: addRailMoves(addRailMoves(actionKnownRailMoves(b, captured.value, payment), venusPreselectMoves(venusAnswers())), copied),
     // …and the price taken off a card THIS composer's own step chose (PL-268 — TR52's 2 data off a rival's census):
     // born on the answered target row, absorbed into the standing card's printed icons before the lift.
     targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value),
@@ -5886,7 +5889,7 @@ function submit(): void {
     // step's chip has touched the rail — a reaction never ticks before its reason.
     agendaWalkRail: agendaWalkOf(b) === undefined ? undefined : {
       reactions: reactionRailSpecs(armedForecastFacts.value),
-      known: actionKnownRailMoves(b, captured.value, payment),
+      known: addRailMoves(actionKnownRailMoves(b, captured.value, payment), copied),
     },
     // «ДЕЛЕГАТЫ» (Turmoil Redux TR31): the branch's SHOW step — the rally of neutral delegates the play will
     // produce, with the play's own price as the rail's known move (the M€ row moves by the recount AND the
