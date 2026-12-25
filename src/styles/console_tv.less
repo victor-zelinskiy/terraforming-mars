@@ -363,6 +363,7 @@ html.con-profile-tv {
         --ctx-row-py: .16rem;
 
         &__sec-total { font-size: 1.15rem; }
+        &__sec-total i { font-size: var(--con-t-floor); }
         &__cellbar { min-height: 1.9rem; }
         &__sec-head { height: 1.1rem; }
         &__body { gap: .46rem; }
@@ -1971,6 +1972,8 @@ html.con-profile-tv {
         /* The LB/RB edge notice lives OUTSIDE the scroll viewport — same
            one-channel scaling. */
         .mbr-edge { zoom: var(--con-ui-scale, 1); }
+        /* A NAME IN A LINE IS AS LARGE AS THE LINE: the journal's own chips kept the feed's 12 px in sentences of 17. */
+        .mbr :is(.journal-player, .journal-chip, .journal-token--resolution) { font-size: 16px; }
     }
 
     /* ═══ 20 · INFORMATION WORKSPACE (Y) ══════════════════════════
@@ -2052,6 +2055,7 @@ html.con-profile-tv {
         /* (Three lines on the couch: a source of three parts ended «+6 Условные карты …» over a tile half empty.) */
         &__tile-ledger { font-size: var(--con-t-body); min-height: 4.5rem; --con-vpx-lg-line: 1.5rem; }
         &__lg-lines { -webkit-line-clamp: 3; line-clamp: 3; }
+        &__lg-word { font-size: 1.05rem; letter-spacing: -.01em; }
         &__lg-num { font-size: 1.4rem; }
         &__med { width: 2.6rem; height: 2.6rem; }
         &__shareline { font-size: 1.05rem; }
@@ -2248,6 +2252,8 @@ html.con-profile-tv {
             --con-pay-w-used: 4.2rem;
             --con-pay-w-stock: 5.5rem;
             --con-pay-w-worth: 3.4rem;
+            /* (…and the seats' tabs are parked while the shoulder buttons dial the bill: at four seats their second row pushed the reading's
+               own second line — «+4, платит со следующего поколения» — under it. The rule for it stands below.) */
             /* (…and so do their floors: the couch's own, authored for the wide sheet, kept this column 17 px too wide, and «+1» was cut again.) */
             --con-pay-min-name: 3.6rem;
             --con-pay-min-used: 3.4rem;
@@ -2258,6 +2264,16 @@ html.con-profile-tv {
         }
         .con-payrow { column-gap: .4rem; padding-left: .45rem; padding-right: .35rem; }
         .con-parl__info-own { justify-content: flex-start; }
+        .con-parl__info-seats { display: none; }
+    }
+
+    /* THE STRIP OF FOUR SEATS AND MORE gives its air before a word goes under the scales: with «СТАРТОВЫЙ ВЫБОР» on three of them the fourth's
+       «ГОТОВ» stood beneath the planet's 0 % (the gallery of the questions, 2026-12-26). */
+    .con-status__ribbon--dense .con-status__pstatus { letter-spacing: 0; }
+    /* (Six seats are tighter still, by their own rule.) */
+    .con-status__ribbon--dense:not(.con-status__ribbon--packed) {
+        gap: .4rem;
+        .con-status__player { padding-inline: .45rem; gap: .3rem; }
     }
 
     /* «ВАШИ ЭФФЕКТЫ» OF FOUR AND MORE: the two lines of a formula stand SIDE BY SIDE. Under the head the tile has the height of
