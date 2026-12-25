@@ -24,7 +24,8 @@ import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/clien
  * nobody's.
  */
 export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpec>, subject = ''): {
-  degraded: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void,
+  /** `detail` — what hid the end it asked for, in the engine's words (`.con-res__row (covered by …)`): the line of an untold token names it. */
+  degraded: (spec: ResourceTransferSpec, why: TransferDegradeReason, detail?: string) => void,
   touchedDown: (spec: ResourceTransferSpec, report: TransferFlightReport, safetyFired: boolean) => void,
   /** The run has resolved: a unit no word reached is ended now — but one still on its way (`inFlight`: a token that waits for its surface to leave) keeps its own touchdown. */
   close: (inFlight?: ReadonlySet<ResourceTransferSpec>) => void,
@@ -49,12 +50,13 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
     }
   };
   return {
-    degraded: (spec, why) => {
+    degraded: (spec, why, detail) => {
       if (why === 'source-gone' || why === 'destination-gone') {
         pending.set(spec, why);
         return;
       }
-      end(spec, transferDegraded(why));
+      const verdict = transferDegraded(why);
+      end(spec, detail === undefined || isTold(verdict) ? verdict : {...verdict, what: `${verdict.what ?? verdict.untold} (${detail.slice(0, 220)})`});
     },
     touchedDown: (spec, report, safetyFired) => end(spec, transferTouchdown(report, safetyFired)),
     close: (inFlight) => {

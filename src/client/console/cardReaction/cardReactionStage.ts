@@ -82,6 +82,11 @@ export const cardReactionState = reactive({
   /** …and that wait is for a story the BOARD tells first (the scale step's rating) — `cardReactionWaitsForTheBoard`. */
   waitsForBoard: false,
   /**
+   * …and what it waits for is a PLACE its tokens can be seen to land on (`waitPlaceToLand`): nothing of the chain plays, nothing
+   * of it stands on screen — it holds nobody.
+   */
+  waitsForPlace: false,
+  /**
    * …and WHOM that wait is for, when it is the PLAYER (`''` otherwise): the rating's stage they keep covered, the
    * decision they keep at the centre. The chain's hold says it (`heldForPlayer`) — a wait over somebody's own time is
    * never «a leaked hold».

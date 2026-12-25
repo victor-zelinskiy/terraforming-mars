@@ -3020,6 +3020,20 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   board's wait looks at its own end (`endCovered`). #387: Decomposers under EcoTec — one microbe by its tag, one by the player's
   answer, and the capsule's check knew only the first (`answeredCardGains`). #149: the wait graph took the drain's pre-check for the
   park's debt, and named a card the player was reading overdue (`boardBeatParkHolds`; the bottle's game 298016 repeated it).
+- **THE FIRST WIDE PASS OVER THE LANDED DAY** (CI's autopilot 51839136792, main 138d8e9e6f: 24 games in the bottle, the browser and the pad)
+  named a regression of the day itself, and three stories.
+  1. *A reaction that waits for its place held the next question* (the bottle's game 300018, ten seconds of a dead screen;
+     `card-reaction:place-to-land` to its ceiling in three games). The place stood under an action's workspace, the workspace leaves
+     once its next question is answered, the question's plate rises only over a page with no animation standing — and the chain
+     kept its hold up while nothing of it played. It holds nobody now (`cardReactionState.waitsForPlace`); its own count pauses over
+     the player's time instead of beginning again; a place that never came is said by the token alone.
+  2. *A renewal's token that had nowhere to rise* threw before it had a name (`sittingDirector.launchCardEffectToken`, a `const` read
+     inside its own call) and took the rest of the beat with it — under reduced motion every time. Heard for the first time: the page's
+     errors have had a listener since that morning.
+  3. *Ares pays the owner of a tile for a neighbour's* (Lava Flows, Metallic Asteroid, Mining Area: 1 M€ no card prints): the token is
+     born off the face of the card that pays (`bornOfTheReactor`).
+  *Being read:* Colony Trade Hub's M€ with nowhere to land, a sitting's steel and titanium with nothing to be born on — the line of an untold
+  token names what hid its place from here on (`waveUnits`).
 - **Stage 9 — the screen can be answered: three open rows have a judge.**
   1. *Every button the bar offers* (`inputEcho.openOfferedPress`): contract 2 judged a lit A alone. A lit X, Y, trigger or stick
      pressed and taken three times on one question with nothing moved is the same broken promise, and the same defect
