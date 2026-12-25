@@ -306,6 +306,12 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   const floorRem = /^\s*([\d.]+)rem\s*$/.exec(rootStyle.getPropertyValue('--con-t-floor'));
   if (document.documentElement.classList.contains('con-profile-tv') && floorRem !== null) {
     out.floor = r1(Number(floorRem[1]) * (parseFloat(rootStyle.fontSize) || 16));
+    // …AND THE PAGE's OWN SIZE, where it did not grow with the couch's (`body` is 23px, 1.15rem of a 1080 page and half of it on a real
+    // 4K one): what no rule gave a size inherits it, and a census on a 1080 page cannot see it.
+    const own = parseFloat(getComputedStyle(document.body).fontSize) || 0;
+    if (own > 0 && own < out.floor) {
+      out.unscaled = r1(own);
+    }
   }
   /**
    * THE SIZE A RUN'S LETTERS ARE PAINTED AT, px on the screen. (A MINIATURE is not asked: what stands at less than its

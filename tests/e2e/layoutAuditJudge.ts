@@ -181,6 +181,8 @@ export type LayoutRead = {
   texts: Array<TextMeasure>,
   /** The profile's type floor, px on the screen (absent — the profile states none a word is held to). */
   floor?: number,
+  /** The size a run INHERITS from the page when no rule gives it one, px — said where it stands under the floor (a real 4K page). */
+  unscaled?: number,
   /** Text runs not measured because the cap was reached (said, never silent). */
   skipped: number,
   /** The cursors of the screen (absent in a read older than the ring's question). */
@@ -204,7 +206,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'unscaled' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -353,6 +355,11 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       findings.push({
         cls: `text/tiny/${t.sig}`, kind: 'tiny', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
         detail: `«${t.text}» is painted at ${r1(t.em)} px — the couch's floor is ${r1(read.floor)}`,
+      });
+    } else if (read.floor !== undefined && read.unscaled !== undefined && t.em !== undefined && Math.abs(t.em - read.unscaled) < 0.3) {
+      findings.push({
+        cls: `text/unscaled/${t.sig}`, kind: 'unscaled', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
+        detail: `«${t.text}» has no size of its own: the page's ${r1(read.unscaled)} px, which did not grow with the couch's (its floor is ${r1(read.floor)})`,
       });
     }
     if (t.em !== undefined && t.em > 0 && t.line !== undefined && t.line > 0 &&
