@@ -261,6 +261,19 @@ export const transportHolds = reactive({
   generationScene: false,
 });
 
+/**
+ * EVERY HOLD FALLS — one pass over all of them, never a list. A hold is a fact of ONE submit's life (raised in its
+ * presentation alone), so the submit's end lowers it whichever way it came: applied, refused, thrown, abandoned. The
+ * refusal's pass named fourteen of the nineteen by hand; an answer that threw between a conversion's (a cleanup's) gate
+ * and its commit left that hold up, the board's binder unmounted, and the next placement with no grid (read off the flag
+ * latches, 2026-12-25).
+ */
+function lowerTransportHolds(): void {
+  for (const key of Object.keys(transportHolds) as Array<keyof typeof transportHolds>) {
+    transportHolds[key] = false;
+  }
+}
+
 /** Every transport cinematic gate — the disjunction the board binder (and any
  *  other admission reader) suppresses on. The console placement admission
  *  hold composes at the READER (it is a prompt-admission fact, not a
@@ -1724,6 +1737,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
   /** Why the server refused this submit (its error id) — read before the refusal is declared, carried by the settle. */
   let refusedWhy: string | undefined;
   scope.defer(() => {
+    lowerTransportHolds();
     if (liveSubmit.value === submit) {
       liveSubmit.value = undefined;
     }
@@ -1774,9 +1788,6 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       // The presentation never ended and no gate was standing to release: the submit is over. Whatever hangs can no
       // longer apply anything (`presentAnswer` stops at its next step); the funnel reopens and the truth is re-fetched.
       console.warn(`[transport] ${scope.id} abandoned — its presentation never ended; the funnel reopens, the state is re-fetched`);
-      for (const key of Object.keys(transportHolds) as Array<keyof typeof transportHolds>) {
-        transportHolds[key] = false;
-      }
       scope.end({how: 'expired', bound: 'its presentation never ended'});
       r.updatePlayer();
     }
@@ -1923,20 +1934,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
  * The transport's own holds fall first: an unwind never runs under a gate the funnel still holds.
  */
 function abortAllConsoleTransactions(press: UnlandedPress): void {
-  transportHolds.tradeFleet = false;
-  transportHolds.hydroMarker = false;
-  transportHolds.playedHero = false;
-  transportHolds.resolutionPayout = false;
-  transportHolds.tableAnswer = false;
-  transportHolds.promptReceive = false;
-  transportHolds.patentSale = false;
-  transportHolds.stdProject = false;
-  transportHolds.cardDiscard = false;
-  transportHolds.tilePlacementHero = false;
-  transportHolds.colonyRoster = false;
-  transportHolds.colonyCity = false;
-  transportHolds.nomadMove = false;
-  transportHolds.colonyBuild = false;
+  lowerTransportHolds();
   unwindUnlandedPress(press);
 }
 
@@ -2213,9 +2211,7 @@ export function __resetGameTransportForTesting(): void {
   transportState.responseArrived = false;
   transportState.refusedWhileBusy = 0;
   transportState.playersWaitingFor = [];
-  for (const key of Object.keys(transportHolds) as Array<keyof typeof transportHolds>) {
-    transportHolds[key] = false;
-  }
+  lowerTransportHolds();
 }
 
 /** Test-only: replace the presentation of an answer (the gate pipeline needs a whole game on screen); `undefined` puts

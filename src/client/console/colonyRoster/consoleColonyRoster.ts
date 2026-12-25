@@ -530,8 +530,12 @@ export function abortColonyRoster(why: string = 'abort'): void {
   handle = undefined;
   playing?.kill();
   colonyRosterState.held = undefined;
-  colonyRosterState.seatGone = true;
-  colonyRosterState.docked = true;
+  // (The STAGE's final poses, for a ceremony that plays on the stage. A watcher's — on the grid's tiles — has none: raised for
+  // it, they stood with nobody to lower them, and the next change opened with its planet already docked.)
+  if (colonyRosterState.live && colonyRosterState.scale === 'stage') {
+    colonyRosterState.seatGone = true;
+    colonyRosterState.docked = true;
+  }
   if (colonyRosterState.live || runResolve.armed) {
     end();
   }

@@ -35,9 +35,9 @@ import {flagLatchScan, flagLatchesOf, LatchFinding} from './flagLatch';
  * to the run's end is none; a hand-written raise of that flag lowered across an await outside a `finally` still is).
  *
  * THE RATCHET. Every finding is a row of `flagLatchBaseline.json`, keyed `<path>#<unit>#<flag>#<form>` (no line: an
- * edit above it does not move it), each with the REASON it stands — today «not yet read — stage 3 worklist» for all
- * but the field's own case: the rows are the worklist (CLAUDE.md invariant 11), read one by one; an honest row says
- * why it is honest. A NEW finding is red (with its key and its line): cure it — lower the flag in a `finally` around
+ * edit above it does not move it), each with the REASON it stands. ALL OF THEM ARE READ (2026-12-25: every
+ * road from the raise and who waits on it, row by row; nine of 152 were real latches, in seven places, and are cured), so
+ * a row begins with «READ» and says what lowers its flag on the bad road. A NEW finding is red (with its key and its line): cure it — lower the flag in a `finally` around
  * the await, make it the run's `flag` (`createFlowRun`), or a `scopedState` of the narrowest owner. A row whose site is
  * gone is red until the baseline is lowered (`FLAG_LATCH_BASELINE=lower` drops the gone rows and NEVER adds one). A row
  * without a reason is red. `FLAG_LATCH_REPORT=1` prints the counts, by form and by file.
@@ -57,7 +57,6 @@ import {flagLatchScan, flagLatchesOf, LatchFinding} from './flagLatch';
  * instance: a latch there stands for that surface's life, still a row.
  */
 const BASELINE = path.join(__dirname, 'flagLatchBaseline.json');
-const DEFAULT_REASON = 'not yet read — stage 3 worklist';
 /** The field's own case — the anti-vacuous anchor: the detector must name it while it stands. */
 const THE_FIELDS_DRAIN = 'src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue#boardBeatParkState.draining#split';
 
@@ -400,9 +399,9 @@ describe('a flag raised before an await falls in a `finally` — or it is a latc
     expect(gone, `the worklist FELL — lock it in (FLAG_LATCH_BASELINE=lower drops these rows):\n  ${gone.join('\n  ')}`).to.deep.eq([]);
   });
 
-  it('every row says why it stands', () => {
-    const silent = Object.entries(baseline).filter(([, row]) => typeof row?.reason !== 'string' || row.reason.trim().length < 12).map(([key]) => key);
-    expect(silent, `a row without its reason («${DEFAULT_REASON}» until it is read):\n  ${silent.join('\n  ')}`).to.deep.eq([]);
+  it('every row was READ, and says what lowers its flag on the bad road — the worklist stands at zero', () => {
+    const silent = Object.entries(baseline).filter(([, row]) => typeof row?.reason !== 'string' || !row.reason.startsWith('READ') || row.reason.trim().length < 40).map(([key]) => key);
+    expect(silent, `a row nobody read — walk every road from its raise (a throw, a silence, an unmount, a newer call) and write what lowers it there, «READ — …»:\n  ${silent.join('\n  ')}`).to.deep.eq([]);
   });
 
   it('the scan sees what it is there for', () => {

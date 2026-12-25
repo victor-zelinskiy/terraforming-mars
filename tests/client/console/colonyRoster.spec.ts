@@ -3,7 +3,7 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {ColonyModel} from '@/common/models/ColonyModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {
-  armColonyRosterChange, clearColonyRoster, colonyRosterDraft, colonyRosterPending, colonyRosterState, detectColonyRosterChange,
+  abortColonyRoster, armColonyRosterChange, clearColonyRoster, colonyRosterDraft, colonyRosterPending, colonyRosterState, detectColonyRosterChange,
   disarmColonyRoster, isColonyRosterInputLocked, presentedColonyRoster, registerColonyRosterHost, resetColonyRoster,
   runColonyRosterCeremony, seedColonyRosterHolds,
 } from '@/client/console/colonyRoster/consoleColonyRoster';
@@ -124,6 +124,13 @@ describe('consoleColonyRoster — the roster ceremony\'s controller', () => {
       armColonyRosterChange({kind: 'replace', removed: CERES, added: IO, builds: false});
       seedColonyRosterHolds(BEFORE, REPLACED);
       expect(colonyRosterState.held).is.undefined;
+    });
+
+    it('an abort of a WATCHER\'s ceremony leaves no pose of the stage behind — the next change opens with its planet still to dock', () => {
+      registerColonyRosterHost(() => true);
+      seedColonyRosterHolds(BEFORE, REPLACED);
+      abortColonyRoster('safety');
+      expect([colonyRosterState.seatGone, colonyRosterState.docked]).deep.eq([false, false]);
     });
 
     it('an abort releases the held table at once', () => {

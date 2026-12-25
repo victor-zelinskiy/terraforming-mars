@@ -5,6 +5,7 @@ import {Color} from '@/common/Color';
 import {recordLastGameEntered} from '@/client/components/mainMenu/lastGameState';
 import {createGameState, saveCreateGameState} from './createGameState';
 import {buildCreateGamePayloadFromPremiumState} from './buildCreateGamePayload';
+import {postCreation} from './createRequest';
 
 type SimplePlayer = {id: string, color: Color};
 
@@ -27,19 +28,14 @@ export async function submitPremiumCreateGame(): Promise<boolean> {
     const payload = buildCreateGamePayloadFromPremiumState(createGameState.config);
     // Remember this setup so the create screen re-opens with it next time.
     saveCreateGameState();
-    const res = await fetch(apiUrl(paths.API_CREATEGAME), {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: {'Content-Type': 'application/json'},
-    });
-    const text = await res.text();
+    const {ok, text} = await postCreation(apiUrl(paths.API_CREATEGAME), JSON.stringify(payload));
     let json: {id?: string, players?: Array<SimplePlayer>} | undefined;
     try {
       json = JSON.parse(text);
     } catch {
       json = undefined;
     }
-    if (!res.ok) {
+    if (!ok) {
       // The server answers a refusal with its reason in the body; carry it so the
       // panel can name WHY instead of asking for a blind retry.
       throw new Error(text || 'create-failed');
