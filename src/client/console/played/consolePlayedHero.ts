@@ -620,13 +620,30 @@ function releaseHeroAnswers(): void {
 }
 
 /**
+ * WAS EVERY PROMISE PAID, AND A CHARGE OF THE SAME ANSWER WENT OVER IT (#414 — the browser's game 271021: a campaign's
+ * merge plays Viron, +48 M€, and takes the merge's 42 in the same answer)? Only where the start declared that a charge may
+ * follow (`rewardsAgainstAnswer`), and only by the server's own count of what it PAID onto the row (`paidOnRow` — a charge
+ * does not lower it): a promise the server did not pay is still said, whatever was charged beside it.
+ */
+function feeRodeOver(rail: RailReward, rows: ReadonlyArray<string>, before?: PlayerViewModel, after?: PlayerViewModel): boolean {
+  return rewardsAgainstAnswer && rows.length > 0 && rows.every((row) => {
+    const promised = rail.reactions.reduce((sum, spec) => sum + (railRowKey(spec) === row && spec.direction !== 'loss' ? spec.amount : 0), 0);
+    return paidOnRow(before, after, row) === promised + Math.max(0, rail.known?.[row] ?? 0);
+  });
+}
+
+/**
  * HOLD the table's rail answers of a play with no rating to ride (PL-035): each
  * answer's row checked against the two views with the rail's known moves — a
  * row that moved otherwise is not held, ticks with the commit and names itself.
  */
 function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: PlayerViewModel): void {
   const verdict = verifyRailReward({cause: [], reactions: rail.reactions, known: rail.known}, before, after);
-  if (verdict.mismatches.length > 0) {
+  if (verdict.mismatches.length > 0 && feeRodeOver(rail, verdict.badRows ?? [], before, after)) {
+    // THE MERGER RULE, for the table's answers as for the card's gains (`rewardsTheAnswerPaid`): the answer was paid, and
+    // the fee of the merge went off the same row in the same response. The row ticks once, by both; the trail names it.
+    noteTransferTrail('hero:answers', {card: playedHeroState.card, refused: verdict.mismatches});
+  } else if (verdict.mismatches.length > 0) {
     const card = playedHeroState.card;
     const detail = verdict.mismatches.join('; ');
     playedHeroState.reactions = `mismatch: ${detail}`;
@@ -2855,7 +2872,7 @@ function knownCardRows(): Record<string, number> {
 /**
  * SEED the table's answer on the cards (К-S1): each promised holder checked ON
  * ITS OWN against the two views — a counter that moved by exactly the promise
- * (plus the play's own gain on it) is held for the beat; one that did not is
+ * (plus the play's own moves on it and the other holders' answers to it) is held for the beat; one that did not is
  * not flown, ticks with the commit, is tallied as landed (the stage's capsule
  * reads the committed count at once) and names itself.
  */
@@ -2869,7 +2886,11 @@ function seedReactions(before?: PlayerViewModel, after?: PlayerViewModel): void 
   const verified: Array<PlayReaction> = [];
   const mismatches: Array<string> = [];
   for (const reaction of reactions) {
-    const verdict = verifyRailReward({cause: [reaction.spec], reactions: [], known}, before, after);
+    // …BESIDE THE OTHER ANSWERS ON ITS OWN COUNTER (#387, the bottle's game 281006): Decomposers wakes on its own two tags,
+    // two tokens of one microbe on one capsule. Each was read against the whole +2 of the counter, both were refused, and
+    // the capsule ticked with no token.
+    const others = addCardRows({...known}, reactions.filter((other) => other !== reaction).map((other) => other.spec));
+    const verdict = verifyRailReward({cause: [reaction.spec], reactions: [], known: others}, before, after);
     if (verdict.cause.length > 0) {
       verified.push(reaction);
     } else {

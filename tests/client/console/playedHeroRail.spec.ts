@@ -169,6 +169,40 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       }
     });
 
+    /*
+     * THE MERGE's FEE GOES OFF THE SAME ROW IN THE SAME ANSWER (#414 — the browser's game 271021: Viron merged into the
+     * lineage, +48 M€ and an answer of 2, then the merge's 42). The answer was paid; a held 2 would read the row at a
+     * number no state of the game had, so it is not held — and nobody owes its story. The server's own count of what it
+     * paid decides (`railGains`): an answer it did not pay is still said, and says what the expectation is made of.
+     */
+    it('a merge\'s fee over a PAID answer is the row ticking once; an answer that was not paid is still said untold', () => {
+      const merged = {cause: [], reactions: [{channel: 'stock' as const, resource: 'megacredits', amount: 2}], known: {'stock:megacredits': 48}};
+      const counted = (mc: number, paid: number) => ({...view({tr: 20, mc}), railGains: {'stock:megacredits': paid}} as PlayerViewModel);
+      const saidOf = (after: PlayerViewModel, rewardsAgainstAnswer = true): Array<string> => {
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        try {
+          armPlayedHero(CardName.VIRON, false, {manualTableOpen: false, rail: merged, rewardsAgainstAnswer});
+          openTellerBlock(after, snapshotRailHolds);
+          seedPlayedHeroRewardHold(counted(60, 0), after);
+          expect(heldStock('megacredits'), 'never held over a fee').eq(0);
+          closeTellerBlock();
+        } finally {
+          console.warn = warn;
+          abortPlayedHero();
+        }
+        return said.filter((line) => line.startsWith('[story]'));
+      };
+      expect(saidOf(counted(68, 50)), '+48 +2 −42: paid, and the fee over it').deep.eq([]);
+      expect(saidOf(counted(66, 48)), 'the 2 never came').deep.eq([
+        '[story] untold token:played-rail-answer — mismatch, shown ticked — Viron: the rail answer — stock:megacredits: expected +50, applied +6 [promised 2, known 48, others 0]',
+      ]);
+      expect(saidOf(counted(68, 50), false), 'CONTROL — a play that declared no charge').to.have.length(1);
+    });
+
     it('a rating that moved by anything else holds NOTHING and names itself', () => {
       armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
       const said: Array<string> = [];
@@ -336,6 +370,26 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
           console.warn = warn;
         }
         expect(playedHeroState.reactions).match(/^mismatch: card-resource:microbe@Decomposers: expected \+1, applied \+2/);
+      });
+
+      it('TWO answers on ONE counter are read together: Decomposers wakes on each of its own two tags, a microbe a time (#387 — game 281006)', () => {
+        const woken = (tag: Tag): PlayReaction => ({spec: {channel: 'card-resource', resource: 'data', amount: 1, targetCard: HOLDER}, tag});
+        armPlayedHero(HOLDER, false, {manualTableOpen: false, reactions: [woken(Tag.SCIENCE), woken(Tag.EARTH)]});
+        seedPlayedHeroRewardHold(withHolder({tr: 20, mc: 60, data: 0}), withHolder({tr: 20, mc: 54, data: 2}));
+        expect(playedHeroState.reactions, 'each beside the other: the counter moved by both').eq('held');
+        expect(heldCardCapsule(HOLDER)).eq(2);
+        // …and a counter that took only one of them holds neither: which of the two came is nobody's to say.
+        abortPlayedHero();
+        const warn = console.warn;
+        console.warn = () => {};
+        try {
+          armPlayedHero(HOLDER, false, {manualTableOpen: false, reactions: [woken(Tag.SCIENCE), woken(Tag.EARTH)]});
+          seedPlayedHeroRewardHold(withHolder({tr: 20, mc: 60, data: 0}), withHolder({tr: 20, mc: 54, data: 1}));
+        } finally {
+          console.warn = warn;
+        }
+        expect(playedHeroState.reactions).match(/^mismatch: card-resource:data@Vector Computations: expected \+2, applied \+1/);
+        expect(heldCardCapsule(HOLDER)).eq(0);
       });
 
       it('reduced motion holds nothing; an abort lets go', () => {
