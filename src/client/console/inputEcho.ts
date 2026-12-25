@@ -85,9 +85,10 @@ export type InputEchoSnapshot = {
   confirmUnproven: number;
   /**
    * …and the same presses BOOKED PER VERB: the A the bar offered, enabled, at the press (its `data-cmd-label`, read by
-   * the page's witness before the handler). Contract 2's judge reads a promise per verb (`unansweredIntent.ts`).
+   * the page's witness before the handler) — and every OTHER button the bar offered enabled (`<button>|<label>`: X, Y, the
+   * triggers, the sticks — `openOfferedPress`). Contract 2's judge reads a promise per verb (`unansweredIntent.ts`).
    */
-  confirmByVerb: Record<string, {unmoved: number, moved: number}>;
+  takenByVerb: Record<string, {unmoved: number, moved: number}>;
   /**
    * …and the A / B presses a DELIBERATE GATE swallowed (`inputAbsorb.ts` — the router's own bracket says which). A gate
    * is a transient by its nature: it stands over something in flight (a batch landing, a take's turn, a settle
@@ -123,7 +124,7 @@ const state: InputEchoSnapshot = {
   confirmMoved: 0,
   confirmUnmoved: 0,
   confirmUnproven: 0,
-  confirmByVerb: {},
+  takenByVerb: {},
   verbAbsorbed: 0,
   verbAbsorbedStill: 0,
   verbAbsorbedUnproven: 0,
@@ -209,11 +210,7 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
         state.confirmUnproven++;
       }
       // (…booked under the A the bar OFFERED, enabled, at this press — never the one that stands when the judge looks.)
-      const offered = witness.offered;
-      if (offered !== undefined && verdict !== 'unproven') {
-        const book = state.confirmByVerb[offered] ?? {unmoved: 0, moved: 0};
-        state.confirmByVerb[offered] = verdict === 'moved' ? {...book, moved: book.moved + 1} : {...book, unmoved: book.unmoved + 1};
-      }
+      bookVerb(witness.offered, verdict);
     });
   } else if (back) {
     state.backTaken++;
@@ -234,6 +231,47 @@ export function recordVerbPress(taken: boolean, back = false, before?: string, w
       }
     });
   }
+}
+
+function bookVerb(offered: string | undefined, verdict: PressVerdict): void {
+  if (offered !== undefined && verdict !== 'unproven') {
+    const book = state.takenByVerb[offered] ?? {unmoved: 0, moved: 0};
+    state.takenByVerb[offered] = verdict === 'moved' ? {...book, moved: book.moved + 1} : {...book, unmoved: book.unmoved + 1};
+  }
+}
+
+/**
+ * THE OTHER BUTTONS THE BAR OFFERS (stage 9: «a press that was taken and changed nothing is judged for every button»). A lit
+ * «X Осмотреть» is the same promise as a lit A. Never B (its own judge: `backUnmoved`) and never the bumpers (a ring's wall is
+ * an honest no-op). The window closes at the button's RELEASE, never two frames after the press: a tap and a hold are told
+ * apart there, and a player's thumb takes a tenth of a second.
+ */
+const OFFERED_BUTTONS: ReadonlyArray<string> = ['secondary', 'inspect', 'triggerL', 'triggerR', 'stickL', 'stickR'];
+const offeredPresses = new Map<string, PressDomWitness>();
+
+/** A press of `button` is coming — its witness stands from before the handler (nothing when the bar does not offer it). */
+export function openOfferedPress(button: string): void {
+  dropOfferedPress(button); // (a release that never came: another press begins)
+  if (!OFFERED_BUTTONS.includes(button) || offeredVerbNow(button) === undefined) {
+    return;
+  }
+  const witness = openPressDomWitness(button);
+  if (witness !== undefined) {
+    offeredPresses.set(button, witness);
+  }
+}
+
+/** …it was taken by nobody, or swallowed by a gate: not a verb taken for nothing. */
+export function dropOfferedPress(button: string): void {
+  offeredPresses.get(button)?.drop();
+  offeredPresses.delete(button);
+}
+
+/** …and the button is let go: the press is judged after the frames that answer it. */
+export function closeOfferedPress(button: string): void {
+  const witness = offeredPresses.get(button);
+  offeredPresses.delete(button);
+  witness?.judge((verdict) => bookVerb(witness.offered === undefined ? undefined : `${button}|${witness.offered}`, verdict));
 }
 
 /** The page's witness of ONE press: its verdict after the answer's frames, or dropped (the press was taken by nobody). */
@@ -262,13 +300,16 @@ const OWN_STRIP_VIEWS = '.con-zoom';
  * viewer that X or L3 had opened — `perform:or`, `play-card:or` ×2, `select:colony`, `to-the-research:option` — each
  * booked under the bar the viewer covered. The one-owner law already reads those presses as `bar-look:zoom`.)
  */
-function offeredConfirmNow(): string | undefined {
+function offeredVerbNow(button: string): string | undefined {
+  if (typeof document === 'undefined') {
+    return undefined;
+  }
   const view = document.querySelector(OWN_STRIP_VIEWS);
   if (view !== null) {
-    const own = view.querySelector('[data-cmd="confirm"]');
+    const own = view.querySelector(`[data-cmd="${button}"]`);
     return own !== null && own.getAttribute('aria-disabled') !== 'true' ? own.getAttribute('data-cmd-label') ?? undefined : undefined;
   }
-  const cmd = document.querySelector('.con-cmdbar__cmd[data-cmd="confirm"]');
+  const cmd = document.querySelector(`.con-cmdbar__cmd[data-cmd="${button}"]`);
   return cmd !== null && !cmd.classList.contains('con-cmdbar__cmd--disabled') ? cmd.getAttribute('data-cmd-label') ?? undefined : undefined;
 }
 
@@ -283,12 +324,12 @@ function offeredConfirmNow(): string | undefined {
  * `kernel/frameWitness.ts`): a press whose window the page did not paint — or that stood while the page was starved —
  * and that moved nothing is UNPROVEN, never «unmoved».
  */
-export function openPressDomWitness(): PressDomWitness | undefined {
+export function openPressDomWitness(button = 'confirm'): PressDomWitness | undefined {
   if (typeof MutationObserver === 'undefined' || typeof document === 'undefined' || document.body === null) {
     return undefined;
   }
-  // THE A OFFERED AT THIS PRESS (the strip that stands) — read before its handler: the press is booked under it.
-  const offered = offeredConfirmNow();
+  // THE VERB OFFERED AT THIS PRESS (the strip that stands) — read before its handler: the press is booked under it.
+  const offered = offeredVerbNow(button);
   let moved = false;
   const observer = new MutationObserver(() => {
     moved = true;
@@ -371,11 +412,11 @@ export function inputTrailLine(now: number = Date.now(), maxAgeMs = 120_000): st
 }
 
 export function inputEchoSnapshot(): InputEchoSnapshot {
-  const confirmByVerb: Record<string, {unmoved: number, moved: number}> = {};
-  for (const [label, book] of Object.entries(state.confirmByVerb)) {
-    confirmByVerb[label] = {...book};
+  const takenByVerb: Record<string, {unmoved: number, moved: number}> = {};
+  for (const [label, book] of Object.entries(state.takenByVerb)) {
+    takenByVerb[label] = {...book};
   }
-  return {...state, confirmByVerb, last: state.last === undefined ? undefined : {...state.last},
+  return {...state, takenByVerb, last: state.last === undefined ? undefined : {...state.last},
     lastPress: state.lastPress === undefined ? undefined : {...state.lastPress}, trail: inputTrailLine()};
 }
 
@@ -401,7 +442,8 @@ export function resetInputEchoForTest(): void {
   state.confirmMoved = 0;
   state.confirmUnmoved = 0;
   state.confirmUnproven = 0;
-  state.confirmByVerb = {};
+  state.takenByVerb = {};
+  [...offeredPresses.keys()].forEach(dropOfferedPress);
   state.verbAbsorbed = 0;
   state.verbAbsorbedStill = 0;
   state.verbAbsorbedUnproven = 0;

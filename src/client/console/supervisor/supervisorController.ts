@@ -38,6 +38,7 @@ import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENE
 import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
+import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
@@ -55,7 +56,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
@@ -195,6 +196,8 @@ export function createSupervisorController(shell: SupervisorPort) {
   let promiseSpell = initialPromiseSpell();
   /** AN OFFERED A THAT IS TAKEN AND DOES NOTHING (`unansweredIntent.ts`) — the question's book of A presses. */
   let intentSpell = initialIntentSpell();
+  /** The cursor of the standing screen (`cursorWitness.ts`) — a page fact of one screen, never a game's. */
+  let cursorSpell = initialCursorSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -356,6 +359,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     statusStanding = initialStatusStanding();
     promiseSpell = initialPromiseSpell();
     intentSpell = initialIntentSpell();
+    cursorSpell = initialCursorSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -658,13 +662,29 @@ export function createSupervisorController(shell: SupervisorPort) {
     //    ONCE per question through the one door for it, with what stood. The arbiter, above, counts only what no handler
     //    took; this is the press a handler took and dropped.
     const echo = inputEchoSnapshot();
-    const intentLook = observeUnansweredIntent(intentSpell, {asked, type: wf?.type ?? 'none', byVerb: echo.confirmByVerb});
+    const intentLook = observeUnansweredIntent(intentSpell, {asked, type: wf?.type ?? 'none', byVerb: echo.takenByVerb});
     intentSpell = intentLook.state;
     const intentSaid = intentLook.say;
     if (intentSaid !== undefined) {
       withDiagEvidence(captureDiagEvidence(), () => invariantBroken(`unanswered-intent:${intentSaid.cls}`,
         `${intentSaid.what} — task «${taskFor(shell.playerView)?.kind ?? 'none'}»; top: ${topWord()}; section: ${consoleState.section}/${consoleState.sheet ?? ''}; ` +
         `presses: ${inputTrailLine()}. An offered verb whose press a surface took and did nothing with: the bar and the surface that takes the pad disagree`));
+    }
+    //  · A CURSOR THAT WAS THERE AND IS NOT (`cursorWitness.ts` — stage 9): judged on the stack's own top surface at rest,
+    //    against that very screen's past. A shadow: said once per screen, `info`, until the pilots have measured it.
+    const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() ? undefined : workspaceStackTop();
+    const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
+    if (cursorFrame !== undefined && cursorRoot !== null) {
+      const cursorLook = observeCursor(cursorSpell, {
+        ...readCursors(cursorRoot),
+        screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
+        rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
+          flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null,
+      });
+      cursorSpell = cursorLook.state;
+      if (cursorLook.say !== undefined) {
+        console.warn(`[cursor] lost (${cursorLook.say.kind}) — ${cursorLook.say.cls} · ${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
+      }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
     //    picture moved» restarts the stall clock every second and no rung ever runs. Named here (the line and its

@@ -1,0 +1,82 @@
+import {expect} from 'chai';
+import {causeOf} from '@/common/diagnostics/cause';
+import {CURSOR_LOST_LOOKS, CursorLook, initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
+
+/*
+ * A CURSOR THAT WAS THERE IS THERE, AND IS SEEN (FREEZE ZERO, stage 9). Judged against the very screen's own past — a stage with no
+ * cursor owes none — at rest, for looks in a row, once per screen.
+ */
+describe('the cursor of a standing screen', () => {
+  const LOOK: CursorLook = {screen: 'hand:browse/|card#4', cls: 'hand:browse', rest: true, marked: 1, painted: 1};
+  const said = (looks: ReadonlyArray<Partial<CursorLook>>): Array<string> => {
+    let spell = initialCursorSpell();
+    const out: Array<string> = [];
+    for (const look of looks) {
+      const next = observeCursor(spell, {...LOOK, ...look});
+      spell = next.state;
+      if (next.say !== undefined) {
+        out.push(`${next.say.kind} ${next.say.cls} · ${next.say.what}`);
+      }
+    }
+    return out;
+  };
+  const times = (n: number, look: Partial<CursorLook>): Array<Partial<CursorLook>> => Array.from({length: n}, () => look);
+  const NONE = {marked: 0, painted: 0};
+  const BELOW = {marked: 1, painted: 0, unseen: {why: 'clipped' as const, what: 'div.con-hand__slot--focused'}};
+
+  it('a cursor that stood here and is gone is said — once, after its looks in a row', () => {
+    expect(said([{}, ...times(CURSOR_LOST_LOOKS - 1, NONE)])).to.deep.eq([]);
+    expect(said([{}, ...times(20, NONE)])).to.deep.eq(['gone hand:browse · no element of the surface carries the cursor any more']);
+  });
+
+  it('one that nobody can see is said even where none was seen before', () => {
+    expect(said(times(5, BELOW))).to.deep.eq(['unseen hand:browse · div.con-hand__slot--focused carries it (clipped)']);
+  });
+
+  it('a screen that never had one owes none; a screen that moves is not judged; a cursor back in time starts the count again', () => {
+    expect(said(times(20, NONE)), 'a verdict to read').to.deep.eq([]);
+    expect(said([{}, ...times(20, {...NONE, rest: false})]), 'its list is being dealt').to.deep.eq([]);
+    expect(said([{}, NONE, NONE, {}, NONE, NONE, {}])).to.deep.eq([]);
+    expect(said([{}, ...times(2, NONE), ...times(20, {...NONE, screen: 'hand:committed/|card#5', cls: 'hand:committed'})]), 'another screen').to.deep.eq([]);
+  });
+
+  it('the page is read: the mark, its box, the viewport, the scroller, the fade', () => {
+    const root = document.createElement('div');
+    const at = (el: HTMLElement, left: number, top: number, width: number, height: number): HTMLElement => {
+      el.getBoundingClientRect = () => ({left, top, width, height, right: left + width, bottom: top + height, x: left, y: top}) as DOMRect;
+      return el;
+    };
+    const list = at(document.createElement('div'), 0, 0, 400, 300);
+    const row = document.createElement('div');
+    row.className = 'con-sheet__row con-sheet__row--focused';
+    const other = document.createElement('div');
+    other.className = 'con-stage--focus-within con-colfocus';
+    list.append(row, other);
+    root.append(list);
+    document.body.append(root);
+    try {
+      expect(readCursors(root), 'no layout: what is carried is what is shown').to.deep.eq({marked: 1, painted: 1});
+      at(root, 0, 0, 800, 600);
+      at(row, 10, 10, 100, 40);
+      expect(readCursors(root)).to.deep.eq({marked: 1, painted: 1});
+      list.style.overflow = 'hidden';
+      at(row, 10, 400, 100, 40);
+      expect(readCursors(root).unseen).to.deep.eq({why: 'clipped', what: 'div.con-sheet__row--focused'});
+      list.style.overflow = '';
+      list.style.opacity = '0.2';
+      expect(readCursors(root).unseen?.why).to.eq('faded');
+      list.style.opacity = '';
+      at(row, 10, 5_000, 100, 40);
+      expect(readCursors(root).unseen?.why).to.eq('off-screen');
+      at(row, 10, 10, 0, 0);
+      expect(readCursors(root)).to.deep.eq({marked: 1, painted: 0, unseen: {why: 'no-box', what: 'div.con-sheet__row--focused'}});
+    } finally {
+      root.remove();
+    }
+  });
+
+  it('its line is a class of its own, a shadow', () => {
+    expect(causeOf('[cursor] lost (gone) — std-projects:browse · no element of the surface carries the cursor any more; asked: or#5; bar: A', 'warn'))
+      .to.deep.include({cls: 'cursor/lost/gone/std-projects:browse', tier: 'info'});
+  });
+});
