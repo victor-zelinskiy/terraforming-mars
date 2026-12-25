@@ -8,11 +8,14 @@
  * scene whose surface folded); a cut kills no token, and it lands all the same. So the units and the close hang on the
  * flight alone — a host hands its own callbacks in as it always did, and they stay the host's to guard.
  */
-import {playersOwnScreen, ResourceTransferRun, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomePainted} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StoryClass, StoryStage} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import type {UntoldReason} from '@/common/diagnostics/stories';
+import type {PlayerCut, UntoldReason} from '@/common/diagnostics/stories';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /**
@@ -21,6 +24,35 @@ import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resou
  * over the story's whole life; an untold token under it is planned, and named all the same.
  */
 const PLAYERS_SCREEN: StoryStage = {coveredByPlayer: playersOwnScreen};
+
+/** …and a stage the player can TAKE DOWN: the surface the tokens leave from, folded by their own press. */
+export type FlightStage = StoryStage & {
+  /** The player has folded it (`undefined` — it stands): what was to fly is their cut, never a hole of the game. */
+  takenDown?(): PlayerCut | undefined,
+};
+
+/** A full-screen look the player has just closed still paints for a moment: the longest a flight waits for it to lift. */
+export const VEIL_LIFT_MS = 600;
+const VEIL_LOOK_MS = 40;
+
+/** A full-screen look stands over a home these tokens are to land on. */
+function veiled(run: ResourceTransferRun): boolean {
+  return typeof document !== 'undefined' && run.destination === undefined && run.destinationOf === undefined &&
+    document.querySelector(FULLSCREEN_OVERLAYS) !== null && run.specs.some((spec) => !transferHomePainted(spec));
+}
+
+/**
+ * THE LOOK LIFTS BEFORE THE TOKENS LEAVE (#501 — Colony Trade Hub's M€ over a card viewer in its last 200 ms: the viewer was closed by
+ * every book, its veil still stood over the rail, and the tokens had nowhere to land). Only while such an overlay is on screen
+ * and a home is hidden; a look that STAYS is the player's own screen, and is said so.
+ */
+async function lookLifted(run: ResourceTransferRun): Promise<void> {
+  for (let ms = 0; ms < motionCeilingMs(VEIL_LIFT_MS) && veiled(run); ms += VEIL_LOOK_MS) {
+    if (!await consoleSessionScope().sleep(VEIL_LOOK_MS)) {
+      return;
+    }
+  }
+}
 
 /**
  * A FLIGHT THAT CANNOT EVEN BEGIN — its host found nothing to be born on, or was cut before it, and the counters tick. The same
@@ -35,12 +67,23 @@ export function flightNotBegun(cls: StoryClass, reason: UntoldReason, what: stri
 }
 
 /** Fly `run` as one story of `cls`; `subject` — whose tokens they are, for the line of an untold one. */
-export async function runToldTransfers(cls: StoryClass, subject: string, run: ResourceTransferRun, stage: StoryStage = PLAYERS_SCREEN): Promise<void> {
+export async function runToldTransfers(cls: StoryClass, subject: string, run: ResourceTransferRun, stage: FlightStage = PLAYERS_SCREEN): Promise<void> {
   if (run.specs.length === 0) {
     await runResourceTransfers(run);
     return;
   }
   const story = cls.open({units: run.specs.length, stage});
+  const cut = stage.takenDown?.();
+  if (cut !== undefined) {
+    run.specs.forEach((spec) => run.onArrive?.(spec));
+    story.cut(cut);
+    run.onLeft?.();
+    return;
+  }
+  // (Asked first: with no look over the rail the tokens leave in the caller's own step, as they always did.)
+  if (veiled(run)) {
+    await lookLifted(run);
+  }
   const units = waveUnits(story, run.specs, subject);
   // (A DETACHED token outlives its run: the run counts it done at its pop, it lands once the surface over its row has left.)
   const detached = new Set<ResourceTransferSpec>();
@@ -58,6 +101,11 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
       run.onDetach?.(spec);
     },
     onDegrade: (spec, why, detail) => {
+      // (Folded between the ask and the birth: the same press, the same word.)
+      const folded = stage.takenDown?.();
+      if (folded !== undefined && story.ended === undefined) {
+        story.cut(folded);
+      }
       units.degraded(spec, why, detail);
       run.onDegrade?.(spec, why, detail);
     },

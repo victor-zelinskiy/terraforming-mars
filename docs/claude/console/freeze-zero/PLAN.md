@@ -3032,8 +3032,22 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      errors have had a listener since that morning.
   3. *Ares pays the owner of a tile for a neighbour's* (Lava Flows, Metallic Asteroid, Mining Area: 1 M€ no card prints): the token is
      born off the face of the card that pays (`bornOfTheReactor`).
-  *Being read:* Colony Trade Hub's M€ with nowhere to land, a sitting's steel and titanium with nothing to be born on — the line of an untold
-  token names what hid its place from here on (`waveUnits`).
+  4. *A sitting folded for the board and taken back inside its own leave* (the browser's game 300012, a page three times slower; #498 ·
+     #499 · #500): the section is one instance through its leave, so nothing mounted and nothing published again, while the frame had
+     come back with its zone taken off. The hosted hand had nowhere to stand: the sitting on screen, not a verb on the bar, B dead
+     until a reload. Such a host publishes its zone per STAND of its frame (`workspaceFrameStand`; the colonies had the same hole);
+     the latches are read off the shell by `latchedHostZoneGuard`. `replaySittingBackInsideItsLeave.bottle`, red at 60 ms before.
+     *And why nobody said it:* the judge of a bar that offers nothing excused a bar with NOTHING on it. An empty bar that stands
+     over a workspace is judged now; without the cure the arbiter names the screen and its ladder brings the sitting back.
+  5. *Three tokens nobody saw, each within a moment of the player's own press* (#501 · #503 · #504). None is a hole of the game, and each has
+     its own true word now. A card viewer closed by every book still painted over the rail as Colony Trade Hub's M€ left: a told
+     flight waits for a look that is LIFTING (at most `VEIL_LIFT_MS`; one that stays is the player's own screen). A sitting folded
+     under its payout: the numbers tick, and the story is the player's cut (`FlightStage.takenDown` → `collapse`). A rival's tile beside the
+     viewer's city, its cell already let go: the point is born on the city that earned it, and a board covered between the
+     landing and the flight is the player's time. `toldTransfers.spec`. (Read off the walks' own presses, not replayed: the three
+     games run again in the browser on this head.)
+  *And a line that stops at a name:* «held by `table-answer`» said nothing of what the chain waits for; it says its phase, its wait and
+  its cards now (`cardReactionWords`). The untold token names what hid its place (`waveUnits`).
 - **Stage 9 — the screen can be answered: three open rows have a judge.**
   1. *Every button the bar offers* (`inputEcho.openOfferedPress`): contract 2 judged a lit A alone. A lit X, Y, trigger or stick
      pressed and taken three times on one question with nothing moved is the same broken promise, and the same defect
