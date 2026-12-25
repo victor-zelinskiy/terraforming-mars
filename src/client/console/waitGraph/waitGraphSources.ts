@@ -15,7 +15,7 @@
  */
 import {activeAnimationHoldWaits, expireAnimationHoldNow} from '@/client/components/presentation/animationHold';
 import {degradePresentationStory, presentationLedgerSnapshot} from '@/client/console/presentationLedger';
-import {BOARD_BEAT_PARK_SAFETY_MS, boardBeatParkPending, releaseBoardBeatPark} from '@/client/console/boardBeatPark';
+import {BOARD_BEAT_PARK_SAFETY_MS, boardBeatParkHolds, releaseBoardBeatPark} from '@/client/console/boardBeatPark';
 import {workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
 import {isTransientBeat} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
@@ -58,7 +58,7 @@ export function storyWaitNodes(): Array<WaitNodeInput> {
 
 /** The board-beat park — waiting for the board the covering frame hides. */
 export function parkWaitNodes(): Array<WaitNodeInput> {
-  if (!boardBeatParkPending()) {
+  if (!boardBeatParkHolds()) {
     return [];
   }
   const top = workspaceStackTop();
