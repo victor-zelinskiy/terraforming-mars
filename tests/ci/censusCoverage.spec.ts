@@ -122,6 +122,10 @@ describe('the census\'s coverage map', () => {
     expect(['con-task__drafted', 'con-task__drafted-hint'].map((state) => declaredState(state))).to.deep.equal(['unreachable', 'unreachable']);
     expect(['con-rxpg__slot-face', 'con-tdpg--embedded'].map((state) => declaredState(state)), 'the administrator\'s stands').to.deep.equal(['bench', 'bench']);
     expect(readFileSync('src/client/components/console/menu/ConsoleMainMenu.vue', 'utf8')).to.match(/if \(isAdmin\.value\) \{\s*items\.push\(\{id: 'playground'/);
+    const {planPlayedTargetLayout} = await import('../../src/client/console/played/consolePlayedTargetModel');
+    const crowd = [1, 2].map((id) => ({id: `seat${id}`, candidates: Array.from({length: 9}, () => ({}))})) as unknown as Parameters<typeof planPlayedTargetLayout>[0]['owners'];
+    expect(declaredState('con-ptsel__tab--active')).to.equal('deck');
+    expect([false, true].map((handheld) => planPlayedTargetLayout({owners: crowd, availW: 1500, ui: 1, handheld}).mode), 'the couch · the Deck').to.deep.equal(['board', 'tabs']);
     // THE REASON ITSELF: a rule of the creator that turns the initial draft on makes these screens a worklist, not an exception.
     expect(readFileSync('src/client/components/create/defaultCreateGameModel.ts', 'utf8')).to.match(/\binitialDraft: false\b/);
     const RULES = 'src/client/components/create/premium/';
