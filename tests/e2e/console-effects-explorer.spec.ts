@@ -31,13 +31,13 @@ type Preset = {
   id: string;
   viewport: {width: number, height: number};
   profileQuery: string;
-  /** The full journey runs once (1080); the others sweep fit + parity. */
+  /** The full journey runs once — on the couch, where the game is played; the others sweep fit + parity. */
   journey: boolean;
 };
 
 const PRESETS: ReadonlyArray<Preset> = [
-  {id: 'standard-1080', viewport: {width: 1920, height: 1080}, profileQuery: '&consoleProfile=auto', journey: true},
-  {id: 'tv-4k', viewport: {width: 3840, height: 2160}, profileQuery: '&consoleProfile=tv', journey: false},
+  {id: 'standard-1080', viewport: {width: 1920, height: 1080}, profileQuery: '&consoleProfile=auto', journey: false},
+  {id: 'tv-4k', viewport: {width: 3840, height: 2160}, profileQuery: '&consoleProfile=tv', journey: true},
   {id: 'deck-handheld', viewport: {width: 1280, height: 800}, profileQuery: '&consoleProfile=handheld', journey: false},
 ];
 
@@ -188,7 +188,7 @@ for (const preset of PRESETS) {
       await expect(explorer(page).locator('.con-efx__tile')).toHaveCount(4);
 
       if (!preset.journey) {
-        // The fit sweep is this preset's whole job; the journey runs at 1080.
+        // The fit sweep is this preset's whole job; the journey runs on the couch.
         expect(pageErrors, `no page errors; saw: ${pageErrors.join(' | ')}`).toEqual([]);
         return;
       }
