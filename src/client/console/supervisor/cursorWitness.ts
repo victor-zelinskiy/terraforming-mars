@@ -20,14 +20,17 @@
 /** Looks in a row (one a second) before a lost cursor is said: an arrival gate, a list that re-deals are shorter. */
 export const CURSOR_LOST_LOOKS = 3;
 
+/** Why a carrier cannot be seen, and the element that hides it. */
+export type CursorHidden = {why: 'no-box' | 'faded' | 'off-screen' | 'clipped', by: string};
+
 /** What one surface's DOM shows of its cursor. */
 export type CursorReading = {
   /** Elements that carry the cursor's class. */
   marked: number,
   /** …of them, the ones the player can see. */
   painted: number,
-  /** Why the first unseen one is not, and which it is. */
-  unseen?: {why: 'no-box' | 'faded' | 'off-screen' | 'clipped', what: string},
+  /** Why the first unseen one is not, which it is, and what hides it. */
+  unseen?: {why: CursorHidden['why'], what: string, by?: string},
 };
 
 export type CursorLook = CursorReading & {
@@ -61,7 +64,7 @@ export function observeCursor(spell: CursorSpell, look: CursorLook): {state: Cur
   }
   return {
     state: {...on, lost, said: true},
-    say: {kind, cls: look.cls, what: look.unseen === undefined ? 'no element of the surface carries the cursor any more' : `${look.unseen.what} carries it (${look.unseen.why})`},
+    say: {kind, cls: look.cls, what: look.unseen === undefined ? 'no element of the surface carries the cursor any more' : `${look.unseen.what} carries it (${look.unseen.why}${look.unseen.by === undefined || look.unseen.by === '' ? '' : ` by ${look.unseen.by}`})`},
   };
 }
 
@@ -70,23 +73,42 @@ const CURSOR_CLASS = /--(?:focus|focused|cursor)(?=\s|$)/;
 const CURSOR_MARKS = '[class*="--focus"], [class*="--cursor"]';
 const SEEN_OPACITY = 0.5;
 
-function unseenWhy(el: Element, box: DOMRect): 'faded' | 'off-screen' | 'clipped' | undefined {
+const nameOf = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').trim().split(/\s+/)[0]}`;
+
+/**
+ * What hides the carrier — and WHO, so the line can be read without the page: the first browser pass of this shadow (E2E 51850346525,
+ * 2026-12-26) spoke on hundreds of screens the specs were driving, and «clipped» alone did not say by what.
+ *
+ * An ancestor clips what it CONTAINS, not what merely stands under it in the tree: the page's own body (its overflow is the
+ * viewport's), a box that is not there (`display: contents`), and the static ancestors an absolute or fixed element has left clip nothing.
+ */
+function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
   if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) {
-    return 'off-screen';
+    return {why: 'off-screen', by: `${Math.round(x)},${Math.round(y)}`};
   }
   let opacity = 1;
+  /** The position of the box whose containing block is being looked for: only that block and what is above it clip. */
+  let left = 'static';
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     const style = getComputedStyle(n);
     if (style.visibility === 'hidden' || (opacity *= Number(style.opacity)) < SEEN_OPACITY) {
-      return 'faded';
+      return {why: 'faded', by: `${nameOf(n)} ${style.visibility === 'hidden' ? 'hidden' : opacity.toFixed(2)}`};
     }
-    if (n !== el && style.overflow !== '' && style.overflow !== 'visible') {
-      const view = n.getBoundingClientRect();
-      if (x < view.left || x > view.right || y < view.top || y > view.bottom) {
-        return 'clipped';
+    const holds = [style.transform, style.filter, style.perspective].some((value) => (value ?? '') !== '' && value !== 'none') ||
+      (left === 'absolute' && style.position !== 'static') || left === 'static';
+    if (n !== el && holds) {
+      left = 'static';
+      if (style.overflow !== '' && style.overflow !== 'visible' && style.display !== 'contents' && n !== document.body && n !== document.documentElement) {
+        const view = n.getBoundingClientRect();
+        if (x < view.left || x > view.right || y < view.top || y > view.bottom) {
+          return {why: 'clipped', by: `${nameOf(n)} ${Math.round(view.left)},${Math.round(view.top)}–${Math.round(view.right)},${Math.round(view.bottom)} over ${Math.round(x)},${Math.round(y)}`};
+        }
       }
+    }
+    if (left === 'static' && (style.position === 'absolute' || style.position === 'fixed')) {
+      left = style.position;
     }
   }
   return undefined;
@@ -102,11 +124,11 @@ export function readCursors(root: Element): CursorReading {
   let unseen: CursorReading['unseen'];
   for (const el of marked) {
     const box = el.getBoundingClientRect();
-    const why = box.width === 0 || box.height === 0 ? 'no-box' as const : unseenWhy(el, box);
-    if (why === undefined) {
+    const hidden: CursorHidden | undefined = box.width === 0 || box.height === 0 ? {why: 'no-box', by: ''} : hiddenBy(el, box);
+    if (hidden === undefined) {
       painted++;
     } else {
-      unseen ??= {why, what: `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(/\s+/).find((c) => CURSOR_CLASS.test(c)) ?? ''}`};
+      unseen ??= {...hidden, what: `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(/\s+/).find((c) => CURSOR_CLASS.test(c)) ?? ''}`};
     }
   }
   return {marked: marked.length, painted, ...(unseen === undefined ? {} : {unseen})};
