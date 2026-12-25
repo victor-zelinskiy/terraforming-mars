@@ -4,14 +4,14 @@ import {
   PARLIAMENT_DOOR_REASONS, SCREEN_HANDOFF_MAX_MS, screenHandoffOwed, screenHandoffReasons, waitScreenHandoff,
 } from '@/client/console/screenHandoff';
 import {beginAnimationHold, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
-import {drawnCardsState} from '@/client/components/drawnCards/drawnCardsState';
+import {drawnCardsState, markRevealPresented, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {abortRemotePlacements, remoteLandingOwed, remotePlacementState, stageRemotePlacements} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {clearRemoteRevealHolds, isRemoteRevealHeld} from '@/client/console/tilePlacement/remoteRevealHold';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {TileType} from '@/common/TileType';
-import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
+import {presentationLedgerSnapshot, resetPresentationLedger, settlePresentationDue} from '@/client/console/presentationLedger';
 import {PARLIAMENT_DOOR} from '@/client/console/parliament/parliamentDoorHandoff';
 import {openRulingChangePark, resetRulingChangeDraw} from '@/client/console/parliament/rulingChangeDraw';
 import {noteDeferredGenerationFlipEnd, oweDeferredGenerationFlip, resetDeferredGenerationFlip} from '@/client/console/generationScene/deferredGenerationFlip';
@@ -202,6 +202,50 @@ describe('screenHandoff — what the player is still owed before the next screen
       expect(isRemoteRevealHeld('52'), 'the tile is still held for its flight').is.true;
       expect(remotePlacementState.waitingForBoard).is.true;
     });
+  });
+
+  /*
+   * THE PLAYER READS THE CARD THEY DREW — the time is theirs (the gallery of the questions, 2026-12-25: the game's last move drew two cards, and
+   * 45 seconds later the final scoring stood up UNDER them, «Затенение планеты» over the leader's points). The ceiling is a safety against a
+   * story of the console's own that never ends; a batch on the screen with cards to take ends on the player's press, whenever that is.
+   */
+  it('a batch the player is READING stops the clock; one that never reached the screen, or stands beside a story of the console\'s, does not', async () => {
+    const batch = (id: number) => ({id, actionId: 1, source: {type: 'card', cardName: CardName.ALGAE}, cards: [{name: CardName.ALGAE}]}) as never;
+    const waited = async (id: string, meanwhile: () => void) => {
+      let outcome: string | undefined;
+      const wait = waitScreenHandoff(id, {maxMs: 400}).then((o) => {
+        outcome = o;
+      });
+      await motion.advance(1500);
+      settlePresentationDue();
+      const then = outcome;
+      meanwhile();
+      await driven(wait);
+      return [then, outcome];
+    };
+    const said: Array<string> = [];
+    const original = console.warn;
+    console.warn = (line: string) => {
+      said.push(String(line));
+    };
+    try {
+      reconcileDrawnCards([batch(901)]);
+      markRevealPresented(901);
+      expect(await waited('spec-read', () => reconcileDrawnCards([])), 'read for longer than the ceiling, then taken').to.deep.eq([undefined, 'quiet']);
+      expect(said, 'and nothing is filed over the player\'s reading').to.deep.eq([]);
+
+      reconcileDrawnCards([batch(902)]);
+      expect(await waited('spec-unseen', () => {}), 'a batch no screen has shown is the console\'s to explain').to.deep.eq(['degraded', 'degraded']);
+
+      reconcileDrawnCards([batch(903)]);
+      markRevealPresented(903);
+      const hold = beginAnimationHold('spec-wedge');
+      expect(await waited('spec-wedge', () => {}), 'a story of the console\'s beside it runs on its own bound').to.deep.eq(['degraded', 'degraded']);
+      hold.release();
+    } finally {
+      console.warn = original;
+      reconcileDrawnCards([]);
+    }
   });
 
   it('a superseded transition resolves DEAD and never opens; the ceiling resolves DEGRADED, named', async () => {

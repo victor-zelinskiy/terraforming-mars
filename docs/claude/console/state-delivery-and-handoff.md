@@ -113,7 +113,10 @@ Guard: `consolePromptAdmission.spec.ts` § a foreign tile owed to the board · �
 `inFlight`), `isResourceTransferActive`, `activeAnimationHoldLabels` of EVERY scope minus the caller's own labels).
 `waitScreenHandoff(id, {alive, maxMs, ignoreHolds})` → `'quiet' | 'dead' | 'degraded'` on `probeTick`, a ledger story
 for its whole length (`screen-handoff:<id>` in `__presentationLedgerDiag`, the owed reasons as its `why`), bounded by
-`SCREEN_HANDOFF_MAX_MS` (45 s — above the park's 30 s, so an honest chain completes before the named degrade).
+`SCREEN_HANDOFF_MAX_MS` (45 s — above the park's 30 s, so an honest chain completes before the named degrade) of the
+CONSOLE's time. **The player's time stops the clock** (`screenHandoffHeldByPlayer`): a batch on the scene with a card to
+take ends on their press — a player who read the last drawn cards for 45 s had the final scoring stand up under them
+(2026-12-25, the gallery of the questions). The node waits on the player, the ledger's debt does not age.
 
 Consumers (every automatic screen-taking transition):
 - **the finale** — `ConsoleShell.openEndgameWorkspaceOverQuietBoard` asks `screenHandoffOwed()` instead of

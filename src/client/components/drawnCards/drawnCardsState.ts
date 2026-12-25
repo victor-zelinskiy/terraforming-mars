@@ -322,6 +322,14 @@ export function revealPresented(id: number): boolean {
 }
 
 /**
+ * THE BATCH WAITS FOR THE PLAYER'S HAND: it is on the scene and still has a card to take — how long it stands is the player's own time. (A batch
+ * whose cards are all taken and which is held for its follow-up stands on the console's account, not on theirs.)
+ */
+export function revealWaitsForPlayer(e: DrawnCardEntry): boolean {
+  return !e.dismissed && untakenCount(e) > 0 && revealPresented(e.id);
+}
+
+/**
  * A server-listed reveal id the client has FULLY CONSUMED: the batch is in the
  * store and stands `dismissed` (every card taken / take-all — the ack may
  * still be on the wire). The workspace-outcome SERVING PROBE reads this:

@@ -31,7 +31,8 @@
  *                         which is exactly why the finale opened over the intake).
  *
  * The wait is BOUNDED and NAMED: every term is self-bounded by its owner's ceiling (the holds' 35 s, the park's 30 s,
- * the remote stage's 20 s), the reveal by the player's own take, and the whole wait by `SCREEN_HANDOFF_MAX_MS` —
+ * the remote stage's 20 s), and the whole wait by `SCREEN_HANDOFF_MAX_MS` of the CONSOLE's time (the player's own — a
+ * batch they are reading — stops the clock: `screenHandoffHeldByPlayer`) —
  * past it the transition goes ahead and the ledger says which term never let go. A caller that itself HOLDS the
  * foreground while it waits (the generation scene keeps its hold through the rise) names its own labels in
  * `ignoreHolds`, or it would wait for itself.
@@ -41,7 +42,7 @@
  */
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
-import {currentRevealEvent, DrawnCardEntry, pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
+import {currentRevealEvent, DrawnCardEntry, pendingRevealEvents, revealWaitsForPlayer} from '@/client/components/drawnCards/drawnCardsState';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
@@ -159,13 +160,21 @@ export function screenHandoffOwed(opts?: ScreenHandoffOptions): boolean {
  * same road the awards stood over a rise for eleven seconds, and the rise was a wait CYCLE of the console's own (the
  * look aside shut the sitting's door — `sittingRise.supersedeLookAsideForSitting`): booked as the player's, the cycle
  * would have been hidden under their screen.
+ *
+ * THE CARDS THE PLAYER IS READING are theirs as well (the gallery of the questions, 2026-12-25): the game's last move drew two cards, the player
+ * read them for longer than the ceiling, and the final scoring stood up under them — a transition nobody pressed for took the screen out of
+ * the player's hands. A batch ON THE SCENE with a card to take ends on the player's press; one the scene never showed is the console's own.
  */
 export function screenHandoffHeldByPlayer(opts?: ScreenHandoffOptions): string | undefined {
   const reasons = screenHandoffReasons(opts);
-  if (reasons.length === 0 || reasons.some((reason) => reason !== 'remote-landing') || !remoteLandingHeldByPlayerAlone()) {
+  const standing = currentRevealEvent();
+  const readsCards = standing !== undefined && revealWaitsForPlayer(standing);
+  const theirs = reasons.length > 0 && reasons.every((reason) =>
+    (reason === 'reveal' && readsCards) || (reason === 'remote-landing' && remoteLandingHeldByPlayerAlone()));
+  if (!theirs) {
     return undefined;
   }
-  return 'another seat\'s tile waits for the board behind the player\'s own screen';
+  return reasons.includes('reveal') ? 'the player takes the cards they drew' : 'another seat\'s tile waits for the board behind the player\'s own screen';
 }
 
 /**
@@ -204,7 +213,9 @@ export async function waitScreenHandoff(
   const cap = opts?.maxMs ?? SCREEN_HANDOFF_MAX_MS;
   const alive = opts?.alive ?? (() => true);
   const clock = flowClock();
-  const started = clock.now();
+  let started = clock.now();
+  /** Since when the wait is the PLAYER's (`screenHandoffHeldByPlayer`) — its clock stands still from then. */
+  let playersSince: number | undefined;
   let lastReasons: Array<ScreenHandoffReason> = [];
   const waitsForLandings = (opts?.only === undefined || opts.only.includes('remote-landing')) && opts?.ignoreReasons?.includes('remote-landing') !== true;
   const story = owePresentation({
@@ -212,6 +223,7 @@ export async function waitScreenHandoff(
     ready: () => false, // the wait looks itself — the story is the diagnostic record, never a redrive
     redrive: () => {},
     dueMs: cap,
+    waitsOn: () => screenHandoffHeldByPlayer(opts), // (the player's time ages no debt either)
     diagnose: () => ({owed: lastReasons, holds: activeAnimationHoldLabels()}),
   });
   // The ceiling's own record on the wait graph's worklist (`[wait-graph] ceiling screen-handoff:<id>`) — beside the
@@ -241,8 +253,18 @@ export async function waitScreenHandoff(
       node?.met();
       return 'quiet';
     }
-    const elapsed = clock.now() - started;
-    if (elapsed >= cap) {
+    const players = screenHandoffHeldByPlayer(opts);
+    if (players !== undefined) {
+      playersSince ??= clock.now();
+      node ??= beginCeilingWait({id: `screen-handoff:${id}`, owner: 'screenHandoff', what: 'the screen owed to the player handed over', maxMs: cap});
+      node.heldByPlayer(players, clock.now());
+    } else if (playersSince !== undefined) {
+      started += clock.now() - playersSince;
+      playersSince = undefined;
+      node?.heldByPlayer(undefined, clock.now());
+    }
+    const elapsed = (playersSince ?? clock.now()) - started;
+    if (elapsed >= cap && players === undefined) {
       console.warn(`[screen-handoff] «${id}» took the screen after ${cap} ms with the player still owed: ` +
         `${lastReasons.join(', ')} (holds: ${activeAnimationHoldLabels().join(', ') || 'none'})`);
       story.settle();
@@ -256,9 +278,11 @@ export async function waitScreenHandoff(
     // landing that comes to wait there NOW wakes this look again, never one that already did.)
     const behind = waitsForLandings && remoteLandingBehindScreen();
     const look = await consoleSessionScope().wait(until(`the screen owed to the player handed over — «${id}»`,
-      () => !alive() || screenHandoffReasons(opts).join(',') !== owed || (waitsForLandings && remoteLandingBehindScreen() !== behind),
+      () => !alive() || screenHandoffReasons(opts).join(',') !== owed || (waitsForLandings && remoteLandingBehindScreen() !== behind) ||
+        (screenHandoffHeldByPlayer(opts) === undefined) !== (players === undefined),
       {polledMs: HANDOFF_REREAD_MS}),
-    {bound: {ms: cap - elapsed, quiet: 'said by the hand-off\'s own line'}});
+    // (The player's time carries no bound: the look is a long quiet one, and the wait looks again.)
+    {bound: {ms: players === undefined ? cap - elapsed : HANDOFF_PLAYERS_LOOK_MS, quiet: 'said by the hand-off\'s own line'}});
     if (look.status === 'cancelled' || look.status === 'cycle') {
       story.settle();
       node.end();
@@ -269,3 +293,5 @@ export async function waitScreenHandoff(
 
 /** The re-read of what the player is owed, for a term computed outside Vue — a frame, the old look's cadence. */
 const HANDOFF_REREAD_MS = 16;
+/** One look while the wait is the player's own. */
+const HANDOFF_PLAYERS_LOOK_MS = 30_000;
