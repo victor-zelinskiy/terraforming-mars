@@ -14,14 +14,24 @@ import * as path from 'path';
 type Entry = {issue?: unknown, accepted?: unknown};
 const file = path.resolve(__dirname, '..', 'e2e', 'censusScreensBaseline.json');
 const baseline = JSON.parse(fs.readFileSync(file, 'utf8')) as {classes: Record<string, Entry>};
-/** The kinds the audit's judge writes (`layoutAuditJudge.ts` — `cls`). */
-const KINDS = /^(?:surfaces\/over-wheel|text\/(?:cut|ellipsis|off-screen|covered|beneath|overlap|outside|tiny|column|echo|hang|step)|unit\/cut|art\/(?:cropped|missing|squeezed)|frame\/empty|copy\/(?:warning-sign|template)|cursor\/(?:cut|over))\/\S|^page\/scrolls(?:\/\S+)?$/;
+/**
+ * The kinds the audit's judge writes — read from the judge itself (`layoutAuditJudge.ts`, `cls: \`<family>/<kind>/…\``). The list copied here by hand
+ * fell behind it by two, and a class the census had filed was refused by its own baseline (2026-12-25).
+ */
+const JUDGE = fs.readFileSync(path.resolve(__dirname, '..', 'e2e', 'layoutAuditJudge.ts'), 'utf8');
+const WRITTEN = new Set([...JUDGE.matchAll(/cls: `([a-z]+\/[a-z-]+)\//g)].map((m) => m[1]));
+/** …and the two it writes by a variable (`text/${kind}/…`), and the page's own scroll. */
+const KINDS = {test: (cls: string): boolean => {
+  const [, kind, rest] = /^([a-z]+\/[a-z-]+)\/(\S.*)$/.exec(cls) ?? [];
+  return /^page\/scrolls(?:\/\S+)?$/.test(cls) || (rest !== undefined && (WRITTEN.has(kind) || ['text/cut', 'text/ellipsis'].includes(kind)));
+}};
 
 describe('the screen census\'s baseline', () => {
   const entries = Object.entries(baseline.classes);
 
-  it('holds classes', () => {
+  it('holds classes, and the judge\'s kinds are read', () => {
     expect(entries.length).to.be.greaterThan(0);
+    expect([...WRITTEN]).to.include.members(['text/tiny', 'text/unscaled', 'frame/empty', 'frame/out', 'unit/cut', 'cursor/cut', 'art/squeezed']);
   });
 
   it('every class is one the judge writes', () => {
