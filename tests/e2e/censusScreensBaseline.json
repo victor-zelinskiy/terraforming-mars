@@ -828,6 +828,21 @@
     },
     "art/squeezed/div.con-parl__card": {
       "accepted": "the vote's cards while its bill is paid: the fit is frozen with the press (a re-fit under the flying delegate jumped the scene), and the face takes its slot's width instead — 8 % narrower, every line of its print inside it (the picture judged by eye)"
+    },
+    "text/unscaled/span.pcard-mi__inside": {
+      "accepted": "the digit printed inside an icon of the card's own formula: it is as large as its icon, and the rule beside the formula says it in words of the full size"
+    },
+    "text/echo/div.con-dossier-row__note/div.con-dossier-row__title>span": {
+      "accepted": "a card whose rule doubles the printed bonus: the rule stands as the card's own line, and under the figure it doubled the same words are the reason of that figure"
+    },
+    "text/ellipsis/span.cm-lcard__name.cm-game__name": {
+      "accepted": "a game named with a whole sentence by the player: two lines of the lobby's card and an ellipsis in its own box; the generation, the map and the seats under it tell the game from its neighbours (nothing in the lobby says such a name whole but the question before it is deleted)"
+    },
+    "text/step/span.cm-lcard__host.cm-game__lanhost": {
+      "accepted": "the cards of the lobby fill two columns of one height, each centred by its own number of lines: the same member of two cards need not stand level"
+    },
+    "text/step/span.cm-lcard__gen": {
+      "accepted": "the cards of the lobby fill two columns of one height, each centred by its own number of lines: the same member of two cards need not stand level"
     }
   }
 }
