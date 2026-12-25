@@ -4783,6 +4783,34 @@ function terraformedBrinkFixture(name: string, viewerActs: boolean): void {
 }
 terraformedBrinkFixture('terraformed-brink', true);
 terraformedBrinkFixture('terraformed-brink-rival', false);
+
+// ── rival-search-for-life: the viewer passed, the rival on the move with «Search For Life» on the table and a card of microbes on the deck's
+//    top: the rival's action turns it over for everybody — the notice of a card revealed by another seat, and the reveal its X opens, which
+//    no table had ever shown (2026-12-25). For console-rival-reveal.spec.ts. ──
+{
+  const name = 'rival-search-for-life';
+  const [game, viewer, rival] = testGame(2, {skipInitialCardSelection: false}); // the first seat is BLUE, the second RED
+  answerStartFlow(game, [viewer, rival]);
+  rival.playedCards.push(new SearchForLife());
+  rival.megaCredits = 10;
+  const top = newProjectCard(CardName.TARDIGRADES)!;
+  for (const pile of [game.projectDeck.drawPile, game.projectDeck.discardPile]) {
+    const at = pile.findIndex((c) => c.name === top.name);
+    if (at !== -1) {
+      pile.splice(at, 1);
+    }
+  }
+  game.projectDeck.drawPile.push(top);
+  runAllActions(game);
+  viewer.pass();
+  game.playerIsFinishedTakingActions();
+  runAllActions(game);
+  if (game.activePlayer.id !== rival.id || game.projectDeck.drawPile.at(-1)?.name !== CardName.TARDIGRADES ||
+      [viewer, rival].some((p) => p.cardsInHand.some((c) => c.name === CardName.TARDIGRADES))) {
+    throw new Error(`${name}: expected the rival on the move with Tardigrades on the deck's top — active ${game.activePlayer.color}, top ${game.projectDeck.drawPile.at(-1)?.name}`);
+  }
+  write(name, game);
+}
 // The one-play class's STANDING half (the owner's question of 2026-10-15): SEVERAL modifiers at once — Inventrix (±2,
 // the corporation) + Adaptation Technology (±2, on the table) + Special Design ARMED (±2, one play) = ±6 at −20 °C. Grass
 // (≥ −16) is met ONLY thanks to them (≥ −28), Lake Marineris (≥ 0 → ≥ −12) is still short, Archaebacteria (≤ −18) is met
