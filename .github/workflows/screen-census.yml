@@ -62,6 +62,12 @@ on:
         type: choice
         options: ['no', 'yes']
         default: 'no'
+      gallery:
+        description: 'THE GALLERY: every saved game of the e2e suite, opened and looked at on the couch layout — six parts, ~6 runner-hours'
+        required: false
+        type: choice
+        options: ['no', 'yes']
+        default: 'no'
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
         required: false
@@ -254,6 +260,52 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  gallery:
+    name: Census · the gallery of the fixtures, part ${{ matrix.part }}/6
+    needs: plan
+    if: ${{ inputs.gallery == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Build application
+        run: npm run build
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install Chromium
+        run: bash scripts/ci/install-chromium.sh
+      # (Not a verdict: a table that would not open is the business of the spec it was made for.)
+      - name: The gallery's part under the census
+        continue-on-error: true
+        env:
+          TM_E2E_FIXTURE_GALLERY: '1'
+          TM_E2E_GALLERY_PART: ${{ matrix.part }}/6
+          TM_E2E_VISUAL_CENSUS: '1'
+          TM_E2E_SCREEN_CENSUS_MAX: '60'
+          TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
+        run: npx playwright test tests/e2e/console-fixture-gallery.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-gallery-${{ matrix.part }}
+          path: test-results/census
+          if-no-files-found: warn
+          retention-days: 14
+
   stand:
     name: Census · a stand of named specs
     needs: plan
@@ -305,7 +357,7 @@ jobs:
 
   report:
     name: Report · the census of games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
-    needs: [plan, census, tour, suite, stand]
+    needs: [plan, census, tour, suite, gallery, stand]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
