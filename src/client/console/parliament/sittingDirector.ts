@@ -1879,7 +1879,10 @@ function answersOfLeave(journal: ReadonlyArray<ParliamentRenewalEventModel>, ind
  */
 function launchCardEffectToken(runState: StageRun, ctx: SittingDirectorContext, event: CardEffectEvent): void {
   const over = placeFigureRect(ctx.root, `[data-parl-seat-reserve="${event.player}"]`);
-  const id = riseToken({
+  // (A token with nowhere to rise — or under reduced motion — ends INSIDE the call, before it has a name: a `const` here threw
+  //  and took the rest of the renewal's beat with it, unheard until the page's own errors were — game 300003, 2026-12-25.)
+  let id: string | undefined = undefined;
+  id = riseToken({
     iconClass: iconClassFor(cardResourceIconKey(event.resource)), amount: event.count, over, delayMs: 0,
     onLanded: () => {
       if (id !== undefined) {
