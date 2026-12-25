@@ -15293,6 +15293,9 @@ html.con-profile-handheld .con-mafocus {
         min-width: 0;
         flex-wrap: nowrap;
         overflow: hidden;
+        /* (The discount's badge rides the chip's upper corner: the box begins above the line, or «−3» was cut through its middle.) */
+        padding-top: .5rem;
+        margin-top: -.5rem;
         position: relative; /* the chip-leave lift needs a local containing block */
     }
     /* The chip set's transition-group (name="con-stdp-chip"): a focus change
@@ -19736,7 +19739,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     /* (The dot stands in the gap BEFORE a piece, and the first of a line has its gap outside the well's clip: a second line
        began with a dot of nothing — «· +3 Фиксированные ПО».) */
     &__lg-lines:has(> .con-vpx__lg-piece) { margin-left: -1rem; clip-path: inset(0 0 0 1rem); }
-    &__lg-piece { padding-left: 1rem; position: relative; }
+    &__lg-piece { padding-left: 1rem; position: relative; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+    /* (…and «+1 ещё» at the start of a line stood in that clipped gap: only «ещё» was left of it.) */
+    &__lg-lines:has(> .con-vpx__lg-piece) > &__lg-more { display: inline-block; padding-left: 1rem; }
     &__lg-piece::before {
         content: '·';
         position: absolute;
