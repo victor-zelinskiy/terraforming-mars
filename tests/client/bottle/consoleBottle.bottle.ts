@@ -713,6 +713,13 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(named.length, 'named ONCE for the screen').to.equal(1);
     expect(named[0].cause?.cls).to.equal('cursor/lost/gone/milestones:browse');
     expect(named[0].cause?.tier, 'a shadow').to.equal('info');
+    // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow.
+    const crumbs = () => (bottle as ConsoleBottle).journal().filter((entry) => (entry.cause?.cls ?? '').startsWith('crumb/'));
+    expect(crumbs(), 'a flow with its line is silent').to.deep.equal([]);
+    document.querySelectorAll<HTMLElement>('.con-ma .con-wshead').forEach((head) => head.style.setProperty('display', 'none'));
+    await bottle.advance(12_000);
+    say(`the crumb: ${crumbs().map((entry) => entry.text.slice(0, 160)).join(' | ')}`);
+    expect(crumbs().map((entry) => `${entry.cause?.tier} ${entry.cause?.cls}`)).to.deep.equal(['info crumb/broken/gone/milestones:browse']);
   });
 
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {
