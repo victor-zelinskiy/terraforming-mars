@@ -25,7 +25,7 @@ import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {absorbedInDispatch, beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {
   registerWorkspaceTaskSetAside,
-  closeWorkspaceSheet, workspaceStackSection, workspaceStackSheet,
+  closeWorkspaceSheet, workspaceStackSection, workspaceStackSheet, registerBoardWheel,
 } from '@/client/console/consoleWorkspaceStack';
 import {questionSetAside} from '@/client/console/setAside';
 
@@ -209,6 +209,11 @@ export function closeBoardHomeLayers(confirmPick?: ConfirmHostedPick): void {
   confirmPick?.fold();
   consoleState.confirm = undefined;
 }
+
+// THE WHEEL IS THE BOARD's: a screen entered over it ends it (`enterWorkspace` — the stack cannot import this module).
+registerBoardWheel(() => {
+  consoleState.quick = undefined;
+});
 
 /** PURE: next/prev section in the ring. */
 export function cycleSection(current: ConsoleSection, step: 1 | -1): ConsoleSection {

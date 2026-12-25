@@ -245,7 +245,23 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     // (a scoped-style marker — `v-…` behind the prefix — names a stylesheet, not the object)
     .filter((a) => a.name.startsWith('data-') && a.name.slice(5, 7) !== 'v-' && a.value.length <= 40)
     .slice(0, 2).map((a) => (a.value === '' ? a.name.slice(5) : `${a.name.slice(5)}=${a.value}`)).join(' ');
+  // THE BOARD's QUICK WHEEL IS NOBODY ELSE's: a screen that rose over it leaves two of them on the glass at once — the reveal of a
+  // card with the wheel's tiles left and right of it, a draft whose every step had the wheel under it (both on the census's own
+  // frames, 2026-12-25). Named by the other one, the largest that is seen.
+  const wheelWith = ((): string => {
+    const wheel = document.querySelector('[data-motion-surface="quick"]');
+    if (wheel === null || !visible(wheel)) {
+      return '';
+    }
+    const others = Array.from(document.querySelectorAll('[data-motion-surface]'))
+      .filter((el) => el !== wheel && !el.contains(wheel) && !wheel.contains(el) && visible(el))
+      .map((el) => ({name: el.getAttribute('data-motion-surface') ?? '', box: el.getBoundingClientRect()}))
+      .filter(({name, box}) => name !== '' && box.width * box.height >= 0.1 * window.innerWidth * window.innerHeight)
+      .sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height);
+    return others[0]?.name ?? '';
+  })();
   const out: LayoutRead = {
+    ...(wheelWith === '' ? {} : {wheelWith}),
     viewport: [window.innerWidth, window.innerHeight],
     page: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
     // WHAT STANDS ON THE PAGE — the application's own root, by its form (`div.topmost-player-home` is a game,

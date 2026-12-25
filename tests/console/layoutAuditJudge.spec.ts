@@ -405,6 +405,13 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({text: '⚠ hidden', tight: [1, 1]})])), 'a sign nobody sees is not listed').to.deep.equal([]);
     });
 
+    it('ONE SCREEN AT A TIME: another screen standing with the board\'s quick wheel is named by it; the wheel alone is silent', () => {
+      const together = judgeLayout({...screen([text()]), wheelWith: 'reveal'});
+      expect(together.map((f) => [f.kind, f.cls])).to.deep.equal([['over-wheel', 'surfaces/over-wheel/reveal']]);
+      expect(together[0].detail).to.contain('quick wheel');
+      expect(kinds(screen([text()]))).to.deep.equal([]);
+    });
+
     it('WORDS, NEVER THEIR BLANK: a slot nobody filled and a group of forms nobody chose from are named, read by the whole run', () => {
       const blank = judgeLayout(screen([text({sig: 'span.con-ovrich', text: 'простаивала 4 {поколение|поко', template: '{поколение|поколения|поколений}'}), text({text: 'простаивала 4 поколения'})]));
       expect(blank.map((f) => [f.kind, f.cls])).to.deep.equal([['template', 'copy/template/span.con-ovrich']]);

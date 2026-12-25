@@ -59,6 +59,8 @@
  *                        filled, a group of forms `{поколение|поколения|поколений}` nobody chose from. The overview of the
  *                        game printed one on the couch (2026-12-13): a sentence built of tokens went past the pipeline that
  *                        resolves whole strings, and every class asked how the words stand, none whether they are words.
+ *   · `surfaces/over-wheel` — ONE SCREEN AT A TIME: a reveal, a draft, any workspace standing together with the board's quick
+ *                        wheel — the board's own layer, which ends when another screen takes the glass;
  *   · `text/hang`      — A MARK PARTS TWO THINGS OF ONE LINE: a dot left at the end of a line whose second half went to the next
  *                        («КЛЕТКА ПОЛЯ ·» over «Бонус размещения»), or a line that opens with the colon of the one before it
  *                        («: 2 делегата» under a chip). Five were found by an eye in a week (2026-12-13).
@@ -170,6 +172,8 @@ export type LayoutRead = {
   page: [number, number],
   /** The application's root on the page, by its form (absent in a read older than the question; `''` — none). */
   root?: string,
+  /** The screen that stands together with the board's quick wheel (absent — none does, or the read is older than the question). */
+  wheelWith?: string,
   texts: Array<TextMeasure>,
   /** The profile's type floor, px on the screen (absent — the profile states none a word is held to). */
   floor?: number,
@@ -194,7 +198,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -312,6 +316,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       cls: read.root !== undefined && read.root !== '' ? `page/scrolls/${read.root}` : 'page/scrolls', kind: 'scrolls', sig: 'html', label: '',
       px: r1(Math.max(read.page[0] - read.viewport[0], read.page[1] - read.viewport[1])),
       detail: `the document is ${read.page[0]}×${read.page[1]} in a ${read.viewport[0]}×${read.viewport[1]} viewport`,
+    });
+  }
+  if (read.wheelWith !== undefined) {
+    findings.push({
+      cls: `surfaces/over-wheel/${read.wheelWith}`, kind: 'over-wheel', sig: read.wheelWith, label: '', px: 0,
+      detail: `«${read.wheelWith}» and the board's quick wheel stand on the screen together`,
     });
   }
   for (const t of read.texts) {
