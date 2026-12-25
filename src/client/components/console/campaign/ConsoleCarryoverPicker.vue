@@ -170,7 +170,7 @@
  *   · ONE album (`foundation/ConsoleCardAlbum` — the hand's planner and LESS mixins): strict pages from the box,
  *     the ONE cursor grammar, LB / RB and the d-pad across the edge turn the page, the spine in the foot;
  *   · keeping is a TOGGLE IN PLACE, as the patent sale's: A on a card stands it in its own slot with a kant and its
- *     ordinal band («✓ В миссию 2 · 1»), A on it again lets it go — the same key on the same object; nothing leaves
+ *     ordinal band («✓ № 1»), A on it again lets it go — the same key on the same object; nothing leaves
  *     the album before the confirm, an empty socket does not exist as a concept;
  *   · the SEAT MANIFEST under the question line names what is kept (a label — never a second face), so a many-page
  *     hand reads its legacy without turning back;
@@ -352,7 +352,7 @@ const entries = computed((): Array<CardAlbumEntry> => {
       name,
       card: {name} as CardModel,
       picked: seat >= 0,
-      band: seat >= 0 ? carryoverBandText(props.nextMission, seat + 1) : undefined,
+      band: seat >= 0 ? carryoverBandText(seat + 1) : undefined,
       disabled: vanished,
       reason: vanished ? translateText('Unavailable in this build') : undefined,
     };

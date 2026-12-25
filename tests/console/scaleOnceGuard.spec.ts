@@ -66,6 +66,15 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
     expect(fresh, 'put the zoom on the px content, or divide the scale back out of the word (the header is the law)').to.deep.equal([]);
   });
 
+  it('…AND A CARD\'S FACE IS SCALED AT ALL — a face is authored in px, so a slot that zooms it by a bare number draws half a card on a 4K panel', () => {
+    // (The prologues of a campaign's carry-over were 170 px of a 4K screen under a band whose rem words had doubled: «✓ В ФИН…».)
+    const STYLES = path.join(ROOT, 'src', 'styles');
+    const bare = fs.readdirSync(STYLES).filter((f) => /^console.*\.less$/.test(f)).flatMap((f) =>
+      fs.readFileSync(path.join(STYLES, f), 'utf8').split('\n').flatMap((line, i) =>
+        (/\.pcard\)?\s*\{[^}]*(?<![-\w])zoom:\s*[\d.]+\s*;/.test(line) ? [`${f}:${i + 1} ${line.trim().slice(0, 90)}`] : [])));
+    expect(bare, 'zoom: calc(<k> * var(--con-ui-scale, 1))').to.deep.equal([]);
+  });
+
   it('THE LEDGER ONLY SHRINKS — a cured place leaves it in the same change, and every row names its ticket or its reason', () => {
     const ledger = JSON.parse(fs.readFileSync(LEDGER, 'utf8')) as Ledger;
     const found = new Set(read.pairs.map((p) => p.pair));
