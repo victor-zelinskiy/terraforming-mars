@@ -421,6 +421,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    /* (…and the ladder of the lengths has its own steps here: the table's stood over the plaque's size, so a long name was set LARGER than a
+       short one and cut — «СУБСИДИЯ НА ИССЛЕДОВА…» on the podium.) */
+    &[data-name-tier="2"] .con-tender__name { font-size: 0.7em; }
+    &[data-name-tier="3"] .con-tender__name { font-size: 0.6em; }
     .con-tender__stamp { display: none; }
   }
 }

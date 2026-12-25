@@ -211,7 +211,7 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
@@ -252,7 +252,7 @@ const props = defineProps({
   vpBox: {type: Object as PropType<Partial<Record<string, {from: number, to: number}>>>, default: () => ({})},
   /** The kind each candidate takes (the server's `cardResourceByCard`), else the manifest's. */
   resourceByCard: {type: Object as PropType<Partial<Record<string, string>>>, default: () => ({})},
-  /** The player's stock per standard resource — «current → resulting». */
+  /** The player's stock per standard resource, after the price of the press — «current → resulting». */
   stock: {type: Object as PropType<Partial<Record<string, number>>>, default: () => ({})},
   /** The Venus host: its historical hooks ride beside the shared ones. */
   venus: {type: Boolean, default: false},
@@ -411,9 +411,12 @@ function on(key: string): number {
 function stockOf(key: string): number {
   return props.stock[key] ?? 0;
 }
-/** What a lane promises the viewer's stock, checkable (`poolPromise`). */
+/**
+ * What a lane promises the viewer's stock, checkable — its STEP: every host hands the stock its PRICE has left (`afterPrice.ts`), so the lane's «now»
+ * is not what the rail reads at this moment, and the price itself stands on the level above.
+ */
 function laneAttrs(key: string, change: number): Record<string, string | number> {
-  return promiseAttrs(poolPromise(key, stockOf(key), stockOf(key) + change));
+  return promiseAttrs(poolStep(key, change));
 }
 function label(key: string): string {
   return LANE_LABELS[key] ?? key;
