@@ -42,9 +42,12 @@ describe('the screen census workflow', () => {
     const at = workflow.indexOf('\n  gallery:\n    name:');
     const gallery = workflow.slice(at, workflow.indexOf('\n  stand:\n', at));
     expect(at, 'the job').to.be.greaterThan(0);
-    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
+    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
     const parts = /part: \[([\d, ]+)\]/.exec(gallery)![1].split(',').length;
     expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/\${{ inputs.gallery == 'sample' && '${parts * 7}' || '${parts}' }}`);
+    // The wide walk takes a seventh at a time and, by the run's own number, another seventh each time: seven runs walk every table once.
+    expect(gallery, 'the walk is told').to.contain('TM_E2E_GALLERY_WALK: ${{ inputs.gallery }}');
+    expect(gallery).to.contain(`export TM_E2E_GALLERY_PART="$(( (RUN % 7) * ${parts} + PART ))/${parts * 7}"`);
     expect(gallery, 'or these tables alone').to.contain('TM_E2E_GALLERY_TABLES: ${{ inputs.tables }}');
     expect(readFileSync('tests/e2e/console-fixture-gallery.spec.ts', 'utf8'), 'the suite carries no test of it').to.match(/^if \(ENABLED\) \{$/m);
   });

@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page} from './consoleTest';
 import {cinematicBeat, fetchPlayerModel, FixtureName, loadFixtureSeats, openConsole, press, settle} from './consoleStart';
+import {noveltyWalk, walkMemory} from './noveltyWalk';
 
 /**
  * THE GALLERY OF THE FIXTURES — every saved game of this suite, opened on the couch's layout and looked at (the screen census's
@@ -17,9 +18,13 @@ import {cinematicBeat, fetchPlayerModel, FixtureName, loadFixtureSeats, openCons
  * the table is a copy of its own, and nobody plays it on.
  *
  * OPT-IN — `TM_E2E_FIXTURE_GALLERY=1`, with `TM_E2E_VISUAL_CENSUS=1`; `TM_E2E_GALLERY_PART=2/6` takes every sixth one, from the
- * second; `TM_E2E_GALLERY_TABLES="cargo-mechs fringe-colony"` takes these alone (a cure is looked at in minutes). No test stands here without it: six hundred skipped ones would be the suite's longest line.
+ * second; `TM_E2E_GALLERY_TABLES="cargo-mechs fringe-colony"` takes these alone (a cure is looked at in minutes). `TM_E2E_GALLERY_WALK=wide`
+ * looks round instead of through the cards: `noveltyWalk.ts`. No test stands here without the switch: six hundred skipped ones would be the suite's longest line.
  */
 const ENABLED = process.env.TM_E2E_FIXTURE_GALLERY === '1';
+const WIDE = process.env.TM_E2E_GALLERY_WALK === 'wide';
+/** One memory for the worker: a table is pressed where the one before it was not. */
+const memory = walkMemory();
 
 const RASTER = {viewport: {width: 1920, height: 1080}, query: '&consoleProfile=tv'};
 
@@ -97,7 +102,7 @@ if (ENABLED) {
   test.describe('THE GALLERY OF THE FIXTURES — every saved game looked at on the couch\'s layout', () => {
     for (const fixture of fixturesOfThisPart()) {
       test(`the gallery · ${fixture}`, async ({page, request}) => {
-        test.setTimeout(240_000);
+        test.setTimeout(WIDE ? 420_000 : 240_000);
         await page.setViewportSize(RASTER.viewport);
         const seats = await loadFixtureSeats(request, fixture);
         // (The seat that is asked: its page is the one the table was arranged for.)
@@ -110,6 +115,12 @@ if (ENABLED) {
         }
         await openConsole(page, viewer, RASTER.query);
         await look(page, `${fixture}, as it stands`);
+        if (WIDE) {
+          const walked = await noveltyWalk(page, memory, fixture, 200_000);
+          test.info().annotations.push({type: 'walk', description: `${fixture}: ${walked.presses} presses, ${walked.looks} looks`});
+          await expect(page.locator('body'), 'the page is alive').toBeVisible();
+          return;
+        }
         // (A question of the table's own is walked as it stands; at the seat's own turn the cards are.)
         const menu = (await fetchPlayerModel(request, viewer)).waitingFor;
         if (menu !== undefined && menu.type === 'or' && await page.locator('.con-start__frame, .con-task-host, .con-reveal, .con-parl, .con-hand').count() === 0) {
