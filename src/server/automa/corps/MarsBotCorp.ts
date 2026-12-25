@@ -69,6 +69,12 @@ export type MarsBotCorp = {
   tilePlacedPreview?(game: IGame, player: IPlayer, space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact>;
 
   /**
+   * READ-ONLY: would this corporation answer a new ocean with an ocean of ITS OWN? The answer is laid the moment the tile is
+   * down, so what the sea's COUNT sets off (the storms' recession and its rating) is the bot's by the time the placer's comes.
+   */
+  answersOceanWithOcean?(game: IGame): boolean;
+
+  /**
    * MarsBot RESOLVED one printed tag (`AutomaResolver.resolveTag`) — a tag of
    * a card it flipped, or one of its corporation's own starting tags. Runs
    * AFTER the tag did its own work (its track advanced, the space's icon
