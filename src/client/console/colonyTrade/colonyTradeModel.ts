@@ -153,6 +153,13 @@ export function colonyTradeAnswerSpecs(manifest: ColonyTradeManifestModel, viewe
   return mergeTransferSpecs((manifest.reactorGains ?? []).filter((g) => g.amount > 0).map((g) => ({channel: 'stock' as const, resource: g.resource, amount: g.amount})));
 }
 
+/** …and the same answer as its host DECLARES it: each in the name of the card that gives it (`declareHeldAnswers`). */
+export function colonyTradeAnswersByCard(manifest: ColonyTradeManifestModel, viewer: Color): Array<{card: CardName, specs: Array<ResourceTransferSpec>}> {
+  const cards = [...new Set((manifest.trader === viewer ? manifest.reactorGains ?? [] : []).map((g) => g.card))];
+  return cards.map((card) => ({card, specs: colonyTradeAnswerSpecs({...manifest, reactorGains: manifest.reactorGains?.filter((g) => g.card === card)}, viewer)}))
+    .filter((answer) => answer.specs.length > 0);
+}
+
 /**
  * The panel REWARD-HOLD seed: every metric amount of the viewer's own trade
  * rewards (income + own colony bonuses + the cards' answer), MERGED per metric —

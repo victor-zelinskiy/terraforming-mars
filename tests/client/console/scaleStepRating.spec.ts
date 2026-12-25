@@ -135,6 +135,16 @@ describe('withoutScaleStepAnswers — the Greens\' TR answer comes after the sca
     expect(withoutScaleStepAnswers(trBranch(), {}, [], [mc(2)])).deep.eq([mc(2)]);
   });
 
+  it('the rating VENUS PRINTS is the scale\'s own token: crossing 16 % (22 % on Amazonis Planitia) takes one off, any other step nothing', () => {
+    const printed: ResourceTransferSpec = {channel: 'stock', resource: RATING_RAIL_KEY, amount: 1};
+    const raise = (from: number, to: number) => ({...venusBranch(), effects: [{direction: 'gain' as const, icon: 'venus', amount: to - from, current: from, resulting: to}]});
+    expect(withoutScaleStepAnswers(raise(14, 16), {}, [], [printed])).deep.eq([]);
+    expect(withoutScaleStepAnswers(raise(20, 22), {}, [], [printed])).deep.eq([]);
+    expect(withoutScaleStepAnswers(raise(14, 16), {}, [], [{...printed, amount: 2}]), 'a card\'s own answer beside it stays').deep.eq([printed]);
+    expect(withoutScaleStepAnswers(raise(16, 18), {}, [], [printed])).deep.eq([printed]);
+    expect(withoutScaleStepAnswers(raise(14, 16), {}, [], [printed], undefined, {startHost: true}), 'the start tells the track itself').deep.eq([printed]);
+  });
+
   it('the action commit\'s rail plan: TR41\'s price chain carries the heat loss and NO M€ reaction', () => {
     const rail = commitRailPlan(CardName.PLASMA_FANS, venusBranch(), {}, [mc(2)])!;
     expect(rail.reward.cause.map((s) => `${s.channel}:${s.resource}${s.direction === 'loss' ? '-' : '+'}${s.amount}`)).deep.eq(['stock:heat-8']);

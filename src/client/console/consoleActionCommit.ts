@@ -28,7 +28,9 @@ import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {CardName} from '@/common/cards/CardName';
 import {ActionEffect, ActionPreviewBranch, ActionPreviewStep} from '@/common/models/ActionPreviewModel';
-import {TEMPERATURE_BONUS_FOR_HEAT_1, TEMPERATURE_BONUS_FOR_HEAT_2, TEMPERATURE_BONUS_FOR_PLANT} from '@/common/constants';
+import {
+  TEMPERATURE_BONUS_FOR_HEAT_1, TEMPERATURE_BONUS_FOR_HEAT_2, TEMPERATURE_BONUS_FOR_PLANT, VENUS_LEVEL_FOR_AMAZONIS_TR_BONUS, VENUS_LEVEL_FOR_TR_BONUS,
+} from '@/common/constants';
 import {OrOptionsModel} from '@/common/models/PlayerInputModel';
 import {Payment} from '@/common/inputs/Payment';
 import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SpendableCardResource} from '@/common/inputs/Spendable';
@@ -1182,7 +1184,7 @@ export function withoutScaleStepAnswers(
   const scaleStep = effects.some((e) => e.direction === 'gain' && e.amount > 0 && SCALE_ICONS.has(e.icon) && e.icon !== 'oceans');
   // …and a card's answer to that rating (TR81 Lotus Innovations' data) goes with it: the scale's story owns the rating.
   const kept = scaleStep ? reactions.filter((spec) => !(spec.channel === 'stock' && spec.resource === 'megacredits') && spec.channel !== 'card-resource') : reactions;
-  return host.startHost === true ? kept : withoutTemperatureHeatBonus(effects, kept);
+  return host.startHost === true ? kept : withoutTrackBonuses(effects, kept);
 }
 
 /**
@@ -1191,29 +1193,31 @@ export function withoutScaleStepAnswers(
  * the rail half flew it off the sheet's chip, the board's printed bonus chip never in the story. The scale-step beat
  * (`scaleStepRatingBeat` — `heatBonus`) now tells it off that chip once the marker has arrived; the rail half hands the
  * crossings' heat production over (pure — the crossings read off the branch's own temperature chip).
+ * …AND SO IS THE RATING VENUS PRINTS (16 %; 22 % on Amazonis Planitia): a token of the same beat, born on its own chip. The rail
+ * half promised it beside the step's own rating, which no chain carries: «stock:rating: expected +1, applied +2», the price's
+ * story dropped with it (Venus Shuttles at 14 % — the autopilot's game 281004).
  */
-function withoutTemperatureHeatBonus(effects: ReadonlyArray<ActionEffect>, reactions: ReadonlyArray<ResourceTransferSpec>): ReadonlyArray<ResourceTransferSpec> {
-  const temperature = effects.find((e) => e.direction === 'gain' && e.icon === 'temperature');
-  const from = temperature?.current;
-  const to = temperature?.resulting;
-  if (from === undefined || to === undefined) {
-    return reactions;
-  }
+function withoutTrackBonuses(effects: ReadonlyArray<ActionEffect>, reactions: ReadonlyArray<ResourceTransferSpec>): ReadonlyArray<ResourceTransferSpec> {
+  const crossed = (icon: string, level: number): number => effects.some((e) => e.direction === 'gain' && e.icon === icon && e.vetoed === undefined &&
+    e.current !== undefined && e.resulting !== undefined && e.current < level && e.resulting >= level) ? 1 : 0;
   const owed: Record<string, number> = {
-    heat: [TEMPERATURE_BONUS_FOR_HEAT_1, TEMPERATURE_BONUS_FOR_HEAT_2].filter((step) => from < step && to >= step).length,
+    'production:heat': crossed('temperature', TEMPERATURE_BONUS_FOR_HEAT_1) + crossed('temperature', TEMPERATURE_BONUS_FOR_HEAT_2),
     // Amazonis Planitia's −12 °C plant production (the only map that prints it — its forecast fact is the only plant
     // production a crossing of −12 °C reads as) — the scale-step beat tells it off its chip (`plantBonus`).
-    plants: from < TEMPERATURE_BONUS_FOR_PLANT && to >= TEMPERATURE_BONUS_FOR_PLANT ? 1 : 0,
+    'production:plants': crossed('temperature', TEMPERATURE_BONUS_FOR_PLANT),
+    // (One track prints one of the two.)
+    [railRowKey({channel: 'stock', resource: RATING_RAIL_KEY})]: Math.max(crossed('venus', VENUS_LEVEL_FOR_TR_BONUS), crossed('venus', VENUS_LEVEL_FOR_AMAZONIS_TR_BONUS)),
   };
-  if (owed.heat === 0 && owed.plants === 0) {
+  if (Object.values(owed).every((n) => n === 0)) {
     return reactions;
   }
   const out: Array<ResourceTransferSpec> = [];
   for (const spec of reactions) {
-    const left = spec.channel === 'production' ? owed[spec.resource] ?? 0 : 0;
+    const row = railRowKey(spec);
+    const left = owed[row] ?? 0;
     if (left > 0) {
       const take = Math.min(left, spec.amount);
-      owed[spec.resource] = left - take;
+      owed[row] = left - take;
       if (spec.amount > take) {
         out.push({...spec, amount: spec.amount - take});
       }
