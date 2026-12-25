@@ -59,7 +59,7 @@ export const MIN_EFFECT_FIT = 0.7;
 /** The air the formula keeps inside its room. */
 const EFFECT_FIT_AIR = 0.96;
 /** A formula that would stand on ONE line at this much of its size or more does: a wrapped one opened its second line with the «:» of the first. */
-export const EFFECT_LINE_FIT = 0.85;
+export const EFFECT_LINE_FIT = 0.72;
 
 /**
  * THE EFFECTS' FORMULAS TAKE THEIR TILE'S ROOM, on the couch. The authored size is by the COUNT of the tiles alone: four

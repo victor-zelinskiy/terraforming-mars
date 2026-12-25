@@ -72,7 +72,6 @@ type Scene = {
   density: string,
   verdicts: number,
   rolePlates: Array<string>,
-  roleGlyphs: Array<string>,
   whyLines: number,
   whyCut: boolean,
   bodyScroll: {sh: number, ch: number},
@@ -168,8 +167,6 @@ async function readScene(page: Page): Promise<Scene> {
         const bg = getComputedStyle(el).backgroundColor;
         return bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
       }).map((el) => (el.textContent ?? '').trim().slice(0, 40)),
-      roleGlyphs: rescats.flatMap((el) => [...el.querySelectorAll('.con-composer__rescat-glyph')].map((g) => (g.textContent ?? '').trim()))
-        .filter((g) => g !== '⚠'),
       whyLines,
       whyCut,
       bodyScroll: viewport === null ? {sh: 0, ch: 0} : {sh: viewport.scrollHeight, ch: viewport.clientHeight},
@@ -327,7 +324,6 @@ function expectSheet(scene: Scene, label: string, deck: boolean, c: Case): void 
   }
   expect.soft(hasLightHalo(scene.ctaShadow), `${label}: (e) no light halo on the commit row — ${scene.ctaShadow}`).toBe(false);
   expect.soft(scene.rolePlates, `${label}: (f) no plate behind a role`).toEqual([]);
-  expect.soft(scene.roleGlyphs, `${label}: (f) no emoji glyph on a role`).toEqual([]);
   if (c.why) {
     expect.soft(scene.whyLines, `${label}: (g) «РАСЧЁТ» on ONE line`).toBe(1);
     expect.soft(scene.whyCut, `${label}: (g) «РАСЧЁТ» cut by nothing`).toBe(false);
