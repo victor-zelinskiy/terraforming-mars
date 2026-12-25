@@ -2046,7 +2046,9 @@ html.con-profile-tv {
         &__tile-head { gap: 1.1rem; }
         &__tile-label { font-size: var(--con-t-body); }
         &__tile-value { font-size: 3.2rem; }
-        &__tile-ledger { font-size: var(--con-t-body); min-height: 3rem; --con-vpx-lg-line: 1.5rem; }
+        /* (Three lines on the couch: a source of three parts ended «+6 Условные карты …» over a tile half empty.) */
+        &__tile-ledger { font-size: var(--con-t-body); min-height: 4.5rem; --con-vpx-lg-line: 1.5rem; }
+        &__lg-lines { -webkit-line-clamp: 3; line-clamp: 3; }
         &__lg-num { font-size: 1.4rem; }
         &__med { width: 2.6rem; height: 2.6rem; }
         &__shareline { font-size: 1.05rem; }
@@ -2194,6 +2196,10 @@ html.con-profile-tv {
     /* A modifier of the play is a SENTENCE with no printed graphic and no words beside it: it takes the tile's width, not
        the graphic's well («Требования глобальных…» in a third of an empty tile). */
     .con-efx__effbody > .con-efx__canvas:only-child:has(.con-efx__graphic-text) { flex: 1 1 auto; width: auto; }
+
+    /* A notice names the card WHOLE: its row is the notice's own width (~21 of its 24 rem), and the chip's cap of 14.5 cut
+       «Исследовательская база на Ио» beside an empty half of it. */
+    .con-notif .journal-chip__label { max-width: 20rem; }
 
     /* THE DOSSIER'S ACTION TILES ARE READ BY THEIR NAMES: one line of the caption type held seven letters («Индустр…»,
        «Горные м…», «Поедате…» — six names of seven). Two lines, every tile the same; the plate's own fit counts the taller tile

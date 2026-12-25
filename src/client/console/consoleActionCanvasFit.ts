@@ -47,6 +47,18 @@ export type CanvasFitOptions = {
   varName?: string,
 };
 
+/**
+ * The stage's own padding, both sides of each axis, in the pixels its rect is painted in (a host may stand under a `zoom`). The
+ * formula is fitted into what the stage LEAVES it: fitted into the whole box, a wide one ran from edge to edge, and the «или»
+ * medal on the shared seam lay over its first member (Asteroid Rights, the visual tour, 4K).
+ */
+function paddingOf(canvas: HTMLElement, paintedWidth: number): [number, number] {
+  const style = window.getComputedStyle(canvas);
+  const px = (value: string): number => parseFloat(value) || 0;
+  const scale = canvas.offsetWidth > 0 ? paintedWidth / canvas.offsetWidth : 1;
+  return [(px(style.paddingLeft) + px(style.paddingRight)) * scale, (px(style.paddingTop) + px(style.paddingBottom)) * scale];
+}
+
 function pairsIn(root: HTMLElement, graphicSelector: string, canvasClass: string): Array<Pair> {
   const out: Array<Pair> = [];
   for (const graphic of Array.from(root.querySelectorAll<HTMLElement>(graphicSelector))) {
@@ -83,7 +95,8 @@ export function fitActionCanvases(root: HTMLElement | undefined | null, opts?: C
     if (g.width < 1 || g.height < 1 || c.width < 1 || c.height < 1) {
       return 1;
     }
-    return Math.min(1, c.width / g.width, c.height / g.height);
+    const [padX, padY] = paddingOf(canvas, c.width);
+    return Math.min(1, (c.width - padX) / g.width, (c.height - padY) / g.height);
   });
   pairs.forEach(({graphic}, i) => {
     const fit = Math.max(MIN_FIT, fits[i]);

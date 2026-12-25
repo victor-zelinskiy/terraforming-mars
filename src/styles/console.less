@@ -34000,6 +34000,9 @@ html.console-mode {
             z-index: 2;
         }
     }
+    /* The medal is wider than the way from the seam to the stage: a formula that fills its stage begins past it.
+       (`fitActionCanvases` fits into what the padding leaves.) */
+    &__or--joint ~ &__actbody > &__canvas { padding-left: .5rem; }
     /* The variant tile — the same machined material language as the
        Standard-Projects rows: top seam, alloy fall-off, a STATUS RAIL on
        the left edge, and an ALWAYS-OPAQUE chassis (blocked/activated tiles

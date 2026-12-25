@@ -1505,8 +1505,11 @@ html.con-profile-handheld {
     &__objects {
         flex: none;
         display: flex;
+        /* (Five colonies with a store each, or four and the fleets: the row is wider than the plate, and the last name lost its
+           end — «Миранд», «Торговые фло». What does not fit takes a second row.) */
+        flex-wrap: wrap;
         align-items: flex-end;
-        gap: 1.6rem;
+        gap: .7rem 1.6rem;
         padding: .2rem 0 .3rem;
     }
     &__pile,
