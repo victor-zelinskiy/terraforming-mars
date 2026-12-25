@@ -109,6 +109,14 @@ describe('the census\'s coverage map', () => {
     expect(out).to.match(/THE GAMES OF THE BOTTLE drew \d+ of the \d+ never seen; \d+ nowhere/);
   });
 
+  it('WHAT NO STILL PICTURE CAN HOLD is declared by its ending, never by its component — and an ending some screen rests on stays on the worklist', async () => {
+    const {declaredState} = await import('../../scripts/ci/censusCoverage.mjs' as string) as {declaredState(state: string): string | undefined};
+    expect(['con-stdp__card--pressing', 'con-hydro__landflash', 'con-parl--warm', 'con-status__pstatus-sizer-text'].map((state) => declaredState(state)))
+      .to.deep.equal(['beat', 'beat', 'aside', 'mirror']);
+    expect(['con-colcity--landed', 'con-parl__place--void', 'con-task__buysum-detail', 'con-hydro__landing', 'con-x--pressing-hint'].map((state) => declaredState(state)))
+      .to.deep.equal([undefined, undefined, undefined, undefined, undefined]);
+  });
+
   it('a census taken before the states were said is no map of them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
     writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'x.spec.ts', screens: [{key: '3840×2160 | ws |  | ', moving: false, blocks: ['con-dacts']}]}));
