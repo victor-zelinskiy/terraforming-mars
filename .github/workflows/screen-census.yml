@@ -68,6 +68,9 @@ on:
         type: choice
         options: ['no', 'sample', 'yes']
         default: 'no'
+      tables:
+        description: 'The gallery of THESE saved games alone (their names, a space between) — with gallery = yes'
+        default: ''
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
         required: false
@@ -292,6 +295,7 @@ jobs:
         continue-on-error: true
         env:
           TM_E2E_FIXTURE_GALLERY: '1'
+          TM_E2E_GALLERY_TABLES: ${{ inputs.tables }}
           TM_E2E_GALLERY_PART: ${{ matrix.part }}/${{ inputs.gallery == 'sample' && '42' || '6' }}
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '60'

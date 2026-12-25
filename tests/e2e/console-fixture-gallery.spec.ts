@@ -17,7 +17,7 @@ import {cinematicBeat, fetchPlayerModel, FixtureName, loadFixtureSeats, openCons
  * the table is a copy of its own, and nobody plays it on.
  *
  * OPT-IN — `TM_E2E_FIXTURE_GALLERY=1`, with `TM_E2E_VISUAL_CENSUS=1`; `TM_E2E_GALLERY_PART=2/6` takes every sixth one, from the
- * second. No test stands here without it: six hundred skipped ones would be the suite's longest line.
+ * second; `TM_E2E_GALLERY_TABLES="cargo-mechs fringe-colony"` takes these alone (a cure is looked at in minutes). No test stands here without it: six hundred skipped ones would be the suite's longest line.
  */
 const ENABLED = process.env.TM_E2E_FIXTURE_GALLERY === '1';
 
@@ -26,8 +26,9 @@ const RASTER = {viewport: {width: 1920, height: 1080}, query: '&consoleProfile=t
 function fixturesOfThisPart(): ReadonlyArray<FixtureName> {
   const part = /^(\d+)\/(\d+)$/.exec(process.env.TM_E2E_GALLERY_PART ?? '1/1');
   const [at, of] = part === null ? [1, 1] : [Number(part[1]), Number(part[2])];
-  return fs.readdirSync(path.resolve(__dirname, 'fixtures')).filter((file) => file.endsWith('.json')).sort()
-    .filter((_, i) => i % of === at - 1).map((file) => file.slice(0, -'.json'.length) as FixtureName);
+  const asked = (process.env.TM_E2E_GALLERY_TABLES ?? '').split(/\s+/).filter((name) => name !== '');
+  return fs.readdirSync(path.resolve(__dirname, 'fixtures')).filter((file) => file.endsWith('.json')).map((file) => file.slice(0, -'.json'.length)).sort()
+    .filter((name) => asked.length === 0 || asked.includes(name)).filter((_, i) => i % of === at - 1).map((name) => name as FixtureName);
 }
 
 /** Rest, then the beat the census needs to call it a screen and read it. */

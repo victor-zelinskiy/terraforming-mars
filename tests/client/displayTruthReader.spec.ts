@@ -446,6 +446,22 @@ describe('the display-truth reader — a figure on the screen against the server
       chips([['production/plants', 3, 4]]);
       expect(run(10_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['chip-now/production/plants', '3', '1']]);
     });
+    it('A FALL AFTER A RAISE starts at the peak: «THEN 7 → 6» over five oceans is no stale forecast, and the way up to it breaks nothing', async () => {
+      const fall = '<span data-phase="THEN"></span><i data-chip-pool="global/oceans" data-chip-now="7" data-chip-then="6"></i>';
+      const five = view({}, {oceans: 5});
+      const sheet = (html: string): void => {
+        document.body.innerHTML = `<div class="con-composer--play">${html}</div>`;
+      };
+      sheet(fall);
+      expect(await press(view({}, {oceans: 6}), five), 'the first of the two oceans on the way to seven').to.deep.equal([]);
+      expect((await press(view({}, {oceans: 4}), five)).map((l) => l.instrument), 'the fall\'s own step, a table that raised nothing').to.deep.equal([]);
+      expect((await press(view({}, {oceans: 8}), five)).map((l) => l.instrument), 'above the peak it named').to.deep.equal(['promise/global/oceans']);
+      served(five);
+      expect(run(9_000).map((l) => l.instrument), 'the peak is no «now»').to.deep.equal([]);
+      // The control: the same figures with no «THEN» before them stand on a forecast of another planet.
+      sheet(fall.slice(fall.indexOf('<i')));
+      expect(run(9_000).map((l) => l.instrument)).to.deep.equal(['chip-now/global/oceans']);
+    });
   });
 
   it('a lie is a screen of the census: its class and its figures, filed like any other', () => {

@@ -28,6 +28,9 @@
     "text/beneath/span.board-space-bonus-times/div.con-bcur.con-bcur--legal": {
       "accepted": "the cell the player has chosen wears its tile's ghost: what the cell gives is in the panel, not under the ghost"
     },
+    "text/beneath/span.board-space-bonus-times/div.con-bcur.con-bcur--locked": {
+      "accepted": "the same cell a press later: the tile's ghost stands on what the cell gives, and the panel counts it"
+    },
     "text/tiny/span.pvpcard__vp-mark": {
       "accepted": "letters drawn inside a glyph (a card that scores points): the glyph is read by its shield"
     },

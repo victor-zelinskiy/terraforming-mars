@@ -44,8 +44,9 @@ type ViewRead = {
   game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>},
 };
 
-/** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. */
-type ChipRead = {pool: string, now?: number, step: number, end?: number};
+/** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
+ *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). */
+type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
 type BrokenPromise = {pool: string, said: string, brought: string, where: string, end?: true};
 type TruthWindow = {
@@ -116,7 +117,11 @@ export function plantViewWitness(): void {
     const end = el.getAttribute('data-chip-end');
     const now = Number(el.getAttribute('data-chip-now'));
     const then = Number(el.getAttribute('data-chip-then'));
-    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then};
+    let fall = false;
+    for (let sib = el.previousElementSibling; sib !== null && !fall; sib = sib.previousElementSibling) {
+      fall = sib.getAttribute('data-phase') === 'THEN';
+    }
+    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {})};
   });
   w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0;
   w.__tmTruthWhere = () => {
@@ -162,7 +167,9 @@ export function plantViewWitness(): void {
       // (The planet is everybody's: one answer carries the bot's turns too, so a scale may move FURTHER than promised —
       //  a promise is broken there only by moving less.)
       const moved = is - was;
-      const kept = readings.has(moved) || (pool.startsWith('global/') &&
+      // (A fall names the peak it starts from: the raise that leads there may come in more answers than one.)
+      const climbing = chips.some((c) => c.pool === pool && c.fall === true && c.now !== undefined && (is - was) * (is - c.now) <= 0);
+      const kept = climbing || readings.has(moved) || (pool.startsWith('global/') &&
         (steps.every((step) => step === 0) || Array.from(readings).some((r) => r !== 0 && Math.sign(r) === Math.sign(moved) && Math.abs(r) <= Math.abs(moved))));
       if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
@@ -396,7 +403,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     for (const chip of chips.filter((c) => c.pool === pool)) {
       if (chip.now === undefined) {
         ahead += chip.step;
-      } else {
+      } else if (chip.fall !== true) {
         nows.push(chip.now);
         starts.push(chip.now, chip.now - ahead);
       }
