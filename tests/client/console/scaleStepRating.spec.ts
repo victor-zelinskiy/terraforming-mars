@@ -18,6 +18,7 @@
  *     marker has ARRIVED; the census scene waits for it; a reset releases.
  */
 import {expect} from 'chai';
+import {nextTick} from 'vue';
 import {Phase} from '@/common/Phase';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
@@ -31,6 +32,7 @@ import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer
 import {RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {presentationLedgerSnapshot, resetPresentationLedger} from '@/client/console/presentationLedger';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
+import {terraformedSceneState} from '@/client/console/terraformedScene/terraformedScene';
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
 import {Resource} from '@/common/Resource';
@@ -334,6 +336,33 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
       expect(presentationLedgerSnapshot().stories, 'the stage stands — nothing is owed any more').to.have.length(0);
     } finally {
       doc.elementsFromPoint = original;
+    }
+  });
+
+  /*
+   * THE CEREMONY OF A FINISHED MARS (E2E 2026-12-25, `console-amazonis-planitia` — the finish): the last step of the oxygen is told on
+   * the ceremony's own stage, the interface gone around it — and its rating flew to a cell at zero ink, on every attempt.
+   */
+  it('while the ceremony has the interface away the rating waits for its rail — and goes once the rail is back', async () => {
+    mountMarker();
+    terraformedSceneState.receded = true;
+    try {
+      noteScaleMarkerSettled('venus', 8);
+      seedScaleStepRatingHold(view({}, {venusScaleLevel: 6}), view({terraformRating: 21, megacredits: 22}, {venusScaleLevel: 8}));
+      await Promise.resolve();
+      const owed = (): number => presentationLedgerSnapshot().stories.length;
+      expect(owed(), 'the marker stands, the board is in view — and nobody would see the cell').to.equal(1);
+      terraformedSceneState.receded = false;
+      terraformedSceneState.returning = true;
+      await nextTick();
+      expect(owed(), 'the rail is still coming back').to.equal(1);
+      terraformedSceneState.returning = false;
+      await nextTick();
+      await Promise.resolve();
+      expect(owed(), 'the rail is back: the stage stands').to.equal(0);
+    } finally {
+      terraformedSceneState.receded = false;
+      terraformedSceneState.returning = false;
     }
   });
 

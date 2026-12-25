@@ -67,6 +67,7 @@ import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {terraformedInterfaceAway} from '@/client/console/terraformedScene/terraformedScene';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
 const SCALE_STEP_REWARD_STORY = declareStory('token:scale-step-reward', {
@@ -264,7 +265,8 @@ function stageReady(entry: ScaleStepEntry): boolean {
   if (scaleStepRatingBusy()) {
     return false;
   }
-  if (!boardBeatBoardWatchable() || boardBeatHoldsParam(key)) {
+  // (…the ceremony of a finished Mars takes away the rail this step pays: `terraformedInterfaceAway`.)
+  if (!boardBeatBoardWatchable() || boardBeatHoldsParam(key) || terraformedInterfaceAway()) {
     return false;
   }
   // No cursor at all (a board without this dial): nothing will ever arrive — the play degrades honestly.
@@ -300,7 +302,7 @@ async function waitForStage(entry: ScaleStepEntry, myEpoch: number): Promise<boo
       scaleStepRewardState.nudge++;
     },
     // (The marker on its way, or the step's own rating being told before this record.)
-    telling: () => accent !== undefined && scaleMarkerPoses[accent].moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
+    telling: () => terraformedInterfaceAway() || accent !== undefined && scaleMarkerPoses[accent].moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
     onDue: () => {
       scaleStepRewardState.due = true;
     },

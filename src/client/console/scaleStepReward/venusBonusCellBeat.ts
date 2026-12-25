@@ -49,6 +49,7 @@ import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {terraformedInterfaceAway} from '@/client/console/terraformedScene/terraformedScene';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const VENUS_BONUS_CELL_KEY = 'venus-bonus-cell';
@@ -311,7 +312,7 @@ function releaseHeld(e: Entry): void {
 function stageReady(e: Entry): boolean {
   void boardBeatParkState.heldParams;
   void scaleMarkerPoses.venus;
-  if (!boardBeatBoardWatchable() || boardBeatHoldsParam('venusScaleLevel') || scaleStepRatingBusy()) {
+  if (!boardBeatBoardWatchable() || boardBeatHoldsParam('venusScaleLevel') || scaleStepRatingBusy() || terraformedInterfaceAway()) {
     return false;
   }
   const marker = document.querySelector('.scale-marker[data-scale-marker="venus"]');
@@ -350,7 +351,7 @@ async function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
       venusBonusCellState.nudge++;
     },
     // (The marker on its way to the cell, or the step's own rating being told before it.)
-    telling: () => scaleMarkerPoses.venus.moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
+    telling: () => terraformedInterfaceAway() || scaleMarkerPoses.venus.moving || boardBeatBoardWatchable() && scaleStepRatingBusy(),
     onDue: () => {
       venusBonusCellState.due = true;
     },

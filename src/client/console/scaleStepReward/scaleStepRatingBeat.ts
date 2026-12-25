@@ -84,6 +84,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
 import {FlowScope, joined} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
+import {terraformedInterfaceAway} from '@/client/console/terraformedScene/terraformedScene';
 import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
@@ -530,7 +531,8 @@ function markerOf(accent: ScaleStepRatingAccent): HTMLElement | null {
 /** The stage stands: the player sees the board, the park let every moved value go, and every marker has ARRIVED. */
 function stageReady(e: Entry): boolean {
   void boardBeatParkState.heldParams;
-  if (!boardBeatBoardWatchable()) {
+  // (…and the rail it is paid on: the ceremony of a finished Mars takes the interface away and tells this very step.)
+  if (!boardBeatBoardWatchable() || terraformedInterfaceAway()) {
     return false;
   }
   for (const move of e.plan.moves) {
@@ -601,7 +603,7 @@ async function waitForStage(e: Entry, budget: BoardStageBudget, owner: FlowScope
     },
     endCovered: scaleStepRatingMarkerCovered,
     // (The park let the value go and the marker is on its way to it: the rating's own first beat.)
-    telling: () => e.plan.moves.some((move) => scaleMarkerPoses[move.accent].moving),
+    telling: () => terraformedInterfaceAway() || e.plan.moves.some((move) => scaleMarkerPoses[move.accent].moving),
     onDue: () => {
       scaleStepRatingState.due = true;
     },
