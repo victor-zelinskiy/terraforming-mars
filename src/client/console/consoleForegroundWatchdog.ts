@@ -194,6 +194,16 @@ function noteUnpaintedPass(starved: boolean): void {
 }
 
 /**
+ * THE AGE EVERY JUDGE OF A HOLD READS — the oldest live hold's, less the time the page was not painting. One function on
+ * purpose (#89 · #433 · #434): the liveness arbiter read the wall's age beside this watchdog's painted one, so on a page
+ * painting a frame a second the same working rally was a motion in flight for one of them and a leak for the other —
+ * and the arbiter's ladder ended it through this very watchdog's release.
+ */
+export function paintedAnimationHoldAgeMs(): number {
+  return Math.max(0, oldestAnimationHoldAgeMs() - unpaintedHeldMs);
+}
+
+/**
  * Live mirror of "the player is on the BOARD HOME and has opened nothing of
  * their own" (the shell's `boardHomeIdle`). The watchdog acts ONLY here.
  *
@@ -287,7 +297,7 @@ function foregroundClaimed(): boolean {
   // hold that does not exist is just 20 s of a dead game.
   const animationCountIsPhantom = animationHoldCount() > 0 && activeAnimationHoldLabels().length === 0;
   const animationClaimIsStale = animationCountIsPhantom ||
-    oldestAnimationHoldAgeMs() - unpaintedHeldMs >= ANIMATION_STALL_GRACE_MS;
+    paintedAnimationHoldAgeMs() >= ANIMATION_STALL_GRACE_MS;
   const reason = currentBlockReason();
   if (reason !== undefined && (reason !== 'animation' || animationClaimIsStale)) {
     return true;
