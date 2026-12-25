@@ -994,6 +994,27 @@ describe('boardBeatPark', () => {
       });
     });
 
+    /* …AND ONLY WHAT THE PARK HOLDS (#149 again — the bottle's game 298016): the card stands before the player, who reads it. */
+    it('a card the player READS on an open board is no wait for the park: no node, whatever the reading takes', () => {
+      withClock(({advance, said}) => {
+        const unregister = registerWaitSource('park', parkWaitNodes);
+        try {
+          watchable = true;
+          drawnCardsState.events.push(venusEntry(94));
+          expect(parkWaitNodes(), 'the card is shown: the park holds nothing').to.deep.eq([]);
+          for (let s = 0; s < 46; s++) {
+            advance(1_000);
+            tickWaitGraph({now: Date.now(), accepting: true, requestInFlight: false, serverOwes: false});
+          }
+          expect(said.filter((line) => line.includes('overdue park:board-beat'))).to.deep.eq([]);
+          watchable = false;
+          expect(parkWaitNodes().map((node) => node.id), 'covered: it is parked, and waited for').to.deep.eq(['park:board-beat']);
+        } finally {
+          unregister();
+        }
+      });
+    });
+
     it('…and so does a QUESTION OF THE GAME that waits for the story: its surface is never held for a board that may not come back', () => {
       withClock(({advance, said}) => {
         registerBoardCoverReasons(() => (watchable ? [] : ['workspace']));

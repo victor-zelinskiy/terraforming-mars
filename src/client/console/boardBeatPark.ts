@@ -922,6 +922,18 @@ export const boardBeatParkPending = reactivePredicate('board-beat-park-pending',
 });
 
 /**
+ * IS THE PARK STILL HOLDING ANYTHING — the question of whoever waits FOR the park (the wait graph's node). `Pending` is the
+ * drain's own pre-check: a card of the family in the reveal queue answers yes to it even while it stands before the player on
+ * an open board. That card is what the player READS, no debt of the park's; its ledger story is over at that very moment
+ * (`board-beat-parked-batch` below), and the graph, asking `pending`, found «no story of it in the ledger» and named the
+ * player's reading overdue at its thirtieth second (#149 again — the bottle's game 298016, 46 s over a Venus card).
+ */
+export const boardBeatParkHolds = reactivePredicate('board-beat-park-holds', (): boolean => {
+  return boardBeatParkState.heldParams !== undefined || boardBeatParkState.heldClaims !== undefined || boardBeatParkState.draining ||
+    (watchableProbeRef.value !== undefined && parkedBatchPending() && !boardWatchable());
+});
+
+/**
  * THE BOARD'S STORY IS A RUN (architecture v2 — PLAN §10 · C4): derived from the two flags that say it is being told
  * (a drain in flight, a scale story's blocking window), so every writer of them moves the run by construction. Its
  * steps are the run's own timers; a story whose game screen left is RELEASED without the show (`orphaned` — the
