@@ -843,6 +843,30 @@
     },
     "text/step/span.cm-lcard__gen": {
       "accepted": "the cards of the lobby fill two columns of one height, each centred by its own number of lines: the same member of two cards need not stand level"
+    },
+    "text/step/span.cm-lcard__pname.cm-game__pname": {
+      "accepted": "the cards of the lobby fill two columns of one height, each centred by its own number of lines: the same member of two cards need not stand level"
+    },
+    "text/step/span.cm-lcard__board": {
+      "accepted": "the cards of the lobby fill two columns of one height, each centred by its own number of lines: the same member of two cards need not stand level"
+    },
+    "text/ellipsis/div.con-devnote__raw": {
+      "accepted": "the developer's notice: the raw line of an error, cut to one line of the plate — the whole of it stands in the diagnostics' entry, one press away"
+    },
+    "text/beneath/span.board-stack__count/div.con-bmove-origin": {
+      "accepted": "the board's cursor stands over the very cell it points at: its frame crosses the corner mark of that cell for as long as the player stands there, and the cell's dossier beside the board says the same"
+    },
+    "text/beneath/span.board-stack__count/div.con-bcur.con-bcur--legal": {
+      "accepted": "the board's cursor stands over the very cell it points at: its frame crosses the corner mark of that cell for as long as the player stands there, and the cell's dossier beside the board says the same"
+    },
+    "text/cut/span.con-dpile__label": {
+      "accepted": "the discard pile on its way in: it rises from behind the edge of its own window, read half way — a beat, and it stands whole at its end"
+    },
+    "text/cut/span.con-flipval__card": {
+      "accepted": "the discard pile on its way in: it rises from behind the edge of its own window, read half way — a beat, and it stands whole at its end"
+    },
+    "text/ellipsis/span.con-devnote__outcome.con-diag__tone--ok": {
+      "accepted": "the developer's notice, a plate no player is shown: its outcome yields to the kind of the record beside it"
     }
   }
 }
