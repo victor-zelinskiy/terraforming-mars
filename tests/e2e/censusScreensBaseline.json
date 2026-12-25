@@ -765,6 +765,12 @@
     },
     "text/overlap/span.journal-text/span.con-journal__filterpop-label": {
       "accepted": "the journal's filter is an opaque window over the rows it filters: the row goes on under it, and nothing of it reads through (two pictures judged by eye)"
+    },
+    "text/ellipsis/div.con-ma__desc": {
+      "accepted": "a tile of the awards is no reader: the whole rule stands on the award's own screen, one press away (Provocateur's four lines)"
+    },
+    "text/column/span.con-dact__name": {
+      "accepted": "the plate of the overview is a dense index of nine actions: two lines of a name, and the whole names on the page of the actions, one press away"
     }
   }
 }

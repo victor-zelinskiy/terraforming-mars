@@ -63,10 +63,10 @@ on:
         options: ['no', 'yes']
         default: 'no'
       gallery:
-        description: 'THE GALLERY: every saved game of the e2e suite, opened and looked at on the couch layout — six parts, ~6 runner-hours'
+        description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game)'
         required: false
         type: choice
-        options: ['no', 'yes']
+        options: ['no', 'sample', 'yes']
         default: 'no'
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
@@ -263,7 +263,7 @@ jobs:
   gallery:
     name: Census · the gallery of the fixtures, part ${{ matrix.part }}/6
     needs: plan
-    if: ${{ inputs.gallery == 'yes' }}
+    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -292,7 +292,7 @@ jobs:
         continue-on-error: true
         env:
           TM_E2E_FIXTURE_GALLERY: '1'
-          TM_E2E_GALLERY_PART: ${{ matrix.part }}/6
+          TM_E2E_GALLERY_PART: ${{ matrix.part }}/${{ inputs.gallery == 'sample' && '42' || '6' }}
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '60'
           TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
