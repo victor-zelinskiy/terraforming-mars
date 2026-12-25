@@ -9650,6 +9650,16 @@ async function emergeFlight(source: CardName, say: SeatRise): Promise<void> {
       return; // superseded — a newer flight owns the seat (or the scene left)
     }
   }
+  // …AND A CARD THAT ANSWERS FROM WHERE IT LIES IS ITS OWN ANSWER's UNTIL IT HAS PAID. Spire answers its own two tags on the
+  // shelf: it lifts there and bears the science — and the take, asked by the step behind it, carried the face away between
+  // the lift and the birth («its source was gone at the birth», one E2E attempt in three, 2026-12-25 — a slow frame's order).
+  if (reactorPlays(source)) {
+    await flow.wait(until(`«${source}» has borne the tokens of its own answer`, () => !reactorPlays(source) || superseded()),
+      {bound: {ms: motionCeilingMs(START_EMERGE_TRANSACTION_MAX_MS)}});
+    if (superseded()) {
+      return;
+    }
+  }
   const face = await startShelfFaceOf(source, superseded);
   if (superseded()) {
     return;
@@ -9729,6 +9739,11 @@ async function emergeFlight(source: CardName, say: SeatRise): Promise<void> {
     }
   }
   land(); // (a flight its own safety ended before the touchdown)
+}
+/** `card` is one of the reactors on stage right now: it has risen, or is about to, and its tokens leave its face. */
+function reactorPlays(card: CardName): boolean {
+  return (reactionStage.phase === 'rising' || reactionStage.phase === 'paying' || reactionStage.phase === 'receding') &&
+    reactionStage.chain?.cards.includes(card) === true;
 }
 /** The source presides over its step with NO flight — the degraded road; its caller has given the account. */
 function seatWithoutFlight(source: CardName): void {
