@@ -1,5 +1,5 @@
-import {test, expect, Page} from './consoleTest';
-import {press, pressUntil, pressUntilGone, pressUntilVisible} from './consoleStart';
+import {test, expect, Page, Locator} from './consoleTest';
+import {press, pressUntil, pressUntilGone, pressUntilVisible, settle} from './consoleStart';
 import {campaignBase, seedIdentity} from './campaignFixtures';
 
 /**
@@ -114,6 +114,47 @@ test.describe('the rooms of the main menu', () => {
     await expect(page.locator('.cm-type--bot'), 'one bot a table').toHaveClass(/cm-type--disabled/);
     await expect(page.locator('.cm-type--bot .cm-type__blocked')).toBeVisible();
     expect(await pressUntilGone(page, 'Escape', '.cm-typepick')).toBe(true);
+  });
+
+  /** The creator's own saved setup, and the launch plate over it. */
+  async function launchPlate(page: Page, settings: Record<string, unknown>): Promise<Locator> {
+    await page.addInitScript((saved) => window.localStorage.setItem('tm_last_game_settings', JSON.stringify(saved)), settings);
+    await menu(page, 'Zoya');
+    await menuItem(page, 'create');
+    await pressUntilVisible(page, 'Enter', '.cm-mode__tile', {settleMs: 400});
+    await pressUntilVisible(page, 'Enter', '.cm-crew', {settleMs: 600});
+    expect(await pressUntilVisible(page, 'KeyX', '.cm-overlay--launch', {tries: 3, settleMs: 800}), 'X opens the launch').toBe(true);
+    return page.locator('.cm-overlay--launch');
+  }
+
+  test('the launch of the base game against the bot: the plate names it, waits for a slow server, and says what a refusal was', async ({page}) => {
+    test.setTimeout(180_000);
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route('**/api/creategame*', async (route) => {
+      await held;
+      await route.fulfill({status: 500, contentType: 'text/plain', body: 'the server is out of tables'});
+    });
+    const none = Object.fromEntries(['corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'turmoil', 'turmoilRedux', 'ares', 'deltaProject'].map((id) => [id, false]));
+    const plate = await launchPlate(page, {gameMode: 'marsbot', players: [{name: 'Zoya', color: 'blue'}], expansions: none, rules: {randomMilestonesAwards: false, randomBoardTiles: false}});
+    await expect(plate.locator('.cm-launch__none'), 'no expansion is on').toBeVisible();
+    await press(page, 'Enter', 400);
+    await expect(plate.locator('.cm-launchc__creating'), 'the server is asked, and the plate says so').toBeVisible({timeout: 15_000});
+    await settle(page);
+    answer();
+    await expect(plate.locator('.cm-launch__error'), 'the refusal is told').toBeVisible({timeout: 15_000});
+    await expect(plate.locator('.cm-launchc__creating'), 'and the plate can be asked again').toHaveCount(0);
+    expect(await pressUntilGone(page, 'Escape', '.cm-overlay--launch')).toBe(true);
+  });
+
+  test('the launch of a campaign: the plate says what freezes with it', async ({page}) => {
+    test.setTimeout(180_000);
+    const plate = await launchPlate(page, {sessionMode: 'campaign', gameMode: 'multiplayer', players: [{name: 'Zoya', color: 'blue'}, {name: 'Bruno', color: 'red'}]});
+    await expect(plate.locator('.cm-launchc__note')).not.toHaveText('');
+    await settle(page);
+    expect(await pressUntilGone(page, 'Escape', '.cm-overlay--launch')).toBe(true);
   });
 
   test('the local network with games: the couch is named on its cards, and the one that does not answer says so', async ({page}) => {
