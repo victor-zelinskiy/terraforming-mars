@@ -129,6 +129,7 @@ export type ColonyPort = {
   enterStagedHostedStep(arm: StagedPlayArm, frame: Parameters<typeof pushWorkspaceFrame>[0]): Promise<void>,
   focusFirstSelectableHandCard(): void,
   foldWorkspaceAfterResult(host?: WorkspaceFrameKind): void,
+  finishedUnderAnotherQuestion(): boolean,
   readonly followUpStepOwed: boolean,
   game: UnwrapRef<SeatController['game']>,
   readonly handAlbumParked: boolean,
@@ -1027,6 +1028,13 @@ export function createColonyController(shell: ColonyPort) {
     // is the frame's own anchor, not a flag somebody has to clear — and a visit
     // LENT to a resolution is still the player's (its loan goes back with it).
     if (!workspaceFramePushedByPrompt('colonies')) {
+      // (…unless the visit ANSWERED a question and the server's next one is answered elsewhere: a finished flow leaves, it
+      // does not stand past its commit over somebody else's question — #468–#475, the opening set aside at «which tile
+      // leaves» and answered in «Колонии» opened from the wheel.)
+      if (workspaceStackTop()?.kind === 'colonies' && shell.finishedUnderAnotherQuestion()) {
+        closeColonyFocus();
+        goBoardHome();
+      }
       return;
     }
     const host = workspaceFrameHost('colonies');

@@ -39,6 +39,8 @@ import {availabilityContextFor} from '@/client/console/cardAvailability';
 import {ZoomCard, bonusZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import {betweenGenResearchLive} from '@/client/console/draft/consoleDraftFlow';
+import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
 import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {untakenNameMultiset} from '@/client/components/drawnCards/drawnCardsState';
@@ -1040,8 +1042,8 @@ export function createHandController(shell: HandPort) {
       hostedStepPrompt = undefined;
       return;
     }
-    if (id === undefined || id === hostedStepPrompt) {
-      return; // nobody asks yet — the next question decides
+    if (id === hostedStepPrompt) {
+      return;
     }
     // A STEP WHOSE FLOW STILL RUNS leaves through that flow's own ending, never at the question's edge: a continuation
     // stacked above it (the colony it hosts, committing), or its own commit in flight from this page — the rule is for a
@@ -1051,9 +1053,16 @@ export function createHandController(shell: HandPort) {
     if (top?.kind !== 'hand' || isCommitted(top.phase) || top.phase === 'executing') {
       return;
     }
+    // …AND WITH NOBODY ASKING THE STEP HAS NOTHING TO SERVE (#399): its question is answered, and no next one is owed to it.
+    // It used to stand and wait for the next question to decide — over the others' turns, and then over whatever was
+    // asked next. The discard's own departure is that flow's ending: it carries the card out of this very grid and
+    // closes the hand itself (`handOffHandForDiscard`).
+    if (id === undefined && isCardDiscardActive()) {
+      return;
+    }
     const stays = hostedStepStaysFor({
       step: 'hand', stepServes: workspaceKindSpec('hand').serves, host: stepHost, hostServes: workspaceKindSpec(stepHost).serves,
-      task: taskFor(shell.playerView), ownership: servingOwnerOf(shell.questionFactsNow()),
+      task: taskFor(shell.playerView), ownership: servingOwnerOf(shell.questionFactsNow()), phaseAsks: betweenGenResearchLive(shell.playerView),
     });
     if (stays) {
       hostedStepPrompt = id; // a step's question — its own kind, or a continuation it hosts: it stays for it

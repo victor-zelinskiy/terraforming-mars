@@ -83,7 +83,7 @@ describe('a beat is never set aside — B is `none` there, at every door that pa
   function doors(task?: {kind: string}) {
     const workspace = createWorkspaceController({
       playerView: VIEW,
-      finishedOverFreeTurn: () => false,
+      finishedOverFreeTurn: () => false, finishedUnderAnotherQuestion: () => false,
       handAlbumParked: false,
       collapseWithHandGather: async () => undefined,
     } as unknown as WorkspacePort);
