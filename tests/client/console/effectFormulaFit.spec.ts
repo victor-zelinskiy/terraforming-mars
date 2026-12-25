@@ -57,9 +57,12 @@ describe('the effects\' formulas take the room of their tiles', () => {
   it('a formula that wrapped takes ONE line when a little less of its size is enough — and stays wrapped when it is not', () => {
     // «INSTEAD …» of the redirected research: two lines in 270 px of a tile, 285 px on one.
     const nearly = tile(280, 120, 268, 80, {width: 300, height: 40});
+    // …and the one the couch drew: 0.83 of its size on one line, still wrapped under a law that asked for 0.85.
+    const couch = tile(277, 120, 268, 80, {width: 320, height: 40});
     const long = tile(280, 120, 268, 80, {width: 520, height: 40});
     fitEffectFormulas(root);
     expect(Number(fitOf(nearly)), 'one line, at nine tenths').to.be.closeTo(0.895, 0.002);
+    expect(Number(fitOf(couch)), 'one line, at five sixths').to.be.closeTo(0.831, 0.002);
     expect(Number(fitOf(long)), 'as it wrapped').to.be.closeTo(1.002, 0.002);
     expect([nearly, long].some((room) => room.hasAttribute('data-one-line')), 'nothing is left drawn so').to.equal(false);
   });

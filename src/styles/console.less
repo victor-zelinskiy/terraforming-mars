@@ -1287,6 +1287,9 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
 /* A LINE WITH NO ROOM (`ConsoleWsStageHead` § `standClear`): the search's word yields to the mark drawn beside it — a tag, a
    resource, a plate — before the stage's own sentence loses a letter. A word that stands alone stays. */
 .con-ws-stage-head[data-tight] .con-dsearch__label:not(:only-child) { display: none; }
+/* …and the air between the members before a letter («Выберите карты для покуп…» lacked seven points of a line with thirty of air). */
+.con-ws-stage-head[data-tight] { gap: .5rem; }
+.con-ws-stage-head[data-tight] .con-ws-stage-head__badges { gap: .3rem; }
 /* ONE badge entity for every embedded stage's live state — «ПОЛУЧЕНО 2»,
    «ВЫБРАНО 0/1», «ПОКУПКА −3», «У ВАС 41». A single recipe is what makes the
    reveal and the buy stage read as the same screen; the only thing that ever
@@ -36588,7 +36591,6 @@ html.con-profile-tv {
     }
     .con-composer__rescat + .con-composer__rescat--pass::before { content: none; }
     .con-composer__rescat--pass .con-composer__rescat-text { color: fade(@con-amber, 96%); }
-    .con-composer__rescat--penalty .con-composer__rescat-text { color: fade(@con-amber, 92%); }
     .con-composer__rescat-note { margin-left: 0; }
     html.con-profile-tv & .con-composer__rescat-note { font-size: .8rem; } /* (25 px of a 4K screen: a caption nobody reads from the couch) */
     /* The «Сработает» unit is the one unit whose CONTENT is a chip row: it
@@ -36599,9 +36601,6 @@ html.con-profile-tv {
     .con-composer__resforecast { flex: 0 0 auto; max-width: 100%; }
     /* «ЭТО ПАС» names what the pass leaves — a sentence list, so it takes the cluster's width before it wraps. */
     .con-composer__rescat--pass { flex: 1 1 100%; max-width: 100%; }
-    /* (The tag icons stay ONE object without help: `__rescat-tags` is an
-       `inline-flex`, i.e. `nowrap` by construction. What it must NOT be is a
-       band of its own — hence no `--tags` rule here any more.) */
     .con-composer__result-chips {
         gap: .4rem;
         padding-bottom: 0;
@@ -37983,66 +37982,25 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
     &__rescats {
         display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem;
     }
-    /* Derived result category rows — uniform height, glyph left, content inline.
-       A tag row reads "label: [chips]" (NO right-floating icon); a VP row "label: +N". */
+    /* What only the play knows, a line each: what it arms, a pass, the honest fallback. */
     &__rescat {
         display: flex; align-items: center; flex-wrap: wrap; gap: .4rem;
         min-height: 2rem; padding: .35rem .7rem; border-radius: .45rem; font-size: .8rem;
         background: rgba(14, 24, 36, 0.55);
         box-shadow: inset 0 0 0 .05rem rgba(120, 150, 180, 0.16);
-        &--vp { box-shadow: inset 0 0 0 .05rem fade(@con-mint, 34%); }
-        /* Event tags are NOT kept — a calmer, non-"gain" look + an amber hint. */
-        &--event-tags {
-            box-shadow: inset 0 0 0 .05rem fade(@con-amber, 24%);
-            .con-composer__rescat-glyph { color: fade(@con-amber, 82%); }
-            .con-composer__rescat-tag { opacity: 0.7; }
-        }
-        &--penalty {
-            box-shadow: inset 0 0 0 .05rem fade(@con-amber, 42%);
-            .con-composer__rescat-glyph { color: fade(@con-amber, 92%); }
-            .con-composer__rescat-text b { color: #ffb0a6; }
-        }
         &--fallback { color: @con-text-dim; }
         /* THIS PLAY PASSES (class CT): drawn by MATERIAL — an amber hairline and the word, never a glow (invariant 15).
            The pass is not a danger (the owner, 2026-10-15: «пас» is never red) — it is the consequence of the press. */
         &--pass {
             box-shadow: inset 0 0 0 .06rem fade(@con-amber, 46%);
-            .con-composer__rescat-glyph { color: fade(@con-amber, 92%); }
             .con-composer__rescat-text { color: @con-text; }
         }
     }
     &__rescat-passlist { display: inline; color: @con-text; font-weight: 500; }
     &__rescat-passline + &__rescat-passline::before { content: ' · '; color: @con-text-dim; }
     &__rescat-passquiet { color: @con-text-dim; font-weight: 500; }
-    &__rescat-glyph {
-        width: 1rem; text-align: center; font-size: .8rem; color: fade(@con-cyan, 90%);
-        flex-shrink: 0; background-size: contain !important; background-repeat: no-repeat; background-position: center;
-    }
     &__rescat-text { font-weight: 600; }
-    &__rescat-text b { color: @con-mint; font-weight: 800; font-variant-numeric: tabular-nums; }
-    /* THE VP PROJECTION («per tags» — `ActionPreview.cardVictoryPoints`): ONE
-       line, never taller than its siblings. The label and its number keep
-       their width; the formula yields by an ellipsis in its OWN box — a plain
-       block flex item, because `text-overflow` never paints on a flex box. */
-    &__rescat--vpformula { flex-wrap: nowrap; }
-    &__rescat--vpformula > .con-composer__rescat-text { flex: 0 0 auto; white-space: nowrap; }
-    &__rescat-qual { font-weight: 500; color: @con-text-dim; }
-    &__rescat-formula {
-        flex: 0 1 auto; min-width: 0;
-        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-        font-weight: 600; color: @con-text-dim; font-variant-numeric: tabular-nums;
-    }
-    /* The counted tag — the formula's unit (the score explorer's own art). */
-    &__rescat-vptag { display: inline-block; width: 1.15em; height: 1.15em; margin-right: .25em; vertical-align: -.22em; }
-    &__rescat-tags { display: inline-flex; align-items: center; gap: .3rem; }
-    /* Override the legacy `.resource-tag` base (34px sprite in a 30px box, -2px
-       offset, +5px bottom margin) — in this 26px inline-flex row those made the
-       icons oversized, off-centre and skewed. Fit the sprite + drop the margin. */
-    &__rescat-tag {
-        width: 1.3rem; height: 1.3rem; margin: 0; line-height: 1.3rem;
-        background-size: contain; background-position: center; background-repeat: no-repeat;
-    }
-    /* A muted one-line clarification (event tags: "not counted afterward"). */
+    /* A muted one-line clarification («until your next card play»). */
     &__rescat-note {
         flex-basis: 100%; margin-left: 1.4rem;
         font-size: .625rem; font-weight: 500; line-height: 1.25;
@@ -39056,8 +39014,6 @@ html.con-profile-handheld .con-composer--embed {
     .con-composer__resulthero { gap: .25rem; padding-bottom: .35rem; margin-bottom: .35rem; }
     .con-composer__rescats { gap: .28rem .3rem; }
     .con-composer__rescat { min-height: 0; padding: 0; font-size: .68rem; gap: .35rem; max-width: 100%; }
-    .con-composer__rescat-glyph { font-size: .68rem; width: .8rem; }
-    .con-composer__rescat-tag { width: 1.05rem; height: 1.05rem; line-height: 1.05rem; }
     .con-composer__cta { padding: .55rem .8rem; }
     /* The Deck: the card is small beside a narrow band — the sheet takes the band's height (P81 · DJ), no foot. */
     .con-composer__playsheet { min-height: 100%; }

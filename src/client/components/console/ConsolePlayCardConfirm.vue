@@ -583,29 +583,11 @@
                   </div>
 
 
-                  <!-- Derived result categories. A tag row is "label: [inline chips]"; a VP row is "label: +N". A card with no
-                       role on the table renders nothing here (an empty line says nothing). -->
+                  <!-- What only the play knows (`roleSections`: what it arms, a pass, the honest fallback). A card with none of it
+                       renders nothing here (an empty line says nothing). -->
                   <div v-for="(sec, i) in roleSections" :key="'r' + i" class="con-composer__rescat" :data-rescat="sec.kind"
-                       :class="[sec.penalty ? 'con-composer__rescat--penalty' : 'con-composer__rescat--' + sec.kind,
-                                {'con-composer__rescat--event-tags': sec.eventTags,
-                                 'con-composer__rescat--vpformula': sec.formula !== undefined}]">
-                    <span v-if="sec.penalty" class="con-composer__rescat-glyph" aria-hidden="true">⚠</span>
-                    <span class="con-composer__rescat-text"
-                    >{{ $t(sec.text) }}<template v-if="sec.kind === 'vp'">: <b>{{ vpDetail(sec) }}</b></template
-                    ><template v-else-if="sec.kind === 'tags'">:</template
-                    ><span v-if="sec.formula !== undefined" class="con-composer__rescat-qual">&nbsp;{{ $t('now') }}</span></span>
-                    <!-- THE SERVER'S VP PROJECTION («per tags» cards): the formula
-                         behind the number, through the score explorer's own
-                         formatter — the number is printed ONCE (above), the
-                         formula carries its operands only. One line; a long
-                         localization cuts by an ellipsis in this box. -->
-                    <span v-if="sec.formula !== undefined" class="con-composer__rescat-formula" data-vp-formula
-                    >· <img v-if="formulaTagIcon(sec.formula) !== undefined" class="con-composer__rescat-vptag"
-                            :src="formulaTagIcon(sec.formula)" alt="" aria-hidden="true"
-                    ><PremiumCountGlyph v-for="(glyph, gi) in formulaCountGlyphs(sec.formula)" :key="'vg' + gi"
-                                        class="con-composer__rescat-vpglyph" :glyph="glyph" data-vp-glyph
-                    />{{ formulaOperandsText(sec.formula) }}<template v-if="shortfallText(sec.formula) !== ''"
-                    > · {{ shortfallText(sec.formula) }}</template></span>
+                       :class="'con-composer__rescat--' + sec.kind">
+                    <span class="con-composer__rescat-text">{{ $t(sec.text) }}{{ sec.kind === 'armed' ? ':' : '' }}</span>
                     <!-- WHAT THE PLAY ARMS (TR49 class): the effect's badge — the waiver's struck plate — and its formula. -->
                     <span v-if="sec.kind === 'armed' && sec.arms !== undefined" class="con-composer__rescat-arms" data-composer-arms>
                       <template v-for="(arm, ai) in sec.arms" :key="'arm' + ai">
@@ -624,9 +606,6 @@
                     </span>
                     <span v-if="sec.kind === 'pass' && sec.passQuiet !== undefined" class="con-composer__rescat-passquiet" data-pass-quiet
                     >{{ passLineText(sec.passQuiet) }}</span>
-                    <span v-if="sec.kind === 'tags' && sec.tags !== undefined" class="con-composer__rescat-tags">
-                      <span v-for="(tag, t) in sec.tags" :key="t" class="resource-tag con-composer__rescat-tag" :class="'tag-' + tag" aria-hidden="true"></span>
-                    </span>
                     <span v-if="sec.note !== undefined" class="con-composer__rescat-note">{{ $t(sec.note) }}</span>
                   </div>
                 </div>
@@ -1006,9 +985,6 @@ import ConsolePlayedReceivingStage from '@/client/components/console/played/Cons
 import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayResultSection} from '@/client/console/consolePlayCardResult';
 import {effectsAfterPrice, stockAfterPrice, StockPrice, stockPriceOf} from '@/client/console/afterPrice';
 import {PassLine, PassWarnings} from '@/client/console/passWarnings';
-// The VP projection's formula — the score explorer's ONE formatter (`formulaTagIcon` · `formulaOperandsText` · `shortfallText`).
-import {ScoreFormula, formulaGlyph, formulaOperandsText, formulaTagIcon, shortfallText} from '@/client/console/scoreExplorerModel';
-import PremiumCountGlyph from '@/client/components/premiumCard/PremiumCountGlyph.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
 import ConsoleTableImpact from '@/client/components/console/foundation/ConsoleTableImpact.vue';
 import {TableImpactView, tableImpactStepOf, tableImpactView} from '@/client/console/tableImpact/tableImpactModel';
@@ -1019,7 +995,6 @@ import {armedEffectBadge, armedEffectFormula} from '@/client/console/requirement
 import {RequirementEasingModel} from '@/common/models/ArmedPlayEffectModel';
 import {CountedWhy, countedWhyOf} from '@/client/console/countedPlay';
 import {boardPeekState, closeBoardPeek, openBoardPeek, peekable} from '@/client/console/boardPeek';
-import {CountedObjectGlyph} from '@/client/components/premiumCard/premiumCardIcons';
 import {NextStepRow, noteRow, placementRow, searchRows} from '@/client/console/consolePlacementNextStep';
 import {consoleTranslate} from '@/client/console/consoleTranslate';
 // The «ДАЛЕЕ» row's inline tile pictogram (the same art as the card face).
@@ -3017,24 +2992,6 @@ function iconClass(icon: string | undefined): string {
 /** One line of the pass reading, exactly as the pass confirm prints it («key: N»). */
 function passLineText(line: PassLine): string {
   return line.count !== undefined ? `${translateText(line.key)}: ${line.count}` : translateText(line.key);
-}
-/** The VP projection formula's counted OBJECT when the unit is no tag (a space city — TR22): the score explorer's own glyph, 0 or 1. */
-function formulaCountGlyphs(formula: ScoreFormula): Array<CountedObjectGlyph> {
-  const glyph = formulaGlyph(formula);
-  return glyph?.kind === 'counted' ? [glyph.glyph] : [];
-}
-function vpDetail(sec: PlayResultSection): string {
-  if (sec.variable === true) {
-    // «по условию» — the same fact as «зависит от условий» in a third of
-    // the width, which is what lets the unit sit in a column beside its
-    // siblings instead of stretching the row it lives in.
-    return translateText('by condition');
-  }
-  // A penalty spells the unit out — "-2 ПО" — so the negative reads clearly.
-  if (sec.penalty === true) {
-    return `${sec.detail ?? ''} ${translateText('VP')}`;
-  }
-  return sec.detail ?? '';
 }
 /** The version-change re-ask (see the `stateVersion` watcher): same URL,
  *  same cache feed, but the answer lands WITHOUT `applyPreview` — nothing
