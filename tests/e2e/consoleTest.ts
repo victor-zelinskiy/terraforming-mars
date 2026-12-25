@@ -756,17 +756,26 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     // chooses no layout profile of its own plays the given one — the profile's stored pick is set before the page's
     // first script, only when the URL names no `consoleProfile` and nothing is stored (a spec's own choice, by its URL or
     // by a pick it persisted, always wins). A census pass only: the flag rides no verdict run.
+    // (`consoleProfile=auto` in a spec that names no other profile is no choice either: it was the desktop's address when the
+    // game had a desktop. Forty-five specs — nearly all of the Parliament's — were walked under the census on a frame nobody
+    // plays, and the couch's map listed their states as never stood on, 2026-12-25.)
     const forcedProfile = process.env.TM_E2E_CENSUS_PROFILE ?? '';
     if (/^(tv|handheld|standard|large)$/.test(forcedProfile)) {
-      await context.addInitScript((profile: string) => {
+      const autoIsNoChoice = !/consoleProfile=(?:tv|handheld|standard|large)/.test(fs.readFileSync(testInfo.file, 'utf8'));
+      await context.addInitScript(({profile, autoIsNoChoice}: {profile: string, autoIsNoChoice: boolean}) => {
         try {
+          const here = new URL(window.location.href);
+          if (autoIsNoChoice && here.searchParams.get('consoleProfile') === 'auto') {
+            here.searchParams.set('consoleProfile', profile);
+            window.history.replaceState(window.history.state, '', here.href);
+          }
           if (!new URLSearchParams(window.location.search).has('consoleProfile') && window.localStorage.getItem('tm_console_profile') === null) {
             window.localStorage.setItem('tm_console_profile', profile);
           }
         } catch {
           // (a page with no storage — about:blank — chooses nothing)
         }
-      }, forcedProfile).catch((e) => said('profile', e));
+      }, {profile: forcedProfile, autoIsNoChoice}).catch((e) => said('profile', e));
     }
     // THE FIRST PAGE OF THE CONTEXT, as it appears — the fixture asks for no page of its own (a test that opens none
     // gets none). The witness's module is loaded HERE, before the test: the arm's first command then leaves in the very
