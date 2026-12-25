@@ -2977,7 +2977,8 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   4. *Medical Institute* — two holes. The pick its effect asks is paid on stage before the commit, and the record of the same effect
      came with it: the chain rose the card again to fly the same microbe (`seedPromptReceiveTold` — one unit, one teller). And the
      chain plays beside a decision after six seconds: Research's two drawn cards covered the holder and its satellite, the tokens
-     had nowhere to land. Such units wait for the player and for the place (`waitDecisionClear` · `placeless`).
+     had nowhere to land. Such units wait for the place itself (`waitPlaceToLand` — a wait counted from the take
+     ended before the workspace had let the board back; `replayReactionWaitsItsPlace.bottle`).
 - **A scene that threw was silent in every one of our runs.** Mocha started from a script swallows an unhandled rejection (only its
   own CLI listens), and jsdom never fires the page's `unhandledrejection`: a payout whose first line threw left its own replay
   green. The runner fails on an error nobody awaited and names its test (the suite of 11 549 held none); the bottle hands the

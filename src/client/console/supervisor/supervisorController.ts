@@ -29,6 +29,7 @@ import {flowTreeDigest} from '@/client/console/kernel/flowScope';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
 import {setStartHostedStepHolder} from '@/client/console/parliament/startHostedHold';
 import {startHostedStepToEnter} from '@/client/console/parliament/hostedParliamentStep';
+import {cardReactionWaitsForTheBoard} from '@/client/console/cardReaction/cardReactionDirector';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/waitGraph/waitGraphShellBounds';
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
@@ -1314,7 +1315,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     if (block !== undefined) {
       return {kind: 'node', id: `admission:followUp:${block}`};
     }
-    return cardReactionState.phase !== 'idle' ? {kind: 'motion', what: `a card reaction plays first (${cardReactionState.phase})`} : undefined;
+    return cardReactionState.phase !== 'idle' && !cardReactionWaitsForTheBoard() ? {kind: 'motion', what: `a card reaction plays first (${cardReactionState.phase})`} : undefined;
   }
 
   /** The picture a B is judged against (`inputEcho.setPressPictureProbe`): the question, the stack, the bar, the focus. */

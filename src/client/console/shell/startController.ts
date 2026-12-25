@@ -31,6 +31,7 @@ import {sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
 import {startReturnBehindOutcome, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
+import {cardReactionWaitsForTheBoard} from '@/client/console/cardReaction/cardReactionDirector';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {consoleState} from '@/client/console/consoleRouter';
@@ -603,13 +604,14 @@ export function createStartController(shell: StartPort) {
    * colonies frame of the campaign's colony pops first), and the step waits out a CARD REACTION still playing — the
    * table's answer to those steps (the ruling Greens paying for the Io colony's heat production) is the server's
    * EARLIER effect, and its charter card rising over the column would stand over the very plaques the rally's
-   * cubes land on (the reaction's hold is notification-only, so `admits` does not see it). Rising edge, like the
+   * cubes land on (the reaction's hold is notification-only, so `admits` does not see it) — unless it waits for the
+   * BOARD this very start covers (`cardReactionWaitsForTheBoard`): each would wait for the other. Rising edge, like the
    * party step's.
    */
   const startHostedStepDue = computed((): HostedParliamentStepKind | '' => {
     const kind = startHostedStepToEnter();
     return kind !== undefined && workspaceHostForStep() === 'start' && !consoleState.task.deferred && shell.admits('followUp') &&
-      cardReactionState.phase === 'idle' ? kind : '';
+      (cardReactionState.phase === 'idle' || cardReactionWaitsForTheBoard()) ? kind : '';
   });
 
   /**
