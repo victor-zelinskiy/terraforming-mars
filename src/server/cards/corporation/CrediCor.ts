@@ -56,4 +56,13 @@ export class CrediCor extends CorporationCard implements ICorporationCard {
   public onStandardProject(player: IPlayer, project: IStandardProjectCard) {
     this.effect(player, project);
   }
+  /** Mirrors `onStandardProject` + `effect`: the PRINTED cost at 20+ pays the same 4 M€. */
+  public standardProjectForecast(owner: IPlayer, project: IStandardProjectCard): ReadonlyArray<EffectForecastFact> {
+    if (project.cost < 20) {
+      return [];
+    }
+    return [forecast.exact(forecast.sourceOf(this, owner, 'standard-project'),
+      [actionPreviews.stockGain(owner, Resource.MEGACREDITS, 4)],
+      'You pay for a standard project with a basic cost of 20 M€ or more')];
+  }
 }

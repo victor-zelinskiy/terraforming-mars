@@ -9,6 +9,9 @@ import {AquiferStandardProject} from '../../src/server/cards/base/standardProjec
 import {GreeneryStandardProject} from '../../src/server/cards/base/standardProjects/GreeneryStandardProject';
 import {CityStandardProject} from '../../src/server/cards/base/standardProjects/CityStandardProject';
 import {BuildColonyStandardProject} from '../../src/server/cards/colonies/BuildColonyStandardProject';
+import {CrediCor} from '../../src/server/cards/corporation/CrediCor';
+import {StandardTechnology} from '../../src/server/cards/base/StandardTechnology';
+import {IStandardProjectCard} from '../../src/server/cards/IStandardProjectCard';
 import {setTemperature, maxOutOceans} from '../TestingUtils';
 import {MAX_TEMPERATURE, TEMPERATURE_BONUS_FOR_HEAT_1, TEMPERATURE_FOR_OCEAN_BONUS} from '../../src/common/constants';
 import {Resource} from '../../src/common/Resource';
@@ -97,6 +100,30 @@ describe('standardProjectPreview', () => {
   it('pay-on-commit targets are declared beside their overrides (Greenery → space, Colony → colony)', () => {
     expect(buildStandardProjectPreview(player, new GreeneryStandardProject(), 23).target).to.eq('space');
     expect(buildStandardProjectPreview(player, new BuildColonyStandardProject(), 17).target).to.eq('colony');
+  });
+
+  /*
+   * WHAT THE PAYER'S OWN CARDS PAY BACK is said before the press (the suite's display-truth witness, 2026-12-25): CrediCor's row of a greenery
+   * said «−23», and the press took 19 — the corporation's 4 M€ stood nowhere on the screen.
+   */
+  it('CrediCor and Standard Technology answer the project they pay for — by the price PRINTED, as the live hook reads it', () => {
+    const back = (project: IStandardProjectCard, cost = project.cost) =>
+      (buildStandardProjectPreview(player, project, cost).forecast?.facts ?? []).map((f) => `${f.source.name}: ${f.effects.map((e) => `${e.icon} +${e.amount}`).join()}`);
+    player.playedCards.push(new CrediCor(), new StandardTechnology());
+    expect(back(new GreeneryStandardProject())).to.deep.eq(['CrediCor: megacredits +4', 'Standard Technology: megacredits +3']);
+    expect(back(new GreeneryStandardProject(), 15), 'a discount lowers the price, never the printed cost').to.deep.eq(['CrediCor: megacredits +4', 'Standard Technology: megacredits +3']);
+    expect(back(new PowerPlantStandardProject()), 'a project under 20 M€').to.deep.eq(['Standard Technology: megacredits +3']);
+  });
+
+  it('…and the forecast is what the press pays', () => {
+    player.playedCards.push(new CrediCor(), new StandardTechnology());
+    player.megaCredits = 100;
+    for (const project of [new GreeneryStandardProject(), new PowerPlantStandardProject()]) {
+      const promised = (buildStandardProjectPreview(player, project, project.cost).forecast?.facts ?? []).flatMap((f) => f.effects).reduce((sum, e) => sum + e.amount, 0);
+      const before = player.megaCredits;
+      project.onStandardProject(player);
+      expect(player.megaCredits - before, project.name).to.eq(promised);
+    }
   });
 
   it('never mutates game state (a preview is read-only)', () => {
