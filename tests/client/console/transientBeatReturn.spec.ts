@@ -131,6 +131,26 @@ describe('① the return takes the screen back whole — the board home\'s layer
       .to.deep.equal({frames: [], aside: false, quick: 'actions'});
   });
 
+  it('THE WAY IN: a screen that opens by itself ends the board\'s wheel — the draft rising over the wheel the player had open (game 311002)', () => {
+    consoleState.quick = 'actions';
+    enterWorkspace('draft', {anchor: {type: 'phase', phase: 'draft'}});
+    expect({frames: framesNow(), quick: consoleState.quick}).to.deep.equal({frames: ['draft:browse'], quick: undefined});
+  });
+
+  it('…the wheel alone: the plate a screen may be entered from keeps its place', () => {
+    consoleState.confirm = 'convertHeat';
+    enterWorkspace('hand');
+    expect(consoleState.confirm).to.equal('convertHeat');
+  });
+
+  it('…and a screen that is refused (it stands aside for the board) closes nothing', () => {
+    startHostingTheRally();
+    expect(yieldStackToBoard()).to.equal(true);
+    consoleState.quick = 'actions';
+    enterWorkspace('parliament');
+    expect({frames: framesNow(), quick: consoleState.quick}).to.deep.equal({frames: [], quick: 'actions'});
+  });
+
   it('…and the board home with nothing aside is untouched by the door (no return, no close)', () => {
     consoleState.quick = 'basics';
     expect(resumeStackFromBoard()).to.equal(false);

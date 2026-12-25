@@ -1554,6 +1554,12 @@ export function enterWorkspace(
     // Only a FLOW nests, and a flow nests with `pushWorkspaceFrame`.
     overlay: workspaceStackState.frames.length > 0,
   });
+  // …AND THE BOARD's WHEEL ENDS WITH ITS TURN, at the way IN as at the way back (§ THE RETURN TAKES THE SCREEN BACK WHOLE). A
+  // wheel's own choice closes it before it comes here; a screen that opens BY ITSELF did not — the draft rose over the wheel
+  // the player had open when the generation turned, and the wheel stood under every one of its steps (the screen census: game
+  // 311002, fifteen screens at rest), to be there again on the board after it. The wheel alone: the confirm card may be the very
+  // plate this screen is entered from.
+  boardWheelClose();
 }
 
 /** Leave the deepest workspace — one screen back towards the board. */
@@ -2116,6 +2122,12 @@ let boardHomeLayersClose: () => void = () => undefined;
 /** What the board home opens over itself, closed when an off-stage stack takes the screen back (the shell's, while it stands). */
 export function registerBoardHomeLayers(close: (() => void) | undefined): void {
   boardHomeLayersClose = close ?? (() => undefined);
+}
+
+/** The board's quick wheel, closed when a screen is ENTERED (`enterWorkspace`) — the router's own word, handed over at its load. */
+let boardWheelClose: () => void = () => undefined;
+export function registerBoardWheel(close: () => void): void {
+  boardWheelClose = close;
 }
 
 /**
