@@ -58,7 +58,7 @@
       @mouseleave="onLeave">{{ d.label }}</div>
 
     <!-- gliding current-value cursor (shared dial, per-scale accent) -->
-    <animated-scale-marker :accent="theme.accent" :value="value" />
+    <animated-scale-marker :accent="theme.accent" :value="value" :digits="dialDigits" />
 
     <!-- SCALE IDENTITY badge — a flat HUD scale-TYPE label (NOT a bonus chip).
          Hovering it shows the unified scale-overview tooltip. -->
@@ -100,6 +100,7 @@ import {ArcScaleTheme} from '@/client/components/board/arcScaleTheme';
 import {DynamicArcConfig, arcFillFraction} from '@/client/components/board/arcScaleConfigs';
 import {pointAtAngle, arcPath} from '@/client/components/board/arcScaleGeometry';
 import {arcFillBaseline} from '@/client/components/board/arcScaleState';
+import {DialDigit} from '@/client/components/board/animatedScaleMarkerState';
 import {translateText} from '@/client/directives/i18n';
 import {ScaleTooltipContent, showScaleTooltip, showScaleTooltipAt, hideScaleTooltip} from '@/client/components/board/scaleTooltipState';
 import {consoleState} from '@/client/console/consoleRouter';
@@ -227,6 +228,13 @@ const digitViews = computed((): ReadonlyArray<{value: number; left: number; top:
       underDial: dial !== undefined && d.value !== props.value &&
         Math.hypot(p.x - dial.x, p.y - dial.y) < DIAL_RADIUS + DIGIT_CHAR_HALF * label.length,
     };
+  });
+});
+/** Where each printed value is drawn — the cursor's path, handed to it (it measures nothing: a hidden board has no boxes). */
+const dialDigits = computed((): ReadonlyArray<DialDigit> => {
+  return props.config.digits.map((d) => {
+    const p = pointAtAngle(center.value, props.config.bandRadius, d.angle);
+    return {value: d.value, x: Math.round(p.x - ARC_DIGIT / 2) + ARC_DIGIT / 2, y: Math.round(p.y - ARC_DIGIT / 2) + ARC_DIGIT / 2};
   });
 });
 const fillFraction = computed((): number => {

@@ -32,10 +32,8 @@
 <script setup vapor lang="ts">
 /*
  * Track cursor for a board global-parameter dial (temperature / oxygen /
- * venus). Mounts as a sibling of the `.global-numbers-value.val-*`
- * anchors INSIDE the scale container so its offsetParent matches the
- * anchors' offsetParent — coordinate space matches without translation
- * math.
+ * venus / oceans). Mounts beside the digits INSIDE the scale container,
+ * in whose own coordinates the dial hands it their centres (`digits`).
  *
  * Visual: a soft glass disc that hugs the active digit, with a hairline
  * accent rim, two short tangent ticks (radial in/out — a "cursor" sat
@@ -43,7 +41,7 @@
  * top of the disc via the higher z-index on `.val-is-active` (see
  * `src/styles/globs.less`).
  *
- * Driven by the JS in this file: WAAPI traverses the val-* anchor
+ * Driven by the JS in this file: WAAPI traverses the digits'
  * centres along the arc so the cursor glides instead of teleporting.
  * Per-scale palette + active-digit text-glow live in
  * `src/styles/scale_marker.less` + `src/styles/globs.less`.
@@ -55,15 +53,10 @@ import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTempla
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {reducedMotionActive} from '@/client/utils/reducedMotion';
 import {noteScaleMarkerMoving, noteScaleMarkerSettled} from '@/client/components/board/scaleMarkerArrival';
-import {accentBaseline, AccentName} from '@/client/components/board/animatedScaleMarkerState';
+import {accentBaseline, AccentName, DialDigit} from '@/client/components/board/animatedScaleMarkerState';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 
-type Anchor = {
-  value: number;
-  x: number;
-  y: number;
-  rot: number;
-};
+type Anchor = DialDigit & {rot: number};
 
 /*
  * Travel easing for the arc traversal. easeInOutCubic — a stronger,
@@ -105,8 +98,11 @@ const SETTLE_DURATION_MS = 1170;
  * AnimatedScaleMarker — drives the per-scale active-value marker on the
  * Mars board's global-parameter dials.
  *
- * Reads coordinate anchors from the existing `.global-numbers-value.val-*`
- * elements (their positions encode the arc curve printed on the board).
+ * Its anchors are the DIAL'S OWN GEOMETRY (`digits` — where `ArcScale` draws each printed value), never a measurement of the
+ * digits' boxes. They used to be read off the page: a dial that mounted under a hidden board (the page opened on a question
+ * asked from the hand) measured every digit at one point, took that for its map, and the cursors of every scale stood in
+ * the corner under the top bar for the rest of the game — the observer meant to heal it watched a box of size zero, whose
+ * size never changes (the E2E's effect-decision, 2026-12-25: a rating token with nowhere to be born).
  * When the bound `value` prop changes, the marker animates through every
  * intermediate anchor between old and new values — because each anchor
  * already sits on the arc, walking them produces an arc-following path
@@ -117,11 +113,7 @@ const SETTLE_DURATION_MS = 1170;
  * visual transform via `getComputedStyle`, and uses it as the first
  * keyframe of the new trip — no snap.
  *
- * Resize handling: a ResizeObserver on the parent container re-snapshots
- * anchor coordinates whenever the container's layout changes (e.g.
- * `--board-scale` adjust, viewport resize, fullscreen toggle). If a
- * resize lands while no animation is running, the marker RECONCILES —
- * see below.
+ * A board that re-fits or re-scales moves the whole dial by a transform: the cursor rides it, there is nothing to re-measure.
  *
  * Reduced motion: animations collapse to a short fade-step instead of a
  * multi-anchor traversal.
@@ -137,23 +129,21 @@ const SETTLE_DURATION_MS = 1170;
  *      (`applyAnchor`) — never handed to `Animation.commitStyles()`,
  *      which throws whenever the target is not being rendered.
  *   2. A CHANGE IS NEVER DROPPED. `moveTo` is the single entry point and
- *      handles every state (no anchors yet · value off the printed dial ·
- *      hidden section) by RECOVERING, never by returning early. There is
+ *      handles every state (value off the printed dial · hidden section) by RECOVERING, never by returning early. There is
  *      no latch that can leave the watcher permanently deaf.
  *   3. AN OFF-SCREEN CHANGE SNAPS. A traversal behind a `display: none`
  *      section is unreadable by definition, so the marker lands on the
  *      value immediately and the section handoff shows nothing but the
  *      truth.
  *
- * …and `reconcile()` re-asserts the invariant whenever the marker's world
- * moved underneath it (board re-fit, the section coming back).
+ * …and `reconcile()` re-asserts the invariant when the dial itself is redrawn (another field's ring).
  */
 defineOptions({name: 'AnimatedScaleMarker'});
 const props = defineProps({
   /**
    * Current scale value (e.g. temperature -22, oxygen 6, venus 14).
-   * Must match the integer encoded in some `val-N` sibling class —
-   * if it doesn't, the marker stays at its previous position rather
+   * Must be one of the dial's printed values (`digits`) —
+   * if it isn't, the marker stays at its previous position rather
    * than jumping to an undefined coordinate.
    */
   value: {
@@ -168,15 +158,19 @@ const props = defineProps({
     type: String as PropType<AccentName>,
     required: true,
   },
+  /** The dial's printed values, each with the centre it is drawn at, in the container's own coordinates. */
+  digits: {
+    type: Array as PropType<ReadonlyArray<DialDigit>>,
+    default: () => [],
+  },
 });
 
 const flow = useFlowScope('animated-scale-marker');
 const marker = useTemplateRef<HTMLElement>('marker');
-const anchors = ref<Array<Anchor>>([]);
+const anchors = computed((): ReadonlyArray<Anchor> => anchorsOf(props.digits));
 const currentValue = ref<number | undefined>(undefined);
 let activeAnimation: Animation | null = null;
 let cancelSettle = (() => {}) as () => void;
-let resizeObserver: ResizeObserver | null = null;
 /**
  * The marker HAS a real position on the dial (an anchor was found for
  * the current value and the transform was written). Drives the opacity
@@ -199,76 +193,13 @@ const markerClasses = computed((): Array<string> => {
 });
 
 /**
- * Walk every `.global-numbers-value` sibling, stash its centre
- * coordinates, and DERIVE the marker rotation from the local arc
- * tangent — NOT from the val-* element's own CSS rotation.
- *
- * Why not just read getComputedStyle(node).transform like we used
- * to? The val-* CSS rotations were hand-tuned to make each printed
- * digit read tangentially around the arc. On Venus they happen to
- * align with the radial direction (so the marker's "top tick"
- * landed perpendicular to the arc), but on Oxygen and Temperature
- * the same rotation values make the digit's "top" point ALONG the
- * tangent — meaning the marker's ticks ended up running parallel
- * to the arc band instead of perpendicular to it. The user spotted
- * exactly this: Venus ticks looked right, Oxygen / Temperature
- * ticks merged into the dial direction.
- *
- * Geometric fix: compute the local tangent (centred difference
- * between neighbouring anchor positions) and use its perpendicular
- * as the marker's "up" direction. That guarantees the marker's
- * top-tick / bottom-tick axis lies along the arc's RADIAL
- * direction at every value, regardless of which scale's hand-tuned
- * CSS rotation convention was used.
+ * The path of the cursor over the dial's digits: each centre, and the rotation DERIVED from the local arc tangent — the
+ * marker's «up» along the arc's RADIAL direction at every value, so its two ticks stand across the band on every scale.
  */
-function snapshotAnchors(): void {
-  const parent = (marker.value as HTMLElement).parentElement as HTMLElement | null;
-  if (parent === null) {
-    return;
-  }
-  if (anchors.value.length > 0 && !isRendered()) {
-    /*
-     * A `display: none` subtree reports offsetLeft/offsetTop 0 for
-     * EVERY digit, so re-snapshotting there would collapse the whole
-     * dial onto one point. The console flips the board section's
-     * display on every section handoff and the ResizeObserver reports
-     * that as a resize — keep the last honest map until the board is
-     * back on screen (the return fires the observer again).
-     */
-    return;
-  }
-  const nodes = parent.querySelectorAll<HTMLElement>(':scope > .global-numbers-value');
-
-  type RawAnchor = {value: number; x: number; y: number};
-  const raw: Array<RawAnchor> = [];
-  nodes.forEach((node) => {
-    const match = /(?:^|\s)val-(-?\d+)(?=\s|$)/.exec(node.className);
-    if (match === null) {
-      return;
-    }
-    const value = parseInt(match[1], 10);
-    if (Number.isNaN(value)) {
-      return;
-    }
-    raw.push({
-      value,
-      x: node.offsetLeft + node.offsetWidth / 2,
-      y: node.offsetTop + node.offsetHeight / 2,
-    });
-  });
-
-  // The LESS mixin emits val-* in monotonic value order, so DOM order
-  // already matches arc order — but sort defensively so the tangent
-  // computation below is correct even if the source ever changes.
-  raw.sort((a, b) => a.value - b.value);
-
-  const anchorsNow: Array<Anchor> = raw.map((r, i) => ({
-    value: r.value,
-    x: r.x,
-    y: r.y,
-    rot: computeRadialRotationDeg(raw, i),
-  }));
-
+function anchorsOf(digits: ReadonlyArray<DialDigit>): ReadonlyArray<Anchor> {
+  // (In value order — the tangent of a digit is read between its neighbours.)
+  const raw = [...digits].sort((a, b) => a.value - b.value);
+  const out: Array<Anchor> = raw.map((r, i) => ({value: r.value, x: r.x, y: r.y, rot: computeRadialRotationDeg(raw, i)}));
   /*
    * Unwrap the rotation sequence so adjacent anchors never differ
    * by more than 180 deg. Without this, an arc whose tangent
@@ -278,19 +209,18 @@ function snapshotAnchors(): void {
    * spin almost a full revolution between two anchors. Adding /
    * subtracting multiples of 360 keeps the sequence monotonic.
    */
-  for (let i = 1; i < anchorsNow.length; i++) {
-    let diff = anchorsNow[i].rot - anchorsNow[i - 1].rot;
+  for (let i = 1; i < out.length; i++) {
+    let diff = out[i].rot - out[i - 1].rot;
     while (diff > 180) {
-      anchorsNow[i].rot -= 360;
+      out[i].rot -= 360;
       diff -= 360;
     }
     while (diff < -180) {
-      anchorsNow[i].rot += 360;
+      out[i].rot += 360;
       diff += 360;
     }
   }
-
-  anchors.value = anchorsNow;
+  return out;
 }
 /**
  * Compute the marker rotation (degrees) at anchor index `i` so the
@@ -419,15 +349,10 @@ function isRendered(): boolean {
 /**
  * THE ONE ENTRY POINT for "the dial now reads `value`" — snap, glide or
  * hide, and never lose the change. Every caller (the prop watcher, the
- * resize reconcile) goes through it, so a value can no longer be
+ * dial's own redraw) goes through it, so a value can no longer be
  * dropped by a state the marker happened to be in.
  */
 function moveTo(value: number): void {
-  if (anchors.value.length === 0) {
-    // Mounted before its digits existed (or measured while hidden) —
-    // the map is cheap, take it now rather than stay dead forever.
-    snapshotAnchors();
-  }
   if (findAnchorIndex(value) < 0) {
     /*
      * OFF THE PRINTED DIAL — the ocean scale's digits start at 1 while
@@ -458,9 +383,7 @@ function moveTo(value: number): void {
   animateTo(value);
 }
 /**
- * The displayed value must equal the prop — the invariant every
- * self-heal restores. Called whenever the marker's world changed
- * underneath it (resize, board re-fit, the section coming back).
+ * The displayed value must equal the prop — asked when the dial is redrawn under the cursor (another field's ring).
  */
 function reconcile(): void {
   if (currentValue.value !== props.value) {
@@ -468,7 +391,7 @@ function reconcile(): void {
     return;
   }
   if (currentValue.value !== undefined) {
-    // Same value, possibly new coordinates (board re-fit / re-scale).
+    // Same value, new coordinates.
     placeAt(currentValue.value);
   }
 }
@@ -635,10 +558,8 @@ function animateTo(targetValue: number): void {
 
   const onFinish = () => {
     if (activeAnimation === anim) {
-      // Land on the DESTINATION we computed, written by us. Anchors
-      // may have been re-snapshotted mid-flight (a board re-fit while
-      // the marker travelled), so re-read the value's current anchor —
-      // the trip's own keyframes are the stale ones by then.
+      // Land on the DESTINATION we computed, written by us. The dial may have been redrawn mid-flight — the value's
+      // current anchor is asked again, the trip's own keyframes are the stale ones by then.
       const idx = findAnchorIndex(targetValue);
       applyAnchor(idx >= 0 ? anchors.value[idx] : destination);
       anim.cancel();
@@ -671,19 +592,14 @@ function triggerSettle(): void {
 function prefersReducedMotion(): boolean {
   return reducedMotionActive();
 }
-function onResize(): void {
-  snapshotAnchors();
-  // If the resize lands mid-animation, the WAAPI keyframes are now
-  // stale, but cancelling would yank the marker. Cheaper to let the
-  // current trip finish — its landing re-reads the refreshed anchors
-  // (see `onFinish`). Otherwise RECONCILE: the observed box also
-  // changes when the console's `v-show` board section returns, which
-  // is precisely when a value that arrived off-screen (or a dial the
-  // value only just stepped onto) has to be caught up.
+
+// THE DIAL WAS REDRAWN (another field's ring): the cursor stands on the same value at its new place. A trip in the air is let
+// finish — its landing asks the new anchors itself (`onFinish`).
+watch(() => props.digits, (): void => {
   if (activeAnimation === null) {
     reconcile();
   }
-}
+});
 
 watch(() => props.value, (newVal: number, oldVal: number): void => {
   if (newVal === oldVal) {
@@ -703,8 +619,6 @@ watch(() => props.value, (newVal: number, oldVal: number): void => {
 });
 
 onMounted((): void => {
-  snapshotAnchors();
-
   /*
    * Pull the previous value from the cross-remount baseline (module
    * state — `animatedScaleMarkerState.ts`). App.vue's `<player-home :key>`
@@ -741,19 +655,6 @@ onMounted((): void => {
       });
     }
   }
-  /*
-   * ⚠ THE OBSERVER IS INSTALLED UNCONDITIONALLY — it is the marker's only
-   * self-heal channel, so the two states that most need it (no anchors
-   * yet · value off the printed dial) may not be the two that skip it.
-   * It is also the VISIBILITY signal the console needs for free: the
-   * board section is a `v-show` sibling, so a section handoff flips it
-   * `display: none` and back, and each flip resizes the observed box.
-   */
-  const container = (marker.value as HTMLElement).parentElement as HTMLElement | null;
-  if (container !== null && typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => onResize());
-    resizeObserver.observe(container);
-  }
 });
 onBeforeUnmount((): void => {
   // A cursor that is gone rests nowhere — nobody may wait for its arrival.
@@ -761,10 +662,6 @@ onBeforeUnmount((): void => {
   if (activeAnimation !== null) {
     activeAnimation.cancel();
     activeAnimation = null;
-  }
-  if (resizeObserver !== null) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
   }
 });
 </script>

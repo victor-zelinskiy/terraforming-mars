@@ -223,6 +223,29 @@ async function rawTemplatesOn(page: Page): Promise<Array<string>> {
 }
 
 /**
+ * A SCALE'S CURSOR STANDS ON ITS DIGIT — asked after EVERY test, on every page of its context. The page that opened on a
+ * question asked from the hand measured the dials of a hidden board, and the rings of all four scales stood in the corner
+ * under the top bar for the rest of the game; every spec read the digits, none the ring (2026-12-25 — a rating token with
+ * nowhere to be born gave it away). Only a cursor AT REST is asked (`data-scale-marker-at` is dropped while it glides), and
+ * only a rendered one; the digit and the ring share a container, so no pose of the board tells them apart.
+ */
+async function strayCursorsOn(page: Page): Promise<Array<string>> {
+  if (page.isClosed()) {
+    return [];
+  }
+  return page.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>('.scale-marker[data-scale-marker-at]')).flatMap((ring) => {
+    const digit = ring.parentElement?.querySelector<HTMLElement>(`.val-${CSS.escape(ring.dataset.scaleMarkerAt ?? '')}`) ?? null;
+    const at = ring.getBoundingClientRect();
+    const owed = digit?.getBoundingClientRect();
+    if (at.width === 0 || owed === undefined || owed.width === 0) {
+      return [];
+    }
+    const off = Math.hypot(at.left + at.width / 2 - owed.left - owed.width / 2, at.top + at.height / 2 - owed.top - owed.height / 2);
+    return off > owed.width / 2 ? [`${ring.dataset.scaleMarker} at ${ring.dataset.scaleMarkerAt}: ${Math.round(off)} px off its digit`] : [];
+  })).catch(() => []);
+}
+
+/**
  * The «re-asked» witness's marker (`src/client/console/preselectWitness.ts` — `REASKED_PRESELECT`, one spelling): the
  * console warns it when a question the last batch already answered stands again (the pre-select law,
  * `common/inputs/preselectAddress.ts`). Never a legal state on any route.
@@ -697,7 +720,7 @@ export type CauseHarvestHandle = {
   file: (cls: string, text: string) => void,
 };
 
-export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, visualCensus: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
+export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, strayCursorGuard: void, preselectGuard: void, postCommitGuard: void, coveredPromptGuard: void, startStrandGuard: void, beatStallGuard: void, livenessGuard: void, waitGraphHarvest: void, pageErrorHarvest: void, stillHoldHarvest: void, startShadowHarvest: void, screenShadowHarvest: void, transferEndsGuard: void, reactivityLatchGuard: void, vueErrorGuard: void, stallHarvest: void, productReloadGuard: void, timingLedger: void, cpuThrottle: void, visualCensus: void, hungPageWatch: void, causeHarvest: CauseHarvestHandle, storyGuard: void}, {workerServer: WorkerServer, workerBuild: string}>({
   /**
    * CI's STARVED RENDERER ON DEMAND (`TM_E2E_CPU_THROTTLE=<rate>`, e.g. 4): every page of the test's context runs under
    * CDP CPU throttling. CI's 4K software raster on a shared runner starves the main thread for hundreds of ms — the
@@ -1529,6 +1552,18 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     }
     if (hits.length > 0) {
       throw new Error(`RAW TEMPLATE on screen (PL-160 — a reading printed without its params):\n  ${hits.join('\n  ')}`);
+    }
+  }, {auto: true}],
+
+  /** After every test: the cursor of every scale stands on the digit it says it rests on. */
+  strayCursorGuard: [async ({context}, use) => {
+    await use();
+    const hits: Array<string> = [];
+    for (const page of context.pages()) {
+      hits.push(...await strayCursorsOn(page));
+    }
+    if (hits.length > 0) {
+      throw new Error(`STRAY SCALE CURSOR — a ring that does not stand on the value it reads:\n  ${hits.join('\n  ')}`);
     }
   }, {auto: true}],
 
