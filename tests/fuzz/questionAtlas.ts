@@ -1,0 +1,112 @@
+/*
+ * THE ATLAS OF THE QUESTIONS — one real view for every KIND of question the server asks (the screen census's own source, beside the saved
+ * games). A question the console composes before the press never stands alone in a played game, and the same question stands alone after a
+ * reload, on another seat's screen, when a batch refused — so a game walked by a pilot does not draw it, and a fixture is a table somebody
+ * thought of. The engine's own fuzz asks them all: random legal games answered at random, no client. Here the PLACE of the first question
+ * of each kind is kept — a seed and an answer's number, for the same game played again stands on it — and the gallery of the questions
+ * (`tests/e2e/console-question-gallery.spec.ts`, over `atlasServer.ts`) opens each on the couch's layout, the live table behind it.
+ *
+ * A KIND is what the question SHOWS, never what it says: its type, the markers and the readings it carries, the kinds its options are of,
+ * and how many of them there are (one · a few · many). Its title, its amounts, its cards' names are not.
+ *
+ * Deterministic by the seeds: the atlas of a range is the same views every time.
+ */
+import {isActionMenuTitle} from '../../src/common/inputs/actionMenuTitles';
+import {IGame} from '../../src/server/IGame';
+import {IPlayer} from '../../src/server/IPlayer';
+import {Server} from '../../src/server/models/ServerModel';
+import {FuzzConfig, fuzzConfig, newGame, runFuzzGame} from './engineFuzz';
+
+/** What of a question is its words, its amounts or its bookkeeping — not its kind. */
+const WORDS: ReadonlySet<string> = new Set(['title', 'buttonLabel', 'promptId', 'warning', 'name', 'color', 'id', 'amount', 'cost', 'calculatedCost', 'current', 'resulting',
+  'from', 'to', 'value', 'spaceId', 'instance', 'resources', 'index', 'count', 'max', 'min', 'generation', 'seq']);
+
+/** One · a few · many: a list of three reads as a list of four, and not as a list of fourteen. */
+function measure(length: number): string {
+  return length === 0 ? '0' : length === 1 ? '1' : length <= 4 ? 'few' : length <= 9 ? 'many' : 'crowd';
+}
+
+function said(value: unknown): boolean {
+  return value !== undefined && value !== null && value !== false && value !== '' && !(Array.isArray(value) && value.length === 0);
+}
+
+/** The members a reading carries — the names of what is there, a kind by its word, a list by what its items are of. */
+function skeleton(value: unknown, depth: number): string {
+  if (Array.isArray(value)) {
+    const items = [...new Set(value.map((item) => skeleton(item, depth - 1)))].sort();
+    return `[${measure(value.length)}:${depth <= 0 ? '' : items.join('|')}]`;
+  }
+  if (typeof value !== 'object' || value === null) {
+    return typeof value;
+  }
+  if (depth <= 0) {
+    return '{}';
+  }
+  const record = value as Record<string, unknown>;
+  const members = Object.keys(record).filter((key) => !WORDS.has(key) && said(record[key])).sort().map((key) => {
+    const member = record[key];
+    return key === 'type' || key === 'kind' || key === 'mode' || key === 'stage' || key === 'scope' ? `${key}=${String(member)}` :
+      typeof member === 'object' ? `${key}${skeleton(member, depth - 1)}` : key;
+  });
+  return `{${members.join(',')}}`;
+}
+
+/** The turn's own menu: the board home, never a surface of its own — one kind, and the gallery passes it by. */
+export const MENU_KIND = 'or:menu';
+
+/**
+ * The kind of a question (`or{…}`): two questions of one kind are drawn by the same marks. (A choice is read a level deeper: what its
+ * options carry IS what it shows. A list of cards read so deep would make a kind of every pair of cards.)
+ */
+export function questionKind(model: {type: string, title?: unknown}): string {
+  const title = model.title as string | {message?: string} | undefined;
+  if (model.type === 'or' && isActionMenuTitle(typeof title === 'object' ? title.message : title)) {
+    return MENU_KIND;
+  }
+  return `${model.type}${skeleton(model, model.type === 'or' || model.type === 'and' ? 3 : 2)}`;
+}
+
+/** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked. */
+export type AtlasPage = {kind: string, seed: number, step: number, seat: string};
+
+/** The table of an atlas's seed — the product's own (`fuzzConfig`, space 2). */
+export function atlasConfig(seed: number): FuzzConfig {
+  return fuzzConfig(seed, {space: 2, viewEvery: 1000});
+}
+
+/** The kind of what `player` is asked now — '' when nothing is, or when it is no question of a page. */
+export function kindAsked(player: IPlayer): string {
+  const asked = player.isMarsBot ? undefined : player.getWaitingFor();
+  const model = asked === undefined ? undefined : Server.getWaitingFor(player, asked);
+  return model === undefined ? '' : questionKind(model);
+}
+
+/** The atlas of a range of games: the first page of each kind, in the order the games asked them. */
+export function questionAtlas(seeds: ReadonlyArray<number>): Array<AtlasPage> {
+  const pages = new Map<string, AtlasPage>();
+  for (const seed of seeds) {
+    const look = (game: IGame, step: number): void => {
+      for (const player of game.players) {
+        const kind = kindAsked(player);
+        if (kind !== '' && !pages.has(kind)) {
+          pages.set(kind, {kind, seed, step, seat: player.id});
+        }
+      }
+    };
+    runFuzzGame(atlasConfig(seed), {afterAnswer: look});
+  }
+  return [...pages.values()];
+}
+
+/** The live table standing on `page`'s question — the same game played again to the answer that raised it. */
+export function standOn(page: AtlasPage): IGame {
+  const config = atlasConfig(page.seed);
+  const game = newGame(config);
+  runFuzzGame({...config, maxSteps: page.step + 1}, {game: () => game});
+  const seat = game.players.find((player) => player.id === page.seat);
+  const kind = seat === undefined ? '' : kindAsked(seat);
+  if (kind !== page.kind) {
+    throw new Error(`the atlas's page is not where it was: seed ${page.seed}, answer ${page.step}, seat ${page.seat} — «${page.kind}» became «${kind}»`);
+  }
+  return game;
+}
