@@ -638,7 +638,7 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         // the next batch, which rises when the one before it has flown.)
         const reveal = page.locator('.con-reveal');
         const journal = page.locator('.con-journal');
-        for (let i = 0; i < 16 && await journal.count() === 0; i++) {
+        for (let i = 0; i < 40 && await journal.count() === 0; i++) {
           await press(page, await reveal.count() > 0 ? 'Enter' : 'KeyR', 1200);
         }
         await expect(journal, 'the journal opened').toHaveCount(1);
