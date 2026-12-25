@@ -79,7 +79,7 @@ import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {cardReactionPending, hurryCardReactions} from '@/client/console/cardReaction/cardReactionDirector';
 import {tilePlacementHolding} from '@/client/console/tilePlacement/consoleTilePlacement';
-import {LOCK_SETTLE_ABSORBER, lockPlacementCell, placementCommitReady, placementFlowState, placementPressAllowed, unlockPlacementCell} from '@/client/console/tilePlacement/placementFlow';
+import {lockPlacementCell, noteLockSettling, placementCommitReady, placementFlowState, placementPressAllowed, unlockPlacementCell} from '@/client/console/tilePlacement/placementFlow';
 import {pickUpMoveSource, putDownMoveSource} from '@/client/console/tilePlacement/placementMove';
 import {nomadMoveHolding} from '@/client/console/nomads/consoleNomadMove';
 import ConsoleJournalPanel from '@/client/components/console/ConsoleJournalPanel.vue';
@@ -2348,7 +2348,7 @@ export function createPadRouterController(shell: PadRouterPort) {
           // lock must have stood its minimum dwell — a held button, a
           // bounce or a reflex double-tap all land here and do nothing — by name.
           if (!placementCommitReady()) {
-            noteInputAbsorbed(LOCK_SETTLE_ABSORBER);
+            noteLockSettling();
             return;
           }
         }

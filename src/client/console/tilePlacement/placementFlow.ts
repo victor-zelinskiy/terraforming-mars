@@ -41,7 +41,7 @@
 import {reactive} from 'vue';
 import {SpaceId} from '@/common/Types';
 import {observeConsoleIntents} from '@/client/console/consoleRouter';
-import {registerInputAbsorber} from '@/client/console/inputAbsorb';
+import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 
@@ -208,7 +208,7 @@ export function placementCommitReady(): boolean {
 }
 
 /** The name of a second press that came before the lock may be committed (`inputAbsorb.ts`). */
-export const LOCK_SETTLE_ABSORBER = 'placement-lock-settle';
+const LOCK_SETTLE_ABSORBER = 'placement-lock-settle';
 
 /**
  * THE LOCK'S OWN PAUSE, said out loud: a second press inside it is WAITED OUT, never a dead key — the bar offers «Confirm
@@ -217,6 +217,11 @@ export const LOCK_SETTLE_ABSORBER = 'placement-lock-settle';
  */
 registerInputAbsorber(LOCK_SETTLE_ABSORBER, () => placementFlowState.phase === 'locked' && !placementCommitReady(),
   {moves: {by: 'pause', why: 'a tile is never placed by the rhythm of the press that chose its cell', maxMs: LOCK_COMMIT_DWELL_MS}});
+
+/** A press that came inside the pause: taken, by its name — the next one places. */
+export function noteLockSettling(): void {
+  noteInputAbsorbed(LOCK_SETTLE_ABSORBER);
+}
 
 /** A board confirm press may act at all (both modes' shared entry gate). */
 export function placementPressAllowed(): boolean {
