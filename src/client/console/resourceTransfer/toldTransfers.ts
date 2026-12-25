@@ -11,6 +11,21 @@
 import {ResourceTransferRun, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {StoryClass, StoryStage} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
+import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import type {UntoldReason} from '@/common/diagnostics/stories';
+import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/**
+ * A FLIGHT THAT CANNOT EVEN BEGIN — its host found nothing to be born on, or was cut before it, and the counters tick. The same
+ * story by its door, so «we did not call the engine» is no quieter than «the engine could not». Reduced motion owes none.
+ */
+export function flightNotBegun(cls: StoryClass, reason: UntoldReason, what: string, units = 1, stage?: StoryStage): void {
+  if (consoleReducedMotionActive()) {
+    cls.design('reduced-motion', units);
+    return;
+  }
+  cls.untold(reason, 'ticked', what, {units, ...(stage !== undefined ? {stage} : {})});
+}
 
 /** Fly `run` as one story of `cls`; `subject` — whose tokens they are, for the line of an untold one. */
 export async function runToldTransfers(cls: StoryClass, subject: string, run: ResourceTransferRun, stage?: StoryStage): Promise<void> {
@@ -21,8 +36,14 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
   const story = cls.open({units: run.specs.length, ...(stage !== undefined ? {stage} : {})});
   story.telling();
   const units = waveUnits(story, run.specs, subject);
+  // (A DETACHED token outlives its run: the run counts it done at its pop, it lands once the surface over its row has left.)
+  const detached = new Set<ResourceTransferSpec>();
   await runResourceTransfers({
     ...run,
+    onDetach: (spec) => {
+      detached.add(spec);
+      run.onDetach?.(spec);
+    },
     onDegrade: (spec, why, detail) => {
       units.degraded(spec, why);
       run.onDegrade?.(spec, why, detail);
@@ -32,5 +53,5 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
       run.onTouchdown?.(spec, report, safetyFired);
     },
   });
-  units.close();
+  units.close(detached);
 }

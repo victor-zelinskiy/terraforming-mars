@@ -50,7 +50,7 @@ import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStag
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
 } from '@/client/console/boardBeatPark';
-import {beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, runResourceTransfers, takeAnswersOver} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, takeAnswersOver} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, TransferPoint, touchdownTickAt, transferWaveDelayMs,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -64,6 +64,16 @@ import {
 } from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {scaleStepRatingBusy} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const SCALE_STEP_REWARD_STORY = declareStory('token:scale-step-reward', {
+  says: 'a step of the scale pays its bonus: tokens leave the marker or its cell for the rail or a seat',
+  witness: 'touchdown',
+  measured: true,
+});
 
 export type ScaleStepPhase = 'idle' | 'waiting' | 'paying';
 
@@ -416,7 +426,7 @@ async function pay(entry: ScaleStepEntry, myEpoch: number): Promise<void> {
     }
   };
   await intakeOpen;
-  await runResourceTransfers({
+  await runToldTransfers(SCALE_STEP_REWARD_STORY, specs.map(railRowKey).join(', '), {
     specs,
     origins,
     source: {point: {x: rect.x + rect.w / 2, y: rect.y + rect.h / 2}},

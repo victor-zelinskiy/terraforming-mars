@@ -71,7 +71,7 @@ import {
 } from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {
-  beginPanelRewardHold, heldStock, noteTransferTrail, releasePanelRewardHold, runResourceTransfers,
+  beginPanelRewardHold, heldStock, noteTransferTrail, releasePanelRewardHold,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   RATING_RAIL_KEY, ResourceTransferSpec, TransferPoint, railRowKey,
@@ -84,6 +84,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
 import {FlowScope, joined} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const SCALE_STEP_RATING_KEY = 'scale-step-rating';
@@ -661,10 +662,11 @@ async function pay(e: Entry, myEpoch: number): Promise<void> {
   if (points.some((p) => p === undefined)) {
     // Nothing to be born on (no marker on screen) — the counters tick now, honestly.
     scaleStepRatingState.degraded = true;
+    flightNotBegun(SCALE_STEP_RATING_STORY, 'no-source', `${specs.length} step(s): no marker on screen to be born on`, specs.length);
     releaseHeld(e);
     return;
   }
-  await runResourceTransfers({
+  await runToldTransfers(SCALE_STEP_RATING_STORY, `${specs.length} step(s)`, {
     specs,
     origins: points,
     source: {},

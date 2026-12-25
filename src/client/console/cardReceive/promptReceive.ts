@@ -47,7 +47,8 @@ import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {cardResourceKey, ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {noteTransferTrail, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {declareHeldAnswers, noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {reserveCardReaction} from '@/client/console/cardReaction/cardReactionDirector';
 import {pulseDivertedSeal, resolveActionCommitAnchors, resolveGainIconOrigins} from '@/client/console/consoleActionCommitMotion';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {runCardHome} from '@/client/console/cardDeal/cardExitDirector';
@@ -56,6 +57,16 @@ import {claimCityPayout} from '@/client/console/tilePlacement/cityDataPayoutMode
 import {CardReceiveOutcome, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
 import {noteTableAnswerTold} from '@/client/console/parliament/tableAnswerBeat';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {sessionState} from '@/client/console/session/consoleSession';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const PROMPT_RECEIVE_STORY = declareStory('token:prompt-receive', {
+  says: 'the answered pick is paid in front of the player: tokens leave the paying card for the chosen one',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** Where the units of a live pick come from — the scene's family. */
 export type PromptReceiveFamily = 'field' | 'colony' | 'plate';
@@ -391,7 +402,7 @@ function runInSurface(a: Armed): Promise<CardReceiveOutcome> {
       if (a.diverted === true) {
         pulseDivertedSeal(divertedOriginRect());
       }
-      await runResourceTransfers({
+      await runToldTransfers(PROMPT_RECEIVE_STORY, `${a.card}: ${a.resource} +${a.amount}`, {
         specs,
         origins: originsFor(a, specs),
         source: {selectors: [...(a.diverted === true ? DIVERTED_ORIGIN_SELECTORS : []), '.con-task-host .con-src .pcard', '.con-colfocus .con-colfocus__planet', '.con-task-host .con-src', '.con-task-host .con-cards__verdictbar']},
@@ -479,7 +490,34 @@ export async function runPromptReceive(event: PromptReceiveEvent): Promise<void>
   // attributed to it, never flown a second time by the answer stage or the reaction chain.
   if (a.asker !== undefined) {
     noteTableAnswerTold(a.asker, [{channel: 'card-resource', resource: a.resource, amount: a.amount, targetCard: a.card}]);
+  } else if (a.sourceCard !== undefined && a.family === 'plate' && promptReceiveState.outcome === 'done') {
+    toldForReactor = {reactor: a.sourceCard, spec: {channel: 'card-resource', resource: a.resource, amount: a.amount, targetCard: a.card}};
   }
+}
+
+/** Whose effect the scene has just paid, and with what — owed as a word to the reaction seeder of the commit that follows. */
+let toldForReactor: {reactor: CardName, spec: ResourceTransferSpec} | undefined;
+/** The reservation of a record this scene has told: no host's flight takes it, and the chain never flies it. */
+const PROMPT_RECEIVE_TOLD = 'prompt-receive:told';
+
+/**
+ * SEED (the apply block, before the reactions'): A LIVE PICK'S UNIT HAS ONE TELLER. The pick a card's own effect asked
+ * (TRP9 Medical Institute's «where?») was paid on stage — the token left that card's printed icon for the chosen one —
+ * and the server's record of the same effect arrives with the commit: unsaid, the chain rose the card a second time to
+ * fly the same microbe, and found nothing on screen to be born on (E2E 2026-12-25, `token:card-reaction` · no-source).
+ */
+export function seedPromptReceiveTold(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
+  const told = toldForReactor;
+  toldForReactor = undefined;
+  if (told === undefined || after === undefined) {
+    return;
+  }
+  declareHeldAnswers([told.spec], told.reactor);
+  const known = new Set((before?.game?.cardReactions ?? []).map((record) => record.seq));
+  (after.game?.cardReactions ?? [])
+    .filter((record) => !known.has(record.seq) && record.card === told.reactor &&
+      record.impacts.some((impact) => impact.kind === 'card-resource' && impact.target === told.spec.targetCard))
+    .forEach((record) => reserveCardReaction(record.seq, PROMPT_RECEIVE_TOLD));
 }
 
 /** END (post-commit) / ABORT — the pick is gone; the poses and the ticks let go (idempotent). */
@@ -490,6 +528,7 @@ export function endPromptReceive(): void {
 /** Disarm: nothing of the press is owed any more (a refusal, the end, the transport's abort battery). */
 export function disarmPromptReceive(outcome?: PromptReceiveOutcomeLike): void {
   armed = undefined;
+  toldForReactor = undefined;
   promptReceiveState.card = undefined;
   promptReceiveState.family = undefined;
   promptReceiveState.board = false;
@@ -511,3 +550,5 @@ export function promptReceiveArmed(): boolean {
 // transport's ordered pass (architecture v2 — PLAN §5 · L1; the number is its place — `unwindUnlandedPress`).
 // A live pick's answer: the server refused it — the candidates stand as they were (no seal, no recede).
 const pressArm = onPressUnlanded('prompt-receive', disarmPromptReceive, 90);
+// …and the game screen's end takes it down whole: the arm, the poses, the word owed to the reactions' seeder.
+sessionState('prompt-receive', () => disarmPromptReceive(), 535);

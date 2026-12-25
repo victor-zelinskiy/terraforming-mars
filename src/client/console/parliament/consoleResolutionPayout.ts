@@ -35,12 +35,21 @@ import {AndOptionsModel, PlayerInputModel, SelectCardModel} from '@/common/model
 import {ParliamentEnactOutcomeModel} from '@/common/models/ParliamentModel';
 import {cardResourceKey, ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  resetCardResourceLandings, runResourceTransfers,
+  resetCardResourceLandings,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resolveActionCommitAnchors, resolveGainIconOrigins} from '@/client/console/consoleActionCommitMotion';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {motionSpan} from '@/client/console/session/sessionWaits';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const RESOLUTION_PAYOUT_STORY = declareStory('token:resolution-payout', {
+  says: 'an enacted resolution pays the chosen cards: tokens leave its printed icon for their capsules',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The ONE enacted-card instance on screen (the stage's hero while carried, the government otherwise). */
 export function enactedCardEl(): HTMLElement | undefined {
@@ -210,7 +219,7 @@ export async function runResolutionPayout(event: ResolutionPayoutEvent): Promise
   // touchdown), and the transport's abort battery closes the scope on a failure.
   // Each chip wears the kind ITS card took (a data holder's chip is data, a microbe holder's a microbe).
   const specs: Array<ResourceTransferSpec> = event.targets.map((t) => ({channel: 'card-resource', resource: t.resource, amount: t.amount, targetCard: t.card}));
-  await runResourceTransfers({
+  await runToldTransfers(RESOLUTION_PAYOUT_STORY, event.targets.map((t) => `${t.card} +${t.amount} ${t.resource}`).join(', '), {
     specs,
     // Born on the CARRIER CARD's own printed icon (the address table: a card
     // resource leaves the resolution's graphic — `resolveGainIconOrigins`

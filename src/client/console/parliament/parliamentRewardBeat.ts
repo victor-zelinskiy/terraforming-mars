@@ -60,7 +60,7 @@ import {StandardMoves} from '@/common/parliament/ParliamentTypes';
 import {RewardDelivery, rewardAddressOf} from '@/common/parliament/rewardAddress';
 import {RATING_RAIL_KEY, ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  beginPanelRewardHold, declareHeldAnswers, oweSurfaceTokens, releasePanelRewardHold, runResourceTransfers, settleSurfaceDebt,
+  beginPanelRewardHold, declareHeldAnswers, oweSurfaceTokens, releasePanelRewardHold, settleSurfaceDebt,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cardReactionAnswerFlight} from '@/client/console/cardReaction/cardReactionDirector';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -75,6 +75,15 @@ import {enterWorldBeatSitting, seedWorldMoveBeat} from './parliamentWorldBeat';
 import {sittingRiseOwed} from './sittingRise';
 import {releaseCareerGrantWalks, resetCareerGrantBeat, seedCareerGrantWalks} from './careerGrantBeat';
 import {releaseOrphanTableReceipts, releaseTableReceipts, resetTableReceiptBeat, seedTableReceipts} from './tableReceiptBeat';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const AGENDA_ANSWER_STORY = declareStory('token:agenda-answer', {
+  says: 'the table answers a rating of the Agenda: tokens leave the charter that answers for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The rail's key for the terraform rating (the score cell) — the transfer model's own (`resourceTransferModel.ts`), re-exported for the parliament's seeders. */
 export {RATING_RAIL_KEY};
@@ -333,8 +342,12 @@ export function agendaAnswerSettled(step?: number): Promise<void> {
  */
 async function flyAgendaAnswer(specs: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
   const flight = cardReactionAnswerFlight({rows: [...new Set(specs.map((spec) => railRowKey(spec)))]});
-  if (flight === undefined) {
+  const ticked = (what: string): void => {
     specs.forEach((spec) => releasePanelRewardHold(spec));
+    flightNotBegun(AGENDA_ANSWER_STORY, 'no-source', `${specs.map(railRowKey).join(', ')} — ${what}`, specs.length);
+  };
+  if (flight === undefined) {
+    ticked('no record of the table\'s answer is attached to the step');
     return;
   }
   try {
@@ -342,10 +355,10 @@ async function flyAgendaAnswer(specs: ReadonlyArray<ResourceTransferSpec>): Prom
     const tokens = specs.flatMap((spec) => flight.tokensOf?.(spec) ?? [spec]);
     const origins = tokens.map((spec) => flight.originOf(spec));
     if (!origins.every((o) => o !== undefined)) {
-      specs.forEach((spec) => releasePanelRewardHold(spec));
+      ticked('the charter that answers has no printed icon on screen to be born on');
       return;
     }
-    await runResourceTransfers({
+    await runToldTransfers(AGENDA_ANSWER_STORY, tokens.map(railRowKey).join(', '), {
       specs: tokens,
       source: {},
       origins,
