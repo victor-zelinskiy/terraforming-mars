@@ -44,11 +44,15 @@ function skeleton(value: unknown, depth: number): string {
     return '{}';
   }
   const record = value as Record<string, unknown>;
-  const members = Object.keys(record).filter((key) => !WORDS.has(key) && said(record[key])).sort().map((key) => {
+  // (A map keyed by cards says which cards they are — `cardResourceByCard{Pets, Fish}` — and that is a word, not a mark: one entry stands for all.)
+  const members = [...new Set(Object.keys(record).filter((key) => !WORDS.has(key) && said(record[key])).sort().map((key) => {
     const member = record[key];
+    if (/^[A-Z]/.test(key)) {
+      return typeof member === 'object' ? `*${skeleton(member, depth - 1)}` : '*';
+    }
     return key === 'type' || key === 'kind' || key === 'mode' || key === 'stage' || key === 'scope' ? `${key}=${String(member)}` :
       typeof member === 'object' ? `${key}${skeleton(member, depth - 1)}` : key;
-  });
+  }))];
   return `{${members.join(',')}}`;
 }
 

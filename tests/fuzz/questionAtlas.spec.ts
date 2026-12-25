@@ -13,6 +13,8 @@ describe('the atlas of the questions', () => {
     expect(questionKind({...ask([option('Do nothing'), option('Raise Venus')]), title: 'Another', promptId: 9}), 'other words').to.eq(plain);
     expect(questionKind(ask([option('Gain 1 plant'), option('Gain 3 heat', {warnings: ['removeOwnPlants']})])), 'an option that warns').not.to.eq(plain);
     expect(questionKind(ask([option('Gain 1 plant'), option('Gain 3 heat')], {choiceContext: {mode: 'reward', source: {kind: 'card', card: 'Pets'}}})), 'a marker').not.to.eq(plain);
+    const share = (cards: ReadonlyArray<string>) => questionKind(ask([option('a')], {prompt: {byCard: Object.fromEntries(cards.map((card) => [card, 'Animal']))}}));
+    expect(share(['Pets', 'Fish']), 'the cards a map is keyed by').to.eq(share(['Birds']));
     expect(questionKind(ask(Array.from({length: 12}, (_, i) => option(`${i}`)))), 'a crowd').not.to.eq(plain);
   });
 
