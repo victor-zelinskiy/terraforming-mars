@@ -732,6 +732,12 @@
     },
     "cursor/over/span.con-tdpg__label": {
       "accepted": "the developer's playground of tenders: a caption of the stand beside the cursor it demonstrates"
+    },
+    "copy/warning-sign/span.con-stdp__context-warning": {
+      "accepted": "a standard project whose tile a standing law replaces, or whose scale is full: the press buys less than the tile prints — a real warning, said once at the foot"
+    },
+    "copy/warning-sign/span.con-confirm__body-mark": {
+      "accepted": "a conversion whose step is empty or whose tile a standing law replaces: the one real warning of its confirm"
     }
   }
 }
