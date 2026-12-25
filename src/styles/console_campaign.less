@@ -1162,32 +1162,6 @@
     border-color: rgba(140, 152, 170, 0.28);
   }
 
-  /* The current world's fingerprint — a compact identity mark, never a map. */
-  &__fp {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    width: 2.1rem;
-
-    .map-fp {
-      width: 100%;
-    }
-  }
-
-  /* Calm state accent (non-action states; the action ones reuse .cm-game__turn). */
-  &__state {
-    margin-left: auto;
-    color: #a8b8cc;
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    white-space: nowrap;
-
-    &--ready { color: #9fe0c0; }
-    &--blocked { color: rgb(240, 168, 80); }
-    &--abandoned { color: #c9a0a0; }
-  }
-
   /* The route rail: 1/4 → 4/4 as four quiet segments. */
   &__rail {
     display: flex;
@@ -1207,19 +1181,6 @@
     }
   }
 
-  &__reason {
-    margin-top: 0.15rem;
-    color: rgb(240, 168, 80);
-    font-size: 0.78rem;
-  }
-
-  &__crown {
-    color: #ecd39a;
-    font-size: 0.8rem;
-    line-height: 1;
-  }
-
-  &__tp { color: #ecd39a; }
 }
 
 /* The delete confirm's stronger line for a still-running campaign. */
