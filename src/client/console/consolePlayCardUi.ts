@@ -63,6 +63,16 @@ export function releaseConsolePlayCardCommands(): void {
   consolePlayCardUi.released = true;
 }
 
+/**
+ * DOES THE COMPOSER STILL OWN THE SCREEN — its verbs on the bar AND the pad's presses? One question for both (CI #153 · #154,
+ * the two-window monkey): once it lets go, the hosted step stands above it (every release follows the step's push), and
+ * the bar read that step while the pad went on pressing the composer for the length of its fade — a frame a second on a
+ * window behind another, so seconds of presses taken by a surface that was leaving.
+ */
+export function playComposerServes(pending: unknown): boolean {
+  return pending !== undefined && !consolePlayCardUi.released;
+}
+
 /** The door closed under the release and the composer stays: its hints read again. */
 export function restoreConsolePlayCardCommands(): void {
   consolePlayCardUi.released = false;
