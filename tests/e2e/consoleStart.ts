@@ -242,12 +242,8 @@ async function awaitAbsorbersOpen(page: Page, code: string, names: ReadonlyArray
 export async function press(page: Page, code: string, settleMs = 700, opts: PressOptions = {}): Promise<void> {
   await timed('press', async () => {
     const gated = opts.absorbed !== 'allow';
-    if (gated && process.env.TM_E2E_VISUAL_CENSUS === '1' && fastPressOn()) {
-      // (A census pass only, and no timing spec: the screen this press leaves is looked at before it is left — `screenCensus.ts`.)
-      const {letTheCensusLook} = await import('./screenCensus');
-      await letTheCensusLook(page, (ms) => pollPause(page, ms));
-    }
     if (gated) {
+      await seenBeforeLeft(page);
       await awaitInputAccepted(page, code);
     } else {
       await awaitDecisionSettled(page, code);
@@ -311,6 +307,17 @@ export async function press(page: Page, code: string, settleMs = 700, opts: Pres
  */
 async function pollPause(page: Page, ms: number): Promise<void> {
   await page.waitForTimeout(ms);
+}
+
+/**
+ * A census pass only, and no timing spec: the screen a press leaves is looked at before it is left (`screenCensus.ts` · `letTheCensusLook`).
+ * A helper that opens a WINDOW for its press takes the look first: the window is the witness's, never the census's.
+ */
+async function seenBeforeLeft(page: Page): Promise<void> {
+  if (process.env.TM_E2E_VISUAL_CENSUS === '1' && fastPressOn()) {
+    const {letTheCensusLook} = await import('./screenCensus');
+    await letTheCensusLook(page, (ms) => pollPause(page, ms));
+  }
 }
 
 /**
@@ -781,6 +788,7 @@ export async function walkFocusUntil(
     // The witness gets the WHOLE window to move before «no move» is believed: the adaptive press returns
     // the moment the console is quiet, and the rail's name lands a beat after the cursor — read at once it
     // said «wall», the walk turned around, and a two-press walk became →←→←→→ (the press trace, 2026-10-21).
+    await seenBeforeLeft(page);
     const deadline = Date.now() + settleMs;
     await press(page, dir, settleMs);
     let now = await where();
@@ -1546,6 +1554,7 @@ export async function pressUntil(
     // A RETRY IS A SECOND PRESS ON WHATEVER THE FIRST ONE OPENED (tests.md) — so the witness gets the WHOLE
     // window before another press: with the adaptive press returning early, the first pilot re-pressed
     // 50 times across 12 tests where the witness was simply a beat late (94 → 144 presses, all green by luck).
+    await seenBeforeLeft(page);
     const deadline = Date.now() + settleMs;
     await press(page, code, settleMs);
     for (;;) {
