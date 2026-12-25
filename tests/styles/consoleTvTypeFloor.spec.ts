@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
-import less from 'less';
+import {createRequire} from 'module';
 import * as path from 'path';
 
 /**
@@ -59,6 +59,8 @@ describe('the type tokens (`--con-t-*`)', () => {
  * four fifths of the floor is either named by the TV profile or a MARK — a tick, a lock, a crown: a sign in its own disc, never a word to read.
  */
 describe('small print of the console on the couch', () => {
+  // (The compiler of the build itself — `npm run make:css`; the package states no types of its own.)
+  const less = createRequire(__filename)('less') as {render(source: string, options: {filename: string}): Promise<{css: string}>};
   const SMALL = 0.64; // (four fifths of it, .8rem)
   const MARKS = new Set([
     'cm-vk__key--done', 'cm-vk__key--lang', // the badge of a pad's button on the corner of a key
