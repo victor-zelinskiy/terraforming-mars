@@ -2,6 +2,7 @@ import {IPlayer} from '../IPlayer';
 import {IGame} from '../IGame';
 import {ICard} from '../cards/ICard';
 import {isIProjectCard} from '../cards/IProjectCard';
+import {IStandardProjectCard} from '../cards/IStandardProjectCard';
 import {isPreludeCard} from '../cards/prelude/IPreludeCard';
 import {armedPlayEffectsOf} from '../cards/armedPlayEffects';
 import {armedPlayForecastOf} from './armedPlayForecast';
@@ -1641,6 +1642,26 @@ export function rewardReactionForecast(
 }
 
 /**
+ * WHAT THE TABLE ANSWERS TO A STANDARD PROJECT before its press: the project's own bump through the reward pass above, then the PAYER's
+ * `onStandardProject` reactors in the live walk's order (`StandardProjectCard.onStandardProject` walks the payer's tableau), each through its
+ * co-located `standardProjectForecast` — a reactor with the live hook and no twin is an honest `unknown` — and what answers THEM. CrediCor's
+ * 4 M€ stood nowhere on the row of a project of 23: shown one price, paid another. `undefined` when nothing reacts. Read-only.
+ */
+export function standardProjectForecast(player: IPlayer, project: IStandardProjectCard, effects: ReadonlyArray<ActionEffect>): EffectForecast | undefined {
+  const ctx: EffectForecastContext = {operation: 'action', card: project, tiles: []};
+  const paid: Array<EffectForecastFact> = [];
+  for (const reactor of player.tableau) {
+    if (reactor.onStandardProject !== undefined) {
+      const own = reactor.standardProjectForecast?.(player, project);
+      paid.push(...(own ?? [unknownFor(reactor, player, player, 'standard-project', 'This card reacts to the project, but its result is not described')]));
+    }
+  }
+  const answers = [...paid, ...cascadeFacts(player, project, paid, ctx)].map((fact) => stampHosts(fact, project));
+  const facts = forecast.oncePerOperation([...rewardReactionFacts(player, project, effects), ...answers]);
+  return facts.length === 0 ? undefined : {...emptyEffectForecast(), facts, coverage: coverageOf(facts)};
+}
+
+/**
  * WHAT THE TABLE ANSWERS TO THE PATENT SALE of `count` cards (the standard
  * project «Sell patents» — `common/models/PatentSaleModel.ts`): the project's
  * own M€ through the reward pass above (a reactor to the gain, the parties,
@@ -1726,6 +1747,8 @@ export const FORECAST_HOOK_PAIRS: ReadonlyArray<{live: keyof ICard, forecast: ke
   {live: 'onGlobalParameterRaised', forecast: 'grantForecast'},
   // A colony built is a `colony` grant: every seat's «when any colony is placed».
   {live: 'onColonyAddedByAnyPlayer', forecast: 'grantForecast'},
+  // A standard project paid for: the payer's «after you pay for a standard project» — the project's own preview.
+  {live: 'onStandardProject', forecast: 'standardProjectForecast'},
   // The patent sale (TR46): the seller's «when you sell patents» — the sale prompt's `patentSale` model.
   {live: 'onPatentsSold', forecast: 'patentsSoldForecast'},
   // A trade (P90 Venus Trade Hub): the trader's «when you trade» — the colony's and the dock's trade previews.
