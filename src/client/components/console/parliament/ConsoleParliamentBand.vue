@@ -20,7 +20,7 @@
                node, whose own entrance is the step's arrival (PL-119) — the chips already read keep theirs. -->
           <template v-for="(chip, index) in line.chips" :key="chip.kind === 'agenda' ? 'agenda:' + chip.to : index">
             <span v-if="chip.kind === 'label'" class="con-band__chip con-band__chip--label"
-                  :class="{'con-band__chip--quiet': chip.tone === 'quiet'}" data-parl-band-chip="label">
+                  :class="{'con-band__chip--quiet': chip.tone === 'quiet'}" data-parl-band-chip="label" :data-parl-band-caption="chip.captionOf">
               <span class="con-band__text">{{ $t(chip.key) }}</span>
             </span>
             <span v-else-if="chip.kind === 'text'" class="con-band__chip con-band__chip--mark" :class="{'con-band__chip--quiet': chip.tone === 'dim'}" data-parl-band-chip="text">
@@ -750,8 +750,9 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
  *
  * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
  */
-// (Rungs 3 and 4 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.)
-const BAND_FIT_MAX = 4;
+// (Rung 3 — the caption before a seat, whose figure and name say it. Rungs 4 and 5 — a party's name, then a seat's — for a line whose
+// COUNT stood past the band: the rally's recount on 720.)
+const BAND_FIT_MAX = 5;
 const bandEl = useTemplateRef<HTMLElement>('bandEl');
 function fitLines(): void {
   const band = bandEl.value ?? undefined;
@@ -761,7 +762,9 @@ function fitLines(): void {
   for (const lineEl of Array.from(band.querySelectorAll<HTMLElement>('[data-parl-band-line]'))) {
     const row = lineEl.querySelector<HTMLElement>('.con-band__chips');
     if (row !== null) {
-      resolveLineFit(row, (level) => lineEl.setAttribute('data-band-fit', String(level)), BAND_FIT_MAX);
+      const words = Array.from(lineEl.querySelectorAll<HTMLElement>('.con-band__kicker, .con-band__text'));
+      resolveLineFit(row, (level) => lineEl.setAttribute('data-band-fit', String(level)), BAND_FIT_MAX,
+        () => words.some((word) => word.clientWidth > 0 && word.scrollWidth > word.clientWidth + 1));
     }
   }
 }

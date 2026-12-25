@@ -148,7 +148,7 @@
       <div v-if="notification.reveal !== undefined" class="con-notif__line con-notif__revealline">
         <span class="con-notif__dim" v-i18n>{{ revealVerb }}</span>
         <b v-if="notification.reveal.cards.length === 1" class="con-notif__card">{{ $t(notification.reveal.cards[0]) }}</b>
-        <span v-else class="con-notif__strong">{{ notification.reveal.cards.length }}&nbsp;<span v-i18n>cards</span></span>
+        <span v-else class="con-notif__strong">{{ translateTextWithParams('${0} cards', [String(notification.reveal.cards.length)]) }}</span>
         <span v-if="notification.reveal.origin === 'deck'" class="con-notif__result" v-i18n>{{ revealResultLabel }}</span>
       </div>
 

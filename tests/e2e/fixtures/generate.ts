@@ -8597,6 +8597,28 @@ function sponsoredProjectsTable(name: string, stopAt: 'vote' | 'pass'): void {
     },
   });
 }
+// ── parliament-tie-verdict: ONE PASS from a sitting whose vote ends in a TIE — red's cube, then blue's, on the longest of the names
+//    («Спонсируемые проекты»): the verdict says the resolution, the delegates, whose vote it was, the step it earns AND the rule that broke the
+//    tie. No table had ever ended a vote so, and the line stood cut in every word of it (a whole game, 2026-12-25). For
+//    console-parliament-verdict-tie.spec.ts. ──
+parliamentFixture('parliament-tie-verdict', {
+  resolution: SPONSORED_PROJECTS_ID,
+  votes: [1, 0],
+  agenda: [1, 1],
+  stopAt: 'pass',
+  arrange: ({p1, p2}) => {
+    p1.pendingInitialActions = [];
+    p2.pendingInitialActions = [];
+  },
+  expect: ({game}) => {
+    const copy = Game.deserialize(structuredClone(game.serialize()));
+    passTheViewer(copy);
+    const winner = (copy.parliament?.phase?.summary ?? copy.parliament?.lastPhase)?.winner;
+    if (winner?.tieBreak !== 'earlier-delegate' || winner.player !== copy.players[1].id) {
+      throw new Error(`parliament-tie-verdict: expected red to win by its earlier delegate, got ${JSON.stringify(winner)}`);
+    }
+  },
+});
 sponsoredProjectsTable('parliament-sponsored-assembly', 'pass');
 sponsoredProjectsTable('parliament-sponsored-vote', 'vote');
 // …and the RECEIPT'S DENSITY: the same sitting with EIGHT receiving cards on blue's table (the corporation and seven
