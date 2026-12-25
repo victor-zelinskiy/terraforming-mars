@@ -72,6 +72,11 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
+import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook';
+import {ownersWord} from '@/client/console/story/storyWitness';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {UntoldReason} from '@/common/diagnostics/stories';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {settled} from '@/client/console/kernel/flowScope';
 
@@ -394,6 +399,53 @@ const DEV = typeof process !== 'undefined' && process.env?.NODE_ENV !== 'product
 export function tradeLog(...parts: ReadonlyArray<unknown>): void {
   if (DEV) {
     console.debug('[colony-trade]', ...parts);
+  }
+}
+
+// ── the stories (FREEZE ZERO, stage 8: what of a trade was not shown is said in every build, never in the trace alone) ──
+
+const TRADE_COVER_STORY = declareStory('card:colony-cover', {
+  says: 'the cards of a trade lift off the cell that pays them and land on the reveal\'s places',
+  witness: 'touchdown',
+  measured: true,
+});
+const TRADE_ANSWER_STORY = declareStory('token:colony-trade-answer', {
+  says: 'a card answers the trade: its tokens leave its printed icon for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const TRACK_GLIDE_STORY = declareStory('scale:colony-track-glide', {
+  says: 'the marker of the traded colony walks its track',
+  witness: 'edge',
+  measured: true,
+});
+const TRACK_WAVE_STORY = declareStory('scale:colony-track-wave', {
+  says: 'the markers of the colonies walk their tracks, one after another',
+  witness: 'edge',
+  measured: true,
+});
+const TRADE_SCENE_STORY = declareStory('scene:colony-trade', {
+  says: 'the trade tells itself to its end: the reward, the bonus, the track going back',
+  witness: 'edge',
+  measured: false,
+});
+
+/** Where the trade is told: the workspace that shows the colonies — folded by the player for the board, it is their own screen. */
+const TRADE_STAGE: StoryStage = {
+  coveredByPlayer: () => (workspaceStackState.parked.length > 0 ? 'the workspace that shows the colonies is folded for the board' : undefined),
+};
+
+/** The layer could not fly the covers: the cards simply stand on their places. (Reduced motion owes no flight.) */
+export function tradeCoversNotFlown(reason: UntoldReason, what: string): void {
+  if (!colonyTradeState.reducedMotion) {
+    TRADE_COVER_STORY.untold(reason, 'appeared', `${colonyTradeState.colonyName}: ${what}`, {stage: TRADE_STAGE});
+  }
+}
+
+/** The layer could not walk the marker: the track stands at its new place at once. */
+export function trackGlideNotShown(what: string): void {
+  if (!colonyTradeState.reducedMotion) {
+    TRACK_GLIDE_STORY.untold('not-measured', 'snapped', `${colonyTradeState.colonyName} (${colonyTradeState.glideKind}): ${what}`, {stage: TRADE_STAGE});
   }
 }
 
@@ -882,7 +934,7 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   if (plannedViewerCards() > 0) {
     cancelRevealWait = tradeFlow.after(REVEAL_WAIT_MS, 'the promised cards\' reveal', () => {
       if (isLiveRun(run) && !ctx.revealSeen) {
-        tradeLog('promised cards never arrived — concluding without them');
+        TRADE_COVER_STORY.untold('ceiling', 'nothing', `${colonyTradeState.colonyName}: the ${plannedViewerCards()} card(s) of the manifest never came`, {stage: TRADE_STAGE});
         ctx.revealSeen = true;
         maybeAdvance();
       }
@@ -893,7 +945,8 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   clearCeiling();
   cancelCeiling = tradeFlow.after(TRADE_CEILING_MS, 'the transaction\'s ceiling', () => {
     if (isLiveRun(run)) {
-      tradeLog('transaction ceiling — concluding to committed state');
+      TRADE_SCENE_STORY.untold('ceiling', 'snapped',
+        `${colonyTradeState.colonyName} stood ${TRADE_CEILING_MS} ms in ${colonyTradeState.phase}/${colonyTradeState.cardScene} — concluded to the committed state`, {stage: TRADE_STAGE});
       concludeToCommitted();
     }
   });
@@ -971,9 +1024,14 @@ export function seedColonyTradeRewardHold(before?: PlayerViewModel, after?: Play
  */
 async function flyTradeAnswer(specs: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
   const flight = cardReactionAnswerFlight({block: ctx.answerBlock, rows: [...new Set(specs.map((spec) => railRowKey(spec)))]});
-  if (flight === undefined) {
+  const ticked = (what: string): void => {
     specs.forEach((spec) => releasePanelRewardHold(spec));
-    tradeLog('answer ticked (nothing attached)');
+    if (!colonyTradeState.reducedMotion) {
+      TRADE_ANSWER_STORY.untold('no-source', 'ticked', `${specs.map(railRowKey).join(', ')} — ${what}`, {units: specs.length, stage: TRADE_STAGE});
+    }
+  };
+  if (flight === undefined) {
+    ticked('no record of the answer is attached to the trade');
     return;
   }
   try {
@@ -981,11 +1039,11 @@ async function flyTradeAnswer(specs: ReadonlyArray<ResourceTransferSpec>): Promi
     const tokens = specs.flatMap((spec) => flight.tokensOf?.(spec) ?? [spec]);
     const origins = tokens.map((spec) => flight.originOf(spec));
     if (!origins.every((o) => o !== undefined)) {
-      specs.forEach((spec) => releasePanelRewardHold(spec));
-      tradeLog('answer ticked (no origin)');
+      ticked('the card that answers has no printed icon on screen to be born on');
       return;
     }
-    await runResourceTransfers({specs: tokens, source: {}, origins, arrival: 'auto', onArrive: (spec) => releasePanelRewardHold(spec)});
+    await runToldTransfers(TRADE_ANSWER_STORY, `${colonyTradeState.colonyName}: ${tokens.map(railRowKey).join(', ')}`,
+      {specs: tokens, source: {}, origins, arrival: 'auto', onArrive: (spec) => releasePanelRewardHold(spec)});
     tradeLog('answer landed', tokens.length);
   } finally {
     flight.onLeft();
@@ -1666,7 +1724,7 @@ export function colonyTrackWaveDiag(): {active: boolean, tiles: number, lastFini
 }
 
 /** The answer the wave owes its caller — given with HOW the wave ended (`landed` · `net` · `session` · …). */
-const waveResolver = owedAnswer<[why: string]>('colony-trade:wave', {orphaned: () => ['session']});
+const waveResolver = owedAnswer<[why: TrackWaveEnd]>('colony-trade:wave', {orphaned: () => ['session']});
 /**
  * THE WAVE'S RUN (the same law): `scene:colony-track-wave#n`, from the request to the wave's end. It owns the wave's
  * net; when the game screen leaves under it the wave is finished (`orphaned` — every hold released, the request
@@ -1679,6 +1737,33 @@ const waveFlow = createFlowRun('colony-track-wave', {
   },
   orphaned: () => finishColonyTrackWave('session'),
 });
+/** How a wave ends: its last marker landed · the layer could not show it (three ways) · a net · the next request · its flow over · the screen left. */
+export type TrackWaveEnd = 'landed' | 'no plan' | 'no standing table' | 'no markers' | 'net' | 'hold' | 're-request' | 'abort' | 'session';
+
+/** The wave's story ends as the wave did — a net's end is the net's own line (its story already ended with it). */
+function endWaveStory(story: Story, why: TrackWaveEnd, tiles: string): void {
+  switch (why) {
+  case 'landed':
+    story.told(ownersWord());
+    return;
+  case 'net':
+  case 'hold':
+    story.untoldBy('ceiling', 'snapped', why === 'net' ? 'colony-track:wave' : 'hold:colony-track-wave');
+    return;
+  case 're-request':
+    story.untold('superseded', 'snapped', `${tiles} — the next wave was asked for over it`);
+    return;
+  case 'abort':
+    story.untold('host-gone', 'snapped', `${tiles} — the flow that promised the move was over`);
+    return;
+  case 'session':
+    story.cut('left');
+    return;
+  default:
+    story.untold('not-measured', 'snapped', `${tiles} — ${why}`);
+  }
+}
+
 /** The landed cells' one-shot glow outlives the wave by design: which wave's glow stands (a newer wave supersedes it). */
 let waveGlowSeq = 0;
 
@@ -1738,19 +1823,29 @@ export function requestColonyTrackWave(
   colonyTrackWaveState.nonce++;
   tradeLog('track wave', moves.length, 'tiles', reduced ? '(short form)' : '');
   const maxMs = motionCeilingMs(plan.totalMs + TRACK_WAVE_NET_MS);
+  // THE PROMISE of the walk — the table may still be on its way up (the layer waits for it), so its stage is asked. The
+  // short form (reduced motion, the performance mode) owes none.
+  const story = reduced ? undefined : TRACK_WAVE_STORY.open({units: moves.length, stage: TRADE_STAGE});
+  let told = story === undefined;
+  story?.scope.onEnd(() => {
+    told = true;
+  });
   return new Promise<void>((resolve) => {
     // THE WAVE IS A NODE OF THE WAIT GRAPH for as long as it stands: MET by its landing (every marker landed and the
     // table read), SAID by its net — and let go quietly on every other ending (the layer's honest degradations, the
     // game screen leaving). The answer owed to the caller is where the wave's ending reaches the node: one place.
     const wait = beginCeilingWait({
       id: 'colony-track:wave', owner: 'consoleColonyTrade', what: 'every marker of the wave landed and its table read',
-      maxMs, detail: `${moves.length} tile(s)`,
+      maxMs, detail: `${moves.length} tile(s)`, ...(story !== undefined ? {story: {of: story, shown: 'snapped' as const}} : {}),
     });
     waveResolver.arm((why) => {
       if (why === 'landed') {
         wait.met();
       }
       wait.end();
+      if (story !== undefined && !told) {
+        endWaveStory(story, why, `${moves.length} tile(s)`);
+      }
       resolve();
     });
     const run = waveFlow.begin(`${moves.length} tile(s)`);
@@ -1801,7 +1896,7 @@ export function noteColonyTrackWaveLanded(colony: ColonyName, cell: number, move
  * fired, or the scene could not stand): every hold is released, the stage
  * clears, the request resolves. Idempotent.
  */
-export function finishColonyTrackWave(why = 'landed'): void {
+export function finishColonyTrackWave(why: TrackWaveEnd = 'landed'): void {
   // (Read BEFORE the run ends: the flag is the run's life — it falls with it, whatever the release below throws.)
   const onStage = colonyTrackWaveState.active;
   waveFlow.end(); // its net goes with it — and its flag
@@ -1838,7 +1933,7 @@ registerAnimationHoldSupplier('colony-track-wave', () => colonyTrackWaveState.ac
       return;
     }
     console.warn(`[colony-track-wave] wave of ${colonyTrackWaveState.moves.length} tile(s): outlived its ceiling — ended`);
-    finishColonyTrackWave('ceiling');
+    finishColonyTrackWave('hold');
   },
 });
 

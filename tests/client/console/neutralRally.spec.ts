@@ -314,7 +314,7 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       rallyVoteLanded(RALLY.votes[0]);
       expect(winningShownOf(hc)).is.true;
       expect(winningShownOf(ac)).is.false;
-      releaseNeutralRallyHolds('done');
+      releaseNeutralRallyHolds('flown');
       expect(winningShownOf(hc), 'no rally — the model answers').is.true;
     });
   });

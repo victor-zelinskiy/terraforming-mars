@@ -75,7 +75,7 @@ import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {ActionCommitPlan, ActionCommitRail, actionCommitState, onActionCommitRelease} from '@/client/console/consoleActionCommit';
 import {centreEndOf, pulseCommitRing} from '@/client/console/consoleActionCommitMotion';
 import {ResourceTransferSpec, TransferEnd, TransferEndLike} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {RailAnswerFlight, flyRailReward, flyRailRewardLink, railRewardHoldsAnswer, railRewardOwed, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailAnswerFlight, flyRailReward, flyRailRewardLink, railRewardHoldsAnswer, railRewardOwed, railRewardPending, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {
   SURFACE_CLEAR_CEILING_MS, noteTransferTrail, oweSurfaceTokens, settleSurfaceDebt, surfaceClear, surfaceHoldsTokens,
@@ -249,7 +249,7 @@ function resetHalf(why: string): void {
     noteTransferTrail('rail:end', {card: actionCommitRailState.card, phase: actionCommitRailState.phase, link: actionCommitRailState.link, why: why === '' ? 'flown' : why});
   }
   // The score cell's shares of the cards this chain fed tick on their tokens' touchdowns; whatever is left ends here, named.
-  releaseVpShares(ACTION_COMMIT_VP_OWNER, {why});
+  releaseVpShares(ACTION_COMMIT_VP_OWNER, {untold: {reason: 'interrupted', what: why === '' ? 'the chain ended without the card\'s token' : why}});
   dropVpClaim(ACTION_COMMIT_VP_OWNER);
   actionCommitRailState.ended++;
   actionCommitRailState.card = '';
@@ -264,7 +264,7 @@ function resetHalf(why: string): void {
 }
 
 /** End the half early: every row it still holds ticks now (honestly late, never lost). */
-function endHalf(why: string): void {
+function endHalf(why: RailRelease): void {
   const rail = seededRailRef.value;
   resetHalf(why);
   if (rail !== undefined) {

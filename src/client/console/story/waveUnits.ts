@@ -1,0 +1,73 @@
+/*
+ * @console-shared LIVE — console native stands on this file.
+ *
+ * A WAVE OF TOKENS TOLD BY ITS STORY (FREEZE ZERO, stage 8 — docs/claude/console/freeze-zero/PLAN.md § 8). The bridge
+ * between the transfer engine's three words of one flight (`onDegrade` · `onTouchdown` · the run's own resolution) and
+ * the units of a story: the opening's bonus gain wrote it first (issue #161), and every teller whose promise is a token
+ * hands its run these three — the order the engine speaks in is known here alone.
+ */
+import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
+import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import type {Story} from '@/client/console/story/storyBook';
+import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
+
+/**
+ * THE WAVE's UNITS — each spec of the wave ends the story's unit ONCE, by the engine's own word: TOLD only by its own
+ * touchdown (`transferTouchdown` — the report the engine reads for its end sentinels); a flight never flown by the
+ * engine's degrade (`transferDegraded`). A lost end's degrade waits for the report that follows it in the same
+ * handler (the report is the truer word — a token its catch-up absorbed before it left its source is reported lost
+ * AND unflown). A safety that fired and the late touchdowns behind it: the first word stands. The run resolved and a
+ * unit no word reached: it is ended now — never left standing.
+ * `subject` — whose tokens they are (a card, a seat): an untold unit's words begin with it, or the line names a wave of
+ * nobody's.
+ */
+export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpec>, subject = ''): {
+  degraded: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void,
+  touchedDown: (spec: ResourceTransferSpec, report: TransferFlightReport, safetyFired: boolean) => void,
+  close: () => void,
+} {
+  const ended = new Set<ResourceTransferSpec>();
+  const pending = new Map<ResourceTransferSpec, TransferDegradeReason>();
+  // The story's end, HEARD (its scope's end — the teller's own record, never a read of the book): from then on a unit of
+  // the wave has nothing to end.
+  let over = false;
+  story.scope.onEnd(() => {
+    over = true;
+  });
+  const end = (spec: ResourceTransferSpec, verdict: StoryVerdict): void => {
+    if (ended.has(spec)) {
+      return;
+    }
+    ended.add(spec);
+    pending.delete(spec);
+    // (A story that ended by another word — the game screen left — takes no unit of a wave that outlived it.)
+    if (!over) {
+      story.unit(subject === '' || isTold(verdict) ? verdict : {...verdict, what: `${subject} — ${verdict.what ?? verdict.untold}`});
+    }
+  };
+  return {
+    degraded: (spec, why) => {
+      if (why === 'source-gone' || why === 'destination-gone') {
+        pending.set(spec, why);
+        return;
+      }
+      end(spec, transferDegraded(why));
+    },
+    touchedDown: (spec, report, safetyFired) => end(spec, transferTouchdown(report, safetyFired)),
+    close: () => {
+      for (const spec of specs) {
+        const lost = pending.get(spec);
+        if (lost !== undefined) {
+          end(spec, transferDegraded(lost));
+        } else if (!over && ended.size === 0 && consoleReducedMotionActive()) {
+          // (The setting turned on between the promise and the flight: the engine flew nothing — by design.)
+          story.design('reduced-motion');
+        } else {
+          end(spec, {untold: 'interrupted', shown: 'ticked', what: 'the wave returned without its verdict'});
+        }
+      }
+    },
+  };
+}

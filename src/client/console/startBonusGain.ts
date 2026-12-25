@@ -79,16 +79,15 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {BonusGainRow, bonusActionGains, bonusActionSource, bonusActionsOwed} from '@/client/console/bonusAction';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  beginPanelRewardHold, noteTransferTrail, releasePanelRewardHold, runResourceTransfers, TransferDegradeReason,
+  beginPanelRewardHold, noteTransferTrail, releasePanelRewardHold, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import {firstVisibleEnd, fullscreenCoverAt, TransferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
 import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook';
-import {StoryVerdict, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
+import {waveUnits} from '@/client/console/story/waveUnits';
 import {blockingHoldsPlaying} from '@/client/components/presentation/animationHold';
 import {workspaceFrameMounted, workspaceFrameOffStage, workspaceFrameParked, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {isTransientBeat, surfacePhaseOf} from '@/client/console/workspaceBeatStall';
@@ -745,7 +744,7 @@ function flyBonusGain(record: GainRecord): void {
   const {reward, story} = record;
   noteTransferTrail('bonus-gain:wave', {kind: reward.kind, point: reward.point !== undefined});
   story.telling();
-  const units = bonusGainWaveUnits(story, reward.specs);
+  const units = waveUnits(story, reward.specs);
   void runResourceTransfers({
     specs: reward.specs,
     source: reward.point !== undefined ? {point: reward.point} : {selectors: bonusGainSourceSelectors(reward.source)},
@@ -754,63 +753,6 @@ function flyBonusGain(record: GainRecord): void {
     onDegrade: units.degraded,
     onTouchdown: units.touchedDown,
   }).then(() => units.close());
-}
-
-/**
- * THE WAVE's UNITS — each spec of the wave ends the story's unit ONCE, by the engine's own word: TOLD only by its own
- * touchdown (`transferTouchdown` — the report the engine reads for its end sentinels); a flight never flown by the
- * engine's degrade (`transferDegraded`). A lost end's degrade waits for the report that follows it in the same
- * handler (the report is the truer word — a token its catch-up absorbed before it left its source is reported lost
- * AND unflown). A safety that fired and the late touchdowns behind it: the first word stands. The run resolved and a
- * unit no word reached: it is ended now — never left standing.
- */
-export function bonusGainWaveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpec>): {
-  degraded: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void,
-  touchedDown: (spec: ResourceTransferSpec, report: TransferFlightReport, safetyFired: boolean) => void,
-  close: () => void,
-} {
-  const ended = new Set<ResourceTransferSpec>();
-  const pending = new Map<ResourceTransferSpec, TransferDegradeReason>();
-  // The story's end, HEARD (its scope's end — the teller's own record, never a read of the book): from then on a unit of
-  // the wave has nothing to end.
-  let over = false;
-  story.scope.onEnd(() => {
-    over = true;
-  });
-  const end = (spec: ResourceTransferSpec, verdict: StoryVerdict): void => {
-    if (ended.has(spec)) {
-      return;
-    }
-    ended.add(spec);
-    pending.delete(spec);
-    // (A story that ended by another word — the game screen left — takes no unit of a wave that outlived it.)
-    if (!over) {
-      story.unit(verdict);
-    }
-  };
-  return {
-    degraded: (spec, why) => {
-      if (why === 'source-gone' || why === 'destination-gone') {
-        pending.set(spec, why);
-        return;
-      }
-      end(spec, transferDegraded(why));
-    },
-    touchedDown: (spec, report, safetyFired) => end(spec, transferTouchdown(report, safetyFired)),
-    close: () => {
-      for (const spec of specs) {
-        const lost = pending.get(spec);
-        if (lost !== undefined) {
-          end(spec, transferDegraded(lost));
-        } else if (!over && ended.size === 0 && consoleReducedMotionActive()) {
-          // (The setting turned on between the promise and the flight: the engine flew nothing — by design.)
-          story.design('reduced-motion');
-        } else {
-          end(spec, {untold: 'interrupted', shown: 'ticked', what: 'the wave returned without its verdict'});
-        }
-      }
-    },
-  };
 }
 
 /** Full reset (game switch, an abort, test cleanup): a gain still owed ended with the game screen — `cut left`. */

@@ -442,6 +442,19 @@ describe('story book', () => {
       expect(stories()).to.have.length(1);
     });
 
+    it('…and a teller taken down inside the pass that says its own word («aborted», a door) is cut by the leave all the same', () => {
+      const story = WAVE.open();
+      hostReset = () => {
+        story.untold('host-gone', 'ticked', 'the scene was aborted');
+        WAVE.untold('no-source', 'ticked', 'its source left with the screen');
+      };
+      leaveConsoleSession();
+      expect(story.ended).to.deep.eq({is: 'cut', by: 'left'});
+      expect(said, 'true words, and it is the player who left').to.deep.eq([]);
+      expect(book().tally['token:spec-wave']).to.deep.eq(count({opened: 2, cut: 2}));
+      expect(unbalanced(book().tally, book().open)).to.deep.eq([]);
+    });
+
     it('…and a session that ends with no pass at all (a shell that died without its hooks) is the same leave', () => {
       const story = WAVE.open({owner: consoleSessionScope().open('scene', 'spec-owner')});
       let released = 0;

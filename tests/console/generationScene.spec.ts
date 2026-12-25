@@ -77,7 +77,7 @@ describe('the generation scene — the pure half (TR61)', () => {
     await runGenerationFlip(still, displayed);
     expect(generationSceneState.phase).eq('flip');
     expect(displayed.game.generation).eq(2);
-    endGenerationScene('test');
+    endGenerationScene('reset');
     expect(generationSceneState.phase).eq('idle');
 
     resetGenerationScene();
@@ -97,7 +97,7 @@ describe('the generation scene — the pure half (TR61)', () => {
     noteGenerationFlipEnd(2);
     await beat;
     expect(settled).is.true;
-    endGenerationScene('test');
+    endGenerationScene('reset');
   });
 
   // The owner, 2026-10-26: the standard income does not fly (a fan of chips off every badge overloaded the beat) —
@@ -119,9 +119,9 @@ describe('the generation scene — the pure half (TR61)', () => {
     expect(seedGenerationIncomeHold(before, after, event)).is.false;
     expect(railRewardPending(GENERATION_INCOME_KEY)).is.false;
     expect(generationSceneState.phase).eq('income');
-    endGenerationScene('test');
+    endGenerationScene('reset');
     expect(generationSceneState.phase).eq('idle');
-    expect(generationSceneState.lastEnd).eq('test');
+    expect(generationSceneState.lastEnd).eq('reset');
   });
 
   // R07 Pristar: a card's own production hook pays INSIDE the phase, and the record names it (`hooks`) — its payment
@@ -182,7 +182,7 @@ describe('the generation scene — the pure half (TR61)', () => {
     // Under the server runner there is no DOM, but the seed is pure: it either holds (reduced motion off) or refuses.
     const held = seedGenerationIncomeHold(before, after, event);
     expect(held).eq(railRewardPending(GENERATION_INCOME_KEY));
-    endGenerationScene('test');
+    endGenerationScene('reset');
     expect(railRewardPending(GENERATION_INCOME_KEY), 'an interrupt releases every held row').is.false;
   });
 
@@ -195,7 +195,7 @@ describe('the generation scene — the pure half (TR61)', () => {
     expect(seedGenerationIncomeHold(before, after, event)).is.false;
     expect(railRewardPending(GENERATION_INCOME_KEY)).is.false;
     expect(generationSceneState.phase).eq('income');
-    endGenerationScene('test');
+    endGenerationScene('reset');
   });
 
   /*
@@ -230,7 +230,7 @@ describe('the generation scene — the pure half (TR61)', () => {
     expect(generationSceneState.phase).eq('income');
     seedGenerationIncomeHold(before, after, undefined);
     expect(generationSceneState.phase, 'a scene in the middle of its phrase is its own response\'s').eq('income');
-    endGenerationScene('test');
+    endGenerationScene('reset');
   });
 
   /*
@@ -278,10 +278,10 @@ describe('the generation scene — the pure half (TR61)', () => {
       const run = runGenerationIncomeFlights(() => after);
       await Promise.resolve();
       await Promise.resolve();
-      endGenerationScene('interrupted');
+      endGenerationScene('superseded');
       release!();
       await run;
-      expect(generationSceneState.lastEnd, 'the interrupt is the scene end, never the conclusion').eq('interrupted');
+      expect(generationSceneState.lastEnd, 'the interrupt is the scene end, never the conclusion').eq('superseded');
       expect(generationSceneState.rose).eq('');
     });
 
@@ -332,7 +332,7 @@ describe('the generation scene — the pure half (TR61)', () => {
       generationSceneState.riseInto = into;
       expect(generationScenePlaysOver(), `a rise into «${into}»`).to.eq(plays);
     }
-    endGenerationScene('test');
+    endGenerationScene('reset');
     expect([generationSceneState.phase, generationSceneState.riseInto], 'the end takes the destination with the phase').to.deep.eq(['idle', '']);
   });
 });

@@ -400,7 +400,7 @@ import {
   workspaceSceneHidden,
 } from '@/client/console/consoleWorkspaceStack';
 import {AGENDA_WALK_STEP_STAGE, DELEGATE_GRANT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, taskFor} from '@/client/console/consoleTaskRouter';
-import {adoptWorkspaceFrame, frameServing, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceKindSpec} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, frameServing, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameParked, workspaceFramePhase, workspaceKindSpec} from '@/client/console/consoleWorkspaceStack';
 import {Phase} from '@/common/Phase';
 import {grantSeriesCountText, grantSeriesShown} from '@/client/console/parliament/grantSeries';
 import {$t, translateText} from '@/client/directives/i18n';
@@ -3037,7 +3037,7 @@ function planOpening(position: SittingPosition): void {
     sittingMotion.resultsRevealed = true;
     resetParliamentHolds();
     // …and a rating owed to the enactment's tail (TR63) has no tail left to ride: it ticks now — the card too (TR62).
-    releaseUntoldRulingRatings('re-read');
+    releaseUntoldRulingRatings({reason: 'superseded', what: 'the sitting is re-read past its enactment'});
     letRulingChangeParkGo(key);
     parliamentRewardState.receiptShowing = false;
     parliamentFlow.sittingPage = position.pages.length - 1;
@@ -3045,7 +3045,7 @@ function planOpening(position: SittingPosition): void {
   }
   // Past an enactment this session already told: the tail will not replay — an owed rating ticks now.
   if (played('enact')) {
-    releaseUntoldRulingRatings('enact-told');
+    releaseUntoldRulingRatings({reason: 'superseded', what: 'the enactment was told already — the walk goes on past it'});
     letRulingChangeParkGo(key);
   }
   const receipt = takeTileReceipt(key);
@@ -3422,6 +3422,7 @@ function onStageLeave(el: Element, done: () => void): void {
   });
 }
 function onStageEnterCancelled(el: Element): void {
+  stageEntering.value = false;
   (el as HTMLElement).style.clipPath = '';
   settleRow(tableTierEl.value ?? undefined, !stagePanelUp.value);
 }
@@ -4320,7 +4321,9 @@ onBeforeUnmount(() => {
   endTableAnswerAsk();
   // …and a rating owed to the enactment's tail (TR63), under the same law as the rewards above: never held for a
   // stage that is gone (a delivery in flight finishes its own touchdowns).
-  releaseOrphanRulingRatings('unmount');
+  // …folded by the PLAYER (the frame is parked) it is their cut; the section taken away under it is the product's own.
+  releaseOrphanRulingRatings(workspaceFrameParked('parliament') ? {cut: 'collapse'} :
+    {reason: 'host-gone', what: 'the Parliament left the screen before the enactment\'s tail told it'});
   // The zone's host retracts its frame slot unconditionally (the embed contract): a nested frame
   // pointed at a destroyed node would mount outside the document.
   // …ITS OWN frame's — the three writes resolve by KIND, and a frame of another epoch standing in the stack carries

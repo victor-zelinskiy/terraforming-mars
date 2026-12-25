@@ -25,7 +25,7 @@ import {shallowRef} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {ResourceTransferSpec, TransferEnd} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {flyRailRewardLink, railRewardOwed, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {flyRailRewardLink, railRewardOwed, railRewardPending, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {firstVisibleEnd} from '@/client/console/resourceTransfer/transferEndVisible';
 import {centreEndOf} from '@/client/console/consoleActionCommitMotion';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -159,7 +159,7 @@ async function awaitPriceEnd(maxMs: number): Promise<TransferEnd | undefined> {
 const PRICE_END_LOOK_MS = 16;
 
 /** A refused / abandoned / yielded commit: whatever the price holds ticks now (honestly late, never lost). */
-export function releaseMaPrice(why: string): void {
+export function releaseMaPrice(why: RailRelease): void {
   if (armedRef.value !== undefined) {
     noteTransferTrail('rail:end', {key: KEY, why});
   }

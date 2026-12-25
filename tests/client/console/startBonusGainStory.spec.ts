@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {flushPromises} from '@vue/test-utils';
 import {
   armBonusGainClaim, askBonusGainTurn, BONUS_GAIN_DUE_MS, BONUS_GAIN_VISIT_MS, bonusGainRewardState, bonusGainStands, BonusGainFacts, bonusGainTurn,
-  bonusGainWaveUnits, noteBonusGainRows, registerBonusGainStage, resetBonusGainReward, seedBonusGainRewardHold,
+  noteBonusGainRows, registerBonusGainStage, resetBonusGainReward, seedBonusGainRewardHold,
 } from '@/client/console/startBonusGain';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {beginConsoleSession, endConsoleSession, leaveConsoleSession} from '@/client/console/session/consoleSession';
@@ -12,6 +12,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetPresentationLedger, presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {declareStory, setStoryWorld, storyBookSnapshot} from '@/client/console/story/storyBook';
+import {waveUnits} from '@/client/console/story/waveUnits';
 import {registerAnimationHoldSupplier, unregisterAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {
   collapseWorkspaceStack, enterWorkspace, popWorkspaceFrame, resetWorkspaceStack, setWorkspaceFramePhase,
@@ -872,7 +873,7 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
   }
 });
 
-describe('#161 · the wave\'s units — each ends ONCE, told only by its own touchdown (bonusGainWaveUnits)', () => {
+describe('#161 · the wave\'s units — each ends ONCE, told only by its own touchdown (waveUnits)', () => {
   const SPEC_GAIN = declareStory('token:spec-gain', {says: 'a spec wave of the bonus gain', witness: 'touchdown', measured: true});
   let clock: ManualFlowClock;
   let said: Array<string> = [];
@@ -898,7 +899,7 @@ describe('#161 · the wave\'s units — each ends ONCE, told only by its own tou
 
   it('every unit at its own touchdown: TOLD by the touchdown witness, one count, no line', () => {
     const story = SPEC_GAIN.open({units: 2});
-    const units = bonusGainWaveUnits(story, [steel, mc]);
+    const units = waveUnits(story, [steel, mc]);
     units.touchedDown(steel, {born: 'painted', end: 'live'}, false);
     expect(story.ended).to.eq(undefined);
     units.touchedDown(mc, {born: 'painted', end: 'live'}, false);
@@ -909,7 +910,7 @@ describe('#161 · the wave\'s units — each ends ONCE, told only by its own tou
 
   it('the wave\'s safety, then the late touchdowns: the safety\'s word stands — never a second end', () => {
     const story = SPEC_GAIN.open({units: 2});
-    const units = bonusGainWaveUnits(story, [steel, mc]);
+    const units = waveUnits(story, [steel, mc]);
     units.degraded(steel, 'stalled');
     units.degraded(mc, 'stalled');
     units.touchedDown(steel, {born: 'painted', end: 'live'}, true);
@@ -920,7 +921,7 @@ describe('#161 · the wave\'s units — each ends ONCE, told only by its own tou
 
   it('the engine\'s «destination gone» beside its report of a token that never left its source: the REPORT is the word (safety)', () => {
     const story = SPEC_GAIN.open({units: 1});
-    const units = bonusGainWaveUnits(story, [mc]);
+    const units = waveUnits(story, [mc]);
     units.degraded(mc, 'destination-gone');
     units.touchedDown(mc, {born: 'painted', end: 'lost', caughtUp: 'unflown'}, false);
     expect(story.ended).to.deep.include({is: 'untold', reason: 'safety'});
@@ -928,7 +929,7 @@ describe('#161 · the wave\'s units — each ends ONCE, told only by its own tou
 
   it('a run that resolved with a unit no verdict reached: that unit is ended `interrupted` at the close — never left standing', () => {
     const story = SPEC_GAIN.open({units: 2});
-    const units = bonusGainWaveUnits(story, [steel, mc]);
+    const units = waveUnits(story, [steel, mc]);
     units.touchedDown(steel, {born: 'painted', end: 'live'}, false);
     units.close();
     expect(story.ended).to.deep.include({is: 'untold', reason: 'interrupted', shown: 'ticked'});

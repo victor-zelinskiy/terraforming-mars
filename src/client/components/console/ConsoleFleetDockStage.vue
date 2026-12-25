@@ -1494,7 +1494,7 @@ onBeforeUnmount(() => {
   // the placement is server state and comes up on its own. A CONCLUDING scene
   // is released by its root's detachment, which this unmount is part of.
   if (scene.holding && scene.card === props.card && scene.phase !== 'conclude') {
-    endFleetDockScene('stage-unmounted');
+    endFleetDockScene('unmount');
   } else if (!scene.holding) {
     // A stage that left before its answer came: the plan it armed is void.
     disarmFleetDockScene(props.card);

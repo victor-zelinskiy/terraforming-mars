@@ -10,6 +10,9 @@ import {
 } from '@/client/console/resourceTransfer/railReward';
 import {RATING_RAIL_KEY as PARLIAMENT_KEY} from '@/client/console/parliament/parliamentRewardBeat';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {storyBookSnapshot} from '@/client/console/story/storyBook';
+import {unbalanced} from '@/common/diagnostics/stories';
+import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 
 /*
  * A REWARD ON THE RAIL (`railReward.ts`) — the class beat behind «the TR
@@ -145,7 +148,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(railRewardPending(KEY)).is.true;
       expect(blockingAnimationHoldCount()).eq(before + 1);
       expect(activeAnimationHoldLabels().some((label) => label.startsWith('rail-reward'))).is.true;
-      releaseRailReward(KEY, 'test');
+      releaseRailReward(KEY, 'reset');
       expect(blockingAnimationHoldCount()).eq(before);
     });
 
@@ -156,10 +159,46 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(railRewardState.degraded).deep.eq({key: KEY, why: 'mismatch', detail: 'stock:rating: expected +1, applied +0'});
     });
 
+    it('a reward let go before its flight is a story: untold by its owner\'s word, counted for a net, nothing for a screen that left', () => {
+      const said: Array<string> = [];
+      const warn = console.warn;
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+      const untold = (column: string) => storyBookSnapshot().tally['token:rail-reward']?.untold[column] ?? 0;
+      const seed = () => seedRailReward(KEY, {cause: [TR], reactions: [GREENS]}, view({tr: 20, mc: 0}), view({tr: 21, mc: 2}));
+      const [gone, ceiling, covered] = ['host-gone@painted', 'ceiling@painted', 'host-gone@cover'].map(untold);
+      try {
+        seed();
+        releaseRailReward(KEY, 'unmount');
+        expect(said.join('\n')).to.contain('[story] untold token:rail-reward — host-gone, shown ticked — 2 units — test-owner: stock:rating+1, stock:megacredits+2 — let go while held (unmount)');
+        expect(untold('host-gone@painted')).eq(gone + 1);
+        said.length = 0;
+        // The hold's ceiling has a line of its own: the story is counted, never said twice.
+        seed();
+        releaseRailReward(KEY, 'ceiling');
+        expect(untold('ceiling@painted')).eq(ceiling + 1);
+        // The game screen left: nobody is owed anything.
+        seed();
+        releaseRailReward(KEY, 'reset');
+        expect(said.filter((line) => line.startsWith('[story]'))).deep.eq([]);
+        // The player folded the workspace that pays it: their own screen, planned.
+        workspaceStackState.parked = [{kind: 'card-actions'}] as unknown as typeof workspaceStackState.parked;
+        seed();
+        releaseRailReward(KEY, 'unmount');
+        expect(untold('host-gone@cover')).eq(covered + 1);
+        expect(said.join('\n')).to.contain('(planned: ');
+      } finally {
+        console.warn = warn;
+        workspaceStackState.parked = [];
+      }
+      expect(unbalanced(storyBookSnapshot().tally, storyBookSnapshot().open)).deep.eq([]);
+    });
+
     it('an interrupt releases every row at once, idempotently, and a later flight finds nothing', async () => {
       seedRailReward(KEY, {cause: [TR], reactions: [GREENS]}, view({tr: 20, mc: 0}), view({tr: 21, mc: 2}));
-      releaseRailReward(KEY, 'stage-unmounted');
-      releaseRailReward(KEY, 'stage-unmounted');
+      releaseRailReward(KEY, 'unmount');
+      releaseRailReward(KEY, 'unmount');
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(heldStock('megacredits')).eq(0);
       expect(railRewardPending(KEY)).is.false;
@@ -186,7 +225,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       seedRailReward('a', {cause: [TR], reactions: []}, view({tr: 20}), view({tr: 21}));
       seedRailReward('b', {cause: [TR], reactions: []}, view({tr: 20}), view({tr: 21}));
       expect(heldStock(RATING_RAIL_KEY)).eq(2);
-      releaseRailReward('a', 'test');
+      releaseRailReward('a', 'reset');
       expect(heldStock(RATING_RAIL_KEY), 'the other owner\'s token is still owed').eq(1);
     });
   });
@@ -259,7 +298,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       await Promise.resolve();
       await Promise.resolve();
       expect(heldStock('megacredits')).eq(2);
-      releaseRailReward(KEY, 'stage-unmounted');
+      releaseRailReward(KEY, 'unmount');
       expect(heldStock('megacredits')).eq(0);
       expect(await flown).eq('degraded');
     });
@@ -417,7 +456,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       reduceMotionOverrideState.enabled = true;
       await flyRailReward(KEY, () => ({x: 1, y: 1}), {
         prepare: async () => {
-          releaseRailReward(KEY, 'the surface left');
+          releaseRailReward(KEY, 'stage left');
         },
         originOf: () => {
           log.push('origin');

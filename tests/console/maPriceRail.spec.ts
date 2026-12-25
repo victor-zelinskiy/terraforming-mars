@@ -9,7 +9,7 @@ import {
  * heat) stands as «› ОПЛАТА» inside the detail stage — a level of the reversible detail.
  */
 describe('MA · the price as paid (PL-1621)', () => {
-  afterEach(() => releaseMaPrice('test'));
+  afterEach(() => releaseMaPrice('reset'));
 
   it('one LOSS per rail row the bill took — M€ alone, or M€ and Helion\'s heat; nothing for a free claim', () => {
     expect(maPriceSpecs({megacredits: 8})).deep.eq([{channel: 'stock', resource: 'megacredits', amount: 8, direction: 'loss'}]);

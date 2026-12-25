@@ -327,8 +327,8 @@ describe('a card\'s RATING answer to a change of power (TR63 — `rulingChangeDr
       consoleParliamentUi.stageStanding = false;
       rulingChangeDrawState.delivering = true;
       expect(rulingRatingClaimsForeground()).is.true;
-      releaseOrphanRulingRatings('test');
-      releaseUntoldRulingRatings('test');
+      releaseOrphanRulingRatings({reason: 'host-gone', what: 'test'});
+      releaseUntoldRulingRatings({reason: 'superseded', what: 'test'});
       expect(rulingChangeDrawState.ratings.length, 'a delivery owns its rows — no second release').eq(1);
       rulingChangeDrawState.delivering = false;
     });
@@ -348,7 +348,7 @@ describe('a card\'s RATING answer to a change of power (TR63 — `rulingChangeDr
     it('a re-read past the enactment releases what its tail would have told', () => {
       consoleParliamentUi.stageStanding = true;
       seedRulingChangeAnswers(viewOf(3, undefined), viewOf(3, [eden]));
-      releaseUntoldRulingRatings('enact-told');
+      releaseUntoldRulingRatings({reason: 'superseded', what: 'the enactment was told already'});
       expect(rulingChangeDrawState.ratings.length).eq(0);
       expect(heldStock('rating')).eq(0);
     });

@@ -32,7 +32,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
 import {EffectForecast, EffectForecastFact} from '@/common/models/EffectForecastModel';
 import {RATING_RAIL_KEY, ResourceTransferSpec, TransferEndLike, mergeTransferSpecs, railRewardSpecs, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {RailAnswerFlight, RailReward, flyRailReward, railRewardOwed, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailAnswerFlight, RailReward, flyRailReward, railRewardOwed, railRewardPending, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
@@ -171,7 +171,7 @@ function resetHalf(why: string): void {
   seeded = undefined;
 }
 
-function endHalf(why: string): void {
+function endHalf(why: RailRelease): void {
   const rail = seeded;
   armed = undefined;
   resetHalf(why);
@@ -181,7 +181,7 @@ function endHalf(why: string): void {
 }
 
 /** An interrupt (the stage left, a reload, a teardown): whatever is still held ticks now — honestly late, never lost. */
-export function releaseFirstActionRail(why: string): void {
+export function releaseFirstActionRail(why: RailRelease): void {
   if (firstActionRailState.phase === 'idle' && armed === undefined) {
     return;
   }
