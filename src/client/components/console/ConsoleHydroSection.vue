@@ -207,6 +207,7 @@
                role="button" @click="inspectBonusSource">
             <ConsoleSourceDock v-if="ctxSourceView !== undefined"
                                :view="ctxSourceView" :compact="true"
+                               :model="ctxSourceModel"
                                :motionAnchor="'card:' + ctxView.source" />
           </div>
           <div v-else class="con-hydro__ident">
@@ -2645,6 +2646,10 @@ const ctxView = computed((): HydroCtxView => {
       energy: model.value.selectedSpend, steel: 0, free: false, priced: false,
     } : undefined,
   };
+});
+/** The source as it lies on the viewer's table — its face prints what stands on it. */
+const ctxSourceModel = computed((): CardModel | undefined => {
+  return props.playerView.thisPlayer.tableau.find((card) => card.name === ctxView.value.source);
 });
 /** The ctx source card in the console's ONE source-view shape. */
 const ctxSourceView = computed((): ReturnType<typeof choiceSourceView> => {

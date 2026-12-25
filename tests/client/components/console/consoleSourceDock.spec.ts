@@ -12,6 +12,7 @@ import {globalConfig} from '../getLocalVue';
 import {BoardName} from '@/common/boards/BoardName';
 import {SpaceName} from '@/common/boards/SpaceName';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
 import {PromptSourceView} from '@/client/console/promptSource';
 import {getSpecialCellInfo} from '@/client/components/board/specialCellInfo';
 import {cardNumberDisplayState} from '@/client/components/premiumCard/cardNumberDisplay';
@@ -25,7 +26,7 @@ const CardStub = defineComponent({
   },
 });
 
-type Props = {view: PromptSourceView, compact?: boolean, chip?: boolean, motionAnchor?: string, boardName?: BoardName};
+type Props = {view: PromptSourceView, model?: CardModel, compact?: boolean, chip?: boolean, motionAnchor?: string, boardName?: BoardName};
 
 function dockOf(props: Props, under?: string) {
   return mount(ConsoleSourceDock, {
@@ -42,6 +43,14 @@ describe('ConsoleSourceDock — the source of a prompt, one grammar', () => {
   const numbers = cardNumberDisplayState.enabled;
   afterEach(() => {
     cardNumberDisplayState.enabled = numbers;
+  });
+
+  it('a source that lies on the table brings its own model — what stands on it is printed; a model of another card is not taken', () => {
+    const face = (model?: CardModel) => dockOf({view: CARD, compact: true, model}).findComponent(CardStub).props('card');
+    const birds = {name: CardName.BIRDS, resources: 3} as CardModel;
+    expect(face(birds)).to.deep.eq(birds);
+    expect(face()).to.deep.eq({name: CardName.BIRDS});
+    expect(face({name: CardName.FISH, resources: 5} as CardModel)).to.deep.eq({name: CardName.BIRDS});
   });
 
   it('a CARD source: the label and the real face in the dock\'s slot — the motion anchor on that slot, never on the dock; no plate', async () => {

@@ -29060,15 +29060,19 @@ html.console-mode .notifications-layer {
         white-space: nowrap;
     }
     /* The quiet tails — the detail, the trigger, the actor's move — on a line of their own under the name, separated
-       BETWEEN each other (a separator never strands at a wrapped line's start). */
+       BETWEEN each other: the dot stands in the gap BEFORE a tail, and the first of every line has its gap outside the
+       clip — so neither a line's start nor its end is left with a dot of nothing («за город рядом ·» over «ход: …»). */
     &__cause-tails {
         display: flex;
         flex-wrap: wrap;
         flex-basis: 100%;
-        column-gap: .4rem;
         row-gap: .05rem;
+        margin-left: -.8rem;
+        clip-path: inset(0 0 0 .8rem);
     }
     &__cause-tail {
+        position: relative;
+        padding-left: .8rem;
         color: @con-text-dim;
         font-size: .76rem;
         white-space: nowrap;
@@ -29077,10 +29081,10 @@ html.console-mode .notifications-layer {
         overflow: hidden;
         text-overflow: ellipsis;
     }
-    /* FK — the separator TRAILS the tail before it (a non-breaking pair with that tail's last word): a wrapped line
-       starts with the next tail's word, never with «·» (the 4K frame of «Социальное отопление» began a line with it). */
-    &__cause-tail:not(:last-child)::after {
-        content: '\00a0·';
+    &__cause-tail::before {
+        content: '·';
+        position: absolute;
+        left: .3rem;
         opacity: .55;
     }
     &__cause-via { color: fade(@con-text-dim, 85%); }

@@ -756,7 +756,7 @@
                the press stays a full commit (the player may take it to stall). -->
           <div v-if="futileVerdict !== undefined" class="con-composer__warn con-composer__warn--futile" data-composer-futile>
             <span class="con-composer__warn-glyph" aria-hidden="true">○</span>
-            <span class="con-composer__warn-text">{{ $t(futileVerdict.reason) }} · {{ $t('the action will change nothing') }}</span>
+            <span class="con-composer__warn-text">{{ $t(futileVerdict.reason) }}: {{ $t('the action will change nothing') }}</span>
           </div>
 
           <!-- Warnings (no-effect gains at cap). -->

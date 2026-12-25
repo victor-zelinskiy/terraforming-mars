@@ -69,6 +69,9 @@ export async function notificationHonesty(page: Page): Promise<NotificationHones
       }
       for (const tails of Array.from(card.querySelectorAll('.con-notif__cause-tails'))) {
         const items = Array.from(tails.children);
+        // (The dot stands in the gap BEFORE a tail, and the row's clip takes the gap of the first one: a dot drawn past the clip is seen.)
+        const clip = /inset\(\s*(?:[\d.]+(?:px)?\s+){3}([\d.]+)px/.exec(getComputedStyle(tails).clipPath);
+        const seenFrom = tails.getBoundingClientRect().left + (clip === null ? 0 : Number(clip[1]));
         let lastTop = Number.NEGATIVE_INFINITY;
         for (const item of items) {
           const top = Math.round(item.getBoundingClientRect().top);
@@ -77,9 +80,10 @@ export async function notificationHonesty(page: Page): Promise<NotificationHones
           if (!startsRow) {
             continue;
           }
-          const before = getComputedStyle(item, '::before').content;
+          const before = getComputedStyle(item, '::before');
+          const dotAt = item.getBoundingClientRect().left + (parseFloat(before.left) || 0);
           const text = (item.textContent ?? '').trim();
-          if (before.includes('·') || text.startsWith('·')) {
+          if ((before.content.includes('·') && dotAt >= seenFrom - 0.5) || text.startsWith('·')) {
             out.strandedSeparator.push(`${id}: a row starts with «·» — «${text}»`);
           }
         }
