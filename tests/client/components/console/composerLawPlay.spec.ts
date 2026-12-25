@@ -278,11 +278,20 @@ describe('ConsoleActionComposer — a LAW\'s action (С4)', () => {
   });
 
   it('the slot COMES BACK with its stage — a remount re-seats it from the kept play', async () => {
-    rememberLawPlay(LIVE as never, composed());
+    rememberLawPlay(LIVE as never, composed(), PLAYER_VIEW);
     const w = factory(lawEntry(LIVE), livePreview(PLAY));
     await w.vm.$nextTick();
     expect(w.find('[data-law-play-name]').text(), 'the card stands in the slot again').to.eq(CardName.GRASS);
     expect((w.vm as any).canConfirm, 'and the commit is armed').to.eq(true);
+  });
+
+  it('…but NEVER IN ANOTHER STATE OF THE GAME: a card played through the law long ago does not stand in the slot again (#481)', async () => {
+    const then = {...PLAYER_VIEW, game: {...PLAYER_VIEW.game, gameAge: (PLAYER_VIEW.game.gameAge ?? 0) - 1}};
+    rememberLawPlay(LIVE as never, composed(), then);
+    const w = factory(lawEntry(LIVE), livePreview(PLAY));
+    await w.vm.$nextTick();
+    expect(w.find('[data-law-play-name]').exists(), 'the slot is empty').to.eq(false);
+    expect((w.vm as any).canConfirm, 'and there is nothing to pay the law for yet').to.eq(false);
   });
 
   it('R&D Funding: the copy is Viron\'s repeat SLOT — the law is in nobody\'s tableau, so it states itself by name', () => {
