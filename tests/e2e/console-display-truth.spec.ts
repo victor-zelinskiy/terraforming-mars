@@ -1,4 +1,4 @@
-import {expect, test} from './consoleTest';
+import {expect, PLANTS_A_FIGURE, test} from './consoleTest';
 import {bootFixture, settle} from './consoleStart';
 import {armDisplayTruth} from './displayTruth';
 
@@ -32,6 +32,7 @@ test.describe('console: the display-truth witness hears and reads the live produ
     expect(Object.keys(await truth.read()).some((name) => name.startsWith('tags/')), 'the tag cells are read').toBe(true);
 
     // THE PLANTED LIE: the plants' own digits say another figure than the server's — and nothing redraws them.
+    test.info().annotations.push({type: PLANTS_A_FIGURE, description: 'rail/plants'});
     const digits = page.locator('.con-res__row--plants .con-res__digits');
     const said = await digits.evaluate((el) => {
       const node = Array.from(el.childNodes).find((n) => n.nodeType === 3 && /\d/.test(n.nodeValue ?? ''));
