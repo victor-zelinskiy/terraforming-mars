@@ -1,5 +1,5 @@
 import {test, expect} from './consoleTest';
-import {pressUntil, pressUntilVisible, settle} from './consoleStart';
+import {cinematicBeat, pressUntil, pressUntilVisible, settle} from './consoleStart';
 import {campaignBase, campaignModelAs, createCampaign, launchMission, openMapAs, seedIdentity} from './campaignFixtures';
 import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
 
@@ -35,7 +35,7 @@ test.describe('the campaign map: the states between', () => {
     await settle(page);
     answer();
     await expect(page.locator('.cmap__load--error'), 'the refusal is said, with the way out of it').toBeVisible({timeout: 30_000});
-    await settle(page);
+    await cinematicBeat(page, 1_500, 'the refusal at rest — the census reads it before A takes it away');
     expect(await pressUntilVisible(page, 'Enter', '.cmap__card', {tries: 3, settleMs: 1_500}), 'A asks again, and the map stands').toBe(true);
     await settle(page);
   });

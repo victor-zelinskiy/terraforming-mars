@@ -438,6 +438,19 @@ describe('ConsoleCreateGame — the console-native creator', () => {
     await creator.press(X);
     expect(creator.overlays()).to.deep.eq(['launch']);
     expect(creator.context()).to.eq('Launch the party');
+    expect(creator.commands()).to.deep.eq([{control: 'confirm', label: 'Launch', enabled: true}, {control: 'back', label: 'Cancel', enabled: true}]);
+    // (While the server makes the table no press is taken: the bar offers none.)
+    createGameState.creating = true;
+    await nextTick();
+    expect(creator.commands().map((command) => command.enabled)).to.deep.eq([false, false]);
+    createGameState.creating = false;
+    // A campaign is ASSEMBLED — the plate's own words, on the bar too.
+    createGameState.config.sessionMode = 'campaign';
+    await nextTick();
+    expect([creator.context(), creator.commands()[0].label]).to.deep.eq(['Assemble the campaign', 'Assemble']);
+    createGameState.config.sessionMode = 'single';
+    await nextTick();
+    expect(creator.context()).to.eq('Launch the party');
     creator.wrapper.findComponent(LaunchConfirmStub).vm.$emit('cancel');
     await flushPromises();
     expect(creator.overlays()).to.deep.eq([]);

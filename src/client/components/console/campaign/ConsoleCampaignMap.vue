@@ -506,7 +506,8 @@ const commandContext = computed((): string => {
 const commands = computed((): ReadonlyArray<ConsoleCommand> => {
   const vmNow = vm.value;
   if (vmNow === undefined) {
-    return [{control: 'confirm', label: 'Retry'}, {control: 'back', label: 'Main menu'}];
+    const back: ConsoleCommand = {control: 'back', label: 'Main menu'};
+    return state.status === 'loading' ? [back] : [{control: 'confirm', label: 'Retry'}, back];
   }
   if (overlay.value?.kind === 'bidding') {
     // The bidding scene's OWN verbs, mirrored whole (its root B closes the overlay).
@@ -786,7 +787,9 @@ function onIntent(intent: GamepadIntent): boolean {
   if (vmNow === undefined) {
     const action = consoleActionOf(intent, {});
     if (action === 'primary') {
-      retry();
+      if (state.status !== 'loading') {
+        retry();
+      }
     } else if (action === 'back') {
       leaveMap();
     }
