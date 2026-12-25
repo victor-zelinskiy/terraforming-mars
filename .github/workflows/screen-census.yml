@@ -66,7 +66,7 @@ on:
         description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game; wide: another seventh each run, and the walk looks round on every screen instead of going through the cards)'
         required: false
         type: choice
-        options: ['no', 'sample', 'yes', 'wide']
+        options: ['no', 'sample', 'yes', 'wide', 'questions']
         default: 'no'
       tables:
         description: 'The gallery of THESE saved games alone (their names, a space between) — with gallery = yes'
@@ -266,7 +266,7 @@ jobs:
   gallery:
     name: Census · the gallery of the fixtures, part ${{ matrix.part }}/6
     needs: plan
-    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' || inputs.gallery == 'wide' }}
+    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' || inputs.gallery == 'wide' || inputs.gallery == 'questions' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -305,6 +305,15 @@ jobs:
           TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
         run: |
           # (A wide walk is three minutes a table: a seventh of them, and another seventh at the next run. Tables asked by name are all walked.)
+          # (THE QUESTIONS: every kind the server asks, found by the engine's own random games — fresh ones each run — over the atlas's server.)
+          if [ "$TM_E2E_GALLERY_WALK" = 'questions' ]; then
+            export TM_E2E_GALLERY_PART="$PART/6" TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json" TM_E2E_SHARED_SERVER=1 BASE_URL=http://localhost:8090
+            npx tsx tests/fuzz/atlasServer.ts --games 300 --from "$((5000000 + 1000 * RUN))" --port 8090 --out "$TM_E2E_ATLAS" > "$RUNNER_TEMP/atlas-server.log" 2>&1 &
+            for i in $(seq 1 450); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 2; done
+            tail -n 3 "$RUNNER_TEMP/atlas-server.log"
+            npx playwright test tests/e2e/console-question-gallery.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+            exit $?
+          fi
           if [ "$TM_E2E_GALLERY_WALK" = 'wide' ] && [ -z "$TM_E2E_GALLERY_TABLES" ]; then export TM_E2E_GALLERY_PART="$(( (RUN % 7) * 6 + PART ))/42"; fi
           npx playwright test tests/e2e/console-fixture-gallery.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: Upload

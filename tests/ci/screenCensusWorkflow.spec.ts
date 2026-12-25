@@ -42,7 +42,8 @@ describe('the screen census workflow', () => {
     const at = workflow.indexOf('\n  gallery:\n    name:');
     const gallery = workflow.slice(at, workflow.indexOf('\n  stand:\n', at));
     expect(at, 'the job').to.be.greaterThan(0);
-    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
+    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' || inputs.gallery == \'questions\' }}')
+      .and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
     const parts = /part: \[([\d, ]+)\]/.exec(gallery)![1].split(',').length;
     expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/\${{ inputs.gallery == 'sample' && '${parts * 7}' || '${parts}' }}`);
     // The wide walk takes a seventh at a time and, by the run's own number, another seventh each time: seven runs walk every table once.
@@ -50,6 +51,17 @@ describe('the screen census workflow', () => {
     expect(gallery).to.contain(`export TM_E2E_GALLERY_PART="$(( (RUN % 7) * ${parts} + PART ))/${parts * 7}"`);
     expect(gallery, 'or these tables alone').to.contain('TM_E2E_GALLERY_TABLES: ${{ inputs.tables }}');
     expect(readFileSync('tests/e2e/console-fixture-gallery.spec.ts', 'utf8'), 'the suite carries no test of it').to.match(/^if \(ENABLED\) \{$/m);
+  });
+
+  it('the gallery of the QUESTIONS: the atlas of fresh games, its own server behind the page, the same six parts — and no test of it in the suite', () => {
+    const at = workflow.indexOf('if [ "$TM_E2E_GALLERY_WALK" = \'questions\' ]; then');
+    const walk = workflow.slice(at, workflow.indexOf('\n          fi\n', at));
+    expect(at, 'the walk').to.be.greaterThan(0);
+    expect(walk).to.contain('npx tsx tests/fuzz/atlasServer.ts --games 300 --from "$((5000000 + 1000 * RUN))"').and.to.contain('TM_E2E_SHARED_SERVER=1');
+    expect(walk, 'every part').to.contain('TM_E2E_GALLERY_PART="$PART/6"');
+    // (Playwright empties `test-results` as it starts: what it is to read stands elsewhere.)
+    expect(walk, 'the atlas stands outside the results').to.contain('TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json"');
+    expect(readFileSync('tests/e2e/console-question-gallery.spec.ts', 'utf8')).to.match(/^if \(ATLAS !== ''\) \{$/m);
   });
 
   it('a stand of named specs: pictures, the suite\'s own 4K frame, a name no spec answers is red — and nothing is filed', () => {
