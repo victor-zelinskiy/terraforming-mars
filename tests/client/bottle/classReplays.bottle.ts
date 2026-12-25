@@ -833,6 +833,14 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     expect(bottle.frames(), 'the wheel\'s «Гидросеть» stands').to.deep.equal(['hydro:browse']);
     expect(servesOffer(), 'the frame that stands serves the offer the screen shows').to.equal(true);
     expect(wheelStands(), 'and no wheel over it').to.equal(false);
+    // …AND THE LAW ITSELF, whatever road makes a new frame of the kind: the stack's own lateral verb stands one up with nothing to
+    // serve, at the same depth, and the door gives it the offer. (No press of today's screen does it; the old one did.)
+    const epoch = stack.workspaceFrameEpoch('hydro');
+    stack.enterWorkspace('hydro');
+    expect(stack.workspaceFrameEpoch('hydro'), 'a NEW frame of the kind').to.be.greaterThan(epoch);
+    await bottle.advance(1_500);
+    expect(bottle.frames(), 'one Hydronetwork stands').to.deep.equal(['hydro:browse']);
+    expect(servesOffer(), 'the new frame serves the offer').to.equal(true);
     await bottle.advance(8_000);
     expect(classes(), 'a player standing on the offer is nobody\'s defect').to.deep.equal([]);
   });
