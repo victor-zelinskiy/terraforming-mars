@@ -5049,9 +5049,8 @@ const compensationPlateShown = computed((): boolean => {
 const compensationSubText = computed((): string => {
   const held = (props.playerView.campaignTenders ?? []).filter((t) => t.status === 'held');
   const count = compensationPrompt.value?.tenders ?? held.length;
-  const names = held.map((t) => translateText(tenderPortfolioName(t.id as TenderId))).join(' · ');
-  return translateTextWithParams('Unexecuted tenders: ${0} × ${1} M€', [String(count), String(TENDER_COMPENSATION_MC)]) +
-    (names !== '' ? ' — ' + names : '');
+  // (The tenders are named by their own chips under this line: named here too, the line ran out of the plate — «… · Рес…».)
+  return translateTextWithParams('Unexecuted tenders: ${0} × ${1} M€', [String(count), String(TENDER_COMPENSATION_MC)]);
 });
 /** The preludes «Продление программы» carried into this finale — the queue marks them. */
 const carriedPreludeNames = computed((): Set<CardName> => {
