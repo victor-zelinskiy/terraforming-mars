@@ -2,9 +2,12 @@ import {expect} from 'chai';
 import {CyberiaSystems} from '../../../src/server/cards/promo/CyberiaSystems';
 import {Mine} from '../../../src/server/cards/base/Mine';
 import {NoctisFarming} from '../../../src/server/cards/base/NoctisFarming';
+import {DomedCrater} from '../../../src/server/cards/base/DomedCrater';
+import {FueledGenerators} from '../../../src/server/cards/base/FueledGenerators';
 import {MarsUniversity} from '../../../src/server/cards/base/MarsUniversity';
 import {SolarWindPower} from '../../../src/server/cards/base/SolarWindPower';
 import {UrbanizedArea} from '../../../src/server/cards/base/UrbanizedArea';
+import {ICard} from '../../../src/server/cards/ICard';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {TestPlayer} from '../../TestPlayer';
@@ -122,6 +125,57 @@ describe('CyberiaSystems', () => {
     expect(box![urbanizedArea.name]!.megacredits).to.be.greaterThan(0);
     // The second step's map de-dupes nothing yet (candidate set built the same way).
     expect(inputs[1].copyProductionBox).is.not.undefined;
+  });
+
+  /*
+   * THE FIRST COPY MOVES THE PRODUCTION THE SECOND IS JUDGED BY (#464 · #465 — the autopilot's game 276004): the preview
+   * offered one list twice, read before either copy, and the second pick of a pair the live play refuses was asked again
+   * after the press.
+   */
+  describe('the second copy is judged after the first one', () => {
+    type CardStep = ActionPreviewStep & {kind: 'input'};
+    const steps = (): Array<CardStep> => card.cardPlayPreview(player).branches[0].steps.filter((s): s is CardStep => s.kind === 'input');
+    const offered = (step: CardStep): Array<string> => (step.input as {cards: ReadonlyArray<{name: string}>}).cards.map((c) => c.name);
+    /** The live picks of the same table: what the first prompt offers, and what the second does after `first`. */
+    const livePicks = (first: ICard): {first: Array<string>, second: Array<string>} => {
+      cast(card.play(player), undefined);
+      runAllActions(game);
+      const one = cast(player.popWaitingFor(), SelectCard);
+      one.cb([first]);
+      runAllActions(game);
+      const two = cast(player.popWaitingFor(), SelectCard);
+      return {first: one.cards.map(toName), second: two.cards.map(toName)};
+    };
+
+    it('a first box that TAKES the energy the second needs rules that second card out — in the preview as in the play', () => {
+      const [mine, urbanized, crater] = [new Mine(), new UrbanizedArea(), new DomedCrater()];
+      player.playedCards.push(mine, urbanized, crater);
+      player.production.override({energy: 1});
+      const [first, second] = steps();
+      expect(offered(first)).to.have.members([mine.name, urbanized.name, crater.name]);
+      expect(second.candidatesAfter).to.deep.equal({step: 0, byCard: {
+        [mine.name]: [urbanized.name, crater.name], [urbanized.name]: [mine.name], [crater.name]: [mine.name],
+      }});
+      expect(livePicks(urbanized)).to.deep.equal({first: offered(first), second: [mine.name]});
+    });
+
+    it('a first box that BRINGS the energy lets the second be copied — the one order in which both can be', () => {
+      const [generators, urbanized] = [new FueledGenerators(), new UrbanizedArea()];
+      player.playedCards.push(generators, urbanized);
+      expect(player.production.energy).to.equal(0);
+      expect(card.canPlay(player)).to.equal(true);
+      const [first, second] = steps();
+      expect(offered(first), 'the city first would leave the energy below zero').to.deep.equal([generators.name]);
+      expect(offered(second)).to.deep.equal([urbanized.name]);
+      expect(livePicks(generators)).to.deep.equal({first: [generators.name], second: [urbanized.name]});
+    });
+
+    it('two boxes that cannot both be copied in any order: the card is not played, and says why', () => {
+      player.playedCards.push(new UrbanizedArea(), new DomedCrater());
+      player.production.override({energy: 1});
+      expect(card.canPlay(player)).to.equal(false);
+      expect(card.unplayableReason(player)?.type).to.equal('target');
+    });
   });
 
   it('Cannot select Cyberia Systems as a copy target', () => {

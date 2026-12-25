@@ -9,6 +9,8 @@ import {PlayerInput} from '../../PlayerInput';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {UnplayableReason} from '../../../common/cards/UnplayableReason';
+import {Units} from '../../../common/Units';
+import {copiedProductionUnits} from '../../models/actionPreview';
 
 export abstract class RoboticWorkforceBase extends Card {
   constructor(properties: StaticCardProperties) {
@@ -89,6 +91,29 @@ export abstract class RoboticWorkforceBase extends Card {
 
   protected getPlayableBuildingCards(player: IPlayer, canAfford: boolean = true): ReadonlyArray<ICard> {
     return player.tableau.filter((card) => this.isCardApplicable(card, player, canAfford));
+  }
+
+  /** The production `card` puts into the player's own when it is copied (a box the player chooses only raises it: nothing to count). */
+  protected copiedBox(player: IPlayer, card: ICard): Units {
+    return card.productionBox?.(player) ?? copiedProductionUnits(player, card) ?? Units.EMPTY;
+  }
+
+  /**
+   * MAY `card` BE COPIED ONCE THE PRODUCTION HAS MOVED BY `before`? The rule of `isCardApplicable` asked of a production
+   * that is not there yet: a copy made earlier in the same play may take the energy this one needs, or bring it.
+   */
+  protected canCopyAfter(player: IPlayer, card: ICard, before: Units): boolean {
+    if (!this.isCardApplicable(card, player, false)) {
+      return false;
+    }
+    const box = this.copiedBox(player, card);
+    const moved = Units.of({});
+    for (const key of Units.keys) {
+      moved[key] = before[key] + box[key];
+    }
+    const others = card.productionBox === undefined ? card.behavior?.decreaseAnyProduction : undefined;
+    return player.production.canAdjust(moved) &&
+      (others === undefined || getBehaviorExecutor().canExecute({decreaseAnyProduction: others}, player, card));
   }
 
   protected selectBuildingCard(player: IPlayer, cards: ReadonlyArray<ICard>, title: string, cb: (card: ICard) => PlayerInput | undefined = () => undefined) {

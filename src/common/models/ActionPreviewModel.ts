@@ -682,6 +682,13 @@ export type ActionPreviewStep =
      */
     dedupeFromSteps?: ReadonlyArray<number>,
     /**
+     * WHAT MAY STILL BE CHOSEN HERE ONCE THE STEP AT `step` IS ANSWERED — per card chosen there, computed by the server's
+     * own rule (Cyberia Systems: the first copied box takes the energy the second needs, or brings it). The step's `input`
+     * lists every card that may be chosen after SOME first pick; a card the chosen first pick rules out is no candidate.
+     * Without it the composer offered a pair the live play refuses, and the pick was asked again after the press.
+     */
+    candidatesAfter?: {step: number, byCard: Partial<Record<CardName, ReadonlyArray<CardName>>>},
+    /**
      * This card-target step COPIES production into the player's production (the
      * RoboticWorkforce / Cyberia Systems mechanic). Maps each candidate card name
      * to the production it would copy — computed AUTHORITATIVELY server-side
