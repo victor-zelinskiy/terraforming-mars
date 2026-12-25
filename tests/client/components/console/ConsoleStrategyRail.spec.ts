@@ -1,4 +1,5 @@
 import {mount, shallowMount} from '@vue/test-utils';
+import {gsap} from 'gsap';
 import {expect} from 'chai';
 import {defineComponent, h} from 'vue';
 import {globalConfig} from '../getLocalVue';
@@ -146,6 +147,9 @@ describe('ConsoleStrategyRail', () => {
     await motion.advance(25);
   });
   after(() => {
+    // (GSAP's ticker, woken in this suite, runs on the polyfill — asleep before it goes, or its own sleep calls a
+    // `cancelAnimationFrame` that is no more, inside whichever spec comes next.)
+    gsap.ticker.sleep();
     const g = globalThis as RafGlobal;
     g.requestAnimationFrame = rafPrev;
     g.cancelAnimationFrame = cafPrev;
