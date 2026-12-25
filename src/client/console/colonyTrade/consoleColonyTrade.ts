@@ -1421,6 +1421,8 @@ function syncParkedEvidence(view: PlayerViewModel): void {
         return; // some beat of the viewer's own is still playing — the ceiling still guards
       }
       tradeLog('queue parked on another player — concluding to committed truth');
+      // (The server puts every foreign bonus BEHIND the reset: no whole game has come this way, and one that does must say so.)
+      trackGlideNotShown('the reset waits behind another seat\'s answer', 'ceiling');
       concludeToCommitted();
     });
   } else if (!parked && parkedNetArmed) {
