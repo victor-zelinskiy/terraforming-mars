@@ -738,6 +738,18 @@
     },
     "copy/warning-sign/span.con-confirm__body-mark": {
       "accepted": "a conversion whose step is empty or whose tile a standing law replaces: the one real warning of its confirm"
+    },
+    "text/outside/span.cm-routebrief__final": {
+      "accepted": "the creator's route of a campaign: «ФИНАЛ» is the caption of the last stop and stands over its tile by design, clear of the title above"
+    },
+    "text/hang/span.cm-exp__needs-mark": {
+      "accepted": "the chip «! Требует …» is one plate: its mark opens the plate's own line — the reader takes a «!» for the end of the chip before it"
+    },
+    "text/hang/span.journal-text": {
+      "accepted": "the handheld's notice: a dot before a «Показать» that went to the next line; whole on the couch"
+    },
+    "text/tiny/span.con-ma__metric-label": {
+      "accepted": "the handheld's awards sheet: «ВЫ» over the seat's own figure in its frame of that seat — the figure is read, the couch prints the word at its floor"
     }
   }
 }
