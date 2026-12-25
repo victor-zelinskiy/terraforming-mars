@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="cm-create">
+  <div ref="rootEl" class="cm-create" :data-screen-pane="'create:' + (ui.stage === 'mode' ? 'mode' : ui.deck)">
     <div class="cm-menu__bg" aria-hidden="true"></div>
     <div class="cm-menu__vignette" aria-hidden="true"></div>
 
