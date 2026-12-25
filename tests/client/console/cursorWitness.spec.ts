@@ -61,15 +61,32 @@ describe('the cursor of a standing screen', () => {
       expect(readCursors(root)).to.deep.eq({marked: 1, painted: 1});
       list.style.overflow = 'hidden';
       at(row, 10, 400, 100, 40);
-      expect(readCursors(root).unseen).to.deep.eq({why: 'clipped', what: 'div.con-sheet__row--focused'});
+      expect(readCursors(root).unseen, 'and WHO hides it, with both boxes').to.deep.include({why: 'clipped', what: 'div.con-sheet__row--focused'});
+      expect(readCursors(root).unseen?.by).to.match(/^\S+ 0,0–400,300 over 60,420$/);
+      // An ancestor clips what it CONTAINS: a fixed element has left its static ancestors, and a box that is not there clips nothing.
+      row.style.position = 'fixed';
+      expect(readCursors(root), 'fixed: the scroller holds it no more').to.deep.eq({marked: 1, painted: 1});
+      list.style.transform = 'translateX(1px)';
+      expect(readCursors(root).unseen?.why, '…unless it is moved itself').to.eq('clipped');
+      list.style.transform = '';
+      row.style.position = 'absolute';
+      expect(readCursors(root), 'absolute in a static scroller').to.deep.eq({marked: 1, painted: 1});
+      list.style.position = 'relative';
+      expect(readCursors(root).unseen?.why, '…and in one that contains it').to.eq('clipped');
+      list.style.position = '';
+      row.style.position = '';
+      list.style.display = 'contents';
+      expect(readCursors(root)).to.deep.eq({marked: 1, painted: 1});
+      list.style.display = '';
       list.style.overflow = '';
       list.style.opacity = '0.2';
-      expect(readCursors(root).unseen?.why).to.eq('faded');
+      expect(readCursors(root).unseen).to.deep.include({why: 'faded'});
+      expect(readCursors(root).unseen?.by).to.match(/ 0\.20$/);
       list.style.opacity = '';
       at(row, 10, 5_000, 100, 40);
       expect(readCursors(root).unseen?.why).to.eq('off-screen');
       at(row, 10, 10, 0, 0);
-      expect(readCursors(root)).to.deep.eq({marked: 1, painted: 0, unseen: {why: 'no-box', what: 'div.con-sheet__row--focused'}});
+      expect(readCursors(root)).to.deep.eq({marked: 1, painted: 0, unseen: {why: 'no-box', by: '', what: 'div.con-sheet__row--focused'}});
     } finally {
       root.remove();
     }
