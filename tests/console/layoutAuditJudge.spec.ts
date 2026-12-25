@@ -421,6 +421,7 @@ describe('e2e layout-honesty judge', () => {
         texts: [text({sig: 'span.con-vpx__inspect-desc', em})]}).map((f) => [f.kind, f.cls, f.px]);
       expect(couch(23, 23)).to.deep.equal([['unscaled', 'text/unscaled/span.con-vpx__inspect-desc', 9]]);
       expect(couch(24, 23), 'a quiet voice of .6rem').to.deep.equal([]);
+      expect(couch(23.2, 23), '.58rem of a 4K page — a size a rule gave, a hair off the page\'s own').to.deep.equal([]);
       expect(couch(23), 'a page whose own size is over the floor (1080)').to.deep.equal([]);
     });
 
