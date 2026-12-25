@@ -620,16 +620,31 @@ function releaseHeroAnswers(): void {
 }
 
 /**
- * WAS EVERY PROMISE PAID, AND A CHARGE OF THE SAME ANSWER WENT OVER IT (#414 — the browser's game 271021: a campaign's
- * merge plays Viron, +48 M€, and takes the merge's 42 in the same answer)? Only where the start declared that a charge may
- * follow (`rewardsAgainstAnswer`), and only by the server's own count of what it PAID onto the row (`paidOnRow` — a charge
- * does not lower it): a promise the server did not pay is still said, whatever was charged beside it.
+ * WHAT OF THE PROMISE IS STILL TO BE PAID, WHERE A CHARGE OF THE SAME ANSWER WENT OVER THE ROW (#414 — the browser's game 271021:
+ * a campaign's merge plays Viron, +48 M€, and takes the merge's 42 in the same answer)? Only where the start declared
+ * that a charge may follow (`rewardsAgainstAnswer`), and only by the server's own count of what it PAID onto the row
+ * (`paidOnRow` — a charge does not lower it). `{}` — everything was paid, and the fee rode over it. A row with a rest is a
+ * DEBT of the table: the server takes the fee, asks the next question, and pays the merged corporation's answer after it
+ * (the player's game 279005: Splice's own 4 M€ behind the purchase's press). It is judged when it is paid, and said if it
+ * never is. `undefined` — the server paid less than the card itself gives, or more than anybody promised: said now.
  */
-function feeRodeOver(rail: RailReward, rows: ReadonlyArray<string>, before?: PlayerViewModel, after?: PlayerViewModel): boolean {
-  return rewardsAgainstAnswer && rows.length > 0 && rows.every((row) => {
+function restUnderTheFee(rail: RailReward, rows: ReadonlyArray<string>, before?: PlayerViewModel, after?: PlayerViewModel): Record<string, number> | undefined {
+  if (!rewardsAgainstAnswer || rows.length === 0) {
+    return undefined;
+  }
+  const rest: Record<string, number> = {};
+  for (const row of rows) {
     const promised = rail.reactions.reduce((sum, spec) => sum + (railRowKey(spec) === row && spec.direction !== 'loss' ? spec.amount : 0), 0);
-    return paidOnRow(before, after, row) === promised + Math.max(0, rail.known?.[row] ?? 0);
-  });
+    const paid = paidOnRow(before, after, row);
+    const left = paid === undefined ? -1 : promised + Math.max(0, rail.known?.[row] ?? 0) - paid;
+    if (left < 0 || left > promised) {
+      return undefined;
+    }
+    if (left > 0) {
+      rest[row] = left;
+    }
+  }
+  return rest;
 }
 
 /**
@@ -639,7 +654,8 @@ function feeRodeOver(rail: RailReward, rows: ReadonlyArray<string>, before?: Pla
  */
 function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: PlayerViewModel): void {
   const verdict = verifyRailReward({cause: [], reactions: rail.reactions, known: rail.known}, before, after);
-  if (verdict.mismatches.length > 0 && feeRodeOver(rail, verdict.badRows ?? [], before, after)) {
+  const rest = restUnderTheFee(rail, verdict.badRows ?? [], before, after);
+  if (verdict.mismatches.length > 0 && rest !== undefined && Object.keys(rest).length === 0) {
     // THE MERGER RULE, for the table's answers as for the card's gains (`rewardsTheAnswerPaid`): the answer was paid, and
     // the fee of the merge went off the same row in the same response. The row ticks once, by both; the trail names it.
     noteTransferTrail('hero:answers', {card: playedHeroState.card, refused: verdict.mismatches});
@@ -653,7 +669,7 @@ function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: Pla
     // slice 3): the apply block's end says it untold only when NOBODY after it held the row.
     const suspected = suspectUntold(after, 'played-hero:rail-answer', verdict.badRows ?? [], () => {
       PLAYED_RAIL_ANSWER_STORY.untold('mismatch', 'ticked', `${card}: the rail answer — ${detail}`);
-    }, verdict.unpaid);
+    }, {...verdict.unpaid, ...rest});
     if (!suspected && process.env.NODE_ENV !== 'production') {
       console.warn(`[played-hero] ${card}: the table's rail answer was not shown as promised — ${detail}`);
     }
