@@ -1,5 +1,6 @@
 import {expect} from 'chai';
-import {AtlasPage, kindAsked, MENU_KIND, questionAtlas, questionKind, standOn} from './questionAtlas';
+import {AtlasPage, kindAsked, MENU_KIND, questionAtlas, questionKind, standOn, tableAfter} from './questionAtlas';
+import {NOTICE, noticeAtlas} from './noticeAtlas';
 
 /**
  * THE ATLAS OF THE QUESTIONS keeps a PLACE for every kind the engine asks, and the place holds: the same game played again stands on the same
@@ -29,6 +30,16 @@ describe('the atlas of the questions', () => {
       const seat = standOn(page).players.find((player) => player.id === page.seat);
       expect(seat === undefined ? '' : kindAsked(seat)).to.eq(page.kind);
     }
+  }).timeout(120_000);
+
+  it('…and of the NOTICES: what another seat\'s answer tells the one who looks — the table before it holds a shorter journal, the table after it the notice', () => {
+    const seeds = [5_300_000];
+    const atlas = noticeAtlas(seeds);
+    expect(atlas.length, 'kinds of one game').to.be.greaterThan(5);
+    expect(atlas.every((page) => page.kind.startsWith(NOTICE) && page.step > 0)).to.eq(true);
+    expect(noticeAtlas(seeds)).to.deep.eq(atlas);
+    const {seed, step} = atlas[Math.floor(atlas.length / 2)];
+    expect(tableAfter(seed, step).gameLog.length).to.be.greaterThan(tableAfter(seed, step - 1).gameLog.length);
   }).timeout(120_000);
 
   it('CONTROL — a page whose game no longer comes to it is told, never shown as another question', () => {

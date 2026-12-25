@@ -32,7 +32,7 @@ function said(value: unknown): boolean {
 }
 
 /** The members a reading carries — the names of what is there, a kind by its word, a list by what its items are of. */
-function skeleton(value: unknown, depth: number): string {
+export function skeleton(value: unknown, depth: number): string {
   if (Array.isArray(value)) {
     const items = [...new Set(value.map((item) => skeleton(item, depth - 1)))].sort();
     return `[${measure(value.length)}:${depth <= 0 ? '' : items.join('|')}]`;
@@ -117,11 +117,17 @@ export function questionAtlas(seeds: ReadonlyArray<number>): Array<AtlasPage> {
   return [...pages.values()];
 }
 
-/** The live table standing on `page`'s question — the same game played again to the answer that raised it. */
-export function standOn(page: AtlasPage): IGame {
-  const config = atlasConfig(page.seed);
+/** The live table of `seed` as answer number `step` left it — the same game played again (-1: nobody has answered yet). */
+export function tableAfter(seed: number, step: number): IGame {
+  const config = atlasConfig(seed);
   const game = newGame(config);
-  runFuzzGame({...config, maxSteps: page.step + 1}, {game: () => game});
+  runFuzzGame({...config, maxSteps: step + 1}, {game: () => game});
+  return game;
+}
+
+/** The live table standing on `page`'s question. */
+export function standOn(page: AtlasPage): IGame {
+  const game = tableAfter(page.seed, page.step);
   const seat = game.players.find((player) => player.id === page.seat);
   const kind = seat === undefined ? '' : kindOf(game, seat);
   if (kind !== page.kind) {

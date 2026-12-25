@@ -4,7 +4,8 @@
  * `npx tsx tests/fuzz/atlasServer.ts --games 200 --port 8090 --out test-results/atlas.json` plays the games, writes where every kind of
  * question stands, and serves the build: a request enters `processRequest` exactly as the product's does — the page, its previews, its
  * answers. `POST /atlas/stand?page=17` puts the table of page 17 behind it (one table at a time: one page is looked at at a time) and says
- * whose seat is asked. Nothing is persisted, and there is no socket: the page reads by the poll, as it does wherever a socket cannot be had.
+ * whose seat is asked. A NOTICE (`noticeAtlas.ts`, `--notices 60` games of them) is what an answer brings: `stand` puts the table one answer
+ * before it, and `POST /atlas/next?page=17` lets that answer come — the page hears of it by its own poll. Nothing is persisted, and there is no socket: the page reads by the poll, as it does wherever a socket cannot be had.
  *
  * The build serves the client (`npm run build` first); the engine is this process's own, from the sources.
  */
@@ -17,7 +18,8 @@ import {IGame} from '../../src/server/IGame';
 import {isGameId} from '../../src/common/Types';
 import {processRequest} from '../../src/server/server/requestProcessor';
 import {setTestGameLoader} from '../testing/setup';
-import {AtlasPage, questionAtlas, standOn} from './questionAtlas';
+import {AtlasPage, questionAtlas, standOn, tableAfter} from './questionAtlas';
+import {NOTICE, noticeAtlas} from './noticeAtlas';
 
 /** The one table that stands. */
 class OneTable implements IGameLoader {
@@ -67,7 +69,7 @@ export function serveAtlas(pages: ReadonlyArray<AtlasPage>, port: number): http.
   setTestGameLoader(loader);
   const server = http.createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://atlas.local');
-    if (url.pathname !== '/atlas/stand') {
+    if (url.pathname !== '/atlas/stand' && url.pathname !== '/atlas/next') {
       processRequest(req, res);
       return;
     }
@@ -76,7 +78,7 @@ export function serveAtlas(pages: ReadonlyArray<AtlasPage>, port: number): http.
       if (page === undefined) {
         throw new Error(`the atlas has ${pages.length} pages`);
       }
-      loader.table = standOn(page);
+      loader.table = !page.kind.startsWith(NOTICE) ? standOn(page) : tableAfter(page.seed, url.pathname === '/atlas/next' ? page.step : page.step - 1);
       res.writeHead(200, {'content-type': 'application/json'});
       res.end(JSON.stringify({seat: page.seat, kind: page.kind}));
     } catch (error) {
@@ -91,9 +93,10 @@ if (require.main === module) {
   const games = Number(option('games', '200'));
   const from = Number(option('from', '5000000'));
   const out = path.resolve(option('out', 'test-results/atlas.json'));
-  const pages = questionAtlas(Array.from({length: games}, (_, i) => from + i));
+  const seeds = (count: number) => Array.from({length: count}, (_, i) => from + i);
+  const pages = [...questionAtlas(seeds(games)), ...noticeAtlas(seeds(Number(option('notices', '0'))))];
   fs.mkdirSync(path.dirname(out), {recursive: true});
   fs.writeFileSync(out, JSON.stringify(pages, undefined, 1));
   const port = Number(option('port', '8090'));
-  serveAtlas(pages, port).once('listening', () => console.log(`the atlas: ${pages.length} kinds of question over ${games} games, on port ${port}`));
+  serveAtlas(pages, port).once('listening', () => console.log(`the atlas: ${pages.length} kinds over ${games} games, on port ${port}`));
 }
