@@ -129,6 +129,14 @@ export const MarsBotLakefrontResorts: MarsBotCorp = {
     flip(game);
   },
 
+  /** The armed cube's step lands on the building track's own ocean — with one left for it beside the tile that woke it. */
+  answersOceanWithOcean(game: IGame): boolean {
+    const automa = game.automa;
+    const track = automa?.board.getTrackIndexForTag(REWARD_TRACK);
+    return automa !== undefined && track !== undefined && automa.corpResources >= 1 && automa.board.tracks[track].peek() === 'ocean' &&
+      game.board.getOceanSpaces().length + 1 < game.max.oceans;
+  },
+
   /** The dossier's line of a new ocean: the white cube arrives, or the one that waits here moves the building track. */
   tilePlacedPreview(game: IGame, _player: IPlayer, _space: Space, ctx: PlacementPreviewContext): ReadonlyArray<BoardFact> {
     return ctx.tileType !== TileType.OCEAN ? [] : [{
