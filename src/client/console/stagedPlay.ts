@@ -353,7 +353,7 @@ export function resolveStagedPinDropped(): void {
   pendingSeal = undefined;
   seal?.held.forEach((spec) => releasePanelRewardHold(spec));
   // …and the card's points: no tile to be born on — they tick now, named beside the score cell (TR55).
-  releaseVpShares(STAGED_PLAY_VP_OWNER, {why: 'the pinned placement was dropped'});
+  releaseVpShares(STAGED_PLAY_VP_OWNER, {untold: {reason: 'no-source', what: 'the pinned placement was dropped — no tile to be born on'}});
   dropVpClaim(STAGED_PLAY_VP_OWNER);
 }
 
@@ -431,7 +431,7 @@ export function runStagedSealWave(): Promise<void> {
     for (const spec of specs) {
       releasePanelRewardHold(spec);
     }
-    releaseVpShares(STAGED_PLAY_VP_OWNER, {why: 'the sealed tile could not be measured'});
+    releaseVpShares(STAGED_PLAY_VP_OWNER, {untold: {reason: 'not-measured', what: 'the sealed tile could not be measured'}});
     dropVpClaim(STAGED_PLAY_VP_OWNER);
     return Promise.resolve();
   }
@@ -447,7 +447,7 @@ export function runStagedSealWave(): Promise<void> {
   return gains
     .then(() => flyVpShares(STAGED_PLAY_VP_OWNER, () => centre, {fromBoard: true}))
     .then(() => {
-      releaseVpShares(STAGED_PLAY_VP_OWNER, {why: 'the seal wave ended'});
+      releaseVpShares(STAGED_PLAY_VP_OWNER, {untold: {reason: 'interrupted', what: 'the seal\'s wave ended without it'}});
       dropVpClaim(STAGED_PLAY_VP_OWNER);
     });
 }

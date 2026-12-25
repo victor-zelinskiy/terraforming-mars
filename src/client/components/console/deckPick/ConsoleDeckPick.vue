@@ -1949,7 +1949,7 @@ onBeforeUnmount((): void => {
     saveDeckPickDraft(promptKey.value, picks.value, focusIdx.value);
   }
   clearPanelCommands('deckPick');
-  releasePreludeBurn('deck-pick-unmounted');
+  releasePreludeBurn('unmount');
   if (props.embedded) {
     setWorkspaceOutcomePhase('');
   }

@@ -12,6 +12,7 @@ import {MaKind} from '@/client/components/ma/maArt';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {TRANSFER_POP_MS, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {claimVpShares, dropVpClaim, flyVpShares, holdsVpShares, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
+import type {UntoldRelease} from '@/client/console/story/storyRelease';
 import {span} from '@/client/console/session/sessionWaits';
 
 export const MA_VP_OWNER = 'ma-ceremony';
@@ -31,8 +32,8 @@ export function claimMaVp(kind: MaKind, name: string): void {
 }
 
 /** A refused / abandoned claim: whatever it held ticks now, named, and the claim ends. */
-export function dropMaVp(why: string): void {
-  releaseVpShares(MA_VP_OWNER, {why});
+export function dropMaVp(untold: UntoldRelease): void {
+  releaseVpShares(MA_VP_OWNER, {untold});
   dropVpClaim(MA_VP_OWNER);
 }
 
@@ -60,6 +61,6 @@ export function flyMaVp(kind: MaKind): Promise<void> {
     return Promise.resolve();
   }
   const origin = originOf(kind);
-  void flyVpShares(MA_VP_OWNER, () => origin).then(() => dropMaVp('the ceremony\'s token ended'));
+  void flyVpShares(MA_VP_OWNER, () => origin).then(() => dropMaVp({reason: 'interrupted', what: 'the ceremony\'s token ended without it'}));
   return span(motionMs(TRANSFER_POP_MS));
 }

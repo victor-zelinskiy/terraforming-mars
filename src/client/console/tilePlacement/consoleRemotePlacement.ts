@@ -439,6 +439,8 @@ function claimRemoteVp(): void {
     // The share flies with its tile — and the tile waits for a board the viewer can SEE (`parkForBoard`): that wait
     // is the player's, and whoever would call the share's hold «leaked» is told so.
     heldForPlayer: () => (remotePlacementState.waitingForBoard ? 'the tile of another seat waits for a board the viewer keeps covered' : undefined),
+    // …and a tile still on its way goes first: that time is the landing's, not the share's.
+    waitsOn: () => (draining || queue.length > 0 ? 'the tile of another seat it answers is still to land' : undefined),
     // Seeded after the story's tiles already landed (the bot's last turn): fly now, from the cells they landed on.
     onSeeded: () => {
       if (!draining) {
@@ -452,7 +454,7 @@ function scheduleRemoteVpDrop(): void {
   disarmRemoteVpDrop();
   disarmRemoteVpDrop = consoleSessionScope().guarantee(REMOTE_VP_GRACE_MS, 'the grace after the foreign tiles\' story', () => {
     disarmRemoteVpDrop = () => {};
-    releaseVpShares(REMOTE_TILE_VP_OWNER, {why: 'the story of the foreign tiles is over'});
+    releaseVpShares(REMOTE_TILE_VP_OWNER, {untold: {reason: 'interrupted', what: 'the story of the foreign tiles was over before it'}});
     dropVpClaim(REMOTE_TILE_VP_OWNER);
     remoteVpCells = [];
   });
@@ -964,7 +966,7 @@ export function abortRemotePlacements(): void {
   queue.length = 0;
   remotePlacementState.queued = 0;
   // The viewer's shares of this story tick now, named (the tiles were revealed at once, with no flight).
-  releaseVpShares(REMOTE_TILE_VP_OWNER, {why: 'the remote stage aborted'});
+  releaseVpShares(REMOTE_TILE_VP_OWNER, {untold: {reason: 'host-gone', what: 'the stage of the foreign tiles was aborted'}});
   dropVpClaim(REMOTE_TILE_VP_OWNER);
   remoteVpCells = [];
   clearRemoteRevealHolds(); // belt-and-braces: nothing may stay hidden

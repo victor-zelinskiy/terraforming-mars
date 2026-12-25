@@ -51,9 +51,9 @@ describe('consoleActionCommit — the universal activation beat', () => {
       const heard: Array<string> = [];
       onActionCommitRelease((why) => heard.push(why));
       armActionCommit(PLAN);
-      releaseActionCommit('hosted');
+      releaseActionCommit('released');
       abortConsoleActionCommit();
-      expect(heard.slice(-2)).to.deep.eq(['hosted', 'aborted']);
+      expect(heard.slice(-2)).to.deep.eq(['released', 'aborted']);
     });
 
     it('a REJECTED submit aborts: released + abortNonce tells the composer to unlock', () => {

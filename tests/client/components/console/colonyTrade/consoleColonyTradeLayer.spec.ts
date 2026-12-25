@@ -150,7 +150,7 @@ describe('ConsoleColonyTradeLayer — the stage of the trade\'s covers and the t
     // standing in the kernel.
     reconcileDrawnCards([]);
     await nextTick();
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     resetColonyTrade();
     wrapper?.unmount();
     wrapper = undefined;
@@ -538,7 +538,7 @@ describe('ConsoleColonyTradeLayer — the stage of the trade\'s covers and the t
       expect(ctx.glideHandles, 'a wave is never the trade\'s glide').to.deep.eq([]);
       expect(colonyTrackWaveState.active).to.eq(true);
 
-      finishColonyTrackWave('spec');
+      finishColonyTrackWave('session');
       await nextTick();
       expect(ctx.waveHandles).to.deep.eq([]);
       expect(ctx.waveTimers).to.deep.eq([]);
@@ -557,7 +557,7 @@ describe('ConsoleColonyTradeLayer — the stage of the trade\'s covers and the t
       await flushPromises();
       expect(ctx.waveHandles).to.have.length(2);
 
-      finishColonyTrackWave('spec');
+      finishColonyTrackWave('session');
       await nextTick();
       expect(ctx.waveHandles).to.deep.eq([]);
       expect(ctx.handles, 'the cover cycle goes on').to.have.length(1);

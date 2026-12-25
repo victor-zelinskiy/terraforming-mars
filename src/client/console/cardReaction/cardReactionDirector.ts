@@ -73,13 +73,16 @@ import {
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   beginPanelRewardHold, heldCardResource, heldProduction, heldStock, noteTransferTrail, oweSurfaceTokens, registerRewardHoldKeeper, releasePanelRewardHold,
-  runResourceTransfers, settleSurfaceDebt, takeDeclaredAnswers,
+  settleSurfaceDebt, takeDeclaredAnswers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RailAnswerFlight} from '@/client/console/resourceTransfer/railReward';
 import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
 import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {declareStory} from '@/client/console/story/storyBook';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {netEnded} from '@/client/diagnostics/netEnded';
 import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
 import {boardSceneMemberBusy, boardSceneOwedBusy} from '@/client/console/boardSceneMembers';
 import {boardOutOfViewForStory, boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
@@ -110,6 +113,23 @@ import {
 } from '@/client/console/cardReaction/reactionIdentity';
 
 export type {ReactorEmergence} from '@/client/console/cardReaction/reactorPlaces';
+
+/**
+ * THE STORIES OF A REACTION (FREEZE ZERO, stage 8): «a card answers» is the most told story of the game, and until
+ * 2026-12-25 its own «not shown as recorded» was compiled out of every build that ships. The tokens this stage flies
+ * itself are one story a reactor; a flight ATTACHED to a host is the host's to tell — what is this stage's there is the
+ * reactor coming forward.
+ */
+const REACTION_TOKEN_STORY = declareStory('token:card-reaction', {
+  says: 'a card answers: its tokens leave its printed effect for the rail, a card or a seat',
+  witness: 'touchdown',
+  measured: true,
+});
+const REACTOR_RISE_STORY = declareStory('card:reactor-rise', {
+  says: 'the card that answers comes forward, in its place or at the stage',
+  witness: 'edge',
+  measured: true,
+});
 
 /** The rail rows the seeder measures: the six resources' stock and production, and the rating. */
 const RAIL_RESOURCES = ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat'];
@@ -1084,7 +1104,16 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
         return rise(run, group, p.via === 'stage' ? p.slot : -1, opts.view, opts.emergence, {slots, readMs: t.holdMs + TRANSFER_POP_MS, place: p.via === 'place' ? places[i] : null});
       })));
       risen.push(...out);
-      out.filter((r) => r.face === undefined).forEach((r) => noteDegrade(`${r.group.card}: no face to be born on`));
+      // (A group past the last slot rises nowhere by the plan — its name stands on the state; the rest promised a rise.)
+      out.forEach((r, i) => {
+        if (r.face !== undefined) {
+          return;
+        }
+        noteDegrade(`${r.group.card}: no face to be born on`);
+        if (plan[i].via !== 'none') {
+          REACTOR_RISE_STORY.untold('not-measured', 'nothing', `${r.group.card} answers and did not come forward (by its ${plan[i].via})`);
+        }
+      });
       if (!setReactionPhase(run, 'paying')) {
         return;
       }
@@ -1153,6 +1182,9 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       const end = birthEnds(r, [spec])[0];
       if (end === undefined) {
         noteDegrade(`${r.group.card}: its effect row prints no ${spec.resource}`);
+        if (r.face !== undefined) {
+          REACTION_TOKEN_STORY.untold('no-source', 'plain-road', `${r.group.card}: its effect row prints no ${spec.resource} to be born on — the host's own origin takes it`);
+        }
       }
       return end;
     },
@@ -1228,11 +1260,9 @@ function markSkippedUnits(risen: Risen): void {
 
 // ── STANDALONE: the chain ──────────────────────────────────────────────────
 
+/** The last reaction that was not shown as recorded — the probe's word; the BOOK says it to everybody (the stories above). */
 function noteDegrade(why: string): void {
   cardReactionState.degraded = why;
-  if (process.env.NODE_ENV !== 'production') {
-    console.warn(`[card-reaction] not shown as recorded — ${why}`);
-  }
 }
 
 /** One step of the chain in flight: its last token has LEFT the face (the next may rise), its slot is free again. */
@@ -1278,9 +1308,8 @@ function runStandalone(): void {
             return;
           }
           noteTransferTrail('reaction:yield-bounded', {yields: cardReactionState.sittingYields});
-          if (process.env.NODE_ENV !== 'production') {
-            console.warn(`[card-reaction] the sitting's run yielded ${cardReactionState.sittingYields} times with nothing played — it keeps its place and waits for the walk`);
-          }
+          netEnded('card-reaction:sitting-yields',
+            `the sitting's run yielded ${cardReactionState.sittingYields} times with nothing played — it keeps its place and waits for the walk`);
           // (It keeps the order it exists for: its records still wait for the walk — only it no longer yields.)
           yield* waitSittingQuiet(run, false);
         }
@@ -1456,7 +1485,8 @@ function runStep(run: ReactionRun, entry: Standalone, slot: number, t: ReactionT
           cardReactionState.chain.landed++;
         }
       });
-      yield* run.step(runResourceTransfers({
+      // (The tokens are a story of their FLIGHT — a cut kills none in the air: `toldTransfers.ts`.)
+      yield* run.step(runToldTransfers(REACTION_TOKEN_STORY, `${entry.group.card}: ${tokens.map(railRowKey).join(', ')}`, {
         specs: tokens, source: {}, origins, arrival: 'auto', pace: 1 / paceNow(planPace),
         // (Releases: the surface's debt and «the token has left», whatever happened to the run.)
         onLeft: () => {
@@ -1537,6 +1567,11 @@ function* waitBoardScenesOwedQuiet(run: ReactionRun): RunBody<void> {
       yield* run.step(nextPaintedFrame());
     }
   } finally {
+    // (The word is this wait's, and goes with it — left up, it stood through the blocking wait behind it, and a question of
+    // the same answer was let in ahead of the reaction that was about to rise: `cardReactionTellsTableAnswer`.)
+    if (run.stands()) {
+      cardReactionState.waitingOnOther = false;
+    }
     closeReactionWait(wait, run);
   }
 }
@@ -2069,7 +2104,7 @@ function* riseAndPayRival(run: ReactionRun, entry: Rival, t: ReactionTempo): Run
     if (risen.face === undefined) {
       noteDegrade(`${entry.group.card}: no face to be born on`);
     }
-    yield* run.step(runResourceTransfers({
+    yield* run.step(runToldTransfers(REACTION_TOKEN_STORY, `${entry.owner} · ${entry.group.card}: ${tokens.map(railRowKey).join(', ')}`, {
       specs: tokens, source: {}, origins, arrival: 'auto', pace: 1 / paceNow(),
       destinationOf: (spec) => (spec.channel === 'stock' ? seatIntakeEnd(entry.owner, spec.resource) : undefined) ?? seatChipFallbackEnd(entry.owner),
       // (The plaque ticks for the RUN — a token of a cut run that lands later moves no number.)

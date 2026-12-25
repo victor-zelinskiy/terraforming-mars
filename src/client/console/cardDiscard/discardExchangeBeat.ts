@@ -34,7 +34,7 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
 import {DiscardPromptMeta} from '@/common/models/PlayerInputModel';
-import {RailReward, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailReward, railRewardPending, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {consoleCardActionsUi, partyTileKey} from '@/client/console/consoleCardActions';
 
 /** The rail key of a political source's discard payout. */
@@ -125,7 +125,7 @@ export function discardExchangeOwed(sourceKey: string): boolean {
  * next prompt, the feed and the bot until the registry's 35 s ceiling (field 2026-10-24 / 25: «"rail-reward" held for
  * over 35000ms … discard-exchange:PARTY_Reds … phase "held"»). Idempotent; a key with no entry is a no-op.
  */
-export function releaseDiscardExchange(sourceKey: string | undefined, why: string): void {
+export function releaseDiscardExchange(sourceKey: string | undefined, why: RailRelease): void {
   if (sourceKey !== undefined && sourceKey !== '' && railRewardPending(discardExchangeRailKey(sourceKey))) {
     releaseRailReward(discardExchangeRailKey(sourceKey), why);
   }

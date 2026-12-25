@@ -49,14 +49,14 @@ describe('colonyTrackRaise — the raise a play already made, told before its pi
     if (!hadStorage) {
       delete g.sessionStorage;
     }
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     releaseColonyTracks();
   });
   beforeEach(() => {
     g.sessionStorage?.clear();
     colonyTrackRaiseFlow.lastTold = '';
     clearColonyTrackRaise();
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     releaseColonyTracks();
   });
 

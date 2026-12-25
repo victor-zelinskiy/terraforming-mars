@@ -41,7 +41,7 @@ import {ParliamentModel, ParliamentRallyModel, ParliamentRallySupportModel, Parl
 import {ReduxParty, ResolutionInstanceId} from '@/common/parliament/ParliamentTypes';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {workspaceFrameDescended, workspaceFrameKnown, workspaceFrameParked} from '@/client/console/consoleWorkspaceStack';
-import {releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {parliamentHolds} from './parliamentDisplayHolds';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
 import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
@@ -338,7 +338,7 @@ export function rallyCounted(key: string): void {
 }
 
 /** Every hold this flow seeded, released at once (the flow ends, the section unmounts, the motion is cut). */
-export function releaseNeutralRallyHolds(why: string): void {
+export function releaseNeutralRallyHolds(why: RailRelease): void {
   const flow = neutralRallyFlow;
   for (const vote of [flow.owed, ...flow.queued].flatMap((rally) => rally?.votes ?? [])) {
     parliamentHolds.hiddenCubes.delete(`${vote.instance}#${vote.seq}`);
@@ -357,7 +357,7 @@ export function releaseNeutralRallyHolds(why: string): void {
  */
 frameOwnedRecord('parliament', 'neutral-rally', {
   standing: () => neutralRallyFlow.live || neutralRallyFlow.beat !== '',
-  rest: (why) => releaseNeutralRallyHolds(why),
+  rest: () => releaseNeutralRallyHolds('unmount'),
 });
 
 // ── what the tiers read ────────────────────────────────────────────────────

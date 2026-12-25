@@ -66,7 +66,7 @@ import {
   colonyPayoutPending, colonyTrackWavePlan, colonyTrackWaveState, noteColonyTrackWaveTouched, colonyTradeClaimsReveal, colonyTradeGlidePlan, colonyTradeState,
   finishColonyTrackAdvance, finishColonyTrackReset, finishColonyTrackWave, isColonyTradeRevealStaged,
   markColonyTradeZoomReady, noteColonyTrackAdvanceGliding, noteColonyTrackWaveGliding, noteColonyTrackWaveLanded, registerColonyTradeZoomOrigin,
-  setColonyTradeBeat, setColonyTradeCardScene, stageColonyTradeReveal, TRACK_STANDING_CEILING_MS, TRACK_STANDING_WAIT_MS, tradeLog,
+  setColonyTradeBeat, setColonyTradeCardScene, stageColonyTradeReveal, trackGlideNotShown, TRACK_STANDING_CEILING_MS, TRACK_STANDING_WAIT_MS, tradeCoversNotFlown,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {
   TRADE_COVER_FLIGHT_MS, TRADE_COVER_LIFT_MS, TRADE_FRAME_MS, TRADE_LIFTOFF_AT_F,
@@ -579,7 +579,7 @@ async function runCoverScene(e: DrawnCardEntry): Promise<void> {
   if (incomeRect === undefined && bonusRect === undefined) {
     // No believable launch anchor (the colonies screen unmounted): hand
     // off honestly — the modal simply shows, no flight, never stranded.
-    tradeLog('cover scene degraded — no tile anchor');
+    tradeCoversNotFlown('no-source', 'no cell or tile of the colony is on screen to lift off');
     degradeToInstant();
     return;
   }
@@ -617,7 +617,7 @@ async function runCoverScene(e: DrawnCardEntry): Promise<void> {
     return;
   }
   if (targets === undefined) {
-    tradeLog('cover scene degraded — unmeasurable reveal slots');
+    tradeCoversNotFlown('no-destination', 'the reveal\'s places never stood still to land on');
     degradeToInstant();
     return;
   }
@@ -731,6 +731,7 @@ function flySingle(e: DrawnCardEntry, plan: TradeCoverPlanEntry | undefined, fro
   const proxy = proxyRefs.value[0];
   const flip = flipRefs.value[0];
   if (proxy === null || proxy === undefined || flip === null || flip === undefined || from === undefined) {
+    tradeCoversNotFlown(from === undefined ? 'no-source' : 'not-measured', 'the single cover has nothing to fly with');
     degradeToInstant();
     return;
   }
@@ -847,7 +848,7 @@ async function runTrackGlide(): Promise<void> {
   if (standing === undefined) {
     // No visible track within the net (a parked workspace, a trackless
     // composition) — release the values honestly, fly nothing.
-    tradeLog('track glide skipped — no standing visible track');
+    trackGlideNotShown('no standing visible track');
     finish();
     return;
   }
@@ -857,6 +858,7 @@ async function runTrackGlide(): Promise<void> {
   const markerNow = marker.value ?? undefined;
   if (markerNow === undefined) {
     markerVisible.value = false;
+    trackGlideNotShown('the marker was not mounted to walk');
     finish();
     return;
   }
@@ -936,7 +938,6 @@ async function runTrackWave(): Promise<void> {
   }
   if (standing === undefined) {
     // No visible table within the net (the frame left, a tile with no track) — release honestly, fly nothing.
-    tradeLog('track wave skipped — no standing visible table');
     finishColonyTrackWave('no standing table');
     return;
   }

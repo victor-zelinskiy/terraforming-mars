@@ -567,8 +567,8 @@ export function createMaController(shell: MaPort) {
       if (maFocusState.phase === 'committing') {
         abandonMaCeremonyEmbed();
         disarmMaCeremony();
-        dropMaVp('the claim never resolved');
-        releaseMaPrice('the claim never resolved');
+        dropMaVp({reason: 'ceiling', what: 'the claim never resolved'});
+        releaseMaPrice('never resolved');
         failMaFocusCommit('Unavailable right now');
       }
     });
@@ -635,7 +635,7 @@ export function createMaController(shell: MaPort) {
       // then plays globally once the payment resolves.
       clearMaFocusSafety();
       releaseMaCeremonyEmbed();
-      releaseMaPrice('the bill is asked on its own surface');
+      releaseMaPrice('asked on its own surface');
       resetMaFocus();
       leaveWorkspace();
       return;
@@ -643,8 +643,8 @@ export function createMaController(shell: MaPort) {
       clearMaFocusSafety();
       abandonMaCeremonyEmbed();
       disarmMaCeremony();
-      dropMaVp('the claim was refused');
-      releaseMaPrice('the claim was refused');
+      dropMaVp({reason: 'host-gone', what: 'the claim was refused'});
+      releaseMaPrice('refused');
       const reason = outcome.cause === 'raced' ?
         (maFocusState.kind === 'milestone' ? 'Already claimed' : 'Already funded') :
         (maFocusBlockReason.value !== '' ? maFocusBlockReason.value : 'Unavailable right now');

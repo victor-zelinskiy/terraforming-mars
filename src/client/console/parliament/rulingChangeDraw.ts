@@ -1,4 +1,4 @@
-import {reactive} from 'vue';
+import {markRaw, reactive} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -22,6 +22,10 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {netEnded} from '@/client/diagnostics/netEnded';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
+import {declareStory, Story} from '@/client/console/story/storyBook';
+import {endReleased, StoryRelease} from '@/client/console/story/storyRelease';
+import {waveUnits} from '@/client/console/story/waveUnits';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {motionSpan} from '@/client/console/session/sessionWaits';
@@ -95,6 +99,18 @@ export const IMPULSE_WAIT_MS = 1_600;
 /** …and the hard ceiling of the whole wait, flight included. */
 export const IMPULSE_FLIGHT_MAX_MS = 6_000;
 
+/** THE STORIES of the tail (FREEZE ZERO, stage 8): the answer of a card, and the table's answer to it — each a held row. */
+const RULING_RATING_STORY = declareStory('token:ruling-rating', {
+  says: 'a card answers the change of power: its token leaves the seal of the party that came to it for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const RULING_TABLE_ANSWER_STORY = declareStory('token:ruling-table-answer', {
+  says: 'the table answers that rating: its token leaves the party\'s charter for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+
 export const rulingChangeDrawState = reactive({
   /** The sitting key whose enactment has not been told yet — the park stands while it is set. */
   owedKey: undefined as string | undefined,
@@ -120,6 +136,8 @@ export type RulingRatingOwed = {
   specs: ReadonlyArray<ResourceTransferSpec>;
   /** The table's answer in the same call (the Greens' M€) — held with the rating, released one beat after its touchdown. */
   reactions: ReadonlyArray<ResourceTransferSpec>;
+  /** Its promise — `undefined` once the story is over (its end is heard, whoever said it). */
+  story?: Story;
 };
 
 /** The structural identity of an answer — the sitting's generation, the card, the party, the seat. */
@@ -188,7 +206,7 @@ export function seedRulingChangeAnswers(before: PlayerViewModel | undefined, aft
   // never opened). Kept, it was a reveal nobody could ever present, and every hand-over waited on it to its ceiling:
   // the draft's entry 45 s, the finale's 45 s — and the card itself was never shown.
   if (after !== undefined && after.game.parliament?.phase === undefined) {
-    releaseOrphanRulingRatings('phase-end');
+    releaseOrphanRulingRatings({reason: 'host-gone', what: 'the sitting was over before its enactment told it'});
     letRulingChangeParkGo();
   }
   if (after === undefined || consoleReducedMotionActive() || !(consoleParliamentUi.stageStanding || generationSceneRisesIntoSitting(after) || sittingRiseOwed())) {
@@ -204,20 +222,47 @@ export function seedRulingChangeAnswers(before: PlayerViewModel | undefined, aft
     // tail — the tail flies it off the party's charter (`deliverRating`); undeclared, the chain would fly a second one
     // over this raw hold (the seeder's `standaloneOverRawHold` class).
     declareHeldAnswers([...specs.specs, ...specs.reactions]);
-    rulingChangeDrawState.ratings.push({key, card: answer.card, party: answer.party, ...specs});
+    rulingChangeDrawState.ratings.push(promiseRating({key, card: answer.card, party: answer.party, ...specs}));
   }
 }
 
-/** Release every owed rating at once (the stage ended, the ceiling, a reset) — the counters tick, honestly late. */
-export function releaseRulingRatings(why: string): void {
-  const owed = rulingChangeDrawState.ratings.splice(0);
-  for (const rating of owed) {
+/**
+ * THE PROMISE of an answer's tokens. Its stage is the sitting's: while the sitting is not on screen (its plate is the
+ * door, the player folded it for the board) nothing can tell it, and that is the player's own screen — a proof the book
+ * keeps over the owed life, never a word of ours.
+ */
+function promiseRating(rating: RulingRatingOwed): RulingRatingOwed {
+  const story = markRaw(RULING_RATING_STORY.open({
+    units: rating.specs.length,
+    stage: {coveredByPlayer: () => (consoleParliamentUi.stageStanding || sittingRiseOwed() ? undefined : 'the sitting is not open — its plate is the door')},
+  }));
+  rating.story = story;
+  story.scope.onEnd(() => {
+    rating.story = undefined;
+  });
+  return rating;
+}
+
+/** «Eden Alliance · Unity: rating +1» — an answer in its line's words. */
+function describeRating(rating: RulingRatingOwed): string {
+  return `${rating.card} · ${rating.party}: ${rating.specs.map((spec) => `${spec.channel} ${spec.resource} +${spec.amount}`).join(', ')}`;
+}
+
+/** Release every owed rating at once (the stage ended, a reset) — the counters tick, honestly late, and the release says whose doing it is. */
+export function releaseRulingRatings(release: StoryRelease): void {
+  for (const rating of rulingChangeDrawState.ratings.splice(0)) {
     rating.specs.forEach((spec) => releasePanelRewardHold(spec));
     rating.reactions.forEach((spec) => releasePanelRewardHold(spec));
+    if (rating.story !== undefined) {
+      endReleased(rating.story, release, 'ticked', describeRating(rating));
+    }
   }
-  if (owed.length > 0 && process.env.NODE_ENV !== 'production') {
-    console.warn(`[ruling-change] released ${owed.length} rating answer(s): ${why}`);
-  }
+}
+
+/** THE HOLD's CEILING let them go: the registry's line is its own, the stories end by it. */
+function releaseRulingRatingsByNet(): void {
+  rulingChangeDrawState.ratings.forEach((rating) => rating.story?.untoldBy('ceiling', 'ticked', 'hold:ruling-change-rating-owed', 'logical'));
+  releaseRulingRatings({reason: 'ceiling', what: 'the hold came to its ceiling'});
 }
 
 /**
@@ -237,17 +282,17 @@ export function rulingRatingClaimsForeground(): boolean {
  * The tail will never be told for these ratings — the sitting is gone (or was re-read past its enactment) and no stage
  * stands to deliver them: the counters tick now, honestly late, never held for a walk that cannot come.
  */
-export function releaseOrphanRulingRatings(why: string): void {
+export function releaseOrphanRulingRatings(release: StoryRelease): void {
   if (!consoleParliamentUi.stageStanding) {
-    releaseUntoldRulingRatings(why);
+    releaseUntoldRulingRatings(release);
   }
 }
 
 /** The stage stands but will not tell the tail again (a re-read, a told enactment): owed ratings tick now — unless in flight. */
-export function releaseUntoldRulingRatings(why: string): void {
+export function releaseUntoldRulingRatings(release: StoryRelease): void {
   // A delivery in flight owns its rows: its touchdowns release them (a second release would double-tick a counter).
   if (!rulingChangeDrawState.delivering) {
-    releaseRulingRatings(why);
+    releaseRulingRatings(release);
   }
 }
 
@@ -257,7 +302,7 @@ registerAnimationHoldSupplier('ruling-change-rating-owed', rulingRatingClaimsFor
   // Waits for the PLAYER — never judged as a still motion (`motionWitness.ts`): the enactment may pause on a table's answer.
   waitsFor: 'player',
   diagnose: () => rulingChangeDrawState.ratings.map((owed) => owed.key),
-  expire: () => releaseRulingRatings('ceiling'),
+  expire: releaseRulingRatingsByNet,
 });
 
 /** The park's net — its cancel (the timer and the silent release at the session's end). */
@@ -345,7 +390,7 @@ function releaseUntoldPark(key: string, why: string | undefined): void {
     }
     rulingChangeDrawState.owedKey = undefined;
     // …and a rating owed to that same tail, with no stage to tell it, ticks with the batch.
-    releaseOrphanRulingRatings('untold');
+    releaseOrphanRulingRatings({reason: 'ceiling', what: 'the sitting never told its enactment'});
   }
 }
 
@@ -362,7 +407,7 @@ export function letRulingChangeParkGo(key?: string): void {
   }
   clearNet();
   rulingChangeDrawState.owedKey = undefined;
-  releaseOrphanRulingRatings('enact-told');
+  releaseOrphanRulingRatings({reason: 'superseded', what: 'the enactment was told without its tail'});
 }
 
 /** The park lets go with nothing delivered (the sitting left, the game switched): the ordinary road takes the batch. */
@@ -500,16 +545,22 @@ async function deliverRating(rating: RulingRatingOwed): Promise<void> {
   if (origin === undefined) {
     rating.specs.forEach((spec) => releasePanelRewardHold(spec));
     rating.reactions.forEach((spec) => releasePanelRewardHold(spec));
+    rating.story?.untold('no-source', 'ticked', `${describeRating(rating)} — the party's seal is not on the table to be born on`);
     done();
     return;
   }
+  rating.story?.telling();
+  const units = rating.story === undefined ? undefined : waveUnits(rating.story, rating.specs, describeRating(rating));
   await runResourceTransfers({
     specs: rating.specs,
     source: {},
     origins: rating.specs.map(() => origin),
     arrival: 'auto',
     onArrive: (spec) => releasePanelRewardHold(spec),
+    onDegrade: units?.degraded,
+    onTouchdown: units?.touchedDown,
   });
+  units?.close();
   // The table's answer — one beat after its reason's touchdown, never with it.
   if (rating.reactions.length > 0) {
     await motionSpan(consoleMotionMs(TOUCHDOWN_TICK_GAP_MS));
@@ -526,8 +577,12 @@ async function deliverRating(rating: RulingRatingOwed): Promise<void> {
  */
 async function deliverTableAnswer(rating: RulingRatingOwed): Promise<void> {
   const flight = cardReactionAnswerFlight({rows: [...new Set(rating.reactions.map((spec) => railRowKey(spec)))]});
-  if (flight === undefined) {
+  const ticked = (what: string): void => {
     rating.reactions.forEach((spec) => releasePanelRewardHold(spec));
+    RULING_TABLE_ANSWER_STORY.untold('no-source', 'ticked', `${describeRating(rating)} — ${what}`, {units: rating.reactions.length});
+  };
+  if (flight === undefined) {
+    ticked('no record of the table\'s answer is attached to this tail');
     return;
   }
   try {
@@ -535,10 +590,10 @@ async function deliverTableAnswer(rating: RulingRatingOwed): Promise<void> {
     const tokens = rating.reactions.flatMap((spec) => flight.tokensOf?.(spec) ?? [spec]);
     const origins = tokens.map((spec) => flight.originOf(spec));
     if (!origins.every((o) => o !== undefined)) {
-      rating.reactions.forEach((spec) => releasePanelRewardHold(spec));
+      ticked('the charter that answers has no printed icon on screen to be born on');
       return;
     }
-    await runResourceTransfers({
+    await runToldTransfers(RULING_TABLE_ANSWER_STORY, `the table's answer to ${describeRating(rating)}`, {
       specs: tokens,
       source: {},
       origins,
@@ -558,5 +613,5 @@ export function resetRulingChangeDraw(): void {
   rulingChangeDrawState.delivering = false;
   rulingChangeDrawState.handedOver = false;
   rulingChangeDrawState.presenting = undefined;
-  releaseRulingRatings('reset');
+  releaseRulingRatings({cut: 'left'});
 }

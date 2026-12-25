@@ -264,7 +264,7 @@ export function endTableReceipt(): void {
   tableReceiptState.phase = '';
   tableReceiptState.paneIn = false;
   if (tableReceiptState.owed.length === 0) {
-    releaseVpShares(TABLE_RECEIPT_VP_OWNER, {why: 'table-receipt-done'});
+    releaseVpShares(TABLE_RECEIPT_VP_OWNER, {untold: {reason: 'interrupted', what: 'the receipt left the table without the card\'s token'}});
     dropVpClaim(TABLE_RECEIPT_VP_OWNER);
   }
 }
@@ -281,7 +281,7 @@ export function releaseTableReceipts(): void {
   tableReceiptState.showing = undefined;
   tableReceiptState.phase = '';
   tableReceiptState.paneIn = false;
-  releaseVpShares(TABLE_RECEIPT_VP_OWNER, {why: 'table-receipt-release'});
+  releaseVpShares(TABLE_RECEIPT_VP_OWNER, {untold: {reason: 'host-gone', what: 'the receipts were let go before their beat'}});
   dropVpClaim(TABLE_RECEIPT_VP_OWNER);
 }
 
