@@ -1037,7 +1037,7 @@ async function drainQueue(): Promise<void> {
       // THE VIEWER'S SCORE answers the tiles it just watched land (TR55): their shares fly now, each from its cause —
       // a wait of the stage's run, bounded by a landing's safety: past it the stage aborts (every share ticks, named).
       if (epoch === myEpoch) {
-        const flown = await stage.wait(settled('the viewer\'s score answers the tiles it watched land', flyRemoteVp()),
+        const flown = await stage.wait(settled('the viewer\'s score answers the tiles it watched land', flyRemoteVp(), 'motion'),
           {bound: {ms: motionCeilingMs(REMOTE_STAGE_SAFETY_MS)}});
         if (flown.status === 'bound' && epoch === myEpoch) {
           abortRemotePlacements();
@@ -1200,7 +1200,7 @@ async function awaitBoardStage(ev: RemoteEvent, myEpoch: number, landing: FlowSc
       try {
         // (An abort bumps the epoch AND ends the run: the owner's end is what takes the wait back.)
         const calm = await landing.wait(settled(`a calm board for the landing on ${ev.spaceId} — inside its safety`,
-          waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered(), owner: landing})), {bound: {ms: safety.left()}});
+          waitBoardGeometryStable({alive: () => epoch === myEpoch && !boardCovered(), owner: landing}), 'motion'), {bound: {ms: safety.left()}});
         if (calm.status === 'bound' && epoch === myEpoch) {
           abortRemotePlacements(); // THE STAGE's SAFETY: every held tile shows at once
           return false;

@@ -219,12 +219,12 @@ export function createRouterController(shell: RouterPort) {
    *  lease and are gated on the very `admits('host')` that hold feeds, so a
    *  bot card arriving over «Разместите бонус шкалы Венеры» unmounted it for
    *  the card's whole TTL. Their branches are the surfaces' own `v-if`s. */
-  const consoleMandatoryPresenting = computed((): boolean => {
+  const consoleMandatoryPresenter = computed((): string => {
     if (shell.revealOverlayMode !== undefined) {
-      return true;
+      return `the reveal ${shell.revealOverlayMode}`;
     }
     if (consoleState.task.deferred || taskHeldForWorkspace.value) {
-      return false;
+      return '';
     }
     // (…a START the player PARKED presents nothing — its scene is unmounted, the board home's plate is its way back.
     // It may still SERVE (its scene's lifetime hold kept by a story owed to it — Industrialists Campaign's rally, CI's
@@ -232,12 +232,19 @@ export function createRouterController(shell: RouterPort) {
     // holding the lease for it was a foreground claimed busy with nothing rendered, expired by the watchdog.)
     // (…and a START that waits for another seat and shows nothing of its own: it claims by its own answer, the one
     // its witness reads — `startPresents`.)
-    return (hostTask.value !== undefined && shell.taskSpacePending === undefined) ||
-      (shell.startSceneServes && !workspaceFrameParked('start') &&
-        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined)) ||
-      shell.govSupportActive ||
-      (compositeSurfaceActive.value && !shell.deckPickHeldForWorkspace);
+    if (hostTask.value !== undefined && shell.taskSpacePending === undefined) {
+      return `the task host's ${hostTask.value.kind}`;
+    }
+    if (shell.startSceneServes && !workspaceFrameParked('start') &&
+        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined)) {
+      return 'the start scene';
+    }
+    return shell.govSupportActive ? 'the World Government\'s panel' :
+      compositeSurfaceActive.value && !shell.deckPickHeldForWorkspace ? `a composite of ${shell.playerView.waitingFor?.type ?? 'nothing asked'}` : '';
   });
+
+  /** …as the yes or no the presentation's lease is taken by. (WHO it is stands in the lease — a claim over nothing rendered names it, #119.) */
+  const consoleMandatoryPresenting = computed((): boolean => consoleMandatoryPresenter.value !== '');
 
   /**
    * THE OPTIONAL-DECISION SCREEN. A top-level `OrOptions` that the server
@@ -1977,6 +1984,7 @@ export function createRouterController(shell: RouterPort) {
     seriesVisit,
     lastTaskKey,
     presentationHeld,
+    consoleMandatoryPresenter,
     consoleMandatoryPresenting,
     effectDecisionVm,
     rawEffectDecisionVm,

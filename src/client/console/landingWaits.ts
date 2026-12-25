@@ -55,7 +55,7 @@ export async function landingSceneOver(owner: FlowScope, what: string, playing: 
 
 /** The same, for a scene that says its own end by a promise (the city's, through its read). */
 export async function landingSceneDone(owner: FlowScope, what: string, done: Promise<void>): Promise<boolean> {
-  const ended = await owner.wait(settled(what, done), {bound: {ms: SCENE_RUN_CEILING_MS}});
+  const ended = await owner.wait(settled(what, done, 'motion'), {bound: {ms: SCENE_RUN_CEILING_MS}});
   return ended.status === 'met' || ended.status === 'bound';
 }
 

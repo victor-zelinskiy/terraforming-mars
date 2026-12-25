@@ -1896,7 +1896,7 @@ export function createOutcomeController(shell: OutcomePort) {
           // fold's ceiling on the motion clock; a shell that left settles
           // nothing.)
           if (claimedRail.holdsSurface || surfaceHoldsTokens(claimedSurface)) {
-            void flow.wait(settled('the rail half\'s tokens away from the claimed surface', claimedRail.foldable.then(() => surfaceClear(claimedSurface))),
+            void flow.wait(settled('the rail half\'s tokens away from the claimed surface', claimedRail.foldable.then(() => surfaceClear(claimedSurface)), 'motion'),
               {bound: {ms: motionCeilingMs(AWAITING_FOLD_OWED_MAX_MS)}}).then((away) => {
               if (away.status !== 'cancelled') {
                 reconcileWorkspaceOutcome();
@@ -1984,7 +1984,7 @@ export function createOutcomeController(shell: OutcomePort) {
             // no more: its latch falls, and nothing of the fold acts on a
             // screen that is no longer its.
             const foldOnceAway = (): void => {
-              void (actionCommitScope() ?? flow).wait(settled('the commit\'s tokens away from its surface', tokensAway()),
+              void (actionCommitScope() ?? flow).wait(settled('the commit\'s tokens away from its surface', tokensAway(), 'motion'),
                 {bound: {ms: motionCeilingMs(AWAITING_FOLD_OWED_MAX_MS)}}).then((away) => {
                 if (away.status === 'met' || away.status === 'bound') {
                   fold();

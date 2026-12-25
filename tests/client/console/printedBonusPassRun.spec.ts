@@ -98,8 +98,8 @@ describe('the printed icons of a landing — each pass is a run of the placement
     const ending = endTilePlacement();
     await motion.advance(16);
     const rows = waitTable().filter((row) => row.owner.startsWith('task:tile-placement:printed bonus pass 1#'));
-    expect(rows.map((row) => row.family).sort(), 'the breath and the beat wait on the pass\'s own run').deep.eq(['motion', 'promise']);
-    expect(rows.find((row) => row.family === 'promise')?.boundMs, 'the beat is bounded by the pass\'s ceiling').eq(motionCeilingMs(15000));
+    expect(rows.map((row) => row.family).sort(), 'the breath and the beat wait on the pass\'s own run').deep.eq(['motion', 'motion']);
+    expect(rows.find((row) => row.what.includes('printed icons'))?.boundMs, 'the beat is bounded by the pass\'s ceiling').eq(motionCeilingMs(15000));
     await motion.drive(ending, 'the reward beat');
     expect(isTilePlacementActive(), 'the landing ended').is.false;
     expect(waitTable().filter((row) => row.owner.includes('tile-placement')), 'and nothing of the placement stands after it').deep.eq([]);

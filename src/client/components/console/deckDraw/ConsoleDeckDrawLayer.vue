@@ -583,7 +583,7 @@ async function runScene(e: DrawnCardEntry, steps: Array<SceneStep>, plain: boole
         onFirstApproach: () => setDeckDrawPhase('frame'),
         onDone: resolve,
       });
-    })), {bound: {ms: DECK_DRAW_SCENE_SAFETY_MS}});
+    }), 'motion'), {bound: {ms: DECK_DRAW_SCENE_SAFETY_MS}});
     if (prologue.status !== 'met' || !alive()) {
       return;
     }

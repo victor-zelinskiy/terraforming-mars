@@ -1353,7 +1353,7 @@ async function runTrackAdvance(): Promise<void> {
       }
     });
   });
-  await owner.wait(settled('the advance leg landed', landed), {bound: {ms: TRADE_CEILING_MS}});
+  await owner.wait(settled('the advance leg landed', landed, 'motion'), {bound: {ms: TRADE_CEILING_MS}});
 }
 
 /**
