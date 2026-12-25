@@ -1,7 +1,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {createCampaign, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {
-  answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, focusInfoZone, openConsole, press, seedGameOverApi, settle,
+  answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
   soloGameConfig,
 } from './consoleStart';
 import {drive, terraformed} from './consoleEndgameHarness';
@@ -438,6 +438,56 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
             await press(page, 'KeyY', 1100);
           }
           await press(page, 'KeyE', 900);
+        }
+
+        // ── THE JOURNAL of a game in its middle: an entry opened beside its row, the seats' filter, the map behind it, the summary,
+        //    an older generation.
+        const closeTo = async (selector: string) => {
+          for (let i = 0; i < 5 && await page.locator(selector).count() > 0; i++) {
+            await press(page, 'Escape', 700);
+          }
+        };
+        await closeTo('.con-info');
+        const journal = page.locator('.con-journal');
+        for (let i = 0; i < 4 && await journal.count() === 0; i++) {
+          await press(page, 'KeyR', 1000);
+        }
+        if (await journal.count() > 0) {
+          await note('the journal');
+          for (let i = 0; i < 3; i++) {
+            await press(page, 'ArrowUp', 350);
+            await press(page, 'KeyX', 800);
+            await note(`the journal, entry ${i + 1} inspected`);
+            await press(page, 'Escape', 600);
+            if (await journal.count() === 0) {
+              await press(page, 'KeyR', 1000);
+            }
+          }
+          for (const [key, what] of [['KeyV', 'the seats\' filter'], ['ArrowDown', 'the filter, a seat'], ['Enter', 'one seat\'s journal'], ['KeyC', 'the entry on the map'],
+            ['Escape', 'back from the map'], ['KeyE', 'the summary'], ['Comma', 'an older generation']] as const) {
+            await press(page, key, 900);
+            await note(`the journal, ${what}`);
+          }
+        }
+        await closeTo('.con-journal');
+
+        // ── THE PARLIAMENT, read: the cursor over its zones, and what X opens from each (a resolution, the quest, the ruler).
+        const parliament = page.locator('.con-parl');
+        for (let i = 0; i < 5 && await parliament.count() === 0; i++) {
+          await openQuickWheel(page);
+          await press(page, 'ArrowDown', 1400);
+        }
+        if (await parliament.count() > 0) {
+          await note('the Parliament');
+          for (const [i, way] of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowUp', 'ArrowUp'].entries()) {
+            await press(page, way, 500);
+            const at = await crumbOf(page, '.con-parl');
+            await press(page, 'KeyX', 1000);
+            await note(`the Parliament, zone ${i + 1} inspected`);
+            for (let back = 0; back < 4 && (await page.locator('.con-zoom__prov').count() > 0 || await crumbOf(page, '.con-parl') !== at); back++) {
+              await press(page, 'Escape', 700);
+            }
+          }
         }
         console.log(`[visual tour · information · ${table} · ${raster.id}] generation ${generation}, ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
         expect(stops.length, 'the tour stood on the Information').toBeGreaterThan(4);
