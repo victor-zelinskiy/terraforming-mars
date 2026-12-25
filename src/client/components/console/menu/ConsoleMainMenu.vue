@@ -285,7 +285,7 @@ import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleCampaignsList from '@/client/components/console/menu/ConsoleCampaignsList.vue';
 import ConsoleLobbyScreen, {LobbyScreenState} from '@/client/components/console/menu/ConsoleLobbyScreen.vue';
 import ConsoleLobbyCard from '@/client/components/console/menu/ConsoleLobbyCard.vue';
-import {LobbyCardView, gameCardView, showcaseStep} from '@/client/console/menu/lobbyCardModel';
+import {LobbyCardView, gameCardView, showcaseStep, oneCardPerCampaign} from '@/client/console/menu/lobbyCardModel';
 import {LobbyRect, foldLobbyScreen, unfoldLobbyScreen} from '@/client/console/menu/lobbyScreenMotion';
 import ConsoleProfileEditor from '@/client/components/console/menu/ConsoleProfileEditor.vue';
 import ConsoleProfilesEditor from '@/client/components/console/menu/ConsoleProfilesEditor.vue';
@@ -440,56 +440,24 @@ const finishedGames = computed((): ReadonlyArray<JoinableGameSummary> => {
  * read as four unrelated games. A host running an older build sends no
  * `campaign` field; such rows stay ungrouped (partial-data tolerance).
  */
+const activeRows = computed((): ReadonlyArray<JoinableGameSummary> => {
+  return oneCardPerCampaign(games.value, (g) => g);
+});
+const finishedRows = computed((): ReadonlyArray<JoinableGameSummary> => {
+  return oneCardPerCampaign(finishedGames.value, (g) => g);
+});
 const localRows = computed((): ReadonlyArray<JoinableGameSummary> => {
-  const rows = gamesTab.value === 'finished' ? finishedGames.value : games.value;
-  const seen = new Set<string>();
-  const out: Array<JoinableGameSummary> = [];
-  for (const g of rows) {
-    const cid = g.campaign?.id;
-    if (cid === undefined) {
-      out.push(g);
-      continue;
-    }
-    if (seen.has(cid)) {
-      continue;
-    }
-    seen.add(cid);
-    // The representative is the LIVE mission when one exists, else the
-    // furthest mission (the chronicle's door).
-    const members = rows.filter((r) => r.campaign?.id === cid);
-    const live = members.find((r) => r.finished !== true);
-    const furthest = members.reduce((a, b) => ((b.campaign?.slot ?? 0) > (a.campaign?.slot ?? 0) ? b : a));
-    out.push(live ?? furthest);
-  }
-  return out;
+  return gamesTab.value === 'finished' ? finishedRows.value : activeRows.value;
 });
 /** LAN hosts publish their UNFINISHED games only — the archive is local.
  *  Campaign missions collapse into ONE campaign row here too (same rule
  *  as local rows): the campaign's front door is its map, never any one
  *  mission — usually only the LIVE mission is published anyway. */
+const activeLanRows = computed((): ReadonlyArray<LobbyRow> => {
+  return oneCardPerCampaign(lobbyState.lanRows, (row) => row.game);
+});
 const visibleLanRows = computed((): ReadonlyArray<LobbyRow> => {
-  if (gamesTab.value === 'finished') {
-    return [];
-  }
-  const rows = lobbyState.lanRows;
-  const seen = new Set<string>();
-  const out: Array<LobbyRow> = [];
-  for (const row of rows) {
-    const cid = row.game.campaign?.id;
-    if (cid === undefined) {
-      out.push(row);
-      continue;
-    }
-    if (seen.has(cid)) {
-      continue;
-    }
-    seen.add(cid);
-    const members = rows.filter((r) => r.game.campaign?.id === cid);
-    const live = members.find((r) => r.game.finished !== true);
-    const furthest = members.reduce((a, b) => ((b.game.campaign?.slot ?? 0) > (a.game.campaign?.slot ?? 0) ? b : a));
-    out.push(live ?? furthest);
-  }
-  return out;
+  return gamesTab.value === 'finished' ? [] : activeLanRows.value;
 });
 /**
  * Cursor range of the games overlay: local rows, then LAN rows, then the
@@ -506,11 +474,11 @@ const gamesCount = computed((): number => {
 const gamesRowCount = computed((): number => {
   return localRows.value.length + visibleLanRows.value.length;
 });
-/** The two slices as a segmented control (count shown once its list loaded). */
+/** The two slices as a segmented control — each with the CARDS it shows, the couches' own among them (shown once its list loaded). */
 const gamesTabs = computed((): ReadonlyArray<{id: JoinableGameStatus, label: string, count: number | undefined}> => {
   return [
-    {id: 'active', label: 'Active games', count: localLobbySource()?.lastOkAt !== undefined ? games.value.length : undefined},
-    {id: 'finished', label: 'Finished games', count: lobbyState.archiveStatus === 'ok' ? finishedGames.value.length : undefined},
+    {id: 'active', label: 'Active games', count: localLobbySource()?.lastOkAt !== undefined || activeLanRows.value.length > 0 ? activeRows.value.length + activeLanRows.value.length : undefined},
+    {id: 'finished', label: 'Finished games', count: lobbyState.archiveStatus === 'ok' ? finishedRows.value.length : undefined},
   ];
 });
 /**
@@ -639,7 +607,7 @@ const items = computed((): ReadonlyArray<MenuItem> => {
     });
   }
   items.push({id: 'create', labelKey: 'New game', subText: $t('Set up the players, map and rules of the party'), glyph: '◈', badge: 0});
-  items.push({id: 'games', labelKey: 'My games', subText: $t('Continue or join your unfinished games'), glyph: '⧉', badge: games.value.filter((g) => g.you !== undefined).length});
+  items.push({id: 'games', labelKey: 'My games', subText: $t('Continue or join your unfinished games'), glyph: '⧉', badge: [...activeRows.value, ...activeLanRows.value.map((row) => row.game)].filter((g) => g.you !== undefined).length});
   items.push({id: 'campaigns', labelKey: 'My campaigns', subText: $t('Continue a campaign or open the route map'), glyph: '⚑', badge: campaignsBadge.value});
   items.push({id: 'profile', labelKey: 'Player profile', subText: identityName.value !== '' ? identityName.value : $t('Set your name'), glyph: '◉', badge: 0});
   items.push({id: 'options', labelKey: 'Options', subText: $t('Interface and display settings'), glyph: '⚙', badge: 0});

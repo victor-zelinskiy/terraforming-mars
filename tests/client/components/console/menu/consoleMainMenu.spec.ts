@@ -450,6 +450,30 @@ describe('ConsoleMainMenu — the pre-game menu', () => {
     expect(menu.wrapper.find('.cm-menu').classes()).to.deep.eq(['cm-menu']);
   });
 
+  it('a slice\'s count is the CARDS it shows: the couches\' games are counted, a campaign is one card, and the other slice open changes nothing', async () => {
+    const mission = (id: string, slot: number, finished: boolean) => game(id, {finished, campaign: {id: 'cp1', name: 'Route', slot, count: 4, final: false}} as Partial<JoinableGameSummary>);
+    games = [game('own'), mission('m1', 0, true), mission('m2', 1, false)];
+    const menu = await mountMenu();
+    // (No couch is on this network, so every refresh of the lobby takes the rows away: they are laid again after it.)
+    const couch = async (): Promise<void> => {
+      lobbyState.lanRows = ['far', 'near'].map((id) => ({
+        key: `lan:${id}`, sourceId: 'lan', kind: 'lan' as const, hostName: 'Living room', endpoint: undefined, game: game(id), versionMismatch: false, stale: false,
+      }));
+      await nextTick();
+    };
+    await couch();
+    expect(menu.plate('games').find('.cm-item__badge').text(), 'the plate counts what the player can enter, wherever it lives').to.eq('4');
+    await menu.plate('games').trigger('click');
+    await settled();
+    await couch();
+    const count = () => (menu.wrapper.findComponent(ScreenStub).props('tabs') as ReadonlyArray<{id: string, count?: number}>).find((tab) => tab.id === 'active')?.count;
+    expect(menu.wrapper.findAll('.cm-lcard.cm-game')).to.have.length(4);
+    expect(count(), '«Активные 0» stood over three cards of the local network').to.eq(4);
+    menu.wrapper.findComponent(ScreenStub).vm.$emit('tab', 'finished');
+    await nextTick();
+    expect(count()).to.eq(4);
+  });
+
   it('on a host the list ends with «add a host by address»: A opens the keyboard, which owns every intent through its ref', async () => {
     (window as unknown as DesktopWindow).desktopBridge = {
       getAppMode: async () => ({effective: 'host'}),

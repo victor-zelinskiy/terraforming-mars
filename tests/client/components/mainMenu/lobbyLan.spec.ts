@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {$t} from '@/client/directives/i18n';
 import {JoinableGameSummary} from '../../../../src/common/models/JoinableGameModel';
 import {GameId, PlayerId} from '../../../../src/common/Types';
 import {
@@ -72,7 +73,7 @@ describe('client/mainMenu/lobbyState — LAN sources', () => {
         hostCalls.push(target);
         return hostReachable ?
           Promise.resolve({ok: true, json: () => Promise.resolve(hostGames)} as unknown as Response) :
-          Promise.reject(new Error('unreachable'));
+          Promise.reject(new TypeError('Failed to fetch'));
       }
       return Promise.resolve({ok: true, json: () => Promise.resolve([])} as unknown as Response);
     }) as typeof fetch;
@@ -136,6 +137,7 @@ describe('client/mainMenu/lobbyState — LAN sources', () => {
     expect(lobbyRows().map((r) => r.game.id)).to.deep.eq(['lan-1']);
     expect(lobbyRows()[0].stale).to.be.true;
     expect(lobbySource('lan:host-1')?.status).to.eq('unreachable');
+    expect(lobbySource('lan:host-1')?.lastError, 'said in the player\'s words, never the browser\'s').to.eq($t('no connection'));
 
     // ...but a host that stays silent eventually drops off, so the list does
     // not haunt the player with a couch that has been off for ten minutes.

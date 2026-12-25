@@ -138,7 +138,7 @@ test.describe('the rooms of the main menu', () => {
       await route.fulfill({status: 500, contentType: 'text/plain', body: 'the server is out of tables'});
     });
     const none = Object.fromEntries(['corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'turmoil', 'turmoilRedux', 'ares', 'deltaProject'].map((id) => [id, false]));
-    const plate = await launchPlate(page, {gameMode: 'marsbot', players: [{name: 'Zoya', color: 'blue'}], expansions: none, rules: {randomMilestonesAwards: false, randomBoardTiles: false}});
+    const plate = await launchPlate(page, {gameMode: 'marsbot', players: [{name: 'Zoya', color: 'blue'}], selectedExpansions: none, rules: {randomMilestonesAwards: false, randomBoardTiles: false}});
     await expect(plate.locator('.cm-launch__none'), 'no expansion is on').toBeVisible();
     await press(page, 'Enter', 400);
     await expect(plate.locator('.cm-launchc__creating'), 'the server is asked, and the plate says so').toBeVisible({timeout: 15_000});
@@ -165,7 +165,10 @@ test.describe('the rooms of the main menu', () => {
     await pressUntilVisible(page, 'Enter', '[data-lobby-screen="games"]', {settleMs: 500});
     await expect(page.locator('.cm-lcard__host').first()).toHaveText(LIVING, {timeout: 30_000});
     await expect(page.locator('[data-lan-host="unreachable"]')).toContainText(BEDROOM, {timeout: 60_000});
+    await expect(page.locator('[data-lan-host="unreachable"]'), 'the reason is said in the player\'s words').toContainText('нет соединения');
     await expect(page.locator('[data-lan-host="empty"]')).toContainText(STUDY);
+    await expect(page.locator('.cm-gametab--on .cm-gametab__count'), 'the slice counts the cards it shows').toHaveText('3');
+    await expect(page.locator('.cm-lobby .con-scroll-area__rail'), 'two rows stand under the band of the couches: nothing to scroll').toHaveCount(0);
     await expect(page.locator('.cm-lcard--refused'), 'a table with nobody of this name is listed and refused').toHaveCount(1);
     await expect(page.locator('.cm-lcard--add')).toBeVisible();
     // The cursor walks every card to the tool at the end.

@@ -85,6 +85,30 @@ export type GameCardOptions = {
   versionMismatch?: boolean;
 };
 
+/**
+ * A CAMPAIGN IS ONE CARD of the list, whatever number of its missions are in it (its front door is the map, never any one mission): the live
+ * mission stands for it when there is one, else the furthest. A row with no campaign is its own card; the order is the caller's.
+ */
+export function oneCardPerCampaign<T>(rows: ReadonlyArray<T>, gameOf: (row: T) => JoinableGameSummary): Array<T> {
+  const seen = new Set<string>();
+  const out: Array<T> = [];
+  for (const row of rows) {
+    const campaign = gameOf(row).campaign?.id;
+    if (campaign === undefined) {
+      out.push(row);
+      continue;
+    }
+    if (seen.has(campaign)) {
+      continue;
+    }
+    seen.add(campaign);
+    const missions = rows.filter((other) => gameOf(other).campaign?.id === campaign);
+    out.push(missions.find((mission) => gameOf(mission).finished !== true) ??
+      missions.reduce((a, b) => ((gameOf(b).campaign?.slot ?? 0) > (gameOf(a).campaign?.slot ?? 0) ? b : a)));
+  }
+  return out;
+}
+
 /** The viewer is to move in a live game where they hold a seat. */
 export function gameIsYourTurn(g: JoinableGameSummary): boolean {
   return g.finished !== true && g.you !== undefined && g.activePlayer === g.you.color;
