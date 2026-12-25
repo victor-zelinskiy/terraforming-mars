@@ -38,6 +38,7 @@ import {execFileSync} from 'node:child_process';
 import * as fs from 'node:fs';
 import {nextVersion, writeVersion, VERSION_FILES} from '../version.mjs';
 import {fileRefusals} from './landRules.mjs';
+import {squashOnto} from './landGit.mjs';
 
 const args = process.argv.slice(2);
 const dry = args.includes('--dry');
@@ -64,7 +65,13 @@ function sh(file, argv, options = {}) {
 }
 const gh = (argv, input) => sh('gh', argv, {input});
 // (The version is derived HERE, against the remote — a commit hook must not bump it once more.)
-const git = (argv) => sh('git', argv, {env: {...process.env, TM_SKIP_VERSION_BUMP: '1'}}).trim();
+// THE LANE HAS A NAME IN EVERY GIT COMMAND, not in the commit alone: a runner has none, and a squash of two histories that
+// parted asks for one before it merges anything (2026-12-25, #487 / #488: proven green, and «Committer identity unknown»).
+const LANE = {name: 'github-actions[bot]', email: '41898282+github-actions[bot]@users.noreply.github.com'};
+const git = (argv) => sh('git', argv, {env: {
+  ...process.env, TM_SKIP_VERSION_BUMP: '1',
+  GIT_AUTHOR_NAME: LANE.name, GIT_AUTHOR_EMAIL: LANE.email, GIT_COMMITTER_NAME: LANE.name, GIT_COMMITTER_EMAIL: LANE.email,
+}}).trim();
 const firstLine = (err) => String(err.stderr ?? err.message).split('\n')[0];
 
 /** Say it on the pull request ONCE per head commit and per kind — a run that ends twice must not say it twice. */
@@ -218,11 +225,12 @@ function land(shape, proofs) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     git(['fetch', '--quiet', 'origin', 'main']);
     git(['checkout', '--quiet', '--force', '-B', 'ci-fix-landing', 'origin/main']);
-    try {
-      git(['merge', '--squash', '--quiet', head]);
-    } catch (err) {
+    // (A CONFLICT is the branch's, and is refused by the files it is in; any other failure of git is the lane's own — it
+    // throws, the run is red, and a red run of the lane is filed. «It no longer applies» was said of both.)
+    const conflicts = squashOnto(git, head);
+    if (conflicts.length > 0) {
       git(['reset', '--quiet', '--hard', 'origin/main']);
-      refuse(head, [`it no longer applies to the tip of \`main\` (${firstLine(err)}) — rebase the branch`], 'refused-landing');
+      refuse(head, [`it no longer applies to the tip of \`main\`: ${conflicts.map((file) => `\`${file}\``).join(', ')} — rebase the branch`], 'refused-landing');
     }
     const staged = git(['diff', '--cached', '--name-only']).split('\n').filter((line) => line !== '').sort();
     if (JSON.stringify(staged) !== JSON.stringify([...shape.files].sort())) {
@@ -242,8 +250,7 @@ function land(shape, proofs) {
       git(['reset', '--quiet', '--hard', 'origin/main']);
       return;
     }
-    git(['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-      'commit', '--quiet', `--author=${original}`, '-F', '.git/CI_FIX_MSG']);
+    git(['commit', '--quiet', `--author=${original}`, '-F', '.git/CI_FIX_MSG']);
     const sha = git(['rev-parse', 'HEAD']);
     try {
       git(['push', '--quiet', 'origin', `${sha}:refs/heads/main`]);
