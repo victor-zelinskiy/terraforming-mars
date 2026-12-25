@@ -951,8 +951,20 @@ deriveFlowRun('board-beat-parked-batch', () => watchableProbeRef.value !== undef
   },
 });
 
+/**
+ * ONE STEP of the board's story. The next step is armed by the one before it, so a step that THROWS has no next: the drain
+ * and its blocking window would stand over nothing to the hold's ceiling (the shape of CI's game 1040, #187 / #189, read
+ * off the flag latches). It ends the story instead — the park's own honest release — and the kernel says the throw.
+ */
 function schedule(run: () => void, ms: number): () => void {
-  const cancel = (boardStoryRun.scope ?? consoleSessionScope()).after(ms, 'a step of the board\'s story', run);
+  const cancel = (boardStoryRun.scope ?? consoleSessionScope()).after(ms, 'a step of the board\'s story', () => {
+    try {
+      run();
+    } catch (error) {
+      releaseBoardBeatPark();
+      throw error;
+    }
+  });
   drainTimers.push(cancel);
   return cancel;
 }
@@ -978,7 +990,9 @@ function scheduleSettle(run: () => void): void {
     until('no surface still leaving the board — or the story taken down', () => taken.value || !leaving()),
     {bound: {ms: motionCeilingMs(BOARD_BEAT_LEAVE_WAIT_MAX_MS), quiet: 'a leave that outlasts it never wedges the board\'s story: the settle starts anyway'}},
   ).then((result) => {
-    if (taken.value || result.status === 'cancelled' || result.status === 'cycle') {
+    // (A wait that was REFUSED takes the bound's path, as the kernel's rule has it: returned from here, it left the drain up
+    // with no step after it. A run that ended under the wait has brought the park to rest itself — `orphaned`.)
+    if (taken.value || result.status === 'cancelled') {
       return;
     }
     schedule(run, settle);

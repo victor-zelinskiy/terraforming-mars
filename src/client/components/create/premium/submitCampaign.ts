@@ -15,6 +15,7 @@ import {apiUrl} from '@/client/utils/runtimeConfig';
 import {navigateWithCurtain} from '@/client/console/loadingScreenState';
 import {createGameState, saveCreateGameState} from './createGameState';
 import {buildCreateGamePayloadFromPremiumState} from './buildCreateGamePayload';
+import {postCreation} from './createRequest';
 
 const CREATE_KEY_STORAGE = 'tm_campaign_create_key';
 
@@ -51,29 +52,24 @@ export async function submitPremiumCreateCampaign(): Promise<boolean> {
     const config = buildCreateGamePayloadFromPremiumState(createGameState.config);
     const key = takeOrMintCreationKey();
     saveCreateGameState();
-    const res = await fetch(apiUrl(paths.API_CAMPAIGN_CREATE), {
-      method: 'POST',
-      body: JSON.stringify({
-        key,
-        name: createGameState.config.players[0]?.name ?? '',
-        config,
-        // Campaign-only: the per-mission rolls of «Случайные цели и награды»
-        // and «Случайные места для тайлов» (each ignored while its rule is off).
-        options: {
-          randomMAChance: createGameState.config.campaignRandomMAChance,
-          shuffleMapChance: createGameState.config.campaignShuffleMapChance,
-          // The route's length — the last mission is the finale.
-          missionCount: createGameState.config.campaignMissionCount,
-          // How the places are rewarded — titles, or the «Тендеры» bidding.
-          rewardMode: createGameState.config.campaignRewardMode,
-          // The «Тендеры» mode: how many tenders a bidding deals (ignored under titles).
-          tenderOffer: createGameState.config.campaignTenderOffer,
-        },
-      }),
-      headers: {'Content-Type': 'application/json'},
-    });
-    const text = await res.text();
-    if (!res.ok) {
+    const {ok, text} = await postCreation(apiUrl(paths.API_CAMPAIGN_CREATE), JSON.stringify({
+      key,
+      name: createGameState.config.players[0]?.name ?? '',
+      config,
+      // Campaign-only: the per-mission rolls of «Случайные цели и награды»
+      // and «Случайные места для тайлов» (each ignored while its rule is off).
+      options: {
+        randomMAChance: createGameState.config.campaignRandomMAChance,
+        shuffleMapChance: createGameState.config.campaignShuffleMapChance,
+        // The route's length — the last mission is the finale.
+        missionCount: createGameState.config.campaignMissionCount,
+        // How the places are rewarded — titles, or the «Тендеры» bidding.
+        rewardMode: createGameState.config.campaignRewardMode,
+        // The «Тендеры» mode: how many tenders a bidding deals (ignored under titles).
+        tenderOffer: createGameState.config.campaignTenderOffer,
+      },
+    }));
+    if (!ok) {
       throw new Error(text || 'create-failed');
     }
     const model = JSON.parse(text) as CampaignModel;
@@ -95,7 +91,7 @@ export async function submitPremiumCreateCampaign(): Promise<boolean> {
     const message = err instanceof Error ? err.message : '';
     // Server-side blockers arrive as English reason strings — surface the
     // specific one when it looks like one, else the generic retry line.
-    createGameState.error = message.length > 0 && message.length < 120 && !message.includes('fetch') ?
+    createGameState.error = message.length > 0 && message.length < 120 && !message.includes('fetch') && message !== 'create-failed' ?
       message : 'Could not create the campaign. Please try again.';
     return false;
   }

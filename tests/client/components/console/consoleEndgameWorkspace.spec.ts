@@ -318,6 +318,27 @@ describe('ConsoleEndgameWorkspace — the final scoring workspace', () => {
     expect(wrapper.find('[data-eg-beam]').attributes('data-eg-beam'), 'no light is left standing over the settled podium').to.eq('');
   });
 
+  it('a replay pressed INSIDE the overview\'s commit beat takes the beat with its flag: «Game overview» is taken again when the count is told', async () => {
+    const {reach} = mountUnderHost();
+    await nextTick();
+    const ws = reach()!;
+    const confirm: GamepadIntent = {kind: 'press', button: 'confirm'};
+    ws.handleIntent(confirm); // the pill commits …
+    ws.handleIntent({kind: 'nav', dir: 'down', repeat: false});
+    ws.handleIntent(confirm); // … and «Replay scoring» comes before its 140 ms are over
+    expect(consoleEndgameUi.phase, 'the count runs again').to.not.eq('actions');
+    for (let i = 0; i < 60 && consoleEndgameUi.phase !== 'actions'; i++) {
+      passMotionBeat(2);
+      await nextTick();
+    }
+    expect(consoleOverviewUi.phase, 'the beat that was cancelled opened nothing').to.eq('closed');
+    consoleEndgameUi.actionsFocus = 0;
+    ws.handleIntent(confirm);
+    passMotionBeat();
+    await nextTick();
+    expect(consoleOverviewUi.phase, 'the press is taken: it was refused for the rest of the final screen\'s life').to.eq('entering');
+  });
+
   it('gives the bar back when it is unmounted — also in the middle of a count', async () => {
     noteConsoleEndgameLivePhase();
     const {wrapper, reach} = mountUnderHost();
