@@ -7,6 +7,7 @@ import {
   ExtrasCardLookup,
   extrasNavigate,
   extrasPageCount,
+  extrasPageZoomCap,
   extrasPageOf,
   extrasTypeKey,
   extrasTypeToSelect,
@@ -197,6 +198,16 @@ describe('extrasExplorerModel — the «Доп. ресурсы» view-model', ()
     expect(extrasPageOf(4, 4)).to.eq(1);
     expect(extrasPageCount(0, 4), 'an empty list still has one (empty) page').to.eq(1);
     expect(extrasPageCount(9, 4)).to.eq(3);
+  });
+
+  it('a full page fits its stage: four holders at the couch\'s knob were wider than it — the type has ONE size over its pages', () => {
+    const couch = {stageW: 1512, slotW: 342, gap: 32, perPage: 4};
+    const seven = extrasPageZoomCap({...couch, cards: 7})!;
+    expect(seven, 'under the knob of 1.12').to.be.within(1.0, 1.04);
+    expect(4 * 342 * seven + 3 * 32, 'the page holds them').to.be.at.most(1512);
+    expect(extrasPageZoomCap({...couch, cards: 4}), 'three on the last page stand at the size of four').to.equal(seven);
+    expect(extrasPageZoomCap({...couch, cards: 2}), 'two have room and more: the knob decides').to.be.greaterThan(1.12);
+    expect(extrasPageZoomCap({...couch, stageW: 0, cards: 7}), 'nothing measured').to.equal(undefined);
   });
 
   it('type keys mirror the satellite anchors (normalized resource names)', () => {

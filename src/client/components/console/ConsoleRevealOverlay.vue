@@ -123,7 +123,7 @@
                   <span :class="'con-status__dot player_bg_color_' + viewerActor.color"></span>
                   <span>{{ viewerActor.name }}</span>
                 </span>
-                <span class="con-reveal__chip">{{ viewerReveal.cards.length }} {{ $t('cards') }}</span>
+                <span class="con-reveal__chip">{{ translateTextWithParams('${0} cards', [String(viewerReveal.cards.length)]) }}</span>
                 <span class="con-reveal__chip">{{ $t(viewerOriginLabel) }}</span>
                 <span class="con-reveal__chip">{{ $t(viewerResultLabel) }}</span>
               </div>

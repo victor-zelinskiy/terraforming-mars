@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="con-exr" :class="{'con-exr--bot': viewedIsBot}">
+  <div ref="root" class="con-exr" :class="{'con-exr--bot': viewedIsBot}" :style="pageZoomCap === undefined ? undefined : {'--con-exr-cap': pageZoomCap}">
     <template v-if="types.length > 0 && selected !== undefined">
       <transition :css="false" mode="out-in"
                   @enter="typeSwapEnter" @leave="typeSwapLeave"
@@ -167,7 +167,7 @@
  *    `onBrowse` (the page follows the cursor — it is derived), and B lands
  *    the card back in its slot.
  */
-import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {gsap} from 'gsap';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {CardModel} from '@/common/models/CardModel';
@@ -199,6 +199,7 @@ import {
   extrasNavigate,
   extrasPageCount,
   extrasPageOf,
+  extrasPageZoomCap,
   extrasTypeToSelect,
 } from '@/client/console/extrasExplorerModel';
 import {consoleCardZoom, openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
@@ -605,11 +606,41 @@ watch(() => infoModeState.playerColor, (): void => {
   normalizeSelection();
 });
 
+/** The zoom a full page of the selected type fits its stage at (`extrasPageZoomCap`) — the sheet takes the lesser of it and its knob. */
+const pageZoomCap = ref<number | undefined>(undefined);
+let stageRo: ResizeObserver | undefined;
+function measurePage(): void {
+  const page = root.value?.querySelector<HTMLElement>('.con-exr__page') ?? undefined;
+  const slot = page?.querySelector<HTMLElement>('.con-exr__slot') ?? undefined;
+  const face = slot?.querySelector<HTMLElement>('.card-container, .pcard') ?? undefined;
+  if (page === undefined || slot === undefined || face === undefined) {
+    return; // (the bot's pools, an empty list: no page of cards to size)
+  }
+  const own = getComputedStyle(slot);
+  pageZoomCap.value = extrasPageZoomCap({
+    stageW: page.clientWidth,
+    // (Unzoomed: the face's own box and the slot's paddings, both said in the slot's coordinates.)
+    slotW: face.offsetWidth + (parseFloat(own.paddingLeft) || 0) + (parseFloat(own.paddingRight) || 0),
+    gap: parseFloat(getComputedStyle(page).columnGap) || 0,
+    cards: selected.value?.cards.length ?? 0,
+    perPage: perPage.value,
+  });
+}
+watch(() => [selected.value?.key, selected.value?.cards.length, infoModeState.playerColor], () => {
+  void nextTick(measurePage);
+});
+
 onMounted(() => {
   normalizeSelection();
   lastTypeIndex.value = selectedIndex.value;
+  measurePage();
+  if (root.value !== null && typeof ResizeObserver !== 'undefined') {
+    stageRo = markRaw(new ResizeObserver(() => measurePage()));
+    stageRo.observe(root.value);
+  }
 });
 onBeforeUnmount(() => {
+  stageRo?.disconnect();
   extrasExplorerUi.barCommands = undefined;
 });
 defineExpose({handleIntent, selectType});
