@@ -285,9 +285,9 @@ export const OVERLAP_MIN_LINE_SHARE = 0.4;
  *  (the family chip of an effect's tile and the same chip in the pane beside the list, nine tenths of a line apart). */
 export const STEP_MAX_LINE_SHARE = 0.75;
 
-/** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice, two thirds of it
- *  is a size made for another screen. */
-export const TINY_MAX_SHARE = 0.65;
+/** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice. (It was two thirds: captions of
+ *  .575rem — 23 px of a 4K screen, a size made for another one — stood a hair over it.) */
+export const TINY_MAX_SHARE = 0.8;
 /** `text/column`: from so many lines on, a run's column is asked to hold at least so many of its own letters' heights. */
 export const COLUMN_MIN_LINES = 4;
 export const COLUMN_MIN_EMS = 5;
