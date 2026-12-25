@@ -1104,6 +1104,10 @@
 .cm-lobby .cm-lcard__pname { max-width: 9.5rem; }
 .cm-lobby .cm-lcard__you { font-size: .8rem; }
 .cm-lcard__crown { color: #ecd39a; font-size: .85rem; line-height: 1; }
+/* (The seats stand on the foot: under a name of one line and of two they are read along one row — each card carried them where
+   its own words ended.) */
+.cm-lobby .cm-lcard__crew { margin-top: auto; }
+.cm-lobby .cm-lcard__body:not([data-fit="2"]) > .cm-lcard__crew + .cm-lcard__foot { margin-top: 0; }
 .cm-lcard__foot {
     margin-top: auto;
     display: flex;
