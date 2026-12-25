@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import {ALL_MODULE_MANIFESTS} from '@/server/cards/AllManifests';
 import {CardFactorySpec} from '@/server/cards/CardFactorySpec';
 import {ICard} from '@/server/cards/ICard';
-import {GameModule} from '@/common/cards/GameModule';
+import {inPremiumScope} from '@/common/cards/premiumScope';
 
 /**
  * A CARD'S RUSSIAN SAYS WHAT ITS ENGLISH SAYS — the words under a card's name are the player's only reading of its rule, and
@@ -19,7 +19,6 @@ import {GameModule} from '@/common/cards/GameModule';
  *  ③ THE CHOICE — a line that offers no «or» does not offer an «или».
  *  ④ THE JOURNAL KEEPS EVERY SLOT — a line that drops one drops a fact: «поторговал с Ганимедом» never said what was paid.
  */
-const SCOPE: ReadonlySet<GameModule> = new Set(['base', 'corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'ares', 'turmoil', 'turmoilRedux', 'deltaProject'] as const);
 
 /** The things a line may name: the English, the Russian. */
 const THINGS: ReadonlyArray<[string, RegExp, RegExp]> = [
@@ -87,10 +86,13 @@ function sentencesOf(node: unknown, out: Set<string>, seen: Set<unknown>): void 
 function texts(): Array<{card: string, en: string, ru: string}> {
   const ru = russian();
   const out: Array<{card: string, en: string, ru: string}> = [];
-  for (const manifest of ALL_MODULE_MANIFESTS.filter((m) => SCOPE.has(m.module))) {
+  for (const manifest of ALL_MODULE_MANIFESTS) {
     for (const deck of ['projectCards', 'corporationCards', 'preludeCards', 'standardProjects', 'standardActions'] as const) {
       for (const factory of Object.values(manifest[deck]) as Array<CardFactorySpec<ICard>>) {
         const card = new factory.Factory();
+        if (!inPremiumScope({module: manifest.module, name: card.name})) {
+          continue;
+        }
         const said = new Set<string>();
         sentencesOf(card.metadata, said, new Set());
         for (const en of said) {
