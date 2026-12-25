@@ -476,8 +476,8 @@ describe('marsBotCorpRules — the «§ ПРАВИЛА» groups', () => {
     const groups = marsBotCorpAnnotations(MarsBotCorpId.C29_MANUTECH);
     expect(groups.map((g) => g.labelKey)).deep.eq(['Corporation setup', 'Corporation effect']);
     const text = groups.flatMap((g) => g.rows.map((r) => r.text)).join(' ');
-    expect(text, 'both reminder columns are named').contains('#5 and #12');
-    expect(text, 'and the effect names them as the trigger').contains('#5 or #12');
+    expect(text, 'both reminder columns are named').contains('#5, #12');
+    expect(text, 'and the effect names them as the trigger').contains('#5 / #12');
     expect(text, 'the printed parenthetical about the Venus track is kept').contains('Venus');
     // The human Manutech starts with 35 M€ + 1 steel production and gains the
     // resource whenever it raises a production — none of that is here.
