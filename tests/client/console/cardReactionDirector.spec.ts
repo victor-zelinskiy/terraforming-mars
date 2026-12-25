@@ -11,7 +11,7 @@ import {
   transferTrailTail,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
-  cardReactionAnswerFlight, cardReactionHurried, cardReactionPending, composeAnswerFlights, cutCardReactions, hurryCardReactions, markReactionCause,
+  cardReactionAnswerFlight, cardReactionHurried, cardReactionPending, composeAnswerFlights, cutCardReactions, exactShare, hurryCardReactions, markReactionCause,
   openReactionSeedBlock, reactionDeclarationBlock, reserveCardReaction, resetCardReactions, rivalReactionPending, rivalSpecsOf, seedCardReactionHolds, snapshotRailHolds,
 } from '@/client/console/cardReaction/cardReactionDirector';
 import {reactionGroupOf} from '@/client/console/cardReaction/cardReactionModel';
@@ -447,6 +447,37 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     seedCardReactionHolds(view([]), view([record(31)]), before); // the next block — the record stands alone
     expect(heldStock('heat'), 'held here, not attributed to a stale declaration').eq(6);
     expect(cardReactionPending()).is.true;
+  });
+
+  /*
+   * TWO CARDS ANSWER ONE ROW IN ONE RESPONSE, and the host promised ONE of them (a trade: Venus Trade Hub's 3 M€; another card
+   * paid 2 beside it). The 2 stood first in line, took the declared three, and the Hub was held a second time: «the scenes of
+   * one answer hold +6, the server paid +5» — the autopilot's game 281001.
+   */
+  for (const byName of [true, false]) {
+    it(`an answer declared ${byName ? 'in its card\'s name' : 'by its row alone'} finds its own record past another card's on the row — the row is held once`, () => {
+      const mc = (seq: number, card: CardName, amount: number) => record(seq, {card, impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount, to: BLUE}]});
+      const before = snapshotRailHolds();
+      const answer: Array<ResourceTransferSpec> = [{channel: 'stock', resource: 'megacredits', amount: 3}];
+      beginPanelRewardHold(answer);
+      declareHeldAnswers(answer, byName ? CardName.VENUS_TRADE_HUB : undefined);
+      seedCardReactionHolds(view([]), view([mc(80, CardName.MARTIAN_FIBER, 2), mc(81, CardName.VENUS_TRADE_HUB, 3)]), before);
+      expect(heldStock('megacredits'), 'the server paid five').eq(5);
+      expect(cardReactionAnswerFlight({rows: ['stock:megacredits']})?.tokensOf?.(answer[0])?.reduce((sum, token) => sum + token.amount, 0), 'the host flies the Hub\'s').eq(3);
+      cutCardReactions();
+      expect(heldStock('megacredits'), 'the other card\'s share goes with its own chain').eq(3);
+    });
+  }
+
+  it('whose share a declaration is: the records that make it up exactly, the most of them, else nobody\'s', () => {
+    const takers = (...amounts: ReadonlyArray<number>) => amounts.map((amount, at) => ({at, amount}));
+    const share = (amounts: ReadonlyArray<number>, amount: number) => exactShare(takers(...amounts), amount)?.map((taker) => taker.at);
+    expect(share([2, 3], 3)).deep.eq([1]);
+    expect(share([2, 3], 5)).deep.eq([0, 1]);
+    expect(share([3, 1, 2], 3), 'both of the smaller before the one').deep.eq([1, 2]);
+    expect(share([3, 3], 3), 'alike: the first in line').deep.eq([0]);
+    expect(share([2, 2], 3)).eq(undefined);
+    expect(share([], 3)).eq(undefined);
   });
 
   it('a held answer the reactors do not fully cover keeps the rest as one ticking token', () => {

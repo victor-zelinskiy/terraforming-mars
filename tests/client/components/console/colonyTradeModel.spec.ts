@@ -6,7 +6,7 @@ import {CardResource} from '@/common/CardResource';
 import {Resource} from '@/common/Resource';
 import {ColonyTradeManifestModel} from '@/common/models/ColonyTradeManifestModel';
 import {
-  benefitCardCount, benefitTransferSpec, bonusHandsOverCard, colonyTradeAnswerSpecs, colonyTradeHeldSpecs, incomeTransferSpecs,
+  benefitCardCount, benefitTransferSpec, bonusHandsOverCard, colonyTradeAnswersByCard, colonyTradeAnswerSpecs, colonyTradeHeldSpecs, incomeTransferSpecs,
   ownBonusTransferSpecs, revealWaveForIndex, trackAdvancePlan, trackGlidePlan, trackWavePlan, TRACK_WAVE_BREATH_MS, TRACK_WAVE_READ_MS, TRACK_WAVE_STAGGER_MS, TRADE_COVER_STAGGER_MS,
   TRADE_FAN_LEAD_MS, TRADE_FAN_STAGGER_MS, TRADE_WAVE_GAP_MS,
   tradeCoverPlan, tradeCoverPlanBudgetMs, tradeRoleForIndex, viewerBonusCubes,
@@ -114,6 +114,17 @@ describe('colonyTradeModel', () => {
       {channel: 'stock', resource: 'titanium', amount: 5},
       {channel: 'stock', resource: 'megacredits', amount: 3},
     ]);
+  });
+
+  it('…and is declared card by card, each in its own name', () => {
+    const traded = manifest({reactorGains: [
+      {card: CardName.VENUS_TRADE_HUB, resource: 'megacredits', amount: 3}, {card: CardName.MARTIAN_FIBER, resource: 'megacredits', amount: 2}]});
+    expect(colonyTradeAnswersByCard(traded, 'red')).deep.eq([
+      {card: CardName.VENUS_TRADE_HUB, specs: [{channel: 'stock', resource: 'megacredits', amount: 3}]},
+      {card: CardName.MARTIAN_FIBER, specs: [{channel: 'stock', resource: 'megacredits', amount: 2}]},
+    ]);
+    expect(colonyTradeAnswersByCard(traded, 'blue')).deep.eq([]);
+    expect(colonyTradeAnswersByCard(manifest(), 'red')).deep.eq([]);
   });
 
   it('income specs are the trader’s only', () => {
