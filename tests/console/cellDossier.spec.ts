@@ -123,6 +123,9 @@ describe('cellDossier — the inspection on the placement\'s chassis (TR67)', ()
     const under = cellDossierSections(boardCellInfo(player, space), player.color).find((s) => s.key === 'uncovers')!;
     expect(under.titleKey).eq('Under the tile');
     expect(under.rows.every((r) => r.label === 'Cell bonus')).is.true;
+    // …and says WHAT it is: a neutral «×N» of the resource, one row a kind.
+    expect(under.rows.length).greaterThan(0);
+    expect(under.rows.every((r) => r.neutralDelta === true && r.delta !== undefined && r.delta.amount >= 1), JSON.stringify(under.rows)).is.true;
   });
 
   it('a city STACK reads one endgame row per tier — two statements with other params never merge into «×2»', () => {
