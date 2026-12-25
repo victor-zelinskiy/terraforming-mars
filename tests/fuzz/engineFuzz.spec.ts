@@ -889,6 +889,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
     [2079950621, 'Noctis City beside a tile that charges for a placement next to it, and no money left for that (#406, #407)'],
     [2079951032, 'a corporation\'s trade door offered for a colony only the Unity action\'s step reaches (#408)'],
     [2079920639, 'Strategic Base Planning\'s own price, asked after its colony had taken the money (#404, #405)'],
+    [2081200897, 'Urbanized Area\'s energy price, paid behind the ocean of the colony its cell prints (#485)'],
   ] as const) {
     it(`a find of version 2 stays closed — seed ${seed} (${what})`, () => {
       expect(runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}), {}).violations.map((violation) => violation.what)).to.deep.eq([]);
