@@ -24800,20 +24800,10 @@ html.console-mode {
         &--focused { .con-prompt-row-focused(); }
         &--gain.con-task__lane--active { .con-prompt-row-picked(@prompt-gain); }
         &--gain.con-task__lane--active.con-task__lane--focused { .con-prompt-row-picked-focused(@prompt-gain); }
-        &--loss.con-task__lane--active { .con-prompt-row-picked(@prompt-loss); }
-        &--loss.con-task__lane--active.con-task__lane--focused { .con-prompt-row-picked-focused(@prompt-loss); }
         /* The stock / income readout claims the right side; the keys then give
            up their auto margin (two auto margins would split the slack mid-row
            and float the readout between the columns). */
-        &--gain .con-task__lane-keys,
-        &--loss .con-task__lane-keys { margin-left: 0; }
-        &--loss .con-task__lane-arrow,
-        &--loss .con-task__lane-next { color: @prompt-loss-ink; }
-        &--loss .con-task__lane-delta {
-            color: #2a0b07;
-            background: linear-gradient(180deg, lighten(@prompt-loss, 14%) 0%, @prompt-loss 100%);
-        }
-        &--loss .con-task__lane-delta--empty { background: none; color: transparent; }
+        &--gain .con-task__lane-keys { margin-left: 0; }
     }
     &__lane-id {
         display: inline-flex;

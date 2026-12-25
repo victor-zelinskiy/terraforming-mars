@@ -567,51 +567,32 @@
             <template v-else-if="activeTask.kind === 'distribute'">
               <!-- The budget meter and the honest «why not yet» live in the CONSEQUENCE FOOTER under the body (the
                    family's one place for what the confirm does): the SINGLE-STEP gain drops the meter there («0 / 1»
-                   over a radio restates the title's own count — the Venus-bonus rule); the production loss keeps
-                   it always — there the meter IS the readout of the server's cost. -->
+                   over a radio restates the title's own count — the Venus-bonus rule). A production LOSS is no lane of
+                   this host: it has a surface of its own (`ConsoleProductionLoss`), and the server nests it in nothing. -->
               <div v-for="(lane, i) in lanes" :key="lane.key"
-                   class="con-task__lane"
+                   class="con-task__lane con-task__lane--gain"
                    :class="{
                      'con-task__lane--focused': focusIdx === i,
                      'con-task__lane--active': laneValue(lane.key) > 0,
-                     'con-task__lane--gain': activeTask.mode === 'resources',
-                     'con-task__lane--loss': activeTask.mode === 'production',
                    }">
-                <span class="con-task__lane-id" :class="{'con-task__lane-id--prod': activeTask.mode === 'production'}">
+                <span class="con-task__lane-id">
                   <i class="con-task__opt-icon" :class="lane.iconClass" aria-hidden="true"></i>
                 </span>
                 <span class="con-task__lane-name">{{ $t(lane.label) }}</span>
 
-                <!-- The production LOSS reads like the dedicated loss surface's rows: the income as it stands →
-                     what it becomes, and the chosen −N in the loss ink (one language for one loss, wherever it
-                     arrives — standalone or as a wizard step of a choice). -->
-                <template v-if="activeTask.mode === 'production'">
-                  <span class="con-task__lane-stock">
-                    <span class="con-task__lane-cur" :class="{'con-task__lane-cur--faded': laneValue(lane.key) > 0}">{{ signedProduction(lane.max) }}</span>
-                    <template v-if="laneValue(lane.key) > 0">
-                      <span class="con-task__lane-arrow" aria-hidden="true">→</span>
-                      <span class="con-task__lane-next">{{ signedProduction(lane.max - laneValue(lane.key)) }}</span>
-                    </template>
-                  </span>
-                  <span class="con-task__lane-delta" :class="{'con-task__lane-delta--empty': laneValue(lane.key) === 0}">
-                    <template v-if="laneValue(lane.key) > 0">−{{ laneValue(lane.key) }}</template>
-                  </span>
-                </template>
                 <!-- The GAIN: what you have → what it becomes. The stock CAPS
                      nothing (the budget is the only limit) — it is the reading
                      that makes «where does the bonus land» a real decision. -->
-                <template v-else>
-                  <span class="con-task__lane-stock" v-bind="promiseAttrs(poolPromise(lane.key, lane.available, (lane.available ?? 0) + laneValue(lane.key)))">
-                    <span class="con-task__lane-cur" :class="{'con-task__lane-cur--faded': laneValue(lane.key) > 0}">{{ lane.available }}</span>
-                    <template v-if="laneValue(lane.key) > 0">
-                      <span class="con-task__lane-arrow" aria-hidden="true">→</span>
-                      <span class="con-task__lane-next">{{ (lane.available ?? 0) + laneValue(lane.key) }}</span>
-                    </template>
-                  </span>
-                  <span v-if="!distSingleStep" class="con-task__lane-delta" :class="{'con-task__lane-delta--empty': laneValue(lane.key) === 0}">
-                    <template v-if="laneValue(lane.key) > 0">+{{ laneValue(lane.key) }}</template>
-                  </span>
-                </template>
+                <span class="con-task__lane-stock" v-bind="promiseAttrs(poolPromise(lane.key, lane.available, (lane.available ?? 0) + laneValue(lane.key)))">
+                  <span class="con-task__lane-cur" :class="{'con-task__lane-cur--faded': laneValue(lane.key) > 0}">{{ lane.available }}</span>
+                  <template v-if="laneValue(lane.key) > 0">
+                    <span class="con-task__lane-arrow" aria-hidden="true">→</span>
+                    <span class="con-task__lane-next">{{ (lane.available ?? 0) + laneValue(lane.key) }}</span>
+                  </template>
+                </span>
+                <span v-if="!distSingleStep" class="con-task__lane-delta" :class="{'con-task__lane-delta--empty': laneValue(lane.key) === 0}">
+                  <template v-if="laneValue(lane.key) > 0">+{{ laneValue(lane.key) }}</template>
+                </span>
 
                 <span class="con-task__lane-keys" aria-hidden="true">
                   <!-- SINGLE-STEP: the chosen lane keeps its mark once the
@@ -748,7 +729,7 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf, ConsoleAction} from '@/client/console/composables/consoleActionModel';
-import {productionLossLanes, standardGainLanes} from '@/client/console/compositePrompts';
+import {standardGainLanes} from '@/client/console/compositePrompts';
 import {
   BudgetLane, BudgetRule, BudgetState, budgetBlockedKey, budgetSingleStep, budgetTotal, budgetValid,
   maxOntoLane, stepLane, toggleSoleStep,
@@ -758,7 +739,7 @@ import type {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {setPanelCommands, clearPanelCommands} from '@/client/console/consolePanelUi';
 import {
   amountResponse, cardResourceDistributionResponse, cardsResponse, deltaProjectResponse, optionConfirmResponse, orOptionResponse,
-  orWrappedResponse, paymentResponse, playerResponse, productionToLoseResponse, projectCardResponse,
+  orWrappedResponse, paymentResponse, playerResponse, projectCardResponse,
   resourceResponse, resourcesResponse,
 } from '@/client/console/taskResponses';
 import {CardModel} from '@/common/models/CardModel';
@@ -1252,17 +1233,10 @@ const distOutcomeItems = computed((): Array<PromptOutcomeItem> => {
   if (activeTask.value.kind !== 'distribute') {
     return [];
   }
-  const production = activeTask.value.mode === 'production';
   return lanes.value
     .filter((lane) => laneValue(lane.key) > 0)
     .map((lane): PromptOutcomeItem => {
       const placed = laneValue(lane.key);
-      if (production) {
-        return {
-          key: lane.key, iconClass: lane.iconClass, prod: true, delta: -placed,
-          from: signedProduction(lane.max), to: signedProduction(lane.max - placed),
-        };
-      }
       const have = lane.available;
       return {
         key: lane.key, iconClass: lane.iconClass, delta: placed,
@@ -1272,16 +1246,13 @@ const distOutcomeItems = computed((): Array<PromptOutcomeItem> => {
 });
 /** The budget readout — the SINGLE-STEP gain has none (a radio restating the title's count is noise). */
 const distOutcomeMeter = computed((): {done: number, of: number} | undefined => {
-  if (activeTask.value.kind !== 'distribute' || (activeTask.value.mode === 'resources' && distSingleStep.value)) {
+  if (activeTask.value.kind !== 'distribute' || distSingleStep.value) {
     return undefined;
   }
   return {done: distributedSum.value, of: distributeTarget.value};
 });
 /** Nothing placed yet: what is still owed, in words (the honest «why not yet» — invariant 5). */
 const distPendingText = computed((): string => {
-  if (activeTask.value.kind === 'distribute' && activeTask.value.mode === 'production') {
-    return translateText('Choose the production to lose');
-  }
   return distBlockedText.value !== '' ? distBlockedText.value : translateText('Distribute resources');
 });
 /** choiceContext trigger sentence (parity with ContextualChoiceContent);
@@ -1804,19 +1775,12 @@ const lanes = computed((): Array<BudgetLane> => {
   if (activeTask.value.kind !== 'distribute') {
     return [];
   }
-  if (activeTask.value.mode === 'production') {
-    const model = wf.value as PlayerInputModel & {type: 'productionToLose'};
-    return productionLossLanes(model.payProduction.units);
-  }
   const stock = props.playerView.thisPlayer as unknown as Partial<Record<keyof Units, number>>;
   return standardGainLanes(distributeTarget.value, stock);
 });
 const distributeTarget = computed((): number => {
   if (activeTask.value.kind !== 'distribute') {
     return 0;
-  }
-  if (activeTask.value.mode === 'production') {
-    return (wf.value as PlayerInputModel & {type: 'productionToLose'}).payProduction.cost;
   }
   return (wf.value as PlayerInputModel & {type: 'resources'}).count;
 });
@@ -3496,10 +3460,6 @@ function confirmCardSetWithExit(): void {
 function laneValue(unit: string): number {
   return (units.value as Record<string, number>)[unit] ?? 0;
 }
-/** A production is an INCOME rate — signed, so «+3 → +2» and a negative M€ income read alike everywhere. */
-function signedProduction(n: number): string {
-  return n >= 0 ? `+${n}` : `−${Math.abs(n)}`;
-}
 /**
  * The decision's COMMIT in its tone — the bar's half of the family's tone
  * markers. A LOSS is «Принять убыток» in the danger ink; a GAIN is
@@ -3858,8 +3818,7 @@ function onConfirm(): void {
     return;
   }
   case 'distribute':
-    submitResponse( activeTask.value.mode === 'production' ?
-      productionToLoseResponse(units.value) : resourcesResponse(units.value));
+    submitResponse(resourcesResponse(units.value));
     return;
   case 'cardSelect': {
     const spreadNow = spreadMeta.value;

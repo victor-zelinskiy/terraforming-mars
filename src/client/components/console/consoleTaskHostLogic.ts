@@ -117,8 +117,6 @@ export function nestedTaskOf(input: PlayerInputModel): ConsoleTask | undefined {
     return {kind: 'resource'};
   case 'resources':
     return {kind: 'distribute', mode: 'resources'};
-  case 'productionToLose':
-    return {kind: 'distribute', mode: 'production'};
   default:
     return undefined;
   }
