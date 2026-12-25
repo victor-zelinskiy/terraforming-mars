@@ -59,6 +59,7 @@ import {isColonyTradeInputLocked} from '@/client/console/colonyTrade/consoleColo
 import {colonyBackParksTheStack} from '@/client/console/colonyTrade/colonyResolution';
 import ConsolePlayedOverlay from '@/client/components/console/played/ConsolePlayedOverlay.vue';
 import {consolePlayedUi} from '@/client/console/consolePlayedUi';
+import {playComposerServes} from '@/client/console/consolePlayCardUi';
 import {isPlayedHeroActive, playedHeroState, skipPlayedHeroResult} from '@/client/console/played/consolePlayedHero';
 import {colonyGridCols, colonyGridLayout, colonyNavStep, closeColonyFocus, colonyDockCursor} from '@/client/console/consoleColoniesModel';
 import {colonyCursorStep} from '@/client/console/colonyTrade/fleetDockModel';
@@ -1241,8 +1242,8 @@ export function createPadRouterController(shell: PadRouterPort) {
       notePadRung('cinematic');
       return true;
     }
-    // T8: the native play-card confirm owns input while open.
-    if (shell.pendingPlayCard !== undefined) {
+    // T8: the native play-card confirm owns input while open — until it lets go for the step that stands above it.
+    if (playComposerServes(shell.pendingPlayCard)) {
       notePadRung('pendingPlay');
       const confirm = shell.surfaces.at<ExposedOf<typeof ConsolePlayCardConfirm>>('playConfirm');
       handedTo(confirm, 'playConfirm', intent);

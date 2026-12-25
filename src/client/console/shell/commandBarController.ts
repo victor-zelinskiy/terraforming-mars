@@ -29,7 +29,7 @@ import {isColonyTradeInputLocked} from '@/client/console/colonyTrade/consoleColo
 import {colonyBackParksTheStack} from '@/client/console/colonyTrade/colonyResolution';
 import {consolePlayedUi} from '@/client/console/consolePlayedUi';
 import {consoleColoniesUi, colonyFocusState, fleetDockUi} from '@/client/console/consoleColoniesModel';
-import {consolePlayCardUi} from '@/client/console/consolePlayCardUi';
+import {consolePlayCardUi, playComposerServes} from '@/client/console/consolePlayCardUi';
 import {consoleStartUi} from '@/client/console/consoleStartUi';
 import {panelCommands} from '@/client/console/consolePanelUi';
 import {consoleActionComposerUi} from '@/client/console/consoleActionComposerUi';
@@ -490,7 +490,7 @@ export function createCommandBarController(shell: CommandBarPort) {
     // …and once the composer has LET GO (a hosted step rising out of its rect — TR04's walk, TR31's rally; PL-084)
     // the bar reads as the step's host does below (the hand's root), from the frame the step is pushed — never
     // the stage name for the fade's length and the host's root after it.
-    if (shell.pendingPlayCard !== undefined && !consolePlayCardUi.released) {
+    if (playComposerServes(shell.pendingPlayCard)) {
       // Inside the hand workspace the bar names the STAGE, not the surface —
       // the breadcrumb above already says which workspace and which card, and
       // repeating that in the footer is the duplication the one-bar rule
@@ -1047,7 +1047,7 @@ export function createCommandBarController(shell: CommandBarPort) {
     // …unless the composer has LET GO of the bar (PL-084): a hosted step is rising out of its rect while it
     // fades, its frame already past the commit — the bar then reads the STEP's own contract below, never the
     // composer's verbs over a surface that accepts none of them.
-    if (shell.pendingPlayCard !== undefined && !consolePlayCardUi.released) {
+    if (playComposerServes(shell.pendingPlayCard)) {
       noteBarRung('pendingPlay');
       // The composer publishes its CONTEXTUAL controls (A plays / Y changes a
       // resolved choice / X inspects / LB·RB only where a value dials / LT
