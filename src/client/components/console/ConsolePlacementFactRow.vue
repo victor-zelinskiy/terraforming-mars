@@ -161,7 +161,7 @@ const nums = computed((): Record<string, string | number> => {
   }
   // Counted on from what the press has already taken: the promise is its step, and the figure it ends at.
   if (d.chained === true && d.current !== undefined && d.resulting !== undefined) {
-    return promiseAttrs(poolStep(d.icon, d.resulting - d.current, false, d.resulting));
+    return promiseAttrs(poolStep(d.icon, d.resulting - d.current, d.production, d.resulting));
   }
   return promiseAttrs(poolPromise(d.icon, d.current, d.resulting, d.production));
 });

@@ -548,13 +548,21 @@ type CountedFact = Omit<BoardFact, 'delta'> & {delta?: CountedDelta};
 function countedOn(facts: ReadonlyArray<BoardFact>, moved: StockPrice): ReadonlyArray<CountedFact> {
   return facts.map((f): CountedFact => {
     const d = f.delta;
-    const shift = d === undefined ? 0 : moved[d.icon] ?? 0;
-    if (d === undefined || shift === 0 || !ownStock(f) || d.current === undefined) {
+    const row = ownRow(f);
+    const shift = row === undefined ? 0 : moved[row] ?? 0;
+    if (d === undefined || shift === 0 || d.current === undefined) {
       return f;
     }
-    const current = Math.max(0, d.current + shift);
-    return {...f, delta: {...d, current, resulting: Math.max(0, current + deltaAmount(d)), chained: true}};
+    // (A production of M€ stands below zero; a stock never does.)
+    const floor = d.production === true ? Number.NEGATIVE_INFINITY : 0;
+    const current = Math.max(floor, d.current + shift);
+    return {...f, delta: {...d, current, resulting: Math.max(floor, current + deltaAmount(d)), chained: true}};
   });
+}
+/** The row of the viewer's rail this fact moves — a stock by its icon, an income by `production/<icon>`. */
+function ownRow(f: BoardFact): string | undefined {
+  return ownStock(f) ? f.delta?.icon :
+    f.delta?.production === true && f.delta.unit === undefined && f.recipient.kind === 'current-player' ? `production/${f.delta.icon}` : undefined;
 }
 /** A fact that moves a row of the viewer's own stock. */
 function ownStock(f: BoardFact): boolean {
@@ -569,8 +577,9 @@ function broughtAtOnce(f: BoardFact): boolean {
 function movedBy(facts: ReadonlyArray<BoardFact>, before: StockPrice): StockPrice {
   const out: Partial<Record<string, number>> = {...before};
   for (const f of facts) {
-    if (f.delta !== undefined && ownStock(f)) {
-      out[f.delta.icon] = (out[f.delta.icon] ?? 0) + deltaAmount(f.delta);
+    const row = ownRow(f);
+    if (f.delta !== undefined && row !== undefined) {
+      out[row] = (out[row] ?? 0) + deltaAmount(f.delta);
     }
   }
   return out;
