@@ -69,7 +69,7 @@ type View = {
     spaces: Array<{id: string, tileType?: number}>,
     automa?: {tracks: Array<BotTrack>},
   },
-  thisPlayer: {megacredits: number, energyProduction: number, tableau: Array<{name: string, resources?: number}>},
+  thisPlayer: {terraformRating: number, megacredits: number, energyProduction: number, tableau: Array<{name: string, resources?: number}>},
   waitingFor?: {type?: string},
 };
 
@@ -311,10 +311,16 @@ for (const profile of PROFILES) {
       await page.locator('.con-task-host .con-cards__slot').first().waitFor({timeout: 40_000});
       await expect(page.locator('.con-task-host [data-zoom-slot="Supercomputer"]'), 'the empty holder is a candidate').toHaveCount(1);
       await expect(page.locator('.con-task-host [data-zoom-slot="Habitat Science"]'), 'the other holder too').toHaveCount(1);
-      // (No `settle` here: while the plate stands the oxygen step's rating WAITS for a marker the player can see —
-      // its notification-only hold is the product's intended state, not noise to wait out.)
-      await expect.poll(async () => (await inTheAir(page)).holds.filter((h) => /scale-step-rating/.test(h)).length,
-        {timeout: 15_000, message: 'the step\'s rating waits while the plate covers its marker'}).toBe(1);
+      // THE PLATE STANDS ON THE MARKER THE OXYGEN STEP'S RATING WOULD LEAVE FROM, and the player may read it as long as they
+      // like: the choice is made over a rail that tells the truth. The rating waits a moment for its marker, then the cell
+      // reads what the server holds — under the open question, with nothing flying from under the plate (the rule of an asked
+      // player, `boardStoryStage` law 3; until 2026-12-25 the cell stood one short for as long as they thought — #490, #491).
+      const asked = await view(request, playerId);
+      expect(asked.thisPlayer.terraformRating, 'the oxygen step paid a rating').toBeGreaterThan(before.thisPlayer.terraformRating);
+      await expect.poll(() => page.locator('.con-res .con-score__cell--tr .con-score__value').first().textContent(),
+        {timeout: 15_000, message: 'the rail reads the rating the server holds while the plate still asks'})
+        .toMatch(new RegExp(`^\\s*${asked.thisPlayer.terraformRating}(?!\\d)`));
+      await expect(page.locator('.con-task-host .con-cards__slot').first(), 'the question still stands').toBeVisible();
       expect((await inTheAir(page)).chips, 'nothing flies from under the plate').toEqual([]);
       await cinematicBeat(page, 700, 'the plate\'s entry paints before the storyboard frame');
       await shoot(page, '41-data-pick');
@@ -343,10 +349,9 @@ for (const profile of PROFILES) {
       expect(endsOverGlass(witness), `no flight end over glass:\n${both}`).toEqual([]);
       expect(witness.landings.some((e) => e.under === 'recv:Supercomputer'), `the unit landed on the chosen card by the field:\n${both}`).toBe(true);
       // THE OXYGEN STEP'S RATING never leaves the plate: its marker stood under the «on which card» plate while the
-      // question was open, and the token was born on the plate's own card (it read as «Суперкомпьютер pays the rating»).
+      // question was open, and the token was once born on the plate's own card (it read as «Суперкомпьютер pays the rating»).
       expect(witness.births.filter((e) => /^slot:/.test(e.under)).map((e) => `${e.under} @${Math.round(e.x)},${Math.round(e.y)}`),
         `no token is born on a card of the plate:\n${both}`).toEqual([]);
-      expect(witness.landings.some((e) => e.under === 'rail:tr'), `the step's rating still lands on the rating cell:\n${trail}`).toBe(true);
       expect(await strandedReports(page), 'no prompt was stranded on the way').toEqual([]);
     });
 
