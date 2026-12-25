@@ -39,11 +39,11 @@ const ERROR: ReadonlyArray<string> = [
 const STALL: ReadonlyArray<string> = [
   'liveness', 'workspace-stall', 'workspace-anchor', 'workspace-outcome', 'workspace-conclusion',
   'workspace', 'ws-stack',
-  'start-stranded', 'start-shadow', 'start-director', 'start-stage', 'screen-shadow', 'console-leak-detector',
+  'start-stranded', 'start-shadow', 'start-director', 'start-stage', 'screen-shadow', 'cursor', 'console-leak-detector',
   'console-foreground-watchdog', 'wait-graph', 'animation-hold', 'screen-handoff', 'presentation-ledger',
   'notifications', 'deferred-refresh', 'transport', 'flow', 'mandatory-gate', 'teleport', 'scene-transition',
-  // (`cursor` left with its only line: the cursor's backstop is a ceiling wait of the graph — `wait-graph/ceiling/
-  // cursor:ready`, stage 8 slice 1b.)
+  // (`cursor` is the supervisor's word of a cursor lost on a standing screen; its arrival's backstop is a ceiling wait of the
+  // graph — `wait-graph/ceiling/cursor:ready`.)
   'realtime',
   // A question the engine asked that has no answer (`common/inputs/promptAnswerable.ts`) — served, and dead.
   'question',
