@@ -55,6 +55,9 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/console/resourceTransfer/consoleResourceTransfer.ts': {
     answerHosts: 'filled at import: the two modules that promise the table\'s answers register how they give one up (`registerAnswerHost`) — what they hold is theirs to reset',
   },
+  'src/client/console/consoleWorkspaceStack.ts': {
+    boardWheelClose: 'filled at import: the router registers how the board\'s wheel is closed (`registerBoardWheel`) — a function, never a game\'s fact; the wheel itself is the router\'s state and goes with it',
+  },
   'src/client/console/session/consoleSession.ts': {
     sessionStates: 'the registry of the declarations themselves — filled at import, read by every session\'s end',
   },
