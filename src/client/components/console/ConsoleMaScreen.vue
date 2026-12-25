@@ -169,7 +169,8 @@
                     </div>
                     <div v-else class="con-ma__race" :class="'con-ma__race--' + it.raceTone">
                       <span class="con-ma__metric-label">{{ $t('You') }}</span>
-                      <span class="con-ma__race-value"><b :data-ma-score="`${it.kind}/${it.name}/${it.myColor}`">{{ it.myScore }}</b></span>
+                      <!-- (Every slot taken and this one not sponsored: the server counts it for nobody — «—», never a zero beside five heat.) -->
+                      <span class="con-ma__race-value"><b v-if="it.scores.length === 0">—</b><b v-else :data-ma-score="`${it.kind}/${it.name}/${it.myColor}`">{{ it.myScore }}</b></span>
                       <span class="con-ma__race-foot" :class="'con-ma__race-foot--' + it.raceTone">{{ raceFootText(it) }}</span>
                     </div>
                   </div>
