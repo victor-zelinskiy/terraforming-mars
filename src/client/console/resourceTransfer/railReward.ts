@@ -329,7 +329,10 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
       const left = b - a - expected;
       if (left !== 0 && left !== (answered[row] ?? 0)) {
         bad.add(row);
-        mismatches.push(`${row}: expected ${expected >= 0 ? '+' : ''}${expected}, applied ${b - a >= 0 ? '+' : ''}${b - a}`);
+        // (…and of what the expectation is made: a promise wrong by itself and one read beside a move nobody declared look alike.)
+        const parts = [reward.known?.[row], others[row]].some((move) => (move ?? 0) !== 0) ?
+          ` [promised ${amount}, known ${reward.known?.[row] ?? 0}, others ${others[row] ?? 0}]` : '';
+        mismatches.push(`${row}: expected ${expected >= 0 ? '+' : ''}${expected}, applied ${b - a >= 0 ? '+' : ''}${b - a}${parts}`);
         if (amount > 0 && b - a === beside(row)) {
           unpaid[row] = amount;
         }
