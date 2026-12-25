@@ -787,7 +787,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
   }
   for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
     2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950,
-    2082001007, 2082030288, 2081210050, 2081220855, 2081221057]) {
+    2082001007, 2082030288, 2081210050, 2081220855, 2081221057, 2081200897, 2081250846]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');
