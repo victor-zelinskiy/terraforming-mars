@@ -396,6 +396,22 @@ function liveModelOf(view: PlayerViewModel | undefined, card: CardName): CardMod
   return view?.thisPlayer?.tableau.find((c) => c.name === card);
 }
 
+/** The takers that make `amount` up EXACTLY — the fewest records past over, the first in line kept first; none — undefined. (Pure.) */
+export function exactShare<T extends {amount: number}>(takers: ReadonlyArray<T>, amount: number): ReadonlyArray<T> | undefined {
+  // (A row is answered by a handful of cards; past a dozen the line's own order is as good a guess.)
+  if (takers.length === 0 || takers.length > 12) {
+    return undefined;
+  }
+  let best: ReadonlyArray<T> | undefined;
+  for (let mask = 1; mask < 1 << takers.length; mask++) {
+    const share = takers.filter((_, i) => (mask & (1 << i)) !== 0);
+    if (share.reduce((sum, taker) => sum + taker.amount, 0) === amount && (best === undefined || share.length > best.length)) {
+      best = share;
+    }
+  }
+  return best;
+}
+
 // ── SEED (the apply block) ─────────────────────────────────────────────────
 
 /**
@@ -487,6 +503,18 @@ export function seedCardReactionHolds(
       hostHeld[row] = Math.max(hostHeld[row] ?? 0, heldNow[row] - (heldBefore[row] ?? 0) - inNames);
     }
   }
+  // WHOSE SHARE A DECLARATION WITH NO NAME IS: the records whose sums make it up exactly, where there are such — never simply the
+  // first in line (a row two answers paid went to the wrong one, and the other was held twice).
+  const shares = new Map<string, ReadonlySet<CardReactionGroup>>();
+  for (const [row, amount] of Object.entries(hostHeld)) {
+    const takers = groups.map((group) => ({group, amount: [...group.rail, ...group.cards]
+      .filter((spec) => railRowKey(spec) === row && spec.direction !== 'loss' && namedHeld.get(named(group.card, row)) === undefined)
+      .reduce((sum, spec) => sum + spec.amount, 0)})).filter((taker) => taker.amount > 0);
+    const exact = amount > 0 ? exactShare(takers, amount) : undefined;
+    if (exact !== undefined) {
+      shares.set(row, new Set(exact.map((taker) => taker.group)));
+    }
+  }
   let queued = false;
   for (const group of groups) {
     const rows = new Set<string>();
@@ -499,7 +527,7 @@ export function seedCardReactionHolds(
       if (signed > 0 && inName >= signed) {
         namedHeld.set(named(group.card, row), inName - signed);
         rows.add(row);
-      } else if (signed > 0 && (hostHeld[row] ?? 0) >= signed) {
+      } else if (signed > 0 && (hostHeld[row] ?? 0) >= signed && shares.get(row)?.has(group) !== false) {
         hostHeld[row] -= signed;
         rows.add(row);
       } else if (signed > 0) {

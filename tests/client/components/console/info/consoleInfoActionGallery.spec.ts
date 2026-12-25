@@ -15,7 +15,8 @@ import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
-import {ConsoleActionGroup} from '@/client/console/consoleCardActions';
+import {ConsoleActionGroup, ConsoleActionTile} from '@/client/console/consoleCardActions';
+import {slotRuleText} from '@/client/console/actionTileView';
 import {infoActionsUi, resetInfoActions} from '@/client/console/infoActionsUi';
 import {closeConsoleCardZoom, consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
@@ -108,6 +109,24 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     expect(infoActionsUi.barCommands?.map((command) => command.label)).to.deep.eq(['Players', 'Inspect', 'To overview', 'Close']);
     wrapper.unmount();
     expect(infoActionsUi.barCommands).to.eq(undefined);
+  });
+
+  it('A LONG RULE STANDS WHOLE where the page has room: one or two rows take the taller tile, short rules and a full page keep the ordinary one', () => {
+    const roomy = (names: ReadonlyArray<CardName>) => {
+      const {wrapper} = mountUnderHost(seat(names));
+      const root = wrapper.find('.con-dgal');
+      const said = {roomy: root.classes().includes('con-roomy'), rules: wrapper.findAllComponents(GroupStub).flatMap((g) => g.props('group').tiles.map((tile: ConsoleActionTile) => slotRuleText(tile).length))};
+      wrapper.unmount();
+      return said;
+    };
+    const long = roomy([CardName.SEARCH_FOR_LIFE, CardName.BIRDS]);
+    expect(Math.max(...long.rules), 'the premise: one of the two is a long rule').to.be.greaterThan(40);
+    expect(long.roomy).to.eq(true);
+    expect(roomy([CardName.BIRDS]).roomy, 'nothing to make room for').to.eq(false);
+    const full = roomy([CardName.SEARCH_FOR_LIFE, CardName.BIRDS, CardName.AI_CENTRAL, CardName.DEVELOPMENT_CENTER, CardName.FISH, CardName.LIVESTOCK, CardName.PETS, CardName.PREDATORS, CardName.ANTS]);
+    expect(full.roomy, 'a full page').to.eq(false);
+    consoleLayoutState.profile = 'handheld';
+    expect(roomy([CardName.SEARCH_FOR_LIFE]).roomy, 'the handheld keeps its own page').to.eq(false);
   });
 
   it('no action cards: a composed empty state and one line — no page, no legend, no «Inspect» on the bar', () => {

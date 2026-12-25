@@ -293,7 +293,7 @@ const initiatorColor = computed((): Color | '' => {
 const initiatorName = computed((): string => {
   return displayNameForColor(view.value.players, cardCause.value?.initiator);
 });
-/** The initiator's ACT — «разыграл(а) карту X». The trigger card is the
+/** The initiator's ACT — «разыгрывает «X»» (a present tense: the line does not guess the player's gender). The trigger card is the
  *  card that ACTIVATED the effect; for an initiator-owned effect card the
  *  effect card itself is what they played. */
 const causeLine = computed((): string => {

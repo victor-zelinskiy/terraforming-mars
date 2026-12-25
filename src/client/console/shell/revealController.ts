@@ -1045,9 +1045,15 @@ export function createRevealController(shell: RevealPort) {
   // scene-exit barrier is one-directional from this frame on (see the
   // computed's own doc). `immediate`: a batch can already be presenting
   // when the shell (re)creates this watcher graph.
+  //
+  // …AND IT RISES OVER NO WHEEL. While a batch stands it owns the pad and the trigger opens nothing; but it may rise while a
+  // wheel is ALREADY open — the next batch, held while the one before it was flying into the hand, or a card another seat's play
+  // deals (the tour of the screens, 4K: «Получена карта» stood over the open wheel, «ПАРЛАМЕНТ» under the card's own name). The
+  // wheel gives way in the same flush, before anything is painted; its input state dies with it (`wheelController`).
   function whenPresentedDrawnRevealIdChanges(id: number | undefined): void {
     if (id !== undefined) {
       markRevealPresented(id);
+      consoleState.quick = undefined;
     }
   }
 

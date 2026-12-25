@@ -174,6 +174,8 @@ test.describe('the start · «Наследие» pressed while the bought cards 
     expect((await wireOf(request, yourPlayerId!)).cardsInHand?.map((c) => c.name).filter((n) => CARRIED.includes(n)), 'still not granted').toEqual([]);
     console.log('[legacy-stand] after the landing:', await sceneDiag(page));
     await expect.poll(async () => /Получить/.test(await page.locator('.con-cmdbar').textContent() ?? ''), {timeout: 20_000, message: 'the press is offered again'}).toBe(true);
+    // (The bottom line names the STAGE: a row that is no card printed its focus key there — «#legacy · Можно разыграть».)
+    await expect(page.locator('.con-start__statusrail .con-start__status-name'), 'the stage is named').toHaveText(/^Наследие проектов$/i);
     await expect.poll(async () => {
       await page.keyboard.press('Enter');
       const w = await wireOf(request, yourPlayerId!);

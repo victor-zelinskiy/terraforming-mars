@@ -785,7 +785,7 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
       // points (the field: «Можно разыграМожно разыграть» under two cards of a low queue). Planted: a line whose tail
       // lies twelve pixels over the head of the next — named, once; the same two a hair apart — silent; two lines set
       // close, leading over leading — silent; words on two cards of a pile — silent; a pair under a plate that is
-      // neither's — silent (they are not drawn together there).
+      // neither's — no collision (they are not drawn together there), and each of the two is a line with an END under a plate.
       const lineOf = (name: string, css: string, words: string): HTMLElement => {
         const el = document.createElement('span');
         el.className = `tm-layout-control__over-${name}`;
@@ -846,7 +846,8 @@ test.describe('console · motion is continuous · the witness\'s controls', () =
     expect([...own('over-first'), ...own('over-second')], `two lines a hair apart are silent · ${said}`).toEqual([]);
     expect([...own('over-upper'), ...own('over-lower')], `two lines set close — leading over leading — are silent · ${said}`).toEqual([]);
     expect([...own('over-pile-under'), ...own('over-pile-upon')], `words on two cards of a pile are the pile's design · ${said}`).toEqual([]);
-    expect([...own('over-veil-tail'), ...own('over-veil-head')], `a pair under a plate that is neither's is not drawn together · ${said}`).toEqual([]);
+    expect(audit.findings.filter((f) => f.sig.includes('tm-layout-control__over-veil')).map((f) => f.cls), `a pair under a plate that is neither's is no collision: each has an end under the plate · ${said}`)
+      .toEqual(['tail', 'head'].map((end) => `text/covered-end/span.tm-layout-control__over-veil-${end}/div.tm-layout-control__overplate`));
     expect(own('listed'), `a card inside its list is silent · ${said}`).toEqual([]);
     expect(own('scrollable'), `a card the list can still be scrolled to is no cut · ${said}`).toEqual([]);
     expect(own('shelled'), `a card inside a list in a clipping shell is silent · ${said}`).toEqual([]);

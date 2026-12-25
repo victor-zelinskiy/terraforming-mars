@@ -1104,6 +1104,10 @@
 .cm-lobby .cm-lcard__pname { max-width: 9.5rem; }
 .cm-lobby .cm-lcard__you { font-size: .8rem; }
 .cm-lcard__crown { color: #ecd39a; font-size: .85rem; line-height: 1; }
+/* (The seats stand on the foot: under a name of one line and of two they are read along one row — each card carried them where
+   its own words ended.) */
+.cm-lobby .cm-lcard__crew { margin-top: auto; }
+.cm-lobby .cm-lcard__body:not([data-fit="2"]) > .cm-lcard__crew + .cm-lcard__foot { margin-top: 0; }
 .cm-lcard__foot {
     margin-top: auto;
     display: flex;
@@ -1339,7 +1343,8 @@ html.con-profile-handheld {
     font-size: .7rem;
     color: mix(#ffffff, @con-red, 45%);
 }
-.cm-field__arrow { color: fade(@con-cyan, 80%); font-size: .75rem; }
+/* (The profile's two are real buttons for the pointer: without the reset they stood on the browser's own light plate.) */
+.cm-field__arrow { padding: 0; border: 0; background: none; color: fade(@con-cyan, 80%); font-family: inherit; font-size: .75rem; }
 .cm-field__stepval { min-width: 4.4rem; text-align: center; }
 .cm-field__gauge {
     display: inline-flex;

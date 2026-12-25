@@ -1,6 +1,6 @@
 {
     "Aerial Mappers": "Карта ветров",
-    "Action: Add floater to ANY card.": "Действие: добавьте один аэростат на любую карту или уберите один аэростат с этой карты, чтобы взять карту из колоды",
+    "Action: Add floater to ANY card.": "Действие: добавьте 1 аэростат на любую карту",
     "Action: Spend one floater here to draw 1 card.": "Действие: уберите один аэростат с этой карты, чтобы взять карту из колоды",
 
     "Aerosport Tournament": "Чемпионат по аэроспорту",
@@ -33,7 +33,7 @@
     "Effect: When playing a Venus tag, Floaters here may be used as payment, and are worth 3M€ each.": "Эффект: Разыгрывая метку Венеры, можете убрать 1 или несколько аэростатов с этой карты, чтобы заплатить за нее на 3 M€ меньше за каждый убранный аэростат",
 
     "Extractor Balloons": "Газоcборники",
-    "Action: Remove 2 floaters here to raise Venus 1 step.": "Действие: добавьте 1 аэростат на эту карту или уберите 2 аэростат с этой карты, чтобы увеличить шкалу Венеры на 1",
+    "Action: Remove 2 floaters here to raise Venus 1 step.": "Действие: уберите 2 аэростата с этой карты, чтобы увеличить шкалу Венеры на 1",
     "Add 3 floaters to this card": "Добавьте 3 аэростата на эту карту",
 
     "Extremophiles": "Экстремофилы",
@@ -158,7 +158,7 @@
     "Effect: When you play a Venus tag, you pay 2 M€ less for it.": "Эффект: разыгрывая карту с меткой Венеры, платите за нее на 2 M€ меньше",
 
     "Venusian Animals": "Животные на Венере",
-    "Effect: When you play a science tag, including this, add 1 animal to this card.": "Эффект: разыгрывая метку открытия, включая эту, добавляйте 1 животное на эту карту",
+    "Effect: When you play a science tag, including this, add 1 animal to this card.": "Эффект: разыгрывая метку Науки, включая эту, добавляйте 1 животное на эту карту",
     "1 VP per animal on this card.": "1 ПО за каждое животное на этой карте",
     "Requires Venus 18%": "Требование: 18% на шкале Венеры или выше",
 

@@ -767,7 +767,9 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *    the ocean of the colony the cell prints: past the point where the judge stopped reading;
    *  · 2080450662 (#453) — the ruling Greens' answers to the chain's later tiles were taken for the printed colony's;
    *  · 2080500654 (#456; #458) — the 0 °C ocean landed before the card's own tile, and the composer's sum was cut at the first;
-   *  · 2081000950 (#480) — a data Diverted Research laid down before the tile, paid behind it;
+   *  · 2081000950 (#480) — a data Diverted Research laid down before the tile, paid behind it.
+   *  · 2082001007 — MarsBot's Lakefront Resorts answered the ocean with one of its own, and the storms' rating was the bot's;
+   *  · 2082030288 — the World Government's ocean on a cell Arcadian Communities had marked: the cell said the area's three M€;
    *  · 2081250846 (#486) — Canyon Carving's bonus ocean: a production another reaction paid was counted as its cell's, a
    *    night that ran before the judge learnt whose answer it reads.
    */
@@ -781,7 +783,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
   }
   for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
     2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950,
-    2081250846]) {
+    2082001007, 2082030288, 2081250846]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');

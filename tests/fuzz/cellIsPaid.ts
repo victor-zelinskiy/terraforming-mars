@@ -119,11 +119,14 @@ function paid(events: ReadonlyArray<GameEvent>, scene: Scene): Map<string, Array
   // (…nor what answers a printed colony's own payout, behind it — up to the chain's next tile, whose answers are its own.)
   const colonyPaid = colony === 'print' ? events.find((event) => event.source?.kind === 'colony')?.id ?? Infinity : Infinity;
   const tileAfterColony = Math.min(...scene.laid.map((tile) => tile.at).filter((at) => at > colonyPaid));
+  // (…nor what the FOUNDING of that colony wakes in the bot's corporation — MarsBot's Poseidon takes a step before the colony pays
+  // its founder. The colony is chosen by an answer of its own: whatever the tile woke there, it woke within the placing one.)
+  const founding = (event: GameEvent): boolean => colony === 'print' && event.id > scene.answered && event.trigger === 'automa-corporation';
   for (const event of events) {
     const source = event.source !== undefined && 'card' in event.source ? event.source.card : undefined;
     // (A reaction is the tile's that SET IT OFF, wherever it lands: an ocean's Arctic Algae pays behind the greenery laid after it.)
     const cell = cellBehind(event);
-    if (event.type === 'effect-triggered' && ((event.id > colonyPaid && event.id < tileAfterColony && event.trigger !== 'tile-placed') || (cell !== undefined && !cells.has(cell)) || NOT_THE_TILE.has(String(event.trigger)) || source === INSURER || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
+    if (event.type === 'effect-triggered' && (founding(event) || (event.id > colonyPaid && event.id < tileAfterColony && event.trigger !== 'tile-placed') || (cell !== undefined && !cells.has(cell)) || NOT_THE_TILE.has(String(event.trigger)) || source === INSURER || layers.has(event.id) || (source !== undefined && askers.has(source)) ||
         (event.parentId !== undefined && aside.has(event.parentId)))) {
       aside.add(event.id);
     }
@@ -279,7 +282,11 @@ export class CellIsPaid {
       const lines = tiles.flatMap((tile) => [...linesOf(tile.preview)]);
       const picks = {production: lines.some((fact) => fact.id === 'cost-production' || fact.delta?.icon === 'wild'), stock: lines.some((fact) => fact.delta?.icon === 'wild')};
       const law = events.some((event) => roots.has(event.correlationId) && event.source?.kind === 'resolution' && (event.type === 'action' || event.type === 'tile-placed'));
-      const left = (row: string): boolean => (picks.production && row.startsWith('you/production:')) || (picks.stock && row.includes('/stock:')) || (law && !row.startsWith('you/'));
+      // (A seat that answered this tile with a tile of ITS OWN — MarsBot's Lakefront Resorts laying an ocean — is paid behind that one:
+      //  the rating the storms gave it for the sea's count stands under its own ocean, and is not this cell's to add up.)
+      const layers = new Set(behind.filter((event) => event.type === 'tile-placed' && event.player !== placed.seat && !laid.has(event.id) &&
+        events.find((cause) => cause.id === event.parentId)?.type === 'effect-triggered').map((event) => event.player));
+      const left = (row: string): boolean => [...layers].some((color) => row.startsWith(`${color}/`)) || (picks.production && row.startsWith('you/production:')) || (picks.stock && row.includes('/stock:')) || (law && !row.startsWith('you/'));
       const off = [...new Set([...says.keys(), ...pays.keys()])].filter((row) => !left(row)).filter((row) => {
         const moved = pays.get(row) ?? [];
         const since = moved.filter((movement) => !movement.early);

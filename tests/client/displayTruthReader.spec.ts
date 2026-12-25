@@ -281,6 +281,22 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await lies(`${two}<i data-chips-more></i>`, 25), 'a sheet that folded some of its chips promised more than they say').to.deep.equal([]);
     });
 
+    it('A PLAY THAT ENDS ON A COLONY OR A RESOLUTION: the step stands in the card\'s own workspace, and the sheet is half of the promise', async () => {
+      const lies = async (step: string, after: number): Promise<Array<[string, string, string]>> => {
+        const walked = (): void => {
+          document.body.innerHTML = '<div class="con-composer con-composer--play"><span data-chip-pool="production/megacredits" data-chip-step="-2"></span></div>';
+          run(1_000);
+          document.body.innerHTML = `<div data-embed-slot><div class="${step}"><span data-chip-pool="production/megacredits" data-chip-step="1"></span></div></div>`;
+          run(1_000);
+        };
+        return (await press(view({megacreditProduction: after}), view({megacreditProduction: 5}), walked)).map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      expect(await lies('con-colfocus', 4), 'the card\'s two down, the colony\'s one up').to.deep.equal([]);
+      expect(await lies('con-parl', 4)).to.deep.equal([]);
+      expect(await lies('con-colfocus', 7)).to.deep.equal([['promise/production/megacredits', '-2 · +1', '+2']]);
+      expect(await lies('con-plate', 4), 'CONTROL: another surface owes nothing to that sheet').to.deep.equal([['promise/production/megacredits', '+1', '-1']]);
+    });
+
     it('THE PLATE LEAVES WITH THE PRESS, a beat before the request: the sheet it stood for is still the promise', async () => {
       const lies = async (phase: string, after: number): Promise<Array<[string, string, string]>> => {
         const cell = '<span data-chip-pool="stock/megacredits" data-chip-step="-8"></span>';

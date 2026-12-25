@@ -16,8 +16,8 @@ name: Screen census
 # the census hears them too).
 #
 # WHAT A DISPATCH SPENDS (a known spend, never a surprise): a job is a build (~5 min) and one whole game on the couch's
-# pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is one more job of ~20. The default
-# 6 games + the tour: ~140 runner-minutes, about an hour from start to end at two games at a time.
+# pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is two more jobs of ~60. The default
+# 6 games + the tour: ~240 runner-minutes, about an hour from start to end at two games at a time.
 #
 # …AND THE WHOLE E2E SUITE (`suite: yes`): its specs stand on rare states BY CONSTRUCTION — a fixture, a scenario, a
 # planted board — the cheapest walks to a screen there are (a probe of 14 specs found five real classes no game and no
@@ -157,11 +157,16 @@ jobs:
           retention-days: 14
 
   tour:
-    name: Census · the visual tour
+    name: Census · the visual tour, ${{ matrix.raster }}
     needs: plan
     if: ${{ inputs.tour != 'no' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
+    # (A raster a job: the three walked in turn ran into the job's hour, and the last of them was never read.)
+    strategy:
+      fail-fast: false
+      matrix:
+        raster: [field-tv-1080, tv-4k]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -184,12 +189,13 @@ jobs:
           TM_E2E_VISUAL_TOUR: '1'
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '400'
-        run: npx playwright test tests/e2e/console-visual-tour.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+          TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
+        run: npx playwright test tests/e2e/console-visual-tour.spec.ts --grep '${{ matrix.raster }}$' --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: census-${{ github.run_id }}-${{ github.run_attempt }}-tour
+          name: census-${{ github.run_id }}-${{ github.run_attempt }}-tour-${{ matrix.raster }}
           path: test-results/census
           if-no-files-found: warn
           retention-days: 14
@@ -275,7 +281,8 @@ jobs:
         env:
           SPECS: ${{ inputs.specs }}
           TM_E2E_VISUAL_CENSUS: '1'
-          TM_E2E_SCREEN_CENSUS_MAX: '120'
+          TM_E2E_VISUAL_TOUR: '1' # (the tour is a spec a stand may name)
+          TM_E2E_SCREEN_CENSUS_MAX: '400'
           TM_E2E_CENSUS_PROFILE: tv
           TM_E2E_DEFAULT_VIEWPORT: 1920x1080
           TM_E2E_SCREEN_CENSUS_SHOTS: '1'

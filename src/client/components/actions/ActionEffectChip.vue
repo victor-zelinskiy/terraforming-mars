@@ -337,20 +337,25 @@ const sign = computed((): string => {
 </script>
 
 <style scoped lang="less">
+/*
+ * SIZED BY ITSELF, for the couch: the type is the console's token, every part of the chip is counted in it (em). In pixels of the
+ * desktop the chip was right only on the screens a list named (`console.less` § the effect chip) — the next host painted a rule
+ * at 11 px of a 4K screen (the start's first action, «со значком аэростата», 2026-12-25).
+ */
 .action-effect-chip--discounted { position: relative; }
 /* The discount capsule — the premium face's `.pcard__cost-delta` (dark pill, gold-deep hairline, mint figure), docked
    on the chip's upper-right corner. Material, never light (invariant 15). */
 .action-effect-chip__delta {
   position: absolute;
-  top: -9px;
-  right: -6px;
-  height: 15px;
-  padding: 0 6px;
-  line-height: 13px;
-  font-size: 11px;
-  border-radius: 8px;
+  top: -.8em;
+  right: -.6em;
+  height: 1.45em;
+  padding: 0 .5em;
+  line-height: 1.3em;
+  font-size: .8em;
+  border-radius: .75em;
   background: rgba(8, 14, 11, 0.92);
-  border: 1px solid #8a6a24;
+  border: .05rem solid #8a6a24;
   color: #7de0a8;
   white-space: nowrap;
   pointer-events: none;
@@ -358,12 +363,12 @@ const sign = computed((): string => {
 .action-effect-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border-radius: 999px;
-  border: 1px solid var(--chip-rim);
+  gap: .35em;
+  padding: .35em .75em .35em .47em;
+  border-radius: 49.95rem;
+  border: .05rem solid var(--chip-rim);
   background: var(--chip-bg);
-  font-size: 13px;
+  font-size: var(--con-chip-fs, .85rem);
   line-height: 1;
   white-space: nowrap;
 
@@ -403,7 +408,7 @@ const sign = computed((): string => {
   }
   // No sprite → no reserved icon box, so the pill stays symmetric.
   &--bare {
-    padding-left: 10px;
+    padding-left: .75em;
   }
   // A chip that RESTATES a step another chip of the row already pays — a scale step's own TR drawn after the scale
   // (PL-147): the quiet voice. Same chassis and baseline, a dimmer rim and glass, so the eye reads the scale first and
@@ -429,7 +434,7 @@ const sign = computed((): string => {
 
     .action-effect-chip__value {
       text-decoration: line-through;
-      text-decoration-thickness: 2px;
+      text-decoration-thickness: .12em;
       text-decoration-color: rgba(255, 96, 84, 0.95);
       opacity: 0.78;
     }
@@ -457,7 +462,7 @@ const sign = computed((): string => {
 
     .action-effect-chip__value {
       text-decoration: line-through;
-      text-decoration-thickness: 1px;
+      text-decoration-thickness: .07em;
       text-decoration-color: rgba(240, 184, 106, 0.75);
     }
   }
@@ -465,8 +470,8 @@ const sign = computed((): string => {
 
 .action-effect-chip__icon {
   flex: 0 0 auto;
-  width: 22px;
-  height: 22px;
+  width: 1.55em;
+  height: 1.55em;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -480,7 +485,7 @@ const sign = computed((): string => {
 .action-effect-chip__kinds {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: .15em;
   flex: 0 0 auto;
 }
 .action-effect-chip__kinds-sep {
@@ -502,19 +507,19 @@ const sign = computed((): string => {
   &::before {
     content: '';
     position: absolute;
-    inset: -1px;
+    inset: -.06em;
     z-index: -1;
-    border-radius: 4px;
+    border-radius: .25em;
     background:
-      radial-gradient(circle at 3px 3px, rgba(255, 235, 200, 0.5) 0 0.8px, transparent 1.2px),
-      radial-gradient(circle at calc(100% - 3px) 3px, rgba(255, 235, 200, 0.5) 0 0.8px, transparent 1.2px),
-      radial-gradient(circle at 3px calc(100% - 3px), rgba(255, 235, 200, 0.5) 0 0.8px, transparent 1.2px),
-      radial-gradient(circle at calc(100% - 3px) calc(100% - 3px), rgba(255, 235, 200, 0.5) 0 0.8px, transparent 1.2px),
+      radial-gradient(circle at .2em .2em, rgba(255, 235, 200, 0.5) 0 .055em, transparent .085em),
+      radial-gradient(circle at calc(100% - .2em) .2em, rgba(255, 235, 200, 0.5) 0 .055em, transparent .085em),
+      radial-gradient(circle at .2em calc(100% - .2em), rgba(255, 235, 200, 0.5) 0 .055em, transparent .085em),
+      radial-gradient(circle at calc(100% - .2em) calc(100% - .2em), rgba(255, 235, 200, 0.5) 0 .055em, transparent .085em),
       linear-gradient(180deg, #7c5c3b 0%, #5d4128 55%, #47301c 100%);
     box-shadow:
-      inset 0 0 0 1px #2e1e10,
-      inset 0 1px 0 rgba(255, 235, 200, 0.28),
-      inset 0 -2px 3px rgba(20, 12, 5, 0.55);
+      inset 0 0 0 .06em #2e1e10,
+      inset 0 .06em 0 rgba(255, 235, 200, 0.28),
+      inset 0 -.13em .2em rgba(20, 12, 5, 0.55);
   }
   > .action-effect-chip__icon { transform: scale(0.74); }
   > .action-effect-chip__icon--wild { object-fit: contain; }
@@ -524,10 +529,10 @@ const sign = computed((): string => {
 .action-effect-chip__diverted {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 2px;
-  padding-left: 6px;
-  border-left: 1px solid rgba(255, 128, 118, 0.35);
+  gap: .3em;
+  margin-left: .15em;
+  padding-left: .45em;
+  border-left: .05rem solid rgba(255, 128, 118, 0.35);
   color: #ffd0c8;
   font-weight: 700;
 }
@@ -535,8 +540,8 @@ const sign = computed((): string => {
   opacity: 0.75;
 }
 .action-effect-chip__diverted-icon {
-  width: 20px;
-  height: 20px;
+  width: 1.45em;
+  height: 1.45em;
 }
 .action-effect-chip__diverted-lost {
   font-weight: 500;
@@ -552,12 +557,12 @@ const sign = computed((): string => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 5px;
-  border-radius: 6px;
-  border: 1px solid var(--chip-rim);
-  font-size: 10px;
+  min-width: 2.3em;
+  height: 2.3em;
+  padding: 0 .35em;
+  border-radius: .45em;
+  border: .05rem solid var(--chip-rim);
+  font-size: .66em;
   font-weight: 800;
   letter-spacing: 0.04em;
   color: var(--chip-accent);
@@ -566,7 +571,7 @@ const sign = computed((): string => {
 .action-effect-chip__value {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: .35em;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
@@ -580,18 +585,18 @@ const sign = computed((): string => {
 .action-effect-chip__moves {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 6px;
-  border-left: 1px solid var(--chip-rim);
+  gap: .3em;
+  padding-left: .45em;
+  border-left: .05rem solid var(--chip-rim);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 1em;
 }
 .action-effect-chip__move--in { color: #8ff0c4; }
 .action-effect-chip__move--out { color: #ffce92; }
 
 .action-effect-chip__note {
-  font-size: 10.5px;
+  font-size: .82em;
   letter-spacing: 0.02em;
   text-transform: lowercase;
   color: rgba(180, 210, 230, 0.6);
@@ -608,11 +613,11 @@ const sign = computed((): string => {
 .action-effect-chip__basis {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 7px;
-  margin-left: 1px;
-  border-left: 1px solid var(--chip-rim);
-  font-size: 10.5px;
+  gap: .35em;
+  padding-left: .6em;
+  margin-left: .08em;
+  border-left: .05rem solid var(--chip-rim);
+  font-size: .82em;
   font-variant-numeric: tabular-nums;
   color: rgba(200, 224, 240, 0.66);
 }
@@ -623,10 +628,10 @@ const sign = computed((): string => {
   gap: .3em;
 
   & + & {
-    padding-left: 5px;
+    padding-left: .4em;
     &::before {
       content: '·';
-      padding-right: 4px;
+      padding-right: .35em;
       opacity: 0.55;
     }
   }
@@ -635,11 +640,11 @@ const sign = computed((): string => {
 /* The counted tag, sized down to the basis line — the global `.resource-tag`
    is a 30px card badge with a card-face margin, neither of which belongs here. */
 .action-effect-chip__basis-tag {
-  width: 14px;
-  height: 14px;
-  background-size: 16px 16px;
-  background-position: -1px -1px;
-  line-height: 12px;
+  width: 1.35em;
+  height: 1.35em;
+  background-size: 1.55em 1.55em;
+  background-position: -.1em -.1em;
+  line-height: 1.15em;
   margin-bottom: 0;
   box-shadow: none;
   vertical-align: middle;
@@ -650,10 +655,10 @@ const sign = computed((): string => {
 .action-effect-chip__search {
   display: inline-flex;
   align-items: center;
-  padding-left: 7px;
-  margin-left: 1px;
-  border-left: 1px solid var(--chip-rim);
-  font-size: 10.5px;
+  padding-left: .6em;
+  margin-left: .08em;
+  border-left: .05rem solid var(--chip-rim);
+  font-size: .82em;
   color: rgba(200, 224, 240, 0.66);
 }
 /* The look — a NOTE sentence (so every host's note scale reaches it — a px size of its own read as a speck on the TV
@@ -661,9 +666,9 @@ const sign = computed((): string => {
 .action-effect-chip__look {
   display: inline-flex;
   align-items: center;
-  padding-left: 7px;
-  margin-left: 1px;
-  border-left: 1px solid var(--chip-rim);
+  padding-left: .6em;
+  margin-left: .08em;
+  border-left: .05rem solid var(--chip-rim);
   font-variant-numeric: tabular-nums;
   color: rgba(200, 224, 240, 0.78);
 }

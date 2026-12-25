@@ -33,7 +33,7 @@
              corporations start on the same verticals for every row (a bot
              and a long human name alike). The TP semantics note is stated
              ONCE, under the list, tied to the TP column by its own term. -->
-        <div class="con-cmpov__seats">
+        <div class="con-cmpov__seats" :class="{'con-cmpov__seats--tenders': vm.rewardMode === 'tenders'}">
           <div
             v-for="(seat, i) in vm.seats"
             :key="seat.seat"
@@ -73,7 +73,7 @@
             </span>
             <span class="con-cmpov__seat-bonus">{{ seat.pendingBonus > 0 ? pendingBonusText(seat.pendingBonus) : '' }}</span>
           </div>
-          <div v-if="vm.rewardMode === 'tenders'" class="con-cmpov__seats-note" data-cmpov-note="tenders">{{ $t('Tenders') }} — {{ $t(vm.tenderNote) }}</div>
+          <div v-if="vm.rewardMode === 'tenders'" class="con-cmpov__seats-note" data-cmpov-note="tenders">{{ $t(vm.tenderNote) }}</div>
           <div v-else class="con-cmpov__seats-note">{{ $t('TP') }} — {{ $t(tpNote) }}</div>
         </div>
       </div>

@@ -68,7 +68,7 @@ export type ScreenCensusConfig = {
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>, stood: Record<string, boolean>};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>, stood: Record<string, boolean>, asked: '' | 'm' | 'r'};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
@@ -76,12 +76,13 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}, stood: {}});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}, stood: {}, asked: ''});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
     s.pressed = true;
     s.still = 0; // (a press begins a new rest, and a new stand: the read waits for the page to answer it)
+    s.asked = '';
     s.sinceT = Number(document.timeline?.currentTime ?? performance.now());
   };
   if (!s.hooked) {
@@ -179,6 +180,9 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     }
     return {blocks: Array.from(out).sort(), states: Array.from(states).sort()};
   };
+  /** Does the page draw a state of the console no look of this document stood on? (Asked of what the looks have not named yet.) */
+  const drawsNew = (moving: boolean): boolean => Array.from(document.body.querySelectorAll('[class]')).some((el) =>
+    Array.from(el.classList).some((c) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profileNow ?? ''}|${moving ? 'm' : ''}|${c}`] !== true) && drawn(el));
   const look = (moving: boolean, confirm: boolean): ScreenSeen => {
     s.n++;
     const read = w.__tmLayoutRead!({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked});
@@ -200,6 +204,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     s.key = key;
     s.sinceT = now;
     s.still = 0;
+    s.asked = '';
     s.owedKey = ''; // (the screen a second look was owed to is gone: its first look stays unconfirmed, and is said so)
     return null;
   }
@@ -214,12 +219,23 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   }
   const reads = s.read[key] ?? 0;
   s.still = (w.__tmMotion?.live?.size ?? 0) > 0 ? 0 : s.still + 1;
+  s.asked = s.asked === 'r' && s.still === 0 ? '' : s.asked;
   const rested = s.still >= args.restFrames;
   // (A KEY READ ONLY WHILE MOVING IS READ ONCE MORE AT REST. A scene's key is read a beat into it; a browse that stands
   // under a scene's class — the endgame overview under `con-root--endgame` — was read at that beat, while its pane still
   // slid, and never again: no surface of it was ever asked at rest, 2026-12-10.)
   if (reads >= 3 || (reads > 0 && !s.pressed && (s.restRead[key] === true || !rested))) {
-    return null;
+    // (…BUT A STATE NOBODY STOOD ON IS WORTH A LOOK, WHATEVER THE KEY'S COUNT. Every screen before a game wore one key — the menu,
+    // the creator's four decks, the maps, the lobby have no crumb: three reads were spent on the way in, and the map showcase was
+    // walked on the couch's frame by its own spec with the census blind beside it, 2026-12-25. Asked once a rest, and once of a page that stands and never rests.)
+    const standing = rested ? 'r' : now - s.sinceT >= (held === '' ? args.standMs : args.sceneStandMs) ? 'm' : '';
+    if (standing === '' || s.asked === standing) {
+      return null;
+    }
+    s.asked = standing;
+    if (!drawsNew(!rested)) {
+      return null;
+    }
   }
   // (A SCENE HOLDS THE SCREEN FOR A BEAT, NOT FOR A REST: its title, its burst and its camera never stop for twelve
   // frames, and the whole of it is over before an ordinary screen's stand — the oceans' scale stood cut through its

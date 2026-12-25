@@ -1686,6 +1686,21 @@ const BONUS_KEY = '#bonus' as CardName;
 const COMPENSATION_KEY = '#compensation' as CardName;
 
 /**
+ * A ROW THAT IS NO CARD IS CALLED BY ITS STAGE on the bottom line, and its state says what A does with it. The line knew the
+ * purchase alone: under the carried projects it printed the focus key itself — «#legacy · Можно разыграть» (the census, 4K).
+ * Every kind stands here, so a new row cannot be added without a name.
+ */
+const ROW_READING: Record<Focusable['kind'], {name: string, state: string} | undefined> = {
+  corp: undefined,
+  prelude: undefined,
+  candidate: undefined,
+  pay: {name: 'Cards to pay for', state: 'Confirm the purchase'},
+  bonus: {name: 'Campaign bonus', state: 'Ready to claim'},
+  legacy: {name: 'Project legacy', state: 'Ready to claim'},
+  compensation: {name: 'Tender compensation', state: 'Ready to claim'},
+};
+
+/**
  * The initial-setup input remap: STEP navigation lives on LT / RT (the
  * triggers), not LB / RB. The bumpers are neutralized to prevTab / nextTab
  * (unused by this scene) so an old LB / RB habit does nothing instead of
@@ -2946,7 +2961,7 @@ const ceremonyStatusName = computed((): string => {
   if (f === undefined) {
     return '';
   }
-  return f.name === PAY_KEY ? translateText('Cards to pay for') : translateText(f.name);
+  return translateText(ROW_READING[f.kind]?.name ?? f.name);
 });
 /** …and its resolution CONTEXT — one short state, never a breakdown. */
 const ceremonyStatusText = computed((): string => {
@@ -2987,11 +3002,14 @@ const ceremonyStatusText = computed((): string => {
   if (riskStage.value !== undefined) {
     return '';
   }
+  const row = ROW_READING[f.kind];
+  if (row !== undefined) {
+    return translateText(row.state);
+  }
   switch (f.kind) {
   case 'corp':
-    return translateText('Ready to play');
-  case 'pay':
-    return translateText('Confirm the purchase');
+    // (A merger is not a play: its press says «Слить», the stage «Слияние», and the line said «Можно разыграть».)
+    return translateText(corpMergePrompt.value !== undefined ? 'Merge the new corporation' : 'Ready to play');
   case 'candidate':
     return translateText('Select one');
   default: {
@@ -5031,9 +5049,8 @@ const compensationPlateShown = computed((): boolean => {
 const compensationSubText = computed((): string => {
   const held = (props.playerView.campaignTenders ?? []).filter((t) => t.status === 'held');
   const count = compensationPrompt.value?.tenders ?? held.length;
-  const names = held.map((t) => translateText(tenderPortfolioName(t.id as TenderId))).join(' · ');
-  return translateTextWithParams('Unexecuted tenders: ${0} × ${1} M€', [String(count), String(TENDER_COMPENSATION_MC)]) +
-    (names !== '' ? ' — ' + names : '');
+  // (The tenders are named by their own chips under this line: named here too, the line ran out of the plate — «… · Рес…».)
+  return translateTextWithParams('Unexecuted tenders: ${0} × ${1} M€', [String(count), String(TENDER_COMPENSATION_MC)]);
 });
 /** The preludes «Продление программы» carried into this finale — the queue marks them. */
 const carriedPreludeNames = computed((): Set<CardName> => {

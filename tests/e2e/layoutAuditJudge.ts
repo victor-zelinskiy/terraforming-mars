@@ -123,6 +123,9 @@ export type TextMeasure = {
    *  `plate`: the cover belongs to no layer of the screen — it stands in no box as large as a part of it: the small thing
    *  it is (its outermost box), hung over whatever stands below. */
   cover?: {sig: string, at: number, of: number, shared: number, whole?: number, passing?: boolean, plate?: string},
+  /** What hides the run at one of its two ENDS (absent — nothing does, or the read is older than the question): its signature
+   *  and the two shares of `cover`. */
+  end?: {sig: string, shared: number, whole: number},
   /** Something hides the run at EVERY point asked along it (absent — at one of them nothing does): per point, the
    *  share of the viewport the nearest common ancestor of the run and of what hides it there takes. */
   under?: Array<number>,
@@ -378,6 +381,16 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
         });
       }
     }
+    // …NOR A PLATE OVER ITS LAST LETTERS: the thing at an end of the run, in its own tile. (A run another class has named
+    // for what stands over it is not named twice.)
+    const last = findings.length > 0 ? findings[findings.length - 1] : undefined;
+    const named = last !== undefined && last.sig === t.sig && last.label === t.label && (last.kind === 'covered' || last.kind === 'overlap');
+    if (t.end !== undefined && !named && t.end.shared < LOCAL_MAX_SHARE && t.end.whole < COVER_WHOLE_SHARE) {
+      findings.push({
+        cls: `text/covered-end/${t.sig}/${t.end.sig}`, kind: 'covered', sig: t.sig, label: t.label, px: r1(t.box[3]),
+        detail: `an end of «${t.text}» stands under ${t.end.sig} — two things of one tile (their common ancestor takes ${Math.round(t.end.shared * 100)} % of the screen)`,
+      });
+    }
     // NOTHING STANDS OUTSIDE ITS TILE. (Above and below, a run's box is its LINE's: the leading over and under the
     // glyphs is no ink — a digit whose line is a hair taller than its pill stands inside it. A fifth of the run's
     // height is asked of those two sides before they count.)
@@ -424,7 +437,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     if (t.template !== undefined && !hiddenOnPurpose(t) && !underAnotherLayer(t)) {
       findings.push({
         cls: `copy/template/${t.sig}`, kind: 'template', sig: t.sig, label: t.label, px: 0,
-        detail: `the screen shows the translation's own notation: «${t.template}» in «${t.text}»`,
+        detail: `the screen shows a notation of the code's: «${t.template}» in «${t.text}»`,
       });
     }
   }

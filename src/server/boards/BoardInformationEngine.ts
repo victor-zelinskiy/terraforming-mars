@@ -49,6 +49,7 @@ import {Color} from '../../common/Color';
 import {SpaceId} from '../../common/Types';
 import {crossesTrackBonus} from './GlobalParameterTracks';
 import {AutomaCorporations} from '../automa/corps/AutomaCorporations';
+import {marsBotOf} from '../automa/AutomaUtil';
 import * as placementPreviews from '../cards/placementPreviews';
 import {RATING_SKIP_FORECAST_TITLE, RATING_SKIP_REASON, ratingSkipArmed} from '../cards/prelude2/preservationProgramSkip';
 import {isOncePerOperation} from '../cards/effectForecastPreviews';
@@ -1205,7 +1206,10 @@ function oceanPlanetaryEventFacts(player: IPlayer, target: Space, resultingOcean
       ...(cleared.length > 0 ? {spaces: cleared.map((s) => s.id)} : {}),
     });
     // Reuses the solar-phase waiver: WGT crosses thresholds without paying TR.
-    out.push(...terraformRatingFact(player, 'ares-event-dust-storms-tr', 1, 'Planetary event'));
+    // (Paid to whoever's ocean the count is read behind — the bot's, where its corporation answers this ocean with its own.)
+    const taker = AutomaCorporations.answersOceanWithOcean(game) ? marsBotOf(game) : player;
+    out.push(...terraformRatingFact(taker, 'ares-event-dust-storms-tr', 1, 'Planetary event')
+      .map((fact): BoardFact => (taker.id === player.id ? fact : {...fact, recipient: {kind: 'player', color: taker.color}})));
   }
 
   // Ordered as `onOceanPlaced` runs them: erosions appear, then storms recede.
@@ -1963,7 +1967,8 @@ function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewCo
   const out: Array<BoardFact> = [];
   for (const owner of player.game.playersInGenerationOrder) {
     for (const card of owner.tableau) {
-      const facts = card.tilePlacedPreview?.(owner, player, space, ctx);
+      // (A tile the World Government lays answers no marker: `Game.addTile` asks the marked area outside the solar phase alone.)
+      const facts = card.tilePlacedPreview?.(owner, player, space, ctx)?.filter((fact) => !governmentActs(player.game) || !fact.id.startsWith('marked-area'));
       if (facts !== undefined) {
         // Namespace by owner: two players holding the same card must not collide
         // on the fact id (the client keys its `v-for` on it). A reply names the
@@ -2106,7 +2111,8 @@ function markedAreaFacts(player: IPlayer, space: Space, covering: boolean, ctx: 
   // `Game.grantPlacementBonuses` gates the M€ on `space.tile !== undefined`, so
   // a marker move onto your own reserved area collects nothing. (A cell the same placement CLEARS — Kaguya Tech — is the
   // player's by its tile, and the tile takes the claim with it: no reserved area is left to build on.)
-  if (!ctx.placesTile || ctx.stacking || ctx.cleared || covering || space.player?.id !== player.id || !player.tableau.has(CardName.ARCADIAN_COMMUNITIES)) {
+  // (…nor does a tile of the World Government — it pays its placer nothing, engine fuzz 2082030288.)
+  if (governmentActs(player.game) || !ctx.placesTile || ctx.stacking || ctx.cleared || covering || space.player?.id !== player.id || !player.tableau.has(CardName.ARCADIAN_COMMUNITIES)) {
     return [];
   }
   const current = player.stock.megacredits;

@@ -263,6 +263,32 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     expect(reads).to.equal(3);
   });
 
+  it('…but a state nobody stood on is looked at whatever the count — once the page rests, and once', () => {
+    for (let i = 0; i < 6; i++) {
+      key();
+      frames(10);
+    }
+    expect(reads, 'the key\'s count is spent').to.equal(3);
+    document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="cm-maps__stage"><i class="cm-map--cursor"></i></div>');
+    page.__tmMotion!.live.add(1);
+    expect(frames(20), 'not while it moves in').to.have.length(0);
+    page.__tmMotion!.live.clear();
+    expect(frames(40).map((v) => v.states)).to.deep.equal([['cm-map--cursor', 'cm-maps__stage']]);
+    // …and of a page that never rests: once it has STOOD, said to be moving.
+    document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="con-tagpick__chip"></div>');
+    page.__tmMotion!.live.add(2);
+    key();
+    const restless = frames(200);
+    expect(restless.filter((v) => v.confirm !== true).map((v) => [v.moving, v.states])).to.deep.equal([[true, ['cm-map--cursor', 'cm-maps__stage', 'con-tagpick__chip']]]);
+    page.__tmMotion!.live.clear();
+    expect(frames(40).map((v) => v.states), 'and once more when it does').to.deep.equal([['con-tagpick__chip']]);
+    // A state that stands undrawn, and a class that names no state of the console, are no news.
+    document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="con-plate__hidden"></div><div class="pcard__title"></div>');
+    (document.querySelector('.con-plate__hidden') as unknown as {checkVisibility: () => boolean}).checkVisibility = () => false;
+    key();
+    expect(frames(40)).to.have.length(0);
+  });
+
   describe('«WALK IT AGAIN, WITH PICTURES» — a look names its picture only where a camera stands', () => {
     it('with no camera a look carries no picture', () => {
       const seen = frames(10);

@@ -711,6 +711,54 @@
     },
     "text/tiny/span.con-tender__kicker": {
       "accepted": "a tender's certificate at the size of a ROW (the catalog of the developer's playground, the portfolio's strip) is a thumbnail of a document: its name is read there, the rest in the reader X opens"
+    },
+    "text/beneath/div.global-numbers-value.arc-scale__digit/div.con-mandatory.con-mandatory--sitting": {
+      "accepted": "the sitting's plate stands over the board's upper arc for the moments between the gavel and the hall: the board is the backdrop there, and the arc's numbers are read before it and after it"
+    },
+    "text/step/span.cmod__label": {
+      "accepted": "the campaign's modifiers: the NEXT mission's card is drawn larger than its neighbours by design — its rows step with it"
+    },
+    "text/step/span.con-iyield__suffix-words": {
+      "accepted": "a resolution's name in two lines beside a name in one lowers its own yield row by a part of a line: two cards of an overview, each read by itself"
+    },
+    "text/cut/span.con-wshead__step.con-wshead__step--committed": {
+      "accepted": "the crumb's outgoing stage inside its 200 ms crossfade: the cell is already as wide as the word that comes, and the one that leaves is let go"
+    },
+    "cursor/over/span.cm-stand__hint": {
+      "accepted": "the developer's playground of resolutions: its list scrolls under its own foot"
+    },
+    "cursor/over/span.cm-stand__section": {
+      "accepted": "the developer's playground of resolutions: its list scrolls under its own foot"
+    },
+    "cursor/over/span.con-tdpg__label": {
+      "accepted": "the developer's playground of tenders: a caption of the stand beside the cursor it demonstrates"
+    },
+    "copy/warning-sign/span.con-stdp__context-warning": {
+      "accepted": "a standard project whose tile a standing law replaces, or whose scale is full: the press buys less than the tile prints — a real warning, said once at the foot"
+    },
+    "copy/warning-sign/span.con-confirm__body-mark": {
+      "accepted": "a conversion whose step is empty or whose tile a standing law replaces: the one real warning of its confirm"
+    },
+    "text/outside/span.cm-routebrief__final": {
+      "accepted": "the creator's route of a campaign: «ФИНАЛ» is the caption of the last stop and stands over its tile by design, clear of the title above"
+    },
+    "text/hang/span.cm-exp__needs-mark": {
+      "accepted": "the chip «! Требует …» is one plate: its mark opens the plate's own line — the reader takes a «!» for the end of the chip before it"
+    },
+    "text/hang/span.journal-text": {
+      "accepted": "the handheld's notice: a dot before a «Показать» that went to the next line; whole on the couch"
+    },
+    "text/tiny/span.con-ma__metric-label": {
+      "accepted": "the handheld's awards sheet: «ВЫ» over the seat's own figure in its frame of that seat — the figure is read, the couch prints the word at its floor"
+    },
+    "text/cut/h4.cleg__cap": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
+    },
+    "text/cut/span.cleg__fact-label": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
+    },
+    "text/cut/span.cleg__fact-value": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
     }
   }
 }
