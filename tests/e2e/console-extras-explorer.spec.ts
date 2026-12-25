@@ -1,7 +1,7 @@
 import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import {bootIntoGame, closeZoomViewer, openZoomViewer, playCardFromHand, press, pressUntil, settle, soloGameConfig, waitForTurn} from './consoleStart';
+import {bootFixture, bootIntoGame, closeZoomViewer, openZoomViewer, playCardFromHand, press, pressUntil, settle, soloGameConfig, waitForTurn} from './consoleStart';
 import {readSettled} from './settledRead';
 import {armWitness, Witness} from './witness';
 
@@ -394,3 +394,42 @@ for (const preset of PRESETS) {
     });
   });
 }
+
+/**
+ * A LATE TABLE (`info-rich-lists`): more holders of one resource than a page has places, and a bot with a stock of its own — the two faces of
+ * this screen no table had ever given it on the couch (2026-12-25).
+ */
+test.describe('extras explorer · a late table', () => {
+  test.use({viewport: {width: 1920, height: 1080}});
+
+  test('seven holders are two pages, turned by the cursor; the bot\'s own stock is one pool', async ({page, request}) => {
+    test.setTimeout(240_000);
+    await bootFixture(page, request, 'info-rich-lists', {query: '&consoleProfile=tv'});
+    await settle(page);
+    await openInfo(page);
+    await settle(page);
+    await pressUntil(page, 'ArrowLeft', async () => await page.locator('.con-res-aux--focused').count() > 0, {tries: 2, settleMs: 1200});
+    const onAnimals = page.locator('.con-cmdbar').filter({hasText: /Открыть: Животн/i});
+    expect(await pressUntil(page, 'ArrowDown', async () => await onAnimals.count() > 0, {tries: 8, settleMs: 700}), 'the animals\' chip').toBe(true);
+    await pressUntil(page, 'Enter', async () => await page.locator('.con-exr').count() > 0, {tries: 2, settleMs: 1500});
+    await settle(page);
+
+    const names = () => page.locator('.con-exr__slot').evaluateAll((els) => els.map((el) => el.getAttribute('data-exr-card') ?? ''));
+    const first = await names();
+    expect(first, 'a page of four').toHaveLength(4);
+    await expect(page.locator('.con-exr__pager'), 'the pages are counted').toBeVisible();
+    await expect(page.locator('.con-exr__pager-dot')).toHaveCount(2);
+    // (The cursor starts on the type's head or on the first card: it is walked to the page's end by what it stands on.)
+    expect(await pressUntil(page, 'ArrowRight', async () => !(await names()).includes(first[0]), {tries: 8, settleMs: 700}), 'the next page').toBe(true);
+    await settle(page);
+    const second = await names();
+    expect(second, 'the rest of the seven').toHaveLength(3);
+    expect(second.filter((name) => first.includes(name)), 'no holder stands on both').toEqual([]);
+
+    const bot = page.locator('.con-exr--bot');
+    expect(await pressUntil(page, 'KeyE', async () => await bot.count() > 0, {tries: 3, settleMs: 1500}), 'RB → the bot, the route survives').toBe(true);
+    await settle(page);
+    await expect(bot.locator('.con-exr__botpool')).toHaveCount(1);
+    await expect(bot.locator('.con-exr__botpool-amount')).toHaveText('4');
+  });
+});
