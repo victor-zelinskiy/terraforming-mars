@@ -2485,15 +2485,34 @@ export function collapseWorkspaceStack(): void {
   // beat, or by the drop listener) stood to generation 18, the foreground claimed busy with nothing rendered. The
   // frames the new park replaces go through the ONE announced drop: their owners let go of what they held.
   const replacedOver = parkedChainQuestion();
-  const replaced = workspaceStackState.parked.splice(0);
+  const asked = questionKeyStanding() ?? '';
+  // …AND A PHASE THAT LASTS KEEPS ITS PLACE IN THE PARK (#468–#475 — the opening of a solo game with Colonies, in twelve
+  // presses): the root of a phase is not part of anybody's flow (`goBoardHome` and `discardWorkspacePark` say the same),
+  // and only another phase takes its place. The opening was set aside at «which colony tile leaves», the player
+  // answered it in «Колонии» opened from the wheel, and B there replaced the park by that finished screen: the start was
+  // in neither home, the server went on asking the opening's next step, and only a reload brought its scene back.
+  const root = workspaceStackState.parked[0];
+  const keepsRoot = root !== undefined && root.anchor.type === 'phase' && !frameAnchorDead(root.anchor) &&
+    workspaceStackState.frames[0].anchor.type !== 'phase' && !workspaceStackState.frames.some((frame) => frame.kind === root.kind);
+  // The question the park was made over still stands: its chain is that question's way back, whole — and what the player
+  // opened beside it is a look. It closes; there is nothing in it to set aside.
+  if (keepsRoot && asked !== '' && replacedOver === asked) {
+    truncateWorkspaceStack(0, 'collapse-beside-park');
+    return;
+  }
+  const replaced = workspaceStackState.parked.splice(keepsRoot ? 1 : 0);
   if (replaced.length > 0) {
     traceVerb('collapse-replaces-park ' + replaced.map((f) => f.kind).join(','));
     anchorDropListener?.({home: 'parked', kinds: replaced.map((f) => f.kind), over: replacedOver});
   }
   // …AND THE PARK IS STAMPED WITH THE QUESTION IT IS MADE OVER, in the one verb that makes a park (`parkedChainQuestion`).
-  workspaceStackState.parkedOver = questionKeyStanding() ?? '';
-  workspaceStackState.parked.splice(0, workspaceStackState.parked.length,
-    ...workspaceStackState.frames.splice(0));
+  workspaceStackState.parkedOver = asked;
+  const chain = workspaceStackState.frames.splice(0);
+  if (keepsRoot) {
+    // (Over the root as the lateral screen it is — the root offered it no zone to stand in.)
+    chain[0].overlay = true;
+  }
+  workspaceStackState.parked.push(...chain);
   syncFrameLifetimes();
 }
 

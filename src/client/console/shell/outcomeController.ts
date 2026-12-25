@@ -19,7 +19,7 @@ import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {ConsoleHandEntry} from '@/client/components/console/consoleHandSectionTypes';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {hostedStepLiveIn, hostedStepOwedTo} from '@/client/console/parliament/hostedParliamentStep';
-import {closeWorkspaceRoot, workspaceFrameMounted, stackYieldedToBoard, workspaceStackCollapsed, handFrameToQuestion, frameServing, goBoardHome, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameStage, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, workspaceHostForStep, workspaceFrameOffStage, workspaceSceneHidden, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceStackState, workspaceFrameSelector, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, workspaceFrameMounted, stackYieldedToBoard, workspaceStackCollapsed, handFrameToQuestion, frameServing, goBoardHome, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameStage, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, workspaceFrameIsLookBesidePark, workspaceHostForStep, workspaceFrameOffStage, workspaceSceneHidden, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceStackState, workspaceFrameSelector, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {workspaceConclusionFor} from '@/client/console/consoleWorkspaceFlow';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
@@ -589,6 +589,26 @@ export function createOutcomeController(shell: OutcomePort) {
   function finishedOverFreeTurn(): boolean {
     const top = workspaceStackTop();
     return top !== undefined && freeTurnConclusionCandidate(top, freeTurnTable) && workspaceConclusionFor(conclusionFacts(top.kind, true)).verdict === 'dismiss';
+  }
+
+  /**
+   * …AND A FINISHED FRAME WHILE THE SERVER ASKS SOMETHING THAT IS ANSWERED ELSEWHERE (#468–#475 · #399): the top frame is
+   * past its commit, no frame of the stack serves the question, no prompt surface stands over it, and nothing of its flow
+   * is owed. There is no decision in it to set aside — B LEAVES it (`workspaceController.collapseWorkspace`). Parked, it
+   * was the way «back to the decision» for a decision it does not hold: over the opening set aside it took the opening's
+   * place, over a sitting's question it was stamped as that question's chain.
+   *
+   * (A look standing beside the park of its own kind owns no flow at all — `workspaceFrameIsLookBesidePark` — so the
+   * conclusion, which speaks of the parked flow, is not asked about it.)
+   */
+  function finishedUnderAnotherQuestion(): boolean {
+    const top = workspaceStackTop();
+    const task = taskFor(shell.playerView);
+    if (top === undefined || top.phase !== 'committed' || top.anchor.type === 'phase' || task === undefined || task.kind === 'actionMenu' ||
+        shell.hostTask !== undefined || shell.placementActive || workspaceStackState.frames.some((frame) => frame.serves.includes(task.kind))) {
+      return false;
+    }
+    return workspaceFrameIsLookBesidePark(top.kind) || workspaceConclusionFor(conclusionFacts(top.kind, true)).verdict === 'dismiss';
   }
 
   function measureConcludeDoor(): {kind: WorkspaceFrameKind, key: string, quiet: boolean, claimOnly: boolean} | undefined {
@@ -2039,6 +2059,7 @@ export function createOutcomeController(shell: OutcomePort) {
     followUpStepOwed,
     workspaceHeldForThePlayer,
     finishedOverFreeTurn,
+    finishedUnderAnotherQuestion,
     followUpStepStageKey,
     foldWorkspaceAfterResult,
     concludeWorkspaceFlow,

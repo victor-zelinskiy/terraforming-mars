@@ -452,6 +452,8 @@ export type HostedStepQuestion = {
   task: ConsoleTask | undefined,
   /** `servingOwnerOf` for that question — the one answer of «who serves it». */
   ownership: Ownership,
+  /** The research between the generations is live (`betweenGenResearchLive`): the question is that phase's, whether its workspace has entered yet or not. */
+  phaseAsks: boolean,
 };
 
 /**
@@ -475,6 +477,13 @@ export function hostedStepStaysFor(q: HostedStepQuestion): boolean {
     return true;
   }
   if (q.hostServes.includes(task.kind)) {
+    return false;
+  }
+  // …AND A PHASE's OWN QUESTION IS NOBODY's CONTINUATION (#399 — the bottle, and the browser's game 278019): the research
+  // buy, the sitting's gate. Pluto's discard was answered and the answer was lost on the wire; the page learned the next
+  // question by its poll, «hostable» kept the discard's hand standing in the colonies over the next phase, and a B there
+  // set a finished screen aside as the way back to a question it does not serve.
+  if (q.phaseAsks || task.kind === 'parliamentPhase' || (q.ownership.asked && ROOT_OWNERS.has(q.ownership.owner))) {
     return false;
   }
   if (q.ownership.asked && q.ownership.owner !== q.step && (q.ownership.owner === q.host || q.ownership.host === q.host)) {
