@@ -5511,7 +5511,9 @@ const footHints = computed((): Array<StartCommand> => {
     ceremonyVerb: candidatePrompt.value !== undefined ? candidateVerb.value :
       (focusedItem.value?.kind === 'legacy' || focusedItem.value?.kind === 'bonus' || focusedItem.value?.kind === 'compensation') ? 'Receive' :
         // (…the plate's OWN verb: the corporation to merge wore «Слить» on its plate and «Разыграть» in the bar.)
-        queueCards.value.find((e) => e.kind === focusedItem.value?.kind && e.name === focusedItem.value.name)?.verb ?? 'Play now',
+        queueCards.value.find((e) => e.kind === focusedItem.value?.kind && e.name === focusedItem.value.name)?.verb ??
+          // (…and with nothing left to press while the start tells the tail of its own story, A names the wait, no play.)
+          (focusables.value.length === 0 && bonusGainStands() ? 'Performing…' : 'Play now'),
     hasFocusables: focusables.value.length > 0,
     pressBlocked: pressBlockedNow.value,
     firstAction: firstActionBarState.value,
@@ -5605,6 +5607,7 @@ const servesNow = computed((): StartServes => {
       (state.firstAct.stage === 'performing' && firstActionLeaveDue.value),
     risk: riskStage.value !== undefined,
     focusables: focusables.value.filter((f) => !f.disabled).length,
+    ownStory: bonusGainStands(),
   });
 });
 /**
