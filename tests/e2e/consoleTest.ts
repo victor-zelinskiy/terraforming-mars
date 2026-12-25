@@ -307,6 +307,12 @@ const LIVENESS_STALL = '[liveness] stall';
  * The guard then lets the line pass. Never a way to quiet a red: a stall nobody planted is the product's.
  */
 export const EXPECTS_LIVENESS_STALL = 'expects-liveness-stall';
+/**
+ * The annotation of a spec that PAINTS A FIGURE ITSELF (the witness's own spec plants a lie; the rail's material poses a negative production):
+ * `test.info().annotations.push({type: PLANTS_A_FIGURE, description: '<instrument>'})` before it. The census files no ticket for that one
+ * instrument of that one test — every other is read as ever. Never a way to quiet a figure the product painted.
+ */
+export const PLANTS_A_FIGURE = 'plants-a-figure';
 /** The last line's lines (`src/client/console/session/sessionRebuild.ts`): every one of them is a freeze the player had. */
 const SESSION_REBUILD = '[session-rebuild] ';
 const SESSION_REBUILD_PAGE = '[session-rebuild] page';
@@ -899,7 +905,8 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
         const {truthScreens} = await import('./displayTruth');
         const views = await within('truth-views', truth.views());
         const read = await within('truth-read', truth.read());
-        const lies = await within('truth', truth.lies());
+        const planted = new Set(testInfo.annotations.filter((a) => a.type === PLANTS_A_FIGURE).map((a) => a.description));
+        const lies = (await within('truth', truth.lies())).filter((lie) => !planted.has(lie.instrument));
         census.truth = {views, read, lies};
         census.screens = [...((census.screens as Array<unknown> | undefined) ?? []), ...truthScreens(lies)];
       }

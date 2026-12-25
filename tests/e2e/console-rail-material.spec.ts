@@ -15,7 +15,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
-import {test, expect, Page} from './consoleTest';
+import {test, expect, Page, PLANTS_A_FIGURE} from './consoleTest';
 import {bootFixtureSeats, settle} from './consoleStart';
 import {RAIL_MOCKS, RailMock} from './railMaterialMocks';
 import {readSettled} from './settledRead';
@@ -130,6 +130,7 @@ for (const preset of PROFILES) {
       fs.writeFileSync(path.join(OUT, preset.id, 'anchors.json'), JSON.stringify(base, null, 1));
       if (MOCK === undefined) {
         await railShot(page, preset.id, 'board');
+        test.info().annotations.push({type: PLANTS_A_FIGURE, description: 'rail/titanium-production'});
         await poseStates(page);
         await settle(page, {timeoutMs: 10_000});
         const posed = drift(base, await readAnchors(page));
