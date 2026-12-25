@@ -8,7 +8,8 @@
  *  · AN ANSWER DECLARED BY ITS ROW ALONE went to the first record in line: Development Craze's two steel to Mars First's
  *    one, so the law paid a second time. It is declared in the law's name (`declareHeldAnswers`, `answerOf`).
  *  · A STAGED PLAY's gains, its cell parked behind another prompt, were held again with every answer (Ecological
- *    Experiment's three data behind the bonus ocean its own raise earned).
+ *    Experiment's three data behind the bonus ocean its own raise earned). Since 2026-12-25 they are held by nobody: the
+ *    player thinks the ocean over for as long as they like, and the counter says what the card already holds.
  *  · A HEAT PRICE split over Stormcraft's floaters left the rail as the printed five off a row that held one.
  *
  * Each row is walked by the player's keys to the end of its answer. Red without the cures, line for line as the gate had it.
@@ -119,20 +120,23 @@ describe('one gain is held once, at the size the server paid', function() {
     expectHonest(live);
   });
 
-  it('Ecological Experiment, its cell parked behind the bonus ocean: the three data are held once', async () => {
+  it('Ecological Experiment, its cell parked behind the bonus ocean: the three data it paid are told at once, and never held', async () => {
     const live = await composerOf('ecological-experiment-cascade', 'Ecological Experiment');
     const held = (): number => live.pageModules.consoleResourceTransfer.panelRewardHold.cardRes['data'] ?? 0;
     let most = 0;
+    let parked = 0;
     for (let i = 0; i < 40 && !(i > 6 && asks(live).waitingFor === 'or'); i++) {
       const offered = live.offered().some((offer) => offer.key === 'Enter');
       await live.press(offered ? 'Enter' : /Tile placement/.test(live.bar()) ? 'ArrowRight' : 'ArrowDown');
       for (let ms = 0; ms < 1_500; ms += 100) {
         await live.advance(100);
         most = Math.max(most, held());
+        parked += live.view()?.stagedPlacementPending?.card === 'Ecological Experiment' ? 1 : 0;
       }
     }
     await live.advance(10_000);
-    expect({most, left: held()}, `both oceans down, one removed · ${told(live)}`).to.deep.equal({most: 3, left: 0});
+    expect(parked, 'the scene is the one it says: the card\'s own cell stood parked').to.be.greaterThan(0);
+    expect({most, left: held()}, `both oceans down, one removed · ${told(live)}`).to.deep.equal({most: 0, left: 0});
     expectHonest(live);
   });
 

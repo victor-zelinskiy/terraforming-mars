@@ -145,6 +145,28 @@ describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» de
     wrapper.unmount();
   });
 
+  it('A HOLDER WEARS ITS LIVE COUNT on every place of the stack: under another card, open while the next one flies, on top (the gallery, 4K: «0» on a card holding units)', async () => {
+    const holding = view([CardName.ARCTIC_ALGAE, CardName.CARGO_MECHS, CardName.ELECTRO_CATAPULT]);
+    (holding.thisPlayer.tableau.find((card) => card.name === CardName.CARGO_MECHS) as {resources?: number}).resources = 1;
+    const faceOf = (w: ReturnType<typeof make>, name: CardName) => w.findAllComponents({name: 'ConsolePlayedCardLite'})
+      .find((face) => face.props('name') === name)?.props('card') as {resources?: number} | undefined;
+    const covered = make(holding);
+    expect(faceOf(covered, CardName.CARGO_MECHS)?.resources, 'under the top card').to.eq(1);
+    expect(faceOf(covered, CardName.ELECTRO_CATAPULT), 'a card that stores nothing keeps the name-only face').to.eq(undefined);
+    covered.unmount();
+
+    armPlayedHero(CardName.ELECTRO_CATAPULT, false, {manualTableOpen: false, host: 'workspace'});
+    playedHeroState.phase = 'preparing';
+    const waiting = view([CardName.CARGO_MECHS]);
+    (waiting.thisPlayer.tableau[0] as {resources?: number}).resources = 1;
+    const wrapper = make(waiting);
+    await wrapper.vm.$nextTick();
+    const prev = wrapper.find('.con-splayed__strip--prev').findComponent({name: 'ConsolePlayedCardLite'});
+    expect(prev.props('peek'), 'it lies open').to.be.false;
+    expect((prev.props('card') as {resources?: number} | undefined)?.resources, 'and says what it holds').to.eq(1);
+    wrapper.unmount();
+  });
+
   it('THE ART CANNOT BLINK: the face node of the landed card is REUSED across the receiving → idle transition (same element, no remount)', async () => {
     armPlayedHero(CardName.THARSIS_REPUBLIC, false, {manualTableOpen: false, host: 'workspace'});
     playedHeroState.phase = 'preparing';

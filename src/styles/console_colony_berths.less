@@ -165,6 +165,8 @@
     pointer-events: none;
 }
 .con-colfocus__berth--projected .con-colfocus__berth-seat .benefit-glyph { opacity: 0.55; }
+/* (…but never UNDER the ghost: its «×2» looked out from behind the cube's corner. What the berth pays is the reading beside it.) */
+.con-colfocus__berth-seat:has(> .con-colfocus__berth-ghost) .benefit-glyph { opacity: 0; }
 /* ADMITTED: the ghost steps aside for the real cube that is on its way. */
 .con-colfocus__berth-ghost {
     transition: opacity calc(220ms * var(--motion-scale, 1)) ease;

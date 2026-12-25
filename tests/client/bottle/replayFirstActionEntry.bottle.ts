@@ -92,6 +92,16 @@ describe('THE FIRST ACTION RISES IN ONE PHRASE', function() {
     expect(live.servingOwner()?.rows.opening?.['opening-disagree'] ?? 0, 'the opening agrees with its screen').to.equal(0);
   });
 
+  it('what it opens is the corporation\'s own step: Poseidon\'s colony stands under its name, in the whole room (the crumb said «Preludes» in a game that dealt none)', async () => {
+    const live = await standOnTheFirstAction();
+    const doc = (globalThis as unknown as {window: {document: Document}}).window.document;
+    expect(await live.press('Enter'), 'A performs it').to.equal('consumed');
+    expect(await live.until(() => doc.querySelector('.con-start__colonystep .con-colonies') !== null, 10_000, 100), `the colonies stand inside the start — bar «${live.bar()}»`).to.equal(true);
+    await live.advance(1_000);
+    expect(doc.querySelector('.con-start__wshead .con-wshead__subject')?.textContent?.trim()).to.equal('Poseidon');
+    expect(doc.querySelector('.con-start__deploy')?.hasAttribute('data-seat-released'), 'the seat behind the step is let go: no room is kept for it').to.equal(true);
+  });
+
   it('nested in the bonus window («Фора»): down into the first action and back up with B, the seat handed over both ways', async () => {
     const server = bottleServer();
     const table = server.bootNewGame(1, {

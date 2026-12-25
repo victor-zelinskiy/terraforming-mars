@@ -38,8 +38,10 @@
       <span v-if="group.vp !== undefined" class="con-cardactions__plate-chip con-cardactions__plate-chip--vp">
         <b>{{ group.vp.points }}</b>
         <span class="con-cardactions__plate-vp-unit">{{ $t('VP') }}</span>
-        <em v-if="group.vp.toNext > 0">{{ translateTextWithParams('+${0} in ${1}', [String(group.vp.step), String(group.vp.toNext)]) }}</em>
       </span>
+      <!-- What is left to the next point: the member of the plate that gives room — whole, or not drawn. The card's NAME is the
+           plate's subject («Подводная исследовательская…» stood cut beside «+1 через 2»). -->
+      <span v-if="group.vp !== undefined && group.vp.toNext > 0" class="con-cardactions__plate-next" data-whole-or-none><em>{{ translateTextWithParams('+${0} in ${1}', [String(group.vp.step), String(group.vp.toNext)]) }}</em></span>
     </div>
 
     <div class="con-cardactions__acts"

@@ -9,13 +9,14 @@ import {defineComponent, h} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {$t} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
 import ConsolePreludeDeck from '@/client/components/console/deckPick/ConsolePreludeDeck.vue';
 
 // The played face is the premium renderer; this spec reads which card the seat HANDS it.
 // (A render function, not a template string: the runtime compiler is not in this build.)
-const PlayedStub = defineComponent({name: 'ConsolePlayedCardLite', props: ['name'], render: () => h('i', {class: 'played-stub'})});
+const PlayedStub = defineComponent({name: 'ConsolePlayedCardLite', props: ['name', 'card'], render: () => h('i', {class: 'played-stub'})});
 
-function deck(props: {deckCount: number, discardCount: number, played?: CardName}) {
+function deck(props: {deckCount: number, discardCount: number, played?: CardName, playedModel?: CardModel}) {
   return mount(ConsolePreludeDeck, {
     ...globalConfig,
     props,
@@ -50,6 +51,11 @@ describe('ConsolePreludeDeck — the prelude deck inside the pick', () => {
     expect(w.find('[data-prelude-discard]').classes()).to.contain('con-predeck__discard--empty');
     expect(w.find('[data-prelude-discard] .con-predeck__back--face').exists()).to.eq(false);
     expect(w.find('[data-prelude-discard-count]').text()).to.eq('0');
+  });
+
+  it('the seated prelude wears the live face it is handed — six science cubes are never «0»', () => {
+    const w = deck({deckCount: 1, discardCount: 0, played: CardName.APPLIED_SCIENCE, playedModel: {name: CardName.APPLIED_SCIENCE, resources: 6} as CardModel});
+    expect((w.findComponent({name: 'ConsolePlayedCardLite'}).props('card') as CardModel).resources).to.eq(6);
   });
 
   it('a thin pile shows as many backs as it has cards; an empty one is a socket', () => {

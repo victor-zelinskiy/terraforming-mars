@@ -12,7 +12,7 @@
     <div class="con-predeck__seatcol">
       <div class="con-predeck__seat" data-embed-source-slot data-prelude-played-seat
            :class="{'con-predeck__seat--empty': played === undefined}">
-        <ConsolePlayedCardLite v-if="played !== undefined" :name="played" />
+        <ConsolePlayedCardLite v-if="played !== undefined" :name="played" :card="playedModel" />
       </div>
       <span class="con-predeck__cap">{{ $t('Played') }}</span>
     </div>
@@ -42,6 +42,7 @@
 import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
 
 defineOptions({name: 'ConsolePreludeDeck'});
@@ -52,6 +53,8 @@ const props = defineProps({
   discardCount: {type: Number, required: true},
   /** The prelude standing on the «РАЗЫГРАНО» seat (its face shows once the hero hands it over). */
   played: {type: String as PropType<CardName | undefined>, default: undefined},
+  /** Its live face when it stores units (`holderFaceModel`) — a prelude of six science cubes is never printed with «0». */
+  playedModel: {type: Object as PropType<CardModel | undefined>, default: undefined},
 });
 
 /** A few backs for a pile that still has cards — a stack reads as a stack; an empty pile is a socket. */

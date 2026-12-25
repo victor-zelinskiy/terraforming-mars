@@ -465,7 +465,7 @@ function cellStatus(player: IPlayer, space: Space): BoardCellStatus {
 function headerFor(space: Space, status: BoardCellStatus): string {
   switch (status.reserved) {
   case 'nomad': return 'Mars Nomads camp';
-  case 'noctis': return 'Reserved area';
+  case 'noctis': return 'Reserved';
   case 'colony': return 'Colony space';
   case 'restricted': return 'Restricted area';
   }

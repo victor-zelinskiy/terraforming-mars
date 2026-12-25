@@ -612,7 +612,8 @@
                         <span v-if="arm.kind === 'requirementWaiver'" class="con-armed__struck" aria-hidden="true">{{ $t('Global requirements') }}</span>
                         <!-- the PARTY family (TR70): the printed party plate, struck — the face's own glyph of the waiver -->
                         <PremiumPartyRequirementGlyph v-else-if="arm.kind === 'partyWaiver'" class="pprq--waived con-armed__pprq" />
-                        <span v-else class="con-armed__badge" aria-hidden="true">{{ armedEffectBadge(arm) }}</span>
+                        <!-- (the badge says what the words do not: «±2» stood before «Global requirements ±2») -->
+                        <span v-else-if="arm.kind === 'discount'" class="con-armed__badge" aria-hidden="true">{{ armedEffectBadge(arm) }}</span>
                         <span class="con-composer__rescat-armtext" :data-armed-kind="arm.kind">{{ arm.kind === 'discount' ? $t('off its price, M€') : armedEffectFormula(arm) }}</span>
                       </template>
                     </span>

@@ -58,12 +58,17 @@ export const MAX_EFFECT_FIT = 1.5;
 export const MIN_EFFECT_FIT = 0.7;
 /** The air the formula keeps inside its room. */
 const EFFECT_FIT_AIR = 0.96;
+/** A formula that would stand on ONE line at this much of its size or more does: a wrapped one opened its second line with the «:» of the first. */
+export const EFFECT_LINE_FIT = 0.85;
 
 /**
  * THE EFFECTS' FORMULAS TAKE THEIR TILE'S ROOM, on the couch. The authored size is by the COUNT of the tiles alone: four
  * effects stood at half a size under heads with room for half as much again, and their digits were 18 px of the 4K frame —
  * under the couch's floor. Each tile is measured by itself, at factor 1 (a fit never reads its own output); the ratio of
  * two painted boxes is the same under any zoom or flight of the chamber.
+ *
+ * ON ONE LINE FIRST (`data-one-line` — for the measure alone, put on and taken off in one task): a formula that wraps fits any
+ * tile as it is, so the measure of the wrapped one never saw that a tenth of its size would have kept it whole.
  */
 export function fitEffectFormulas(root: HTMLElement): void {
   for (const room of Array.from(root.querySelectorAll<HTMLElement>('.con-parl__effects .con-parl__effects-formula'))) {
@@ -73,11 +78,15 @@ export function fitEffectFormulas(root: HTMLElement): void {
       continue;
     }
     const box = room.getBoundingClientRect();
+    const fitOf = (own: DOMRect): number => Math.min(box.width / own.width, box.height / own.height) * EFFECT_FIT_AIR;
     const own = piece.getBoundingClientRect();
     if (own.width <= 0 || own.height <= 0 || box.width <= 0 || box.height <= 0) {
       continue; // not laid out (a warm mount, jsdom)
     }
-    const fit = Math.min(box.width / own.width, box.height / own.height) * EFFECT_FIT_AIR;
+    room.setAttribute('data-one-line', '');
+    const line = fitOf(piece.getBoundingClientRect());
+    room.removeAttribute('data-one-line');
+    const fit = line >= EFFECT_LINE_FIT ? line : fitOf(own);
     room.style.setProperty('--con-parl-effects-fit', String(Math.floor(Math.min(MAX_EFFECT_FIT, Math.max(MIN_EFFECT_FIT, fit)) * 1000) / 1000));
   }
 }

@@ -48,10 +48,13 @@ export function isSkippedWarning(step: ActionPreviewStep): boolean {
 export function skippedEffectView(step: ActionPreviewStep): SkippedEffectView {
   const note = step as {text?: string | Message, resource?: string, skipped?: {label: string | Message, effect?: ActionEffect}};
   const reason = textOf(note.text);
+  const title = textOf(note.skipped?.label);
+  const lost = note.skipped?.effect;
   return {
-    title: textOf(note.skipped?.label),
+    title,
     reason: reason !== '' ? reason : DEFAULT_REASON,
-    effect: note.skipped?.effect,
+    // (The chip stands beside its title: «Add resources to a card  [+3 to a card]» said it twice.)
+    effect: lost !== undefined && title === 'Add resources to a card' && lost.note === 'to a card' ? {...lost, note: undefined} : lost,
     // Prefer the chip's icon (it carries the amount too); fall back to the bare
     // lost-resource icon so a chip-less warning still shows WHAT is lost.
     icon: note.skipped?.effect?.icon ?? note.resource ?? '',

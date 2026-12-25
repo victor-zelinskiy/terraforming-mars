@@ -182,7 +182,7 @@ describe('BoardInformationEngine', () => {
     const noctis = game.board.getSpaceOrThrow(SpaceName.NOCTIS_CITY);
     const info = boardCellInfo(player, noctis);
     expect(info.status.reserved).to.eq('noctis');
-    expect(info.status.header).to.eq('Reserved area');
+    expect(info.status.header).to.eq('Reserved');
     expect(info.facts.some((f) => f.category === 'reserved-area')).to.be.true;
   });
 

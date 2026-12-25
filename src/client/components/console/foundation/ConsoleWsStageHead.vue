@@ -58,8 +58,11 @@ const hasBadges = computed((): boolean => {
  * that knew nothing of it. So the head asks the pile's module how far a centred line must draw in
  * (`discardPileClearance` — the least that clears the plate, nothing when the content already ends before it: on
  * the wide frames the head keeps its centre) and takes that as its right padding. Its own box never changes by it
- * (the padding is inside), so the measure cannot feed itself; its members then yield as the line always did — the
- * title by its own ellipsis.
+ * (the padding is inside), so the measure cannot feed itself.
+ *
+ * THE SENTENCE IS THE LAST TO YIELD. Where the members do not fit, the badges give up first what a mark beside them says again
+ * (`data-tight` — the search's word next to its own icon); the title read «Полу…» beside «СО ЗНАЧКОМ АЭРОСТАТА [аэростат]» (the
+ * gallery, 4K, 2026-12-25). Measured from the untightened line at every pass, in one task: the answer cannot feed the measure.
  */
 const HEAD_CLEAR_GAP_REM = 0.5;
 const head = useTemplateRef<HTMLElement>('head');
@@ -70,6 +73,15 @@ function standClear(): void {
   if (line === undefined || typeof window === 'undefined') {
     return;
   }
+  line.removeAttribute('data-tight');
+  clearThePlate(line);
+  const title = titleEl.value ?? undefined;
+  if (title !== undefined && title.scrollWidth > title.clientWidth + 1) {
+    line.setAttribute('data-tight', '');
+    clearThePlate(line); // (a shorter line may need less room given up)
+  }
+}
+function clearThePlate(line: HTMLElement): void {
   const plate = discardPilePlateBox();
   if (plate === undefined) {
     line.style.removeProperty('--con-ws-head-clear');

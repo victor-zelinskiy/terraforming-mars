@@ -14,7 +14,8 @@ import {
   stagedPinState,
   stagedSealPending,
 } from '@/client/console/stagedPlay';
-import {panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {heldVictoryPoints, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {resetVpShareLedgerForTests, seedVpShares, vpShareState} from '@/client/console/scoreCell/vpShareLedger';
 
 /**
  * THE PARKED PIN — the client half of the interleaved-placement class.
@@ -25,6 +26,8 @@ import {panelRewardHold} from '@/client/console/resourceTransfer/consoleResource
  * OWED, not spent: firing it early is exactly the shipped bug — the card's
  * rewards flying out of an EMPTY hex (and, one prompt later, out of the
  * bonus ocean's tile). A dropped pin releases the held counters honestly.
+ *
+ * …AND THE COUNTERS DO NOT WAIT FOR THE PLAYER: what the answer that parked the cell has PAID is held by nobody.
  */
 describe('stagedPlay — the parked pin', () => {
   const REWARD = {channel: 'stock' as const, resource: 'megacredits', amount: 3};
@@ -61,6 +64,53 @@ describe('stagedPlay — the parked pin', () => {
 
     expect(stagedSealPending(), 'the wave stays owed').is.true;
     expect(panelRewardHold.stock['megacredits'], 'the hold stands').eq(3);
+  });
+
+  it('WHAT THE PARKING ANSWER PAID IS TOLD AT ONCE — the rows and the card\'s points; the wave keeps what is still to be paid', async () => {
+    const STEEL = {channel: 'stock' as const, resource: 'steel', amount: 2};
+    const parked = {card: CardName.NUCLEAR_ZONE, spaceId: '05'};
+    const view = (megacredits: number, steel: number, points: number, pin?: typeof parked) => ({
+      id: 'p1', game: {phase: 'action'}, railGains: {'stock:megacredits': megacredits, 'stock:steel': steel}, stagedPlacementPending: pin,
+      thisPlayer: {
+        color: 'blue', megacredits, steel, terraformRating: 20, tableau: [],
+        victoryPointsBreakdown: {
+          terraformRating: 20, milestones: 0, awards: 0, greenery: 0, city: 0, escapeVelocity: 0, moonHabitats: 0, moonMines: 0, moonRoads: 0, planetaryTracks: 0,
+          deltaProject: 0, victoryPoints: points, total: 20 + points, negativeVP: points, detailsMilestones: [], detailsAwards: [], detailsPlanetaryTracks: [], detailsCities: [],
+          detailsCards: points === 0 ? [] : [{cardName: CardName.NUCLEAR_ZONE, victoryPoint: points, kind: 'fixed'}],
+        },
+      },
+    } as unknown as PlayerViewModel);
+    const answer = (before: PlayerViewModel, after: PlayerViewModel) => {
+      seedStagedPlayRewardHold(before, after);
+      seedVpShares(before, after);
+    };
+    const arm = () => {
+      armStagedPlay({
+        flow: 'play', cardName: CardName.NUCLEAR_ZONE, isEvent: false, batch: [],
+        target: {kind: 'cell', placement: {title: '', spaces: [], sourceCard: CardName.NUCLEAR_ZONE, tileType: TileType.NUCLEAR_ZONE}},
+        rewards: [REWARD, STEEL], draws: 0, deckCheck: false, yieldedStack: false,
+      });
+      armStagedSeal('05');
+    };
+    const paid = view(13, 0, -2, parked);
+    arm();
+    answer(view(10, 0, 0), paid);
+    expect([panelRewardHold.stock['megacredits'], heldVictoryPoints()], 'the bonus ocean may be thought over for a minute: the rail says what the player has').deep.eq([undefined, 0]);
+    expect(vpShareState.reason?.lines, 'the points name their card').deep.eq([{source: {kind: 'card', card: CardName.NUCLEAR_ZONE}, points: -2}]);
+    beginStagedPin({...parked, cardName: CardName.NUCLEAR_ZONE, tileType: TileType.NUCLEAR_ZONE});
+    await runStagedSealWave();
+    expect(stagedSealPending(), 'the steel is still owed').is.true;
+    answer(paid, view(13, 2, -2));
+    expect([panelRewardHold.stock['megacredits'], panelRewardHold.stock['steel']], 'the tile\'s own answer: held for its token').deep.eq([undefined, 2]);
+    resolveStagedPinLanded();
+    await runStagedSealWave();
+    expect(panelRewardHold.stock['steel']).is.undefined;
+
+    // The control: the same payment with nobody parked is the seal's to fly.
+    arm();
+    answer(view(10, 0, 0), view(13, 0, -2));
+    expect([panelRewardHold.stock['megacredits'], heldVictoryPoints()]).deep.eq([3, -2]);
+    resetVpShareLedgerForTests();
   });
 
   it('a parked seal is held ONCE, however many answers come before its tile', async () => {

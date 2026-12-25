@@ -74,7 +74,7 @@
               <!-- keep-art: the start shelf holds a HANDFUL of cards, so the
                    tableau's peek crop buys nothing here and costs the card's
                    own picture (see ConsolePlayedCardLite.keepArt). -->
-              <ConsolePlayedCardLite :name="s.name" :peek="s.prev ? revealed : true" keep-art />
+              <ConsolePlayedCardLite :name="s.name" :peek="s.prev ? revealed : true" keep-art :card="capsuleModelOf(s.name)" />
             </div>
           </div>
           <!-- THE TOP SLOT — one persistent element: the open top card, or
@@ -111,7 +111,6 @@ import {computed, nextTick, onBeforeUnmount, onMounted, PropType, useTemplateRef
 import {$t} from '@/client/directives/i18n';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
-import {getCard} from '@/client/cards/ClientCardManifest';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {restingRectOf} from '@/client/console/cardFlight/landingRect';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
@@ -122,8 +121,9 @@ import {playedHeroState, providePlayedHeroTarget} from '@/client/console/played/
 import {HeroRect} from '@/client/console/played/playedHeroModel';
 import {shelfDesignZoom, shelfStackHeight, StartShelfLayout} from '@/client/console/startQueueLayout';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
+import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardModel} from '@/common/models/CardModel';
-import {heldCardCapsule} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 
@@ -305,20 +305,11 @@ const families = computed((): ReadonlyArray<StartPlayedFamily> => {
 });
 
 /**
- * THE TOP FACE'S LIVE MODEL — only a HOLDER wears it (the seat's `seatCapsuleModel` phrase, TR81): its capsule is
- * the counter a card reaction's tokens land in (TR82 Proteus answering the second Prelude), the committed count
- * minus what is still in the air. Every other face keeps the name-only face its flights paint.
+ * A HOLDER'S LIVE FACE on every place of the stack: the top's capsule is the counter a card reaction's tokens land in (TR82
+ * Proteus answering the second Prelude), and the previous top lies OPEN on its strip until the arriving card covers it.
  */
 function capsuleModelOf(name: CardName | undefined): CardModel | undefined {
-  if (name === undefined || getCard(name)?.resourceType === undefined) {
-    return undefined;
-  }
-  const model = viewer.value.tableau.find((c) => c.name === name);
-  if (model === undefined) {
-    return undefined;
-  }
-  const held = heldCardCapsule(name);
-  return held === 0 ? model : {...model, resources: Math.max(0, (model.resources ?? 0) - held)};
+  return holderFaceModel(viewer.value.tableau, name);
 }
 /** The ARMED top slot's REST rect, synchronously; `undefined` when there is
  *  no armed slot or the shelf is parked (receded — see the loop below). */

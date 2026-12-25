@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  WS_STAGE_FOCUS_SCALE, focusHeadroomPx, wsStageLayout, wsStageLayoutStyle,
+  WS_STAGE_FOCUS_SCALE, focusHeadroomPx, sourceSeatReservePx, wsStageLayout, wsStageLayoutStyle,
 } from '@/client/console/consoleWsStageLayout';
 
 /**
@@ -411,5 +411,20 @@ describe('wsStageLayout — one geometry for buy and reveal', () => {
       expect(style['--con-ws-stage-per-row']).to.eq('3');
       expect(style['--con-ws-stage-rowmax']).to.eq('100%');
     });
+  });
+
+  it('THE SEAT\'S ROOM is kept for a card that sits there — never for a seat its host has let go', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="deploy"><div data-embed-source-slot></div></div>';
+    const seat = host.querySelector<HTMLElement>('[data-embed-source-slot]')!;
+    seat.getBoundingClientRect = () => ({width: 134}) as DOMRect;
+    document.body.appendChild(host);
+    try {
+      expect(sourceSeatReservePx(1)).to.be.greaterThan(134);
+      host.firstElementChild!.setAttribute('data-seat-released', '');
+      expect(sourceSeatReservePx(1), 'hidden behind a step, its box kept').to.eq(0);
+    } finally {
+      host.remove();
+    }
   });
 });
