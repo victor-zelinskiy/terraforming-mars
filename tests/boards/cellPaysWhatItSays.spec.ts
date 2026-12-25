@@ -38,6 +38,8 @@ import {GreatAquifer} from '../../src/server/cards/prelude/GreatAquifer';
 import {LakefrontResorts} from '../../src/server/cards/turmoil/LakefrontResorts';
 import {PolderTechDutch} from '../../src/server/cards/promo/PolderTechDutch';
 import {SolarFarm} from '../../src/server/cards/ares/SolarFarm';
+import {GreeneryStandardProject} from '../../src/server/cards/base/standardProjects/GreeneryStandardProject';
+import {Payment} from '../../src/common/inputs/Payment';
 import {TopsoilContract} from '../../src/server/cards/promo/TopsoilContract';
 import {DEVELOPMENT_CRAZE_ID} from '../../src/server/parliament/resolutions/marsFirst/DevelopmentCraze';
 import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
@@ -336,6 +338,30 @@ describe('the cell pays what its dossier says', () => {
     game.addCity(player, pole);
     runAllActions(game);
     expect([player.terraformRating - rating, player.megaCredits, game.getTemperature()]).deep.eq([2, 3, -6]);
+  });
+
+  // (Engine fuzz 2081210050: a project is paid by the press on its cell, so its price still lies in the purse while the cell is read.)
+  it('the North Pole under a standard project not paid yet: the second bill is judged by what the project leaves', () => {
+    const [game, player] = table({boardName: BoardName.VASTITAS_BOREALIS, turmoilReduxExpansion: true, coloniesExtension: true});
+    seatEnacted(game.parliament!, DEVELOPMENT_CRAZE_ID);
+    setTemperature(game, -10);
+    const pole = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    const project = new GreeneryStandardProject();
+    // Twenty-three for the project and seven beside: one bill of four, and three are left.
+    player.megaCredits = 30;
+    project.payAndExecute(player, Payment.of({megacredits: 23}));
+    runAllActions(game);
+    const prompt = cast(player.popWaitingFor(), SelectSpace);
+    player.setWaitingFor(prompt);
+    const says = (reader: TestPlayer) => told(boardCellPreviewFor(reader, reader, pole, 'greenery', {tileType: TileType.GREENERY}), 'tr');
+    const promised = says(player);
+    const [rating, oxygen] = [player.terraformRating, game.getOxygenLevel()];
+    player.popWaitingFor();
+    prompt.cb(pole);
+    runAllActions(game);
+    expect(player.megaCredits, 'the project and one bill').eq(3);
+    expect([game.getTemperature(), game.getOxygenLevel()]).deep.eq([-8, oxygen + 1]);
+    expect(promised, 'the cell said what the press paid').eq(player.terraformRating - rating);
   });
 
   it('a greenery whose oxygen warms Mars reaches the −24 °C step once: the North Pole\'s own degree starts past it', () => {
