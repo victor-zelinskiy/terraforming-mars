@@ -181,6 +181,8 @@ describe('boardBeatPark — the members\' wait is owned by the story\'s run (FRE
     await microtasks();
     expect(boardBeatParkState.draining, 'told: the story ended on its own signal').to.equal(false);
     expect(storyRows(), 'nothing of the story stands').to.deep.equal([]);
+    // (…once its card is taken: one still to be shown is the park's to hold over a covered board, and reads it — #149.)
+    drawnCardsState.events.splice(0);
     expect(await boardMovesAfterTheStory(), 'nothing of the told story reads the board').to.equal(0);
   });
 });

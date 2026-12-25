@@ -182,7 +182,7 @@ const revealToProcess = computed((): DrawnCardEntry | undefined => {
     // reactive flush that re-admits `rawDrawnRevealPending`, so the arm
     // lands here against a measurable marker — the tile branch below
     // rides its own holds by the same law.
-    return boardBeatParksReveal(e.source) ? undefined : e;
+    return boardBeatParksReveal(e.source, e.id) ? undefined : e;
   }
   // A tile-sourced reveal WITH a paying cell (an Ares adjacency draw —
   // Restricted Area:ares — or a cell draw whose submit-time arm never

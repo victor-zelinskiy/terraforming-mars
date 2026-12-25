@@ -733,7 +733,7 @@ export function createRevealController(shell: RevealPort) {
       parliamentParksReveal(root) ||
       rulingChangeParksReveal(root) ||
       colonyBonusPayoutParksReveal(root) ||
-      (!workspaceClaimsRevealBatch(batch) && boardBeatParksReveal(root));
+      (!workspaceClaimsRevealBatch(batch) && boardBeatParksReveal(root, batch.id));
   }
 
   /**

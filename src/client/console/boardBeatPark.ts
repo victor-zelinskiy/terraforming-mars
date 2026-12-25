@@ -106,6 +106,12 @@ export const boardBeatParkState = reactive({
    *  beat — the cover must lift off a marker that has finished moving. */
   batchHeldByDrain: false,
   /**
+   * THE BATCHES THE PARK LET GO UNDER A COVER (their ids): the safety's word is «a card the player has drawn is never held
+   * for a board they are not looking at», and it was not true of the card (#149). The release dropped the held values,
+   * the covered board went on parking the batch by itself, and the line said it was released.
+   */
+  letGo: [] as ReadonlyArray<number>,
+  /**
    * The SCALE STORY window: from the drain's start (when values are held)
    * until the glide window closes. A BLOCKING hold — follow-up prompts,
    * announcements and notifications wait for the scales to finish their
@@ -877,11 +883,11 @@ export function setBoardSwingDisplay(params: Partial<HeldGlobalParams> | undefin
  * are still held, or while the drain's glide half is still playing. Scoped
  * to the batch it parks (never «the reveal») — the colony park's own law.
  */
-export function boardBeatParksReveal(source: CardDrawRevealSource | undefined): boolean {
+export function boardBeatParksReveal(source: CardDrawRevealSource | undefined, id?: number): boolean {
   if (source?.type !== 'globalParameter') {
     return false;
   }
-  if (watchableProbeRef.value === undefined) {
+  if (watchableProbeRef.value === undefined || (id !== undefined && boardBeatParkState.letGo.includes(id))) {
     return false;
   }
   // A CLAIMED SIBLING no longer outranks the park. It used to («raise Venus +
@@ -901,7 +907,11 @@ export function boardBeatParksReveal(source: CardDrawRevealSource | undefined): 
 function parkedBatchPending(): boolean {
   // The park's own family, read PAST the queue's skip: the queue hides exactly
   // the batch this asks about.
-  return pendingRevealEvents().some((ev) => ev.source?.type === 'globalParameter');
+  return heldBatchIds().length > 0;
+}
+function heldBatchIds(): ReadonlyArray<number> {
+  return pendingRevealEvents()
+    .filter((ev) => ev.source?.type === 'globalParameter' && !boardBeatParkState.letGo.includes(ev.id)).map((ev) => ev.id);
 }
 
 /** Anything owed at all — the drain trigger's cheap pre-check. */
@@ -920,6 +930,25 @@ export const boardBeatParkPending = reactivePredicate('board-beat-park-pending',
 const boardStoryRun = deriveFlowRun('board-beat-story', () => boardBeatParkState.draining || boardBeatParkState.scaleStory, {
   kind: 'story',
   orphaned: () => releaseBoardBeatPark(),
+});
+
+/**
+ * A CARD PARKED BEHIND A COVERED BOARD IS A DEBT WHATEVER PARKED IT (#149 — the player's game 278005). The book was opened by the
+ * seeders of the held VALUES alone. A scale that moved in front of the player holds none; its bonus card, covered by a
+ * screen they opened before it was shown, was then hidden with nothing owed for it: no safety ever ran, and the card
+ * stayed hidden for as long as the player looked at that screen. The debt is derived from the parking itself: it stands
+ * while a card does, and is over the moment the board is back, for what the player reads is not the park's.
+ * (The batch first: the board's verdict is read only while there is a card to hold.)
+ */
+deriveFlowRun('board-beat-parked-batch', () => watchableProbeRef.value !== undefined && parkedBatchPending() && !boardWatchable(), {
+  kind: 'story',
+  flag: (parked) => {
+    if (parked) {
+      armSafety();
+    } else if (boardBeatParkState.heldParams === undefined && boardBeatParkState.heldClaims === undefined && !boardBeatParkState.draining) {
+      clearSafety();
+    }
+  },
 });
 
 function schedule(run: () => void, ms: number): () => void {
@@ -1167,6 +1196,8 @@ export function drainBoardBeatsIfDue(): void {
  * behaviour, and the honest degrade.
  */
 export function releaseBoardBeatPark(): void {
+  // (The card with the values: a covered board parks a batch by itself, so what is let go here is let go by name.)
+  boardBeatParkState.letGo = [...boardBeatParkState.letGo, ...heldBatchIds()];
   clearSafety();
   clearDrainTimers();
   clearScaleAccents();
@@ -1206,6 +1237,7 @@ export function boardBeatStoryPending(): boolean {
  *  a dead shell's computeds must never decide the next game's parks. */
 export function resetBoardBeatPark(): void {
   releaseBoardBeatPark();
+  boardBeatParkState.letGo = [];
   setBoardSwingDisplay(undefined);
   watchableProbeRef.value = undefined;
   coverReasonsProbe = undefined;
