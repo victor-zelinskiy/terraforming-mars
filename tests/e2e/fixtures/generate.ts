@@ -8148,8 +8148,10 @@ function botTable(name: string, humans: 1 | 2): BotTable {
 //    Thorgate) + the bot (Credicor), a saturated generation-10 table one greenery from the end — three seats (the stack
 //    podium), the bot a SEAT with its own corporation face. The bot leads the rating, so a corporation face of the bot's
 //    own stands on the crest. For console-finale-podium.spec.ts (E). ──
-{
-  const name = 'finale-rich-bot';
+//    `finale-rich-lists`: the same table with LISTS longer than a page — ten and more cards with points over both humans, printed
+//    points in the bot's own pile: the overview's «Карты» turns its pages and reads a source of the bot, which no table had ever
+//    given it (2026-12-25). For console-finale-podium.spec.ts (E2).
+function finaleBotFixture(name: string, lists: boolean): void {
   const pinned = BOT_TABLE_CORPORATIONS;
   const [game, seats, bot] = testAutomaMultiplayerGame(2, {
     startingCorporations: 1, keepInitialCardSelection: true, customCorporationsList: [...pinned],
@@ -8177,6 +8179,17 @@ function botTable(name: string, humans: 1 | 2): BotTable {
   birds.resourceCount = 4;
   seats[0].playedCards.push(birds);
   seats[1].playedCards.push(new Trees());
+  if (lists) {
+    const cards = (names: ReadonlyArray<CardName>) => names.map((n) => newProjectCard(n)!);
+    seats[0].playedCards.push(...cards([
+      CardName.DUST_SEALS, CardName.RESEARCH, CardName.FARMING, CardName.TROPICAL_RESORT, CardName.INTERSTELLAR_COLONY_SHIP, CardName.ASTEROID_MINING,
+      CardName.IO_MINING_INDUSTRIES,
+    ]));
+    seats[1].playedCards.push(...cards([
+      CardName.SPACE_STATION, CardName.VESTA_SHIPYARD, CardName.COLONIZER_TRAINING_CAMP, CardName.MIRANDA_RESORT, CardName.KELP_FARMING, CardName.HACKERS,
+    ]));
+    game.automa?.playedPile.push(CardName.TRANS_NEPTUNE_PROBE, CardName.GANYMEDE_COLONY, CardName.LAKE_MARINERIS, CardName.CALLISTO_PENAL_MINES, CardName.COMET);
+  }
   game.claimedMilestones.push({player: seats[1], milestone: game.milestones[0]});
   game.fundedAwards.push({player: seats[0], award: game.awards[0]});
   seats[0].setTerraformRating(38);
@@ -8196,6 +8209,8 @@ function botTable(name: string, humans: 1 | 2): BotTable {
   }
   write(name, game);
 }
+finaleBotFixture('finale-rich-bot', false);
+finaleBotFixture('finale-rich-lists', true);
 
 /** Blue passes for the generation; red is on the move with ONE action behind it — its resumed menu offers «End Turn». */
 function redOnTheMove(t: BotTable, name: string): void {
@@ -10253,6 +10268,18 @@ infoDossierFixture('info-dossier');
     throw new Error(`${name}: expected blue on the move at generation 10 with 40 cards — got gen=${game.generation} played=${blue.playedCards.length} active=${game.activePlayer.color}`);
   }
   write(name, game);
+
+  // …AND `info-rich-lists`: the same table where one RESOURCE has more holders than a page of its explorer (seven cards of animals), a card
+  // pays with its microbes, and the bot holds floaters of its own. For console-extras-explorer.spec.ts (the late table).
+  for (const n of [CardName.LIVESTOCK, CardName.PREDATORS, CardName.SMALL_ANIMALS, CardName.HERBIVORES, CardName.PSYCHROPHILES]) {
+    const card = newProjectCard(n)!;
+    card.resourceCount = 2;
+    blue.playedCards.push(card);
+  }
+  if (automa !== undefined) {
+    automa.floaters = 4;
+  }
+  write('info-rich-lists', game);
 }
 
 // ── TR65 · STRATEGIC SHIFT («Смена стратегии»): the card in blue's hand beside FOUR cards with a requirement (a

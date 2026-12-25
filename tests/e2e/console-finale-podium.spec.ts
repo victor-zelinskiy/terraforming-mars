@@ -22,6 +22,7 @@
  */
 import {test, expect, Page} from './consoleTest';
 import {fixtureTable, getModel, journeyToEndgame, pumpFrames, shoot, storyboard, waitWithFrames} from './consoleEndgameHarness';
+import {pressUntil, settle} from './consoleStart';
 import {readSettled} from './settledRead';
 import {armWitness, pageNow, witnessOf} from './witness';
 
@@ -626,6 +627,29 @@ test.describe('console finale podium — MarsBot in the race (FHD)', () => {
     expect(s.heroHeight, `the hero is a third of the opening (${s.heroHeight.toFixed(2)})`).toBeGreaterThanOrEqual(1 / 3);
     expect(s.below).toEqual([]);
     await expectServerTotals(page, request, ids[0]);
+  });
+
+  // THE LISTS OF A LATE TABLE (`finale-rich-lists`): the overview's «Карты» had never been given more rows than a page, nor a source of the
+  // bot — its own words stand where a card's face would (2026-12-25).
+  test('E2 · the overview\'s cards: more rows than a page, and the bot\'s own source under the cursor', async ({page, request}) => {
+    test.setTimeout(600_000);
+    const ids = await fixtureTable(request, 'finale-rich-lists');
+    await journeyToEndgame(page, request, ids);
+    await page.keyboard.press('KeyX');
+    await settled(page);
+    await pressUntil(page, 'Enter', async () => await page.locator('.con-egov').count() > 0, {tries: 2, settleMs: 5_000});
+    const cards = page.locator('.con-egov__tab--active').filter({hasText: /Карты/i});
+    expect(await pressUntil(page, 'KeyE', async () => await cards.count() > 0, {tries: 6, settleMs: 1_500}), 'the cards\' tab').toBe(true);
+    await settle(page);
+    await expect(page.locator('.con-ovc__row'), 'a full page').toHaveCount(9);
+    await expect(page.locator('.con-ovc__pager'), 'the pages are counted').toBeVisible();
+    const botSource = page.locator('.con-ovc__botsrc');
+    expect(await pressUntil(page, 'ArrowDown', async () => await botSource.count() > 0, {tries: 24, settleMs: 500}), 'a source of the bot under the cursor').toBe(true);
+    await settle(page);
+    await expect(botSource).not.toHaveText('');
+    await pressUntil(page, 'Enter', async () => await page.locator('.con-ovc__botsrc--big').count() > 0, {tries: 2, settleMs: 1_500});
+    await expect(page.locator('.con-ovc__botsrc--big'), 'A opens it large').toHaveCount(1);
+    await settle(page);
   });
 });
 
