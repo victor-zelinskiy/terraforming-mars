@@ -13,7 +13,7 @@ import {whenPainted} from '@/client/console/session/sessionWaits';
 import App from '@/client/components/App.vue';
 import {installVueErrorReport} from '@/client/console/vueErrorReport';
 import {__setSessionRebuildNavigateForTesting} from '@/client/console/session/sessionRebuild';
-import {__installDiagnosticsJournalForTesting, __resetDiagnosticsCaptureForTesting} from '@/client/diagnostics/diagnosticsCapture';
+import {listenForPageErrors, __installDiagnosticsJournalForTesting, __resetDiagnosticsCaptureForTesting} from '@/client/diagnostics/diagnosticsCapture';
 import {DiagJournal} from '@/common/diagnostics/journal';
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
@@ -57,6 +57,7 @@ import * as promptReceive from '@/client/console/cardReceive/promptReceive';
 import * as pressUnwind from '@/client/console/transport/pressUnwind';
 import * as gameTransport from '@/client/console/transport/gameTransport';
 import * as consoleCardDiscard from '@/client/console/cardDiscard/consoleCardDiscard';
+import * as consoleColonyTrade from '@/client/console/colonyTrade/consoleColonyTrade';
 import * as inputAbsorb from '@/client/console/inputAbsorb';
 import * as consoleActionCommit from '@/client/console/consoleActionCommit';
 import * as stagedPlay from '@/client/console/stagedPlay';
@@ -93,7 +94,7 @@ export const PAGE_MODULES = {
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
   parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat,
-  parliamentRewardBeat,
+  parliamentRewardBeat, consoleColonyTrade,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};
@@ -150,6 +151,7 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
   __resetDiagnosticsCaptureForTesting();
   const journal = new DiagJournal({runtime: 'page', session: 'bottle', build: 'bottle'});
   const record = __installDiagnosticsJournalForTesting(journal);
+  listenForPageErrors(); // (what the page's tasks and promises throw is a record of this journal, as in a browser)
   const realWarn = console.warn;
   const realError = console.error;
   let navigationsAsked = 0;
