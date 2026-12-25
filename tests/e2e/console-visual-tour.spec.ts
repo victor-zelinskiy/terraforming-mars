@@ -1,10 +1,10 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
-import {createCampaign, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
+import {createCampaign, campaignModelAs, devCommit, launchMission, openMapAs} from './campaignFixtures';
 import {
   answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, finiteMotion, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
   soloGameConfig,
 } from './consoleStart';
-import {drive, terraformed} from './consoleEndgameHarness';
+import {createTable, drive, journeyToEndgame, terraformed} from './consoleEndgameHarness';
 import {connectionWasReset} from './replaySafe';
 import {answerSeat, passOf, replyOf, SeatDoor} from '../testing/rivalSeat';
 import {SeatView} from '../fuzz/wireSeatFacts';
@@ -397,6 +397,90 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       await walkOpening(page, request, {id, mission: 2, note});
       console.log(`[visual tour · finale · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
       expect(stops.length, 'the tour stood on the finale\'s start').toBeGreaterThan(6);
+    });
+
+    test(`the map of a campaign: a mission played and read, the whole route behind, its champion · ${raster.id}`, async ({page, request}) => {
+      test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
+      test.setTimeout(600_000);
+      await page.setViewportSize(raster.viewport);
+      const {id} = await createCampaign(request, {}, {missionCount: 4, rewardMode: 'titles'});
+      await launchMission(request, id);
+      await devCommit(request, id, [0, 1], {lineages: {0: ['Ecoline'], 1: ['Helion']}, carryover: {0: ['Asteroid Mining', 'Solar Wind Power'], 1: ['Ants']}});
+      await openMapAs(page, id, 'Alice');
+      const {note, stops} = stopsOf(page, false);
+      const map = page.locator('.cmap__card');
+      const dossier = page.locator('.cmap__dossier');
+      /** Every mission of the route under the cursor, its dossier (X) opened and read where it has one. */
+      const walkRoute = async (what: string) => {
+        await note(what);
+        const missions = await map.count();
+        for (let i = 0; i < missions; i++) {
+          await press(page, 'ArrowLeft', 400);
+        }
+        for (let i = 0; i < missions; i++) {
+          await press(page, 'KeyX', 700);
+          await note(`${what}, mission ${i + 1}`);
+          for (let back = 0; back < 3 && await dossier.count() > 0; back++) {
+            await press(page, 'Escape', 600);
+          }
+          await press(page, 'ArrowRight', 400);
+        }
+      };
+      await walkRoute('the map after the first mission');
+      // (The seats' own shelves: what a line has carried.)
+      await press(page, 'ArrowDown', 500);
+      await press(page, 'KeyX', 700);
+      await note('the map, a seat read');
+      for (const places of [[1, 0], [0, 1], [0, 1]]) {
+        await devCommit(request, id, places, {lineages: {0: ['Ecoline', 'ThorGate'], 1: ['Helion', 'PhoboLog']}});
+      }
+      await openMapAs(page, id, 'Alice');
+      await expect(page.locator('.cmap--chronicle'), 'the campaign is behind').toHaveCount(1, {timeout: 20_000});
+      await walkRoute('the chronicle');
+      console.log(`[visual tour · campaign map · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
+      expect(stops.length, 'the tour stood on the map').toBeGreaterThan(6);
+    });
+
+    test(`the finished game: its results and every sheet of the overview, a thing opened on each · ${raster.id}`, async ({page, request}) => {
+      test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
+      test.setTimeout(900_000);
+      await page.setViewportSize(raster.viewport);
+      // (A table with a story behind it: four generations played, then terraformed over the API.)
+      const ids = await createTable(request, ['red', 'blue'], {venus: true, colonies: true});
+      await playTo(page, request, ids, 4);
+      await journeyToEndgame(page, request, ids);
+      const {note, stops} = stopsOf(page);
+      await note('the results, on their way');
+      await press(page, 'KeyX', 900);
+      await expect(page.locator('.con-eg__actions'), 'the results are settled').toHaveCount(1, {timeout: 60_000});
+      await note('the results');
+      const overview = page.locator('.con-egov');
+      const tab = async () => (await page.locator('.con-egov__tab--active').first().textContent({timeout: 2_000}).catch(() => '') ?? '').trim();
+      await press(page, 'Enter', 1200);
+      await expect(overview, 'the overview opened').toHaveCount(1);
+      const tabs = await page.locator('.con-egov__tab').count();
+      for (let i = 0; i < tabs; i++) {
+        const name = await tab();
+        await note(`the overview, «${name}»`);
+        for (const way of ['ArrowDown', 'ArrowRight', 'ArrowDown']) {
+          await press(page, way, 500);
+          const before = await overview.innerText();
+          await press(page, 'Enter', 900);
+          if (await overview.count() > 0 && await overview.innerText() !== before) {
+            await note(`the overview, «${name}», a thing opened`);
+            await press(page, 'Escape', 800);
+          }
+          // (B past the sheet's own level hides the overview: it is opened again on the sheet it was left at.)
+          for (let again = 0; again < 3 && await overview.count() === 0; again++) {
+            await press(page, 'Enter', 1200);
+          }
+        }
+        for (let step = 0; step < tabs && await tab() === name; step++) {
+          await press(page, 'KeyE', 900);
+        }
+      }
+      console.log(`[visual tour · finished game · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
+      expect(stops.length, 'the tour stood on the finished game').toBeGreaterThan(6);
     });
 
     for (const table of ['plain', 'campaign'] as const) {
