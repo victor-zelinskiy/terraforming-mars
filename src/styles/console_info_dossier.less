@@ -1035,6 +1035,12 @@ html.con-profile-handheld .con-dossier__tier--plates:has(> .con-dossier__zone:nt
         gap: 1.4rem 1.6rem;
     }
     &--sparse &__tile > .con-cardactions__group { zoom: var(--dgal-zoom, 1); }
+    /* The third of three stands under the two, in the middle — as wide as they are. */
+    &--sparse &__tile--alone {
+        grid-column: 1 / -1;
+        justify-self: center;
+        width: calc(50% - .8rem);
+    }
     &__tile--focused { .con-cursor-on(); }
     &__tile > .con-cardactions__group { height: 100%; }
     &__legend {

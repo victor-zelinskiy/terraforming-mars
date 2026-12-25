@@ -44,6 +44,10 @@
  *                        list of the screens it may stand on falls to its desktop size on the next one — the chips that
  *                        told a prelude's variants apart were 13 px of a 4K screen (2026-12-12), and every class asked
  *                        whether the words were whole, none whether they were words. A miniature is not asked;
+ *   · `text/column`    — A SENTENCE HAS A LINE TO STAND ON: a run of four lines or more in a column narrower than five of its own
+ *                        letters' height is read by the syllable («До-бавьте 1 аэро-стат на л…» — a tile enlarged at the cost of
+ *                        the rule beside its formula, 4K, 2026-12-25). The cut at its end was named and accepted as a class;
+ *                        no class told the end of a sentence from the whole of it;
  *   · `text/echo`      — ONE THING IS SAID ONCE: two runs that stand against each other — one under the other, or side by
  *                        side — say the same words («РАЗЫГРАТЬ КАРТУ» over «Разыграть карту»), or the second opens with
  *                        the whole of the first («УСЛОВИЕ» · «УСЛОВИЕ ВЫПОЛНЕНО»). Found by eye, four on one evening of
@@ -198,7 +202,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -280,6 +284,9 @@ export const STEP_MAX_LINE_SHARE = 0.75;
 /** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice, two thirds of it
  *  is a size made for another screen. */
 export const TINY_MAX_SHARE = 0.65;
+/** `text/column`: from so many lines on, a run's column is asked to hold at least so many of its own letters' heights. */
+export const COLUMN_MIN_LINES = 4;
+export const COLUMN_MIN_EMS = 5;
 
 /** A phrase: shorter words repeat for a reason (a unit, a state, a name's first word). */
 export const ECHO_MIN_LETTERS = 7;
@@ -344,6 +351,13 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
       findings.push({
         cls: `text/tiny/${t.sig}`, kind: 'tiny', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
         detail: `«${t.text}» is painted at ${r1(t.em)} px — the couch's floor is ${r1(read.floor)}`,
+      });
+    }
+    if (t.em !== undefined && t.em > 0 && t.line !== undefined && t.line > 0 &&
+        t.box[3] >= (COLUMN_MIN_LINES - 0.5) * t.line && t.box[2] < COLUMN_MIN_EMS * t.em) {
+      findings.push({
+        cls: `text/column/${t.sig}`, kind: 'column', sig: t.sig, label: t.label, px: r1(COLUMN_MIN_EMS * t.em - t.box[2]),
+        detail: `«${t.text}» stands ${Math.round(t.box[3] / t.line)} lines high in a column of ${r1(t.box[2])} px — ${r1(t.box[2] / t.em)} of its letters' height`,
       });
     }
     if (t.clip !== undefined && !t.scrollable) {
