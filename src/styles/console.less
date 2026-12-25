@@ -35495,8 +35495,9 @@ html.console-mode {
     /* (A value that is ONE chip has the baseline of its icon's bottom edge: «ЧТО» hung 16 px under «20 → 22».) */
     .con-efx__fq-row:has(> .con-efx__fq-value > .action-effect-chip:only-child) { align-items: center; .con-efx__fq-label { padding-top: 0; } }
     /* ON A COLONY'S STAGE the layer has half of the working area: the rule beside the formula was left a hundred pixels —
-       «Полу- / чая / жи-…». The dossier beside the list says why in full; the tile keeps the formula. */
-    .con-colfocus & {
+       «Полу- / чая / жи-…». The dossier beside the list says why in full; the tile keeps the formula. (The liner's stage is the same half: its
+       rule stood twelve lines high in a column of 123 px on the couch's 4K.) */
+    .con-colfocus &, .con-fleetdock & {
         .con-efx__desc-slot { display: none; }
         .con-efx__canvas { flex: 1 1 auto; width: auto; }
     }
