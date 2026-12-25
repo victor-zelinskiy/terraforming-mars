@@ -796,6 +796,9 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
    * nobody's home: the leak detector's STRANDED PROMPT, the arbiter's stall. The law: the door re-asserts on every NEW
    * frame of the kind (its epoch), not only on a new depth. (Here the corporation's drawn cards are the story the door
    * waits out, and the wheel opens while they fly to the dock.)
+   * (Since 2026-12-25 the door ends the wheel it opens under — `enterWorkspace` § the board's wheel ends with its turn: the first
+   * road is closed by construction, and is asked here as such. The second entry is made as a player makes it now: B sets the
+   * offer aside, the wheel opens on the board, its «Гидросеть» stands the offer up again.)
    */
   it('the Hydronetwork its bonus door opened, entered AGAIN from the wheel: the new frame serves the offer — nothing is stranded', async () => {
     const table = await bottleServer().bootFixture('hydro-terminal');
@@ -807,6 +810,7 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     expect(bottle.bar(), 'the drawn cards are shown first').to.match(/^Cards.*Take all cards/);
     const stack = bottle.pageModules.consoleWorkspaceStack;
     const servesOffer = (): boolean => stack.workspaceStackState.frames.some((f) => f.kind === 'hydro' && f.serves.includes('choice'));
+    const wheelStands = (): boolean => document.querySelector('.con-quick') !== null;
     await bottle.press('Escape');
     // …and while the taken cards fly to the dock (the door still waits), the player opens the wheel on the board.
     for (let i = 0; i < 80 && /^Cards/.test(bottle.bar()); i++) {
@@ -816,12 +820,19 @@ describe('THE CLASSES, REPLAYED — each cause class of the worklist, in the bot
     await bottle.until(() => bottle?.frames().includes('hydro:browse') === true, 6_000);
     expect(bottle.frames(), 'the offer\'s door opened the Hydronetwork — under the wheel').to.deep.equal(['hydro:browse']);
     expect(servesOffer(), 'the door\'s frame serves the offer').to.equal(true);
-    const epoch = stack.workspaceFrameEpoch('hydro');
+    await bottle.advance(500);
+    expect(wheelStands(), 'the door ended the wheel it opened under').to.equal(false);
+    await bottle.press('Escape');
+    await bottle.advance(1_500);
+    expect(bottle.frames(), 'B sets the offer aside').to.deep.equal([]);
+    await bottle.press('Period');
+    await bottle.advance(500);
+    expect(wheelStands(), 'the wheel opens on the board').to.equal(true);
     await bottle.press('ArrowLeft');
     await bottle.advance(1_500);
     expect(bottle.frames(), 'the wheel\'s «Гидросеть» stands').to.deep.equal(['hydro:browse']);
-    expect(stack.workspaceFrameEpoch('hydro'), 'the wheel stood a NEW frame of the kind').to.be.greaterThan(epoch);
-    expect(servesOffer(), 'the new frame serves the offer the screen shows').to.equal(true);
+    expect(servesOffer(), 'the frame that stands serves the offer the screen shows').to.equal(true);
+    expect(wheelStands(), 'and no wheel over it').to.equal(false);
     await bottle.advance(8_000);
     expect(classes(), 'a player standing on the offer is nobody\'s defect').to.deep.equal([]);
   });
