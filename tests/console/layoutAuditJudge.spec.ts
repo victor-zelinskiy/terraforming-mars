@@ -39,7 +39,8 @@ describe('e2e layout-honesty judge', () => {
     // The couch at 4K: the floor .8rem is 32 px; the prelude's variants told themselves apart in chips of 13 px.
     const couch = (em: number | undefined, floor: number | undefined = 32) => screen([text({em, sig: 'span.action-effect-chip__amount'})], {viewport: [3840, 2160], page: [3840, 2160], floor});
     expect(judgeLayout(couch(13)).map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['tiny', 'text/tiny/span.action-effect-chip__amount', 19]]);
-    expect(kinds(couch(24)), 'a quiet voice').to.deep.equal([]);
+    expect(kinds(couch(24)), 'three quarters of the floor: small print').to.deep.equal(['tiny']);
+    expect(kinds(couch(27)), 'a quiet voice').to.deep.equal([]);
     expect(kinds(couch(undefined)), 'a miniature — the read gives no size').to.deep.equal([]);
     expect(kinds(screen([text({em: 8})])), 'a profile that states no floor').to.deep.equal([]);
   });
@@ -419,10 +420,10 @@ describe('e2e layout-honesty judge', () => {
     it('A SIZE NOBODY GAVE: a run painted at the page\'s own size where that size did not grow with the couch is named — a small one a rule chose is not', () => {
       const couch = (em: number, unscaled?: number) => judgeLayout({viewport: [3840, 2160], page: [3840, 2160], floor: 32, ...(unscaled === undefined ? {} : {unscaled}), skipped: 0,
         texts: [text({sig: 'span.con-vpx__inspect-desc', em})]}).map((f) => [f.kind, f.cls, f.px]);
-      expect(couch(23, 23)).to.deep.equal([['unscaled', 'text/unscaled/span.con-vpx__inspect-desc', 9]]);
-      expect(couch(24, 23), 'a quiet voice of .6rem').to.deep.equal([]);
-      expect(couch(23.2, 23), '.58rem of a 4K page — a size a rule gave, a hair off the page\'s own').to.deep.equal([]);
-      expect(couch(23), 'a page whose own size is over the floor (1080)').to.deep.equal([]);
+      expect(couch(27, 27)).to.deep.equal([['unscaled', 'text/unscaled/span.con-vpx__inspect-desc', 5]]);
+      expect(couch(28, 27), 'a quiet voice of .7rem').to.deep.equal([]);
+      expect(couch(27.2, 27), 'a size a rule gave, a hair off the page\'s own').to.deep.equal([]);
+      expect(couch(27), 'a page whose own size is over the floor (1080)').to.deep.equal([]);
     });
 
     it('A PLATE KEEPS TO ITS COLUMN: one that runs past the edge its neighbours keep is named by the column', () => {
