@@ -4,7 +4,7 @@
       <div class="cm-overlay__title">
         <span class="cm-devcards__devtag" aria-hidden="true">DEV</span>
         {{ $t('Guaranteed cards') }}
-        <span v-if="crumb !== ''" class="cm-devcards__crumb">› {{ crumb }}</span>
+        <span v-if="crumb !== ''" class="cm-devcards__crumb">›&nbsp;{{ crumb }}</span>
       </div>
 
       <!-- ── PICKED: what the deal is rigged with ───────────────────────── -->

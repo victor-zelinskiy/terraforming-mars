@@ -1686,6 +1686,21 @@ const BONUS_KEY = '#bonus' as CardName;
 const COMPENSATION_KEY = '#compensation' as CardName;
 
 /**
+ * A ROW THAT IS NO CARD IS CALLED BY ITS STAGE on the bottom line, and its state says what A does with it. The line knew the
+ * purchase alone: under the carried projects it printed the focus key itself — «#legacy · Можно разыграть» (the census, 4K).
+ * Every kind stands here, so a new row cannot be added without a name.
+ */
+const ROW_READING: Record<Focusable['kind'], {name: string, state: string} | undefined> = {
+  corp: undefined,
+  prelude: undefined,
+  candidate: undefined,
+  pay: {name: 'Cards to pay for', state: 'Confirm the purchase'},
+  bonus: {name: 'Campaign bonus', state: 'Ready to claim'},
+  legacy: {name: 'Project legacy', state: 'Ready to claim'},
+  compensation: {name: 'Tender compensation', state: 'Ready to claim'},
+};
+
+/**
  * The initial-setup input remap: STEP navigation lives on LT / RT (the
  * triggers), not LB / RB. The bumpers are neutralized to prevTab / nextTab
  * (unused by this scene) so an old LB / RB habit does nothing instead of
@@ -2946,7 +2961,7 @@ const ceremonyStatusName = computed((): string => {
   if (f === undefined) {
     return '';
   }
-  return f.name === PAY_KEY ? translateText('Cards to pay for') : translateText(f.name);
+  return translateText(ROW_READING[f.kind]?.name ?? f.name);
 });
 /** …and its resolution CONTEXT — one short state, never a breakdown. */
 const ceremonyStatusText = computed((): string => {
@@ -2987,11 +3002,13 @@ const ceremonyStatusText = computed((): string => {
   if (riskStage.value !== undefined) {
     return '';
   }
+  const row = ROW_READING[f.kind];
+  if (row !== undefined) {
+    return translateText(row.state);
+  }
   switch (f.kind) {
   case 'corp':
     return translateText('Ready to play');
-  case 'pay':
-    return translateText('Confirm the purchase');
   case 'candidate':
     return translateText('Select one');
   default: {
