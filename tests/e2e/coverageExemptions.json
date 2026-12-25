@@ -31,7 +31,7 @@
   },
   "//states": [
     "THE STATES' MAP (`--states`): the ENDINGS of a state that no screen at rest can draw, whatever component wears it. It is asked of the never seen alone — one of them met at rest is counted as seen.",
-    "`beat`: it stands for a moment of a motion and goes with it (the motion witness is its audit); `aside`: it is worn by a surface that is put out of sight, or mounted before it is shown; `mirror`: a copy that holds a box and is never painted; `unreachable`: the code of a table no control of the creator can make — named whole, with its reason.",
+    "`beat`: it stands for a moment of a motion and goes with it (the motion witness is its audit); `aside`: it is worn by a surface that is put out of sight, or mounted before it is shown; `mirror`: a copy that holds a box and is never painted; `unreachable`: the code of a table no control of the creator can make — named whole, with its reason; `bench`: a developer's stand (the menu shows it to the administrator alone), never a screen of a game.",
     "An ending is declared only when EVERY wearer of it is so: `--landed`, `--lit`, `--void`, `--out` are drawn by some screens at rest, and stay on the worklist."
   ],
   "states": [
@@ -39,6 +39,7 @@
     {"kind": "beat", "match": "__(?:[a-z-]*landflash|gainfly|revealfly|row-flash|takeflip|flip|flip-face|flip-back)$"},
     {"kind": "aside", "match": "--(?:parked|yielded|handed-over|hidden|warm|prewarm|snapshot|behind)$"},
     {"kind": "mirror", "match": "(?:__|--|-)sizer(?:-[a-z]+)?$"},
+    {"kind": "bench", "match": "^con-(?:rxpg|tdpg)(?:__|--)", "reason": "the resolutions' and the tenders' stands of the playground — `items.push({id: 'playground'…})` stands behind `isAdmin`"},
     {"kind": "unreachable", "match": "^con-task__drafted(?:-(?:label|count|hint))?$", "reason": "the pre-game INITIAL draft's tray in the task host — the creator offers no initial draft (the row of `con-drafttray`); the draft between the generations stands in its own workspace"}
   ]
 }

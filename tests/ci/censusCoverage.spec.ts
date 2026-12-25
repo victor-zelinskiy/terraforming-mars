@@ -120,6 +120,8 @@ describe('the census\'s coverage map', () => {
   it('…AND WHAT NO TABLE CAN SHOW is declared with its reason — the initial draft, for as long as the creator offers none', async () => {
     const {declaredState} = await import('../../scripts/ci/censusCoverage.mjs' as string) as {declaredState(state: string): string | undefined};
     expect(['con-task__drafted', 'con-task__drafted-hint'].map((state) => declaredState(state))).to.deep.equal(['unreachable', 'unreachable']);
+    expect(['con-rxpg__slot-face', 'con-tdpg--embedded'].map((state) => declaredState(state)), 'the administrator\'s stands').to.deep.equal(['bench', 'bench']);
+    expect(readFileSync('src/client/components/console/menu/ConsoleMainMenu.vue', 'utf8')).to.match(/if \(isAdmin\.value\) \{\s*items\.push\(\{id: 'playground'/);
     // THE REASON ITSELF: a rule of the creator that turns the initial draft on makes these screens a worklist, not an exception.
     expect(readFileSync('src/client/components/create/defaultCreateGameModel.ts', 'utf8')).to.match(/\binitialDraft: false\b/);
     const RULES = 'src/client/components/create/premium/';
