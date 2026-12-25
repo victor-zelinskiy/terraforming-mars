@@ -58,7 +58,7 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
       run.onDetach?.(spec);
     },
     onDegrade: (spec, why, detail) => {
-      units.degraded(spec, why);
+      units.degraded(spec, why, detail);
       run.onDegrade?.(spec, why, detail);
     },
     onTouchdown: (spec, report, safetyFired) => {

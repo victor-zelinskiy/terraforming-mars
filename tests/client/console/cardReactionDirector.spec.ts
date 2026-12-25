@@ -17,6 +17,7 @@ import {
 import {reactionGroupOf} from '@/client/console/cardReaction/cardReactionModel';
 import {cardReactionState, registerCardReactionStage} from '@/client/console/cardReaction/cardReactionStage';
 import {reactionToldOnStage, resetReactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
+import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
 import {reactionIdentitySnapshot, resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
 import {registerReactorPlace, resetReactorPlaces} from '@/client/console/cardReaction/reactorPlaces';
@@ -115,7 +116,9 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     seedCardReactionHolds(view([]), view([record(61, {card: CardName.TERRAFORMING_DEAL, kind: 'card', channel: 'tr-increase',
       impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 4, to: BLUE}]})]), before);
     expect(cardReactionState.phase, 'the chain waits for what stands before it').eq('waiting');
-    const count = (ev: string, reason?: RegExp) => transferTrailTail(40).filter((e) => e.ev === ev &&
+    // (Counted from this test's own mark: the trail is a bounded ring, and an earlier spec's events leave it meanwhile.)
+    const mark = transferTrailTail(1)[0];
+    const count = (ev: string, reason?: RegExp) => transferTrailTail(80).slice(transferTrailTail(80).indexOf(mark) + 1).filter((e) => e.ev === ev &&
       (reason === undefined || reason.test(String((e.detail as {reason?: string} | undefined)?.reason)))).length;
     const ignoredBefore = count('reaction:hurry-ignored');
     const cutsBefore = count('reaction:cut', /again/);
@@ -336,6 +339,72 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       resetReactorPlaces();
     }
   }
+
+  /*
+   * A CHAIN THAT WAITS FOR ITS PLACE HOLDS NOBODY (CI's autopilot, the bottle's game 300018, 2026-12-25): the satellite a reaction
+   * pays stood under the workspace of an action, the action asked its next question, and the question's plate rises only over a
+   * page with no animation standing — the chain's hold stood, and the two waited for each other for twelve seconds.
+   */
+  it('a reaction with nowhere to land yet stands in nobody\'s way: no hold while it waits, and it plays once its place is seen', async () => {
+    const motion = installMotionClock({pageNow: true});
+    const stageFace = document.createElement('div');
+    document.body.appendChild(stageFace);
+    const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+    const held = (): boolean => activeAnimationHoldLabels().some((label) => label.startsWith('card-reaction'));
+    let satellite: HTMLElement | undefined;
+    try {
+      seedCardReactionHolds(view([]), view([record(91, {kind: 'card', card: CardName.MEDICAL_INSTITUTE, printedEffect: 0,
+        impacts: [{kind: 'card-resource', resource: CardResource.MICROBE, amount: 1, target: CardName.PSYCHROPHILES, to: BLUE}]})]), snapshotRailHolds());
+      await motion.until(() => cardReactionState.waitsForPlace, 'the chain waits for its place', 20_000);
+      expect(cardReactionPending(), 'it is still owed').to.equal(true);
+      for (let ms = 0; ms < 6_000; ms += 500) {
+        await motion.advance(500);
+        expect(held(), `nothing of it plays: no hold stands (${ms} ms)`).to.equal(false);
+      }
+      satellite = document.createElement('div');
+      satellite.className = 'con-res-aux__cell';
+      satellite.dataset.auxResource = 'microbe';
+      satellite.getBoundingClientRect = () => ({left: 40, top: 600, width: 60, height: 60, right: 100, bottom: 660, x: 40, y: 600}) as DOMRect;
+      document.body.appendChild(satellite);
+      await motion.until(() => cardReactionState.phase !== 'waiting', 'the board is back: the card answers', 5_000);
+      expect(cardReactionState.phase).to.not.equal('idle');
+      expect(held(), '…and a chain that plays holds the feed as ever').to.equal(true);
+    } finally {
+      cutCardReactions();
+      unstage();
+      satellite?.remove();
+      stageFace.remove();
+      motion.uninstall();
+    }
+  });
+
+  /*
+   * THE CARD THAT PAYS IS ON STAGE (CI's autopilot, the browser's game 300008, 2026-12-25): a neighbour's tile pays the owner of
+   * Lava Flows 1 M€ the card never prints. The card rose, a number changed, the card left — «nothing on screen to be born on».
+   */
+  it('a token the reactor prints no icon for is born off the reactor\'s own face — never out of nothing', async () => {
+    const motion = installMotionClock({pageNow: true});
+    const stageFace = document.createElement('div');
+    stageFace.getBoundingClientRect = () => ({left: 300, top: 100, width: 300, height: 420, right: 600, bottom: 520, x: 300, y: 100}) as DOMRect;
+    document.body.appendChild(stageFace);
+    const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+    const untold = (why: string): number => Object.entries(storyBookSnapshot().tally['token:card-reaction']?.untold ?? {})
+      .reduce((sum, [column, n]) => column.startsWith(why) ? sum + n : sum, 0);
+    const before = {source: untold('no-source'), destination: untold('no-destination')};
+    try {
+      seedCardReactionHolds(view([]), view([record(92, {kind: 'card', card: CardName.LAVA_FLOWS_ARES, channel: 'tile-adjacency',
+        impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 1, to: BLUE}]})]), snapshotRailHolds());
+      await motion.until(() => !cardReactionPending(), 'the chain played out', 30_000);
+      expect(untold('no-source') - before.source, 'the card that pays is where its token comes from').to.equal(0);
+      // (The control: the flight was asked for — with no rail in this page it is the LANDING that has no place.)
+      expect(untold('no-destination') - before.destination).to.equal(1);
+    } finally {
+      cutCardReactions();
+      unstage();
+      stageFace.remove();
+      motion.uninstall();
+    }
+  });
 
   /*
    * A RISE BELONGS TO THE CHAIN IT STARTED IN (FREEZE ZERO, stage 1 — CI's CPU x4 pass on `field-start-sbp-triton`,
