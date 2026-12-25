@@ -13,6 +13,7 @@ import {TileType} from '../../common/TileType';
 import {CardName} from '../../common/cards/CardName';
 import {PlayerInput} from '../PlayerInput';
 import {TileMoveOffer, findTileMove, tileMovePromptModel} from '../boards/tileMove';
+import type {CanAffordOptions} from '../IPlayer';
 
 export class SelectSpace extends BasePlayerInput<Space> {
   /**
@@ -41,6 +42,14 @@ export class SelectSpace extends BasePlayerInput<Space> {
    * or assigned directly.
    */
   public hiddenTiles?: ReadonlyArray<SpaceId>;
+
+  /**
+   * WHAT THE PRESS ON A CELL WILL TAKE BESIDES THE CELL'S OWN COST — the basis this prompt's cells were filtered by
+   * (`createMarsSelectSpace`), while the play it belongs to is still unpaid: a standard project is charged by the press, so its
+   * price lies in the purse as long as the player looks around. The dossier of a cell reads it off the standing prompt
+   * (`boardCellPreviewFor`). The server's own: never serialized.
+   */
+  public unpaidPlan?: CanAffordOptions;
 
   /**
    * The kind of placement this prompt represents (city / greenery / ocean / …).

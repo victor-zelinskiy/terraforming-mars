@@ -154,6 +154,7 @@ export function createMarsSelectSpace(
     selectSpace.liveIllegalSpaces = reasonsOf;
   }
   selectSpace.placementType = options?.placementType;
+  selectSpace.unpaidPlan = options?.canAffordOptions;
   selectSpace.tileType = options?.tileType;
   selectSpace.sourceCard = options?.sourceCard;
   selectSpace.placementEffect = options?.placementEffect;
@@ -177,6 +178,15 @@ export function createMarsSelectSpace(
     selectSpace.printedBonusTimes = printedPlacementBonusTimes(player, options.printedBonusMultiplier);
   }
   return selectSpace;
+}
+
+/**
+ * What the player's STANDING prompt will take with the press on a cell (`SelectSpace.unpaidPlan`) — for a cell asked as `kind`;
+ * undefined when no such prompt stands, or when its play is paid already. Read-only.
+ */
+export function unpaidPlanOf(player: IPlayer, kind: string): CanAffordOptions | undefined {
+  const prompt = player.getWaitingFor();
+  return prompt instanceof SelectSpace && prompt.placementType === kind ? prompt.unpaidPlan : undefined;
 }
 
 /**
