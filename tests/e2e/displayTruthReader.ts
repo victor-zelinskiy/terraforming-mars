@@ -20,6 +20,8 @@ export type TruthLie = {
   moving: boolean,
   /** Where: `<viewport> | <surfaces> | <scene> | <crumb>` — the screen census's own key, short. */
   where: string,
+  /** The animation holds standing at that moment, by their labels (`__conReady().holds`) — WHO kept the figure back. */
+  holds?: Array<string>,
   profile?: string,
 };
 export type TruthConfig = {
@@ -427,6 +429,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   }
   s.beat = beat;
 
+  const holds = (): Array<string> => ((window as unknown as {__conReady?: () => {holds?: Array<string>}}).__conReady?.().holds ?? []).slice(0, 5);
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
   const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
@@ -457,6 +460,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       said = {
         instrument: r.instrument, shown, applied, heldMs: Math.round(at.stood), moving,
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
+        ...(holds().length > 0 ? {holds: holds()} : {}),
         ...(profile !== undefined ? {profile} : {}),
       };
     }
@@ -480,7 +484,7 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
       detail: lie.instrument.startsWith('promise/') ?
         `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}` :
         lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
-          `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}`,
+          `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}${lie.holds === undefined ? '' : ` · held by ${lie.holds.join(', ')}`}`,
     }],
   }));
 }

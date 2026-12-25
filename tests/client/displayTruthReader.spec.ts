@@ -168,6 +168,22 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
+  it('…AND IT SAYS WHO HELD IT: the animation holds that stood when it was said', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    const page = window as unknown as {__conReady?: () => {holds: Array<string>}};
+    const own = page.__conReady;
+    page.__conReady = () => ({holds: ['resource-transfer', 'award-ceremony']});
+    try {
+      const [lie] = run(13_000);
+      expect(lie.holds).to.deep.equal(['resource-transfer', 'award-ceremony']);
+      expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.contain('held by resource-transfer, award-ceremony');
+    } finally {
+      page.__conReady = own;
+    }
+  });
+
   it('…and a hold behind a DRAWN REVEAL waits for the player: their reading is not the story\'s time, the rest of it is', () => {
     served(view({plants: 7}));
     rail({plants: '5'});
