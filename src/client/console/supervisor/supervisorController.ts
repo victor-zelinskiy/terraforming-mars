@@ -41,6 +41,7 @@ import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromis
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 import {initialCrumbSpell, observeCrumb, readCrumb} from '@/client/console/supervisor/crumbWitness';
+import {noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
@@ -677,10 +678,10 @@ export function createSupervisorController(shell: SupervisorPort) {
         `presses: ${inputTrailLine()}. An offered verb whose press a surface took and did nothing with: the bar and the surface that takes the pad disagree`));
     }
     //  · A CURSOR THAT WAS THERE AND IS NOT (`cursorWitness.ts` — stage 9): judged on the stack's own top surface at rest,
-    //    against that very screen's past. A shadow: said once per screen, `info`, until the pilots have measured it.
+    //    against that very screen's past. A SHADOW (`shadowBook.ts`): counted on a pilot's page alone, until it is measured.
     const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() ? undefined : workspaceStackTop();
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
-    if (cursorFrame !== undefined && cursorRoot !== null) {
+    if (shadowsWatched() && cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
         flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null;
       const cursorLook = observeCursor(cursorSpell, {
@@ -690,7 +691,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       });
       cursorSpell = cursorLook.state;
       if (cursorLook.say !== undefined) {
-        console.warn(`[cursor] lost (${cursorLook.say.kind}) — ${cursorLook.say.cls} · ${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
+        noteShadow(`cursor/lost/${cursorLook.say.kind}/${cursorLook.say.cls}`, `${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
       }
       //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past. A shadow too.
       const flowRoot = workspaceStackState.frames[0];
@@ -701,7 +702,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       });
       crumbSpell = crumbLook.state;
       if (crumbLook.say !== undefined) {
-        console.warn(`[crumb] broken (${crumbLook.say.kind}) — ${crumbLook.say.cls} · ${crumbLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+        noteShadow(`crumb/broken/${crumbLook.say.kind}/${crumbLook.say.cls}`, `${crumbLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
       }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the

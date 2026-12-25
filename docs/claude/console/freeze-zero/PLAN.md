@@ -3055,12 +3055,15 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      there. Never B (its own judge) nor the bumpers (a ring's wall). 160 walks of the bottle: not one word.
   2. *The cursor* (`supervisor/cursorWitness.ts`): one that stood on this very screen is gone, or none of it can be seen — no box,
      faded, off the screen, clipped by its scroller. Judged against the screen's own past, never a table of surfaces that should
-     have one. A shadow (`cursor/lost`, info): 80 walks silent, and a planted loss is named once (`consoleBottle` 15b). The
-     browser has not been read yet: `unseen` needs a layout.
-  3. *The carried object* (`setWorkspaceFrameSubject`): dropped or replaced past the commit, it is said (`workspace/subject-moved`,
-     info). 81 walks and one whole game: not one.
+     have one. A shadow (`cursor/lost`): 80 walks silent, and a planted loss is named once (`consoleBottle` 15b).
+  3. *The carried object* (`setWorkspaceFrameSubject`): dropped or replaced past the commit, it is counted (`workspace/subject-moved`,
+     a shadow). 81 walks and one whole game: not one.
   4. *The flow's one line* (`supervisor/crumbWitness.ts`): what is PAINTED of the crumb, against that flow's own past — gone, doubled, the
-     workspace renamed, the object off it past the commit. A shadow (`crumb/broken`, info); `consoleBottle` 15b plants the loss.
+     workspace renamed, the object off it past the commit. A shadow; 58 walks silent, `consoleBottle` 15b plants the loss.
+  *A shadow is counted, never printed* (`supervisor/shadowBook.ts`). The three first stood as `info` lines of the console, and that was a
+  fault of the measure: a line of ANY tier fails the zero bar of the whole games, and a player's journal is no place for a
+  measurement. The book is open on a pilot's page alone (`__conCoverage().shadows`), `monkey-report` prints its sum beside the lies of the
+  instruments over a whole game (`truth/<instrument>` — `displayTruth.ts`, armed in the browser's autopilot), and no bar reads it.
   *The cursor's shadow, first read in a browser* (E2E 51850346525, seven shards, 1 090 records): `gone` not once; `unseen` some 550 times over
   screens the specs were driving, «clipped» and «faded» — a reading to be mistrusted before the screens are. Two of its rules were wrong by
   construction (a static ancestor does not clip a fixed or absolute element, nor does the page's body), and the line did not say WHO hides

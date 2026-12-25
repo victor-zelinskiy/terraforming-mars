@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {computed, nextTick} from 'vue';
-import {causeOf} from '@/common/diagnostics/cause';
+import {resetShadowBook, shadowBook, watchShadows} from '@/client/console/supervisor/shadowBook';
 import {advanceQuestion, resetQuestionScope} from '@/client/console/session/questionScope';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {ceilingStats, resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
@@ -1381,12 +1381,9 @@ describe('a frame off stage — one answer, writes that land, one return edge', 
     expect(workspaceStackState.frames[0].subject).eq('Ice Asteroid');
   });
 
-  it('THE CARRIED OBJECT past its commit: dropped or replaced, it is said (a shadow); picked up, or changed while it may still be, it is not', () => {
-    const said: Array<string> = [];
-    const warn = console.warn;
-    console.warn = (...args: Array<unknown>) => {
-      said.push(args.map(String).join(' '));
-    };
+  it('THE CARRIED OBJECT past its commit: dropped or replaced, it is counted (a shadow); picked up, or changed while it may still be, it is not', () => {
+    resetShadowBook();
+    watchShadows();
     try {
       enterWorkspace('hydro');
       setWorkspaceFramePhase('hydro', 'configure');
@@ -1394,17 +1391,16 @@ describe('a frame off stage — one answer, writes that land, one return edge', 
       setWorkspaceFrameSubject('hydro', 'Comet');
       setWorkspaceFramePhase('hydro', 'executing');
       setWorkspaceFrameSubject('hydro', 'Comet');
-      expect(said.filter((line) => line.includes('let its subject go'))).to.deep.eq([]);
+      expect(shadowBook()).to.deep.eq({});
       setWorkspaceFramePhase('hydro', 'committed');
       setWorkspaceFrameSubject('hydro', 'Ice Asteroid');
       setWorkspaceFrameSubject('hydro', '');
-      const lines = said.filter((line) => line.includes('let its subject go'));
-      expect(lines.map((line) => causeOf(line, 'warn')?.cls)).to.deep.eq([
-        'workspace/subject-moved/hydro/committed/replaced', 'workspace/subject-moved/hydro/committed/dropped',
-      ]);
-      expect(causeOf(lines[0], 'warn')?.tier).to.eq('info');
+      expect(shadowBook()).to.deep.eq({
+        'workspace/subject-moved/hydro/committed/replaced': {n: 1, first: '«Comet» → «Ice Asteroid»'},
+        'workspace/subject-moved/hydro/committed/dropped': {n: 1, first: '«Ice Asteroid» → «»'},
+      });
     } finally {
-      console.warn = warn;
+      resetShadowBook();
     }
   });
 

@@ -1,5 +1,4 @@
 import {expect} from 'chai';
-import {causeOf} from '@/common/diagnostics/cause';
 import {CURSOR_LOST_LOOKS, CursorLook, initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 
 /*
@@ -90,10 +89,5 @@ describe('the cursor of a standing screen', () => {
     } finally {
       root.remove();
     }
-  });
-
-  it('its line is a class of its own, a shadow', () => {
-    expect(causeOf('[cursor] lost (gone) — std-projects:browse · no element of the surface carries the cursor any more; asked: or#5; bar: A', 'warn'))
-      .to.deep.include({cls: 'cursor/lost/gone/std-projects:browse', tier: 'info'});
   });
 });

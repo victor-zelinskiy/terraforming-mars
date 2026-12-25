@@ -12,7 +12,7 @@
  *               the scroller it stands in.
  * Said ONCE per screen, after `CURSOR_LOST_LOOKS` looks in a row. It names and cures nothing.
  *
- * A SHADOW for now (`info`): the pilots' walks say how often it speaks of a healthy screen before it may call a defect.
+ * A SHADOW for now (`shadowBook.ts`): the pilots' walks count how often it speaks of a healthy screen before it may call a defect.
  *
  * The rule is pure (`observeCursor`); `readCursors` reads one surface's DOM, `supervisorController` asks once a second.
  */

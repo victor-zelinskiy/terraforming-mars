@@ -373,6 +373,40 @@ export function aggregateOwner(files) {
   };
 }
 
+/**
+ * THE SHADOWS (stage 9 — `src/client/console/supervisor/shadowBook.ts`): what the laws of the screen that are still being MEASURED
+ * would have said, summed over the pass: class → words, tests, the first one. Printed and judged by nothing — a shadow that speaks
+ * of healthy screens is wrong itself, and one that proved true becomes a line with a shape, and leaves this list.
+ */
+export function aggregateShadows(files) {
+  const out = {};
+  for (const f of files) {
+    // (…and what an INSTRUMENT showed against the server's last view over a whole game: `truth/<instrument>` — `tests/e2e/displayTruth.ts`.)
+    const lies = {};
+    for (const lie of f.truth?.lies ?? []) {
+      const cls = `truth/${lie.instrument.startsWith('face/') ? 'face' : lie.instrument}`;
+      const row = lies[cls] ?? (lies[cls] = {n: 0, first: `${lie.instrument} shows ${lie.shown}, the view says ${lie.applied} — ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ', something moving' : ''}; ${lie.where}`});
+      row.n++;
+    }
+    for (const [cls, row] of [...Object.entries(f.coverage?.shadows ?? {}), ...Object.entries(lies)]) {
+      const sum = out[cls] ?? (out[cls] = {n: 0, tests: 0, first: row.first, in: f.title});
+      sum.n += row.n;
+      sum.tests++;
+    }
+  }
+  return Object.keys(out).length === 0 ? undefined : out;
+}
+
+export function renderShadows(shadows) {
+  if (shadows === undefined) {
+    return '';
+  }
+  const rows = Object.entries(shadows).sort((a, b) => b[1].tests - a[1].tests || b[1].n - a[1].n);
+  return [`\nTHE SHADOWS — laws still being measured, judged by nothing (${rows.length} class(es)):`,
+    ...rows.slice(0, 40).map(([cls, row]) => `  ${String(row.n).padStart(5)} in ${row.tests} test(s)  ${cls} — ${row.first.slice(0, 200)} (${row.in})`),
+    ...(rows.length > 40 ? [`  … and ${rows.length - 40} more in the report's file`] : [])].join('\n');
+}
+
 export function renderOwner(owner) {
   if (owner === undefined) {
     return '';
@@ -1770,7 +1804,8 @@ function main(argv) {
   const autopilot = aggregateAutopilot(files);
   // (THE STORIES are every pass's — a pass whose files carry no tally is a pass whose book nobody read, never «no stories».)
   const stories = aggregateStories(files);
-  const report = {at: new Date().toISOString(), dir: path.resolve(dir), ...aggregateCauseFiles(files), ...(coverage !== undefined ? {coverage} : {}), ...(owner !== undefined ? {owner} : {}),
+  const shadows = aggregateShadows(files);
+  const report = {at: new Date().toISOString(), dir: path.resolve(dir), ...aggregateCauseFiles(files), ...(coverage !== undefined ? {coverage} : {}), ...(shadows !== undefined ? {shadows} : {}), ...(owner !== undefined ? {owner} : {}),
     ...(autopilot !== undefined ? {autopilot} : {}), stories, ...(unreadable.length > 0 ? {unreadable} : {}), ...(expect !== undefined ? {expect} : {}),
     ...(asked !== undefined ? {tables: {asked: asked.length, repeat, notWalked: tablesNotWalked(files, asked, repeat)}} : {})};
   const against = flag('against');
@@ -1797,6 +1832,7 @@ function main(argv) {
   console.log(renderStories(stories, diff));
   console.log(renderCoverage(coverage));
   console.log(renderOwner(owner));
+  console.log(renderShadows(shadows));
   console.log(`\n→ ${out}`);
   if (flag('gate') === true || zero) {
     const verdict = zero ? zeroBar : gate;
