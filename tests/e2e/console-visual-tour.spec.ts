@@ -76,6 +76,16 @@ function stopsOf(page: Page, game = true): {note: (what: string) => Promise<void
   };
 }
 
+/**
+ * A press on a screen with NO GAME behind it. The drivers' `press` waits for the console's own word that a press is taken, and the
+ * menu has no such probe: every key of the walk cost half a minute, and ten minutes ended on the fifth door.
+ */
+async function menuPress(page: Page, code: string, beatMs: number): Promise<void> {
+  await page.keyboard.press(code);
+  await cinematicBeat(page, beatMs, 'the menu answers a key within its own motion');
+  await expect.poll(() => finiteMotion(page), {timeout: 3_000}).toBe(0).catch(() => undefined);
+}
+
 /** ANOTHER HUMAN SEAT'S OWN DOOR (`tests/testing/rivalSeat.ts`) — its view, and its answer stamped with its question's number. */
 function seatDoor(request: APIRequestContext, seat: string): SeatDoor {
   return {
@@ -237,18 +247,18 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       /** B, one level at a time, until the menu's own column has the cursor. */
       const home = async () => {
         for (let i = 0; i < 6 && !await atMenu(); i++) {
-          await press(page, 'Escape', 700);
+          await menuPress(page, 'Escape', 700);
         }
       };
       /** The menu's cursor on a door, and A. */
       const enter = async (door: string): Promise<boolean> => {
         for (let i = 0; i < doors.length + 2 && await cursorOn() !== door; i++) {
-          await press(page, 'ArrowDown', 200);
+          await menuPress(page, 'ArrowDown', 200);
         }
         if (await cursorOn() !== door) {
           return false;
         }
-        await press(page, 'Enter', 900);
+        await menuPress(page, 'Enter', 900);
         return true;
       };
 
@@ -260,16 +270,16 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         }
         await note(`«${door}»`);
         if (door === 'games' || door === 'campaigns') {
-          await press(page, 'KeyC', 900); // (L3: the finished ones)
+          await menuPress(page, 'KeyC', 900); // (L3: the finished ones)
           await note(`«${door}», the finished`);
         } else {
-          await press(page, 'Enter', 900);
+          await menuPress(page, 'Enter', 900);
           await note(`«${door}», one level deeper`);
         }
         if (door === 'admin') {
           // The history of the game: its generations, its saves — another save chosen, the rollback asked, never confirmed.
           for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'Enter']) {
-            await press(page, key, 500);
+            await menuPress(page, key, 500);
           }
           await note('«admin», a save chosen and the rollback asked');
         }
@@ -279,34 +289,34 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       // ── THE CREATOR: the mode, the crew with a seat added (the pickers), every deck, the test mode's card picker.
       if (await enter('create')) {
         await note('the creator, the mode');
-        await press(page, 'Enter', 900);
+        await menuPress(page, 'Enter', 900);
         await note('the creator, the crew');
         const adding = page.locator('.cm-type');
         for (let i = 0; i < 6 && await adding.count() === 0; i++) {
-          await press(page, 'ArrowDown', 250);
-          await press(page, 'Enter', 700);
+          await menuPress(page, 'ArrowDown', 250);
+          await menuPress(page, 'Enter', 700);
           await note(`the creator, the crew's row ${i + 2}`);
           if (await adding.count() === 0) {
-            await press(page, 'Escape', 700);
+            await menuPress(page, 'Escape', 700);
           }
         }
         for (const seat of ['a player', 'the bot']) {
           if (await adding.count() === 0) {
-            await press(page, 'Enter', 700);
+            await menuPress(page, 'Enter', 700);
           }
           if (seat === 'the bot') {
-            await press(page, 'ArrowRight', 300);
+            await menuPress(page, 'ArrowRight', 300);
           }
-          await press(page, 'Enter', 900);
+          await menuPress(page, 'Enter', 900);
           await note(`the creator, ${seat} taken from the picker`);
-          await press(page, 'Escape', 700);
+          await menuPress(page, 'Escape', 700);
           await note(`the creator, the crew after ${seat}`);
         }
         for (let deck = 0; deck < 4; deck++) {
-          await press(page, 'KeyE', 900);
+          await menuPress(page, 'KeyE', 900);
           await note(`the creator, deck ${deck + 2}`);
           for (const key of ['ArrowDown', 'ArrowRight', 'Enter']) {
-            await press(page, key, 400);
+            await menuPress(page, key, 400);
           }
           await note(`the creator, deck ${deck + 2}, a row pressed`);
         }
@@ -415,21 +425,21 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         await note(what);
         const missions = await map.count();
         for (let i = 0; i < missions; i++) {
-          await press(page, 'ArrowLeft', 400);
+          await menuPress(page, 'ArrowLeft', 400);
         }
         for (let i = 0; i < missions; i++) {
-          await press(page, 'KeyX', 700);
+          await menuPress(page, 'KeyX', 700);
           await note(`${what}, mission ${i + 1}`);
           for (let back = 0; back < 3 && await dossier.count() > 0; back++) {
-            await press(page, 'Escape', 600);
+            await menuPress(page, 'Escape', 600);
           }
-          await press(page, 'ArrowRight', 400);
+          await menuPress(page, 'ArrowRight', 400);
         }
       };
       await walkRoute('the map after the first mission');
       // (The seats' own shelves: what a line has carried.)
-      await press(page, 'ArrowDown', 500);
-      await press(page, 'KeyX', 700);
+      await menuPress(page, 'ArrowDown', 500);
+      await menuPress(page, 'KeyX', 700);
       await note('the map, a seat read');
       for (const places of [[1, 0], [0, 1], [0, 1]]) {
         await devCommit(request, id, places, {lineages: {0: ['Ecoline', 'ThorGate'], 1: ['Helion', 'PhoboLog']}});
