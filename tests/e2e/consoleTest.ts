@@ -857,7 +857,9 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     }
     try {
       if (screens !== undefined && page !== undefined && !page.isClosed()) {
-        const {judgeScreens} = await import('./screenCensus');
+        const {judgeScreens, letTheCensusLook} = await import('./screenCensus');
+        // (The screen the test ENDS on is owed its look like every one it left.)
+        await within('the last look', letTheCensusLook(page, (ms) => new Promise((done) => setTimeout(done, ms))));
         census.screens = judgeScreens(await within('screens', screens.stop()));
       }
     } catch (e) {

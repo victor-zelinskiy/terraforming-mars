@@ -242,6 +242,11 @@ async function awaitAbsorbersOpen(page: Page, code: string, names: ReadonlyArray
 export async function press(page: Page, code: string, settleMs = 700, opts: PressOptions = {}): Promise<void> {
   await timed('press', async () => {
     const gated = opts.absorbed !== 'allow';
+    if (gated && process.env.TM_E2E_VISUAL_CENSUS === '1' && fastPressOn()) {
+      // (A census pass only, and no timing spec: the screen this press leaves is looked at before it is left — `screenCensus.ts`.)
+      const {letTheCensusLook} = await import('./screenCensus');
+      await letTheCensusLook(page, (ms) => pollPause(page, ms));
+    }
     if (gated) {
       await awaitInputAccepted(page, code);
     } else {
