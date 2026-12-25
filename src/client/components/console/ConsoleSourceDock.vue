@@ -16,7 +16,7 @@
          face (the composer's `actcardwrap` idiom), so the two rects differ by
          scale alone. -->
     <div v-if="cardName !== undefined" class="con-src__card" :data-motion-anchor="motionAnchor">
-      <Card :card="{name: cardName}" :key="cardName" />
+      <Card :card="faceModel ?? {name: cardName}" :key="cardName" />
     </div>
 
     <!-- A TURMOIL REDUX RESOLUTION is not a project card and must never be
@@ -100,6 +100,7 @@ import BonusCardFace from '@/client/components/marsbot/BonusCardFace.vue';
 import {BonusCardId} from '@/common/automa/AutomaTypes';
 import {BonusCardContext} from '@/common/automa/BonusCardData';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
 import {Message} from '@/common/logs/Message';
 import {$t, translateMessage, translateText} from '@/client/directives/i18n';
 import {PromptSourceView} from '@/client/console/promptSource';
@@ -122,6 +123,11 @@ const props = defineProps({
    * drawn; the command bar still opens the real face fullscreen.
    */
   chip: {type: Boolean, default: false},
+  /**
+   * The card as it stands on the table — what lies on it is printed on its face. Without it a source that holds resources reads
+   * «0» («a card face needs its live model»). A model of another card is not taken.
+   */
+  model: {type: Object as PropType<CardModel>, default: undefined},
   /**
    * The surface-motion anchor id (`card:<name>`) this dock's card face
    * ANSWERS TO — set by a host whose card TRAVELS into it from another
@@ -151,6 +157,9 @@ const resolutionVm = computed((): PremiumCardVM | undefined => {
 /** The card face to draw — none in chip mode (it names, never draws). */
 const cardName = computed((): CardName | undefined => {
   return props.chip ? undefined : props.view.card;
+});
+const faceModel = computed((): CardModel | undefined => {
+  return props.model?.name === cardName.value ? props.model : undefined;
 });
 /** The MarsBot bonus card face to draw — same rule as `cardName`. */
 const bonusCard = computed((): {id: BonusCardId, ctx: BonusCardContext} | undefined => {

@@ -1575,7 +1575,8 @@ export function createCommandBarController(shell: CommandBarPort) {
       const playable = shell.handEntries[consoleState.handIndex]?.playable === true;
       const cmds: Array<ConsoleCommand> = [
         {control: 'confirm', label: 'Play now', enabled: playable},
-        {control: 'secondary', label: 'Inspect'},
+        // (An empty hand has no card under the cursor to look at: «Осмотреть» stood lit under «Нет карт на руке».)
+        {control: 'secondary', label: 'Inspect', ...(shell.handEntries.length === 0 ? {enabled: false} : {})},
       ];
       // The tag filter owns LT/RT (+ R3 reset) — shown only when there's a
       // real tag to filter by (more options than just "All"). This is the
