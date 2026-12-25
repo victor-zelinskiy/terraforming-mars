@@ -19,6 +19,7 @@ import {SelectSpaceModel} from '../../src/common/models/PlayerInputModel';
 import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
 import {PartyName} from '../../src/common/turmoil/PartyName';
+import {Tag} from '../../src/common/cards/Tag';
 import {TileType} from '../../src/common/TileType';
 import {MarsBotCorpId} from '../../src/common/automa/AutomaTypes';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
@@ -361,6 +362,45 @@ describe('the cell pays what its dossier says', () => {
     game.addCity(human, cell);
     runAllActions(game);
     expect(bot.megaCredits - before).eq(2);
+  });
+
+  it('the storms\' rating is the bot\'s where its corporation answers the ocean with an ocean of its own (Lakefront Resorts)', () => {
+    for (const armed of [true, false]) {
+      const [game, human, bot] = testAutomaGame({aresExtension: true, aresHazards: false, corporation: MarsBotCorpId.C35_LAKEFRONT_RESORTS}, `cell-storm-${armed}`);
+      game.playerIsFinishedWithResearchPhase(human);
+      const automa = game.automa!;
+      const track = automa.board.tracks[automa.board.getTrackIndexForTag(Tag.BUILDING)!];
+      track.position = track.definition.layout.findIndex((action, at) => at > 0 && action === 'ocean') - 1;
+      expect(track.peek(), 'the track\'s next space is an ocean').eq('ocean');
+      automa.corpResources = armed ? 1 : 0;
+      for (const key of ['erosionOceanCount', 'severeErosionTemperature', 'severeDustStormOxygen'] as const) {
+        game.aresData!.hazardData[key] = {threshold: 999, available: true};
+      }
+      game.aresData!.hazardData.removeDustStormsOceanCount = {threshold: game.board.getOceanSpaces().length + 1, available: true};
+      const cell = game.board.getAvailableSpacesForOcean(human)[0];
+      const preview = boardCellPreview(human, cell, 'ocean', {tileType: TileType.OCEAN});
+      const [mine, his] = [human.terraformRating, bot.terraformRating];
+      expect(told(preview, 'tr'), `armed ${armed}: the ocean's step, and the event's where nobody is before it`).eq(armed ? 1 : 2);
+      expect(told(preview, 'tr', {color: bot.color})).eq(armed ? 1 : 0);
+      game.addOcean(human, cell);
+      runAllActions(game);
+      expect(human.terraformRating - mine).eq(armed ? 1 : 2);
+      expect(bot.terraformRating - his, 'the event\'s, and its own ocean\'s').eq(armed ? 2 : 0);
+    }
+  });
+
+  it('the World Government\'s tile on a marked area pays its three to nobody (Arcadian Communities)', () => {
+    const [game, player] = table();
+    player.playedCards.push(new ArcadianCommunities());
+    const cell = quietCell(game, player);
+    cell.player = player;
+    expect(told(boardCellPreview(player, cell, 'land', {tileType: TileType.OCEAN}), 'megacredits'), 'CONTROL: in the action phase it does').eq(3);
+    game.phase = Phase.SOLAR;
+    expect(told(boardCellPreview(player, cell, 'land', {tileType: TileType.OCEAN}), 'megacredits')).eq(0);
+    const before = player.megaCredits;
+    game.addOcean(player, cell);
+    runAllActions(game);
+    expect(player.megaCredits).eq(before);
   });
 
   it('Mining Area\'s prompt names its tile, so the cell can answer for it', () => {
