@@ -264,7 +264,9 @@
     box-sizing: border-box;
     border-radius: 0.6rem;
     border: 0.05rem solid rgba(150, 175, 205, 0.22);
-    background: linear-gradient(180deg, rgba(13, 21, 32, 0.97) 0%, rgba(8, 14, 22, 0.97) 100%);
+    /* OPAQUE: it lies over a sheet of the same type and size, and three parts in a hundred of its bright figures read as a ghost
+     * between the lines of this one (the visual tour, «Ресурсы на конец партии» over the player's card). */
+    background: linear-gradient(180deg, rgb(13, 21, 32) 0%, rgb(8, 14, 22) 100%);
     box-shadow: 0 0.6rem 2.2rem rgba(0, 0, 0, 0.55);
     animation: con-egov-detail-in calc(240ms * var(--motion-scale, 1)) @con-ease-enter backwards;
     overflow: hidden;
@@ -1128,7 +1130,19 @@
     gap: 0.3rem;
     min-height: 0;
 }
-.con-ovt__ro-eps--lone { margin-top: 0.8rem; max-width: 34rem; }
+/* The facts of a game too short for a chart: a column of marks and a column of sentences — the empty state centres its two lines
+ * of words, and the three facts under them had each a middle of its own. */
+.con-ovt__ro-eps--lone {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.5rem 0.8rem;
+    margin-top: 0.8rem;
+    max-width: 46rem;
+    text-align: left;
+    .con-ovt__ro-ep { display: contents; }
+    .con-ovt__ro-badge { justify-self: end; }
+}
 .con-ovt__ro-ep {
     display: flex;
     align-items: baseline;
