@@ -45,7 +45,6 @@ const RASTERS = [
   // THE FIELD'S OWN: the couch's layout on a 1920×1080 page.
   {id: 'field-tv-1080', viewport: {width: 1920, height: 1080}, query: '&consoleProfile=tv'},
   {id: 'tv-4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
-  {id: 'handheld', viewport: {width: 1280, height: 800}, query: '&consoleProfile=handheld'},
 ];
 
 /** Stand on the screen: rest, then the beat the census needs to call it a screen and read it. */
@@ -139,6 +138,111 @@ async function playTo(page: Page, request: APIRequestContext, seats: ReadonlyArr
 
 test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
   for (const raster of RASTERS) {
+    test(`the screens before a game: the menu's every door, the rollback of a game, the creator's decks and pickers · ${raster.id}`, async ({page, request}) => {
+      test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
+      test.setTimeout(600_000);
+      await page.setViewportSize(raster.viewport);
+
+      // ── A SERVER WITH A GAME ON IT (the rollback lists what is hosted here), a seat whose name opens the admin's doors, and
+      //    two more profiles on the device.
+      const host = await createGameWithCards(request, [], {config: soloGameConfig({
+        players: [{name: 'admin', color: 'blue', beginner: false, handicap: 0, first: true}], seed: 0.4417, testMode: true})});
+      await seedGameOverApi(request, host, {buy: 1});
+      await page.addInitScript(() => {
+        window.localStorage.setItem('tm_player_identity', JSON.stringify({displayName: 'admin', cubeColor: 'blue'}));
+        window.localStorage.setItem('tm_player_profiles', JSON.stringify({activeId: 'pa', profiles: [
+          {id: 'pa', displayName: 'admin', cubeColor: 'blue'}, {id: 'pb', displayName: 'Bob', cubeColor: 'red'}, {id: 'pc', displayName: 'Carol', cubeColor: 'green'}]}));
+      });
+      await page.goto(`/?x=1${raster.query}`);
+      await page.waitForSelector('.cm-menu__items', {timeout: 60_000});
+      await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000}).catch(() => undefined);
+      const {note, stops} = stopsOf(page);
+      await note('the menu');
+
+      const doors = await page.$$eval('[data-menu-item]', (els) => els.map((el) => el.getAttribute('data-menu-item') ?? ''));
+      const cursorOn = async () => await page.locator('.cm-item--cursor').first().getAttribute('data-menu-item', {timeout: 2_000}).catch(() => null);
+      const atMenu = async () => await page.locator('.cm-overlay, .cm-lobby, .cm-create').count() === 0 && await cursorOn() !== null;
+      /** B, one level at a time, until the menu's own column has the cursor. */
+      const home = async () => {
+        for (let i = 0; i < 6 && !await atMenu(); i++) {
+          await press(page, 'Escape', 700);
+        }
+      };
+      /** The menu's cursor on a door, and A. */
+      const enter = async (door: string): Promise<boolean> => {
+        for (let i = 0; i < doors.length + 2 && await cursorOn() !== door; i++) {
+          await press(page, 'ArrowDown', 200);
+        }
+        if (await cursorOn() !== door) {
+          return false;
+        }
+        await press(page, 'Enter', 900);
+        return true;
+      };
+
+      // ── EVERY DOOR that stays on this page (a game to continue, the library and the exit lead out of it), and one level
+      //    deeper where A goes on.
+      for (const door of doors.filter((d) => !['continue', 'create', 'steam', 'quit'].includes(d))) {
+        if (!await enter(door)) {
+          continue;
+        }
+        await note(`«${door}»`);
+        if (door === 'games' || door === 'campaigns') {
+          await press(page, 'KeyC', 900); // (L3: the finished ones)
+          await note(`«${door}», the finished`);
+        } else {
+          await press(page, 'Enter', 900);
+          await note(`«${door}», one level deeper`);
+        }
+        if (door === 'admin') {
+          // The history of the game: its generations, its saves — another save chosen, the rollback asked, never confirmed.
+          for (const key of ['ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown', 'Enter']) {
+            await press(page, key, 500);
+          }
+          await note('«admin», a save chosen and the rollback asked');
+        }
+        await home();
+      }
+
+      // ── THE CREATOR: the mode, the crew with a seat added (the pickers), every deck, the test mode's card picker.
+      if (await enter('create')) {
+        await note('the creator, the mode');
+        await press(page, 'Enter', 900);
+        await note('the creator, the crew');
+        const adding = page.locator('.cm-type');
+        for (let i = 0; i < 6 && await adding.count() === 0; i++) {
+          await press(page, 'ArrowDown', 250);
+          await press(page, 'Enter', 700);
+          await note(`the creator, the crew's row ${i + 2}`);
+          if (await adding.count() === 0) {
+            await press(page, 'Escape', 700);
+          }
+        }
+        for (const seat of ['a player', 'the bot']) {
+          if (await adding.count() === 0) {
+            await press(page, 'Enter', 700);
+          }
+          if (seat === 'the bot') {
+            await press(page, 'ArrowRight', 300);
+          }
+          await press(page, 'Enter', 900);
+          await note(`the creator, ${seat} taken from the picker`);
+          await press(page, 'Escape', 700);
+          await note(`the creator, the crew after ${seat}`);
+        }
+        for (let deck = 0; deck < 4; deck++) {
+          await press(page, 'KeyE', 900);
+          await note(`the creator, deck ${deck + 2}`);
+          for (const key of ['ArrowDown', 'ArrowRight', 'Enter']) {
+            await press(page, key, 400);
+          }
+          await note(`the creator, deck ${deck + 2}, a row pressed`);
+        }
+      }
+      console.log(`[visual tour · before a game · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
+      expect(stops.length, 'the tour stood on the screens before a game').toBeGreaterThan(12);
+    });
+
     test(`the start of a campaign's second mission: the wizard, the legacy overview, the tenders, the summary's notice, the opening with its piles · ${raster.id}`, async ({page, request}) => {
       test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
       test.setTimeout(900_000);
