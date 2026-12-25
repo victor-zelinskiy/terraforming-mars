@@ -416,6 +416,12 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({text: '⚠ hidden', tight: [1, 1]})])), 'a sign nobody sees is not listed').to.deep.equal([]);
     });
 
+    it('A PLATE KEEPS TO ITS COLUMN: one that runs past the edge its neighbours keep is named by the column', () => {
+      const out = judgeLayout({viewport: [1920, 1080], page: [1920, 1080], texts: [], skipped: 0,
+        jutting: [{sig: 'div.con-src__plate', column: 'div.con-context__source', label: 'ИСТОЧНИК', box: [1497, 278, 415, 38], px: 23}]});
+      expect(out.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['frame-out', 'frame/out/div.con-src__plate/div.con-context__source', 23]]);
+    });
+
     it('ONE SCREEN AT A TIME: another screen standing with the board\'s quick wheel is named by it; the wheel alone is silent', () => {
       const together = judgeLayout({...screen([text()]), wheelWith: 'reveal'});
       expect(together.map((f) => [f.kind, f.cls])).to.deep.equal([['over-wheel', 'surfaces/over-wheel/reveal']]);

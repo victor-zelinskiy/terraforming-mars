@@ -1061,6 +1061,53 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   out.empties = empties;
 
+  // ── A PLATE KEEPS TO ITS COLUMN ──────────────────────────────────────────
+  // (The placement panel's «ИСТОЧНИК · Бонусная отметка температуры» stood 12 px past the edge every other plate of the panel keeps:
+  // its words were whole, its frame was whole, and no rule asked where the frame stood — an eye found it, 2026-12-25. Asked of a box
+  // that draws a frame of its own and stands in the FLOW: the first ancestor it runs out of sideways, up to the one that clips,
+  // is placed by itself, is moved by a transform, or is a tile — there the run's own question, `outside`, takes over.)
+  const jutting: Array<{sig: string, column: string, label: string, box: Box, px: number}> = [];
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('[class*="con-"], [class*="cm-"]'))) {
+    if (jutting.length >= 40) {
+      break;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < 40 || r.height < 14 || r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight) {
+      continue;
+    }
+    let column: HTMLElement | null = el.parentElement;
+    let past = 0;
+    for (let up = 0; up < 4 && column !== null && column !== document.body; up++, column = column.parentElement) {
+      const c = column.getBoundingClientRect();
+      past = c.width < r.width / 3 ? 0 : Math.max(r.right - c.right, c.left - r.left);
+      if (past > 4) {
+        break;
+      }
+    }
+    if (past <= 4 || column === null || column === document.body) {
+      continue;
+    }
+    // (Moved on purpose — by a transform, an offset, a negative margin — is where its author put it.)
+    const still = (cs: CSSStyleDeclaration): boolean => (cs.position === 'static' || (cs.position === 'relative' && (parseFloat(cs.left) || 0) === 0)) &&
+      cs.transform === 'none' && cs.translate === 'none' && parseFloat(cs.marginLeft) >= 0 && parseFloat(cs.marginRight) >= 0;
+    const own = getComputedStyle(el);
+    if (!still(own) || own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || !visible(el) || through(el) < 0.5) {
+      continue;
+    }
+    let flows = true;
+    for (let a: HTMLElement | null = el.parentElement; a !== null && flows; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      flows = cs.display === 'contents' || (cs.overflowX === 'visible' && (a === column || (still(cs) && !framed(cs))));
+      if (a === column) {
+        break;
+      }
+    }
+    if (flows) {
+      jutting.push({sig: sigOf(el), column: sigOf(column), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
+    }
+  }
+  out.jutting = jutting;
+
   // ── A PICTURE LARGER THAN ITS BOX ───────────────────────────────────────────────────────────────────────────────
   // (A sprite whose rule says no size — `background: url(…) no-repeat` — is painted at its file's own: a box of 1.2em
   // shows a corner of it. The file's size is asked of the browser's own cache; a picture not read yet is asked on the

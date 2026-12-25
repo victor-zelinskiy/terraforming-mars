@@ -193,6 +193,8 @@ export type LayoutRead = {
   units?: Array<UnitMeasure>,
   /** The framed bands of the screen with nothing painted in them (absent in a read older than the question). */
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
+  /** A plate in the flow that runs out of its column sideways: the first ancestor it is wider than, and by how much. */
+  jutting?: Array<{sig: string, column: string, label: string, box: [number, number, number, number], px: number}>,
   /** The pictures painted at their FILE's size in a smaller box — a corner of them shows (absent in a read older than the question):
    *  the file's size and the box's, both in the box's own pixels. */
   crops?: Array<{sig: string, label: string, box: [number, number, number, number], art: [number, number], own: [number, number], file: string}>,
@@ -202,7 +204,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -515,6 +517,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     findings.push({
       cls: `frame/empty/${e.sig}`, kind: 'empty-frame', sig: e.sig, label: e.label, px: r1(e.box[3]),
       detail: `a framed band of ${e.box[2]}×${e.box[3]} at ${e.box[0]},${e.box[1]} with nothing painted in it`,
+    });
+  }
+  for (const j of read.jutting ?? []) {
+    findings.push({
+      cls: `frame/out/${j.sig}/${j.column}`, kind: 'frame-out', sig: j.sig, label: j.label, px: j.px,
+      detail: `a plate of ${j.box[2]}×${j.box[3]} at ${j.box[0]},${j.box[1]} stands ${j.px} px past the edge of ${j.column}`,
     });
   }
   for (const c of read.crops ?? []) {

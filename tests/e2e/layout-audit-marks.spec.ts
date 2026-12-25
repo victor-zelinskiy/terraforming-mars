@@ -55,3 +55,24 @@ test('a cursor that lies over the words beside its tile is read off the page —
   expect((read.rings ?? []).length, 'four tiles wear the ring').toBe(4);
   expect((read.touched ?? []).map((t) => t.text).sort(), JSON.stringify(read.touched)).toEqual(['Открытый конкурс', 'Реструктуризация']);
 });
+
+/**
+ * …AND OF «A PLATE KEEPS TO ITS COLUMN» (`frame/out`): the plate of a source that may not shrink ran past the edge every other plate of
+ * its panel keeps. Named: that plate, however deep in the line it stands. Not: one that wraps, one moved on purpose (a transform, a
+ * negative margin, a place of its own), one inside a list that scrolls sideways, and the words of a tile, which have a question of their own.
+ */
+const COLUMN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
+  <style>.con-p { background: #124; color: #fff; white-space: nowrap } .con-col { width: 200px; margin: 10px }</style>
+  <div class="con-col"><div class="con-p con-kept">в своей колонке</div>
+    <div class="con-line" style="display: flex"><div class="con-root" style="flex-shrink: 0"><div class="con-p con-long">Источник · Бонусная отметка температуры</div></div></div></div>
+  <div class="con-col"><div class="con-p con-wraps" style="white-space: normal">Источник · Бонусная отметка температуры</div></div>
+  <div class="con-col"><div class="con-p con-moved" style="width: 200px; transform: translateX(40px)">сдвинута</div><div class="con-p con-pulled" style="margin-right: -40px">шире на поля</div></div>
+  <div class="con-col" style="position: relative; height: 40px"><div class="con-p con-placed" style="position: absolute; width: 320px">поставлена сама</div></div>
+  <div class="con-col" style="overflow-x: auto"><div class="con-p con-listed" style="width: 320px">в листаемом ряду</div></div>
+</body></html>`;
+
+test('a plate that runs past the edge of its column is read off the page — a wrapped, a moved, a placed and a scrolled one are not', async ({page}) => {
+  await page.setContent(COLUMN);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect((read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`), JSON.stringify(read.jutting)).toEqual(['div.con-p.con-long ← div.con-line']);
+});
