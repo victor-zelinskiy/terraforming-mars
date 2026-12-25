@@ -505,7 +505,7 @@ import {retractWorkspaceOutcomeSlot, workspaceOutcomeState, setWorkspaceOutcomeS
 import {
   setWorkspaceFrameSlot, setWorkspaceFrameStage, setWorkspaceFrameSubject,
   workspaceFrameEmblem, workspaceFrameHost, workspaceFrameIndex, workspaceFrameIsOverlay, workspaceFrameKnown,
-  workspaceFrameParked, workspaceFrameStage, workspaceStackCrumb, workspaceStackRootKind,
+  workspaceFrameParked, workspaceFrameStage, workspaceStackCrumb, workspaceStackRootKind, workspaceFrameStand,
 } from '@/client/console/consoleWorkspaceStack';
 import {colonyResolutionUi, colonyRevealSourceOf, revealIsOwnerBonus} from '@/client/console/colonyTrade/colonyResolution';
 import {settlementStageText, settlementTable} from '@/client/console/colonyTrade/settlementTable';
@@ -2473,6 +2473,13 @@ watch(() => outcomeSlotSelector.value, (selector: string, previous: string | und
 // the frame above teleports into.
 watch(() => frameSlotSelector.value, (selector: string): void => {
   setWorkspaceFrameSlot('colonies', selector);
+}, {flush: 'post'});
+// (…and per STAND of the frame: taken back from the board inside its own leave, this section is the same instance, and
+// the frame that returned has no zone — `workspaceFrameStand`, #498.)
+watch(() => workspaceFrameStand('colonies'), (stand: number): void => {
+  if (stand !== 0 && frameSlotSelector.value !== '') {
+    setWorkspaceFrameSlot('colonies', frameSlotSelector.value);
+  }
 }, {flush: 'post'});
 // THE RESOLUTION'S FALLING EDGE auto-folds the focus stage back to the
 // overview: the trade (fleet → waves → payout → glide → settle) or the
