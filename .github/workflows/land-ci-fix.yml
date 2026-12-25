@@ -4,7 +4,7 @@ name: Land ci-fix
 # it pushes a branch `claude/ci-fix-<issue>-<slug>` and opens a pull request that says `Fixes #<issue>`. From there
 # the repository works by itself, with nobody's hand on it (scripts/ci/land.mjs, read from `main`):
 #
-#   the pull request appears or moves  →  it is labelled, judged by WHAT IT IS and WHAT IT TOUCHES
+#   `CI` of the pull request STARTS     →  it is labelled, judged by WHAT IT IS and WHAT IT TOUCHES
 #                                         (scripts/ci/landRules.mjs), and its PROOF is started on its branch — the
 #                                         re-run the finding's own issue names
 #   `CI` of its head commit ends       →  judged again, waiting for the proof if it still runs; red → refused in
@@ -16,14 +16,19 @@ name: Land ci-fix
 #                                         of a landed commit filed — a run started with a workflow's own token raises
 #                                         NO event when it ends, so nothing here may hang on an event arriving
 #
-# `pull_request_target` and `workflow_run` run the workflow and the script of the BASE branch with a write token;
-# nothing of the pull request is ever installed or executed here — it is only read and applied by git.
+# `workflow_run` runs the workflow and the script of the BASE branch with a write token; nothing of the pull request is
+# ever installed or executed here — it is only read and applied by git.
+#
+# THE PULL REQUEST'S OWN EVENT IS NOT LISTENED TO: GitHub refuses the «target» kind of it on a public repository by
+# default (2026-12-25, #487 / #488: `startup_failure`, no job, no log — the pull request unlabelled, its proof not
+# started). `CI` starts on every pull request and on every new commit of it, so ITS start is the same news, and no
+# policy of the repository has to be loosened for it.
+#
+# The list is `CI` and every workflow a finding can name as its proof (guard: tests/ci/landRules.spec.ts).
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize, ready_for_review]
   workflow_run:
-    workflows: ['CI', 'Playwright E2E', 'Monkey', 'Freeze gate']
-    types: [completed]
+    workflows: ['CI', 'Playwright E2E', 'Monkey', 'Freeze gate', 'Engine fuzz']
+    types: [requested, completed]
   schedule:
     - cron: '7,37 * * * *'
   workflow_dispatch:
@@ -42,7 +47,7 @@ permissions:
 # One judgement at a time for a branch (a later event sees everything an earlier one saw). Two branches may land side
 # by side: the push is retried on the new tip, each landing taking the next version above the one before it.
 concurrency:
-  group: land-ci-fix-${{ github.event.pull_request.head.ref || github.event.workflow_run.head_branch || inputs.pr || 'sweep' }}
+  group: land-ci-fix-${{ github.event.workflow_run.head_branch || inputs.pr || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
@@ -51,10 +56,10 @@ jobs:
     # Only the lane's own branches of THIS repository — every other pull request and run passes by untouched.
     if: >-
       ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
-        || (github.event_name == 'pull_request_target'
-            && startsWith(github.event.pull_request.head.ref, 'claude/ci-fix-')
-            && github.event.pull_request.head.repo.full_name == github.repository)
         || (github.event_name == 'workflow_run'
+            && (github.event.action == 'completed'
+                || (github.event.action == 'requested' && github.event.workflow_run.name == 'CI'
+                    && github.event.workflow_run.event == 'pull_request'))
             && startsWith(github.event.workflow_run.head_branch, 'claude/ci-fix-')
             && github.event.workflow_run.head_repository.full_name == github.repository) }}
     runs-on: ubuntu-latest
@@ -66,14 +71,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
-          PR_OF_EVENT: ${{ github.event.pull_request.number || inputs.pr }}
+          ACTION: ${{ github.event.action }}
+          PR_OF_EVENT: ${{ inputs.pr }}
           BRANCH_OF_RUN: ${{ github.event.workflow_run.head_branch }}
         run: |
           MODE=judge
           PRS="$PR_OF_EVENT"
-          if [ "$EVENT" = "pull_request_target" ]; then
-            MODE=open
-          elif [ "$EVENT" = "workflow_run" ]; then
+          if [ "$EVENT" = "workflow_run" ]; then
+            if [ "$ACTION" = "requested" ]; then MODE=open; fi
             PRS=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH_OF_RUN" --base main --state open --json number --jq '.[0].number // empty')
           elif [ -z "$PRS" ]; then
             MODE=sweep
@@ -107,14 +112,18 @@ jobs:
           MODE: ${{ steps.what.outputs.mode }}
           PRS: ${{ steps.what.outputs.prs }}
         run: |
+          # (One pull request that could not be judged does not keep the next from its judgement — and it is not hidden
+          # behind a warning either: the run ends red, and `CI findings` files a red run of this workflow.)
+          FAILED=
           for PR in $PRS; do
             case "$MODE" in
               open) node scripts/ci/land.mjs "$PR" --open;;
               # `CI` ended (or somebody asked): the proof may still run — it is waited for, bounded.
               judge) node scripts/ci/land.mjs "$PR" --wait 50;;
-              sweep) node scripts/ci/land.mjs "$PR" || echo "::warning::the judgement of #$PR failed";;
+              sweep) node scripts/ci/land.mjs "$PR" || FAILED="$FAILED #$PR";;
             esac
           done
+          if [ -n "$FAILED" ]; then echo "::error::the judgement failed for:$FAILED"; exit 1; fi
       - name: File a red run of a landed commit
         if: ${{ steps.what.outputs.red != '' }}
         env:

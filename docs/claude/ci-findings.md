@@ -22,9 +22,10 @@ a workflow run ──► findings (one JSON shape) ──► scripts/ci/findings
 | `Monkey` (`monkey.yml`) — the real-browser monkey | 03:13 nightly (plain, the seed of the day) · Sunday 07:13 / 10:13 / 13:13 / 16:13 / 19:13: `cpu4` · `net400` · `reload` · `duo` · `hidden` | a NEW cause class · a stall never cured · a table it was asked for and nobody walked, by name · a run with no verdict |
 | `Autopilot` (`autopilot.yml`) — WHOLE GAMES through the real console: the bottle (a table from its first press to the final scoring, minutes a game) and a real browser (solo against MarsBot, 10 – 20 min a game) | 05:23 nightly: 24 fresh games in the bottle and the browser, 6 of them by the PLAYER too (the same tables and presses by a gamepad, on the TV profile, at the product's own pace), four jobs of the bottle and four of the pages at a time · by hand (`-f from= -f games= -f where=both\|bottle\|browser\|player\|all`). A scheduled run has no inputs: `scripts/ci/autopilot-plan.mjs` decides every value, and the jobs read the plan alone | a NEW cause class against the world's baseline (`tests/client/bottle/autopilotBaseline.json` — what the bottle cannot see; `tests/e2e/autopilotBaseline.json` — none, for the browser's and the player's games) · a whole game STUCK · the last line taken (a rebuild) · the one-owner / beat law not at zero; source `autopilot`, repeated by the GAME's number |
 | `CI` (`main.yml`) · `Release Electron App` (`release.yml`) | every push — watched by `CI findings` (`ci-findings.yml`, a `workflow_run` AFTER the run ended; a cancelled run is not a finding) | a RED run: one issue per failed JOB |
+| EVERY workflow above and below, when GitHub REFUSED TO START it (`startup_failure` on `main`) — watched by `CI findings` | — | one `broken-run` per workflow, «did not start»: such a run has no job and no log, so nothing inside it could file anything (2026-12-25: `Land ci-fix` had stood so, and its half-hourly sweep had ended on a usage line since 2026-11-17 behind a warning nobody read — its red runs are filed too now) |
 | `Reactive census` (`reactive-census.yml`) | 01:41 UTC nightly · by hand — a tour of the console's screens between two heap snapshots (`TM_E2E_REACTIVE_CENSUS=gate`); watched by `CI findings` like a push's run | a RED job: one issue (`src:reactive-census`) — a getter whose unwatched computeds grow at every visit, named by its source line in the job's log and in `reactive-census.txt` |
 | `Sentry findings` (`sentry-findings.yml`) — what REAL sessions reported (the box, a player's machine) | 04:41 nightly, before the morning triage | one issue per unresolved Sentry issue seen in the last 26 h (= one cause class): kind `field`, source `sentry` |
-| `Land ci-fix` (`land-ci-fix.yml`) | when a pull request from a `claude/ci-fix-*` branch appears, when `CI` of its head commit ends, and every half hour (the sweep) | nothing — it starts the fix's proof, lands the fix or refuses it in writing (§ 3b) |
+| `Land ci-fix` (`land-ci-fix.yml`) | when `CI` of a pull request from a `claude/ci-fix-*` branch starts, when it (or the proof) ends, and every half hour (the sweep) | nothing — it starts the fix's proof, lands the fix or refuses it in writing (§ 3b) |
 
 **GITHUB'S SCHEDULER IS LATE, AND MAY SKIP** (the first night, 2026-11-17/18: a half-hourly sweep added at 15:55 UTC fired for the first time at 23:27 — once; the gate's 23:30 had not come by 00:15, and the night's set was started by hand). A cron is never on the hour or the half hour (the scheduler is at its latest there), and **a night whose runs did not start is a fact to CHECK, not to assume**: `gh run list --event schedule --limit 10`. A night that keeps being skipped is started by something that has a clock of its own.
 
@@ -274,10 +275,13 @@ any `*Baseline.json` ratchet): a baseline row is a decision of a working session
 `Land ci-fix` (`.github/workflows/land-ci-fix.yml` → `scripts/ci/land.mjs`, both read from `main` — nothing of the
 pull request is ever installed or executed) watches the lane's own branches, `claude/ci-fix-*` of this repository:
 
-1. **The pull request appears (or gains a commit)** → it is labelled `ci-fix` and judged by WHAT IT IS and WHAT IT
-   TOUCHES; refused at sight, in writing, or its **PROOF is started on its branch — the re-run that the finding's own
-   issue names** (a hidden `ci-proof` marker written by the run that FOUND the defect: the same test by its title, the
-   same table by the same seed and perturbation). What proves a fix is never chosen by whoever fixes it.
+1. **The pull request appears (or gains a commit)** — heard as the START of its `CI` → it is labelled `ci-fix` and
+   judged by WHAT IT IS and WHAT IT TOUCHES; refused at sight, in writing, or its **PROOF is started on its branch —
+   the re-run that the finding's own issue names** (a hidden `ci-proof` marker written by the run that FOUND the
+   defect: the same test by its title, the same table by the same seed and perturbation, the same game of the engine
+   fuzz by its seed). What proves a fix is never chosen by whoever fixes it. (The pull request's own event is not
+   listened to: GitHub refuses `pull_request_target` on a public repository by default, and since that change the run
+   ended as `startup_failure` with no job and no log — seen on 2026-12-25, #487 / #488. No policy was loosened.)
 2. **`CI` of its head commit ends** → judged again, WAITING for the proof if it still runs (bounded). Red → refused
    in writing, once. **Both green → LANDED.**
 3. **THE SWEEP, every half hour** — every open pull request of the lane is judged again (a proof nobody started is
@@ -290,7 +294,7 @@ pull request is ever installed or executed) watches the lane's own branches, `cl
 | what it is | an open, non-draft pull request to `main` from a `claude/ci-fix-<issue>-<slug>` branch of this repository, its body saying `Fixes #<issue>` for that one open `ci-finding` issue |
 | what it touches | `scripts/ci/landRules.mjs` (guard `tests/ci/landRules.spec.ts`): never a workflow, a script, a hook, a document, the version or a dependency, a baseline, the bottle harness, the server, the shared models, the translations, the flow kernel / the transport / the wait graph, a liveness net, the hold registry, the desktop shell |
 | how large | at most 12 files and 600 lines; of the PRODUCT (`src/**`) at most 3 files and 80 lines, and never without a spec in the same diff |
-| what proves it | on its HEAD commit: `CI` green on the pull request, and the proof its issue names green (`Playwright E2E` on one shard — a grep that matches nothing is red, so a green proof is a test that RAN; a FLAKY test by RATE — the hunt, `repeat_each=20 retries=0` (`tests.md` law 10); `Monkey` / `Freeze gate` on the finding's table). A red job of a push (`src:ci`) is proven by `CI` alone; a finding that names no re-run (a flood, a run with no verdict, a release) is not the lane's to land |
+| what proves it | on its HEAD commit: `CI` green on the pull request, and the proof its issue names green (`Playwright E2E` on one shard — a grep that matches nothing is red, so a green proof is a test that RAN; a FLAKY test by RATE — the hunt, `repeat_each=20 retries=0` (`tests.md` law 10); `Monkey` / `Freeze gate` on the finding's table; `Engine fuzz` on the finding's one game). A red job of a push (`src:ci`) is proven by `CI` alone; a finding that names no re-run (a flood, a run with no verdict, a release) is not the lane's to land |
 | whether it still applies | squashed onto the tip of `main` it changes exactly the files it was judged by |
 
 **Landed** = the change squashed onto `main` as ONE commit with the next free version (`scripts/version.mjs` — the

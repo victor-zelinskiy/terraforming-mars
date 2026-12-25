@@ -7,9 +7,10 @@
  * says `Fixes #<issue>`. Everything after that is this script, run by `.github/workflows/land-ci-fix.yml` from the
  * checkout of `main`:
  *
- *   node scripts/ci/land.mjs <pr> --open     the pull request appeared or moved: label it, judge WHAT IT IS and WHAT
- *                                            IT TOUCHES, and start the PROOF — the re-run the finding's own issue
- *                                            names (`<!-- ci-proof:… -->`, written by scripts/ci/findings.mjs)
+ *   node scripts/ci/land.mjs <pr> --open     `CI` of the pull request started (it appeared, or gained a commit):
+ *                                            label it, judge WHAT IT IS and WHAT IT TOUCHES, and start the PROOF —
+ *                                            the re-run the finding's own issue names (`<!-- ci-proof:… -->`,
+ *                                            written by scripts/ci/findings.mjs)
  *   node scripts/ci/land.mjs <pr> [--wait <minutes>]
  *                                            a run of its head commit ended, or the sweep came by: judge everything;
  *                                            a proof that was never started is started; while one still runs wait
@@ -43,15 +44,19 @@ const dry = args.includes('--dry');
 const opening = args.includes('--open');
 const waitAt = args.indexOf('--wait');
 const waitMinutes = waitAt === -1 ? 0 : Number(args[waitAt + 1] ?? 0) || 0;
-const pr = args.find((arg, i) => /^\d+$/.test(arg) && i !== waitAt + 1);
+const pr = args.find((arg, i) => /^\d+$/.test(arg) && (waitAt === -1 || i !== waitAt + 1));
 const repo = process.env.GITHUB_REPOSITORY ?? '';
 if (pr === undefined || repo === '') {
   console.error('usage: node scripts/ci/land.mjs <pr number> [--open] [--dry]   (needs GH_TOKEN and GITHUB_REPOSITORY)');
   process.exit(2);
 }
 
-/** The workflows a proof may be — a marker naming anything else is not a proof. */
-const PROOF_WORKFLOWS = ['Playwright E2E', 'Monkey', 'Freeze gate'];
+/**
+ * The workflows a proof may be — a marker naming anything else is not a proof. It is the list of what
+ * scripts/ci/findings.mjs names, and the workflow file listens to the end of each (guard: tests/ci/landRules.spec.ts —
+ * the engine fuzz was missing here until 2026-12-25, and a green fix of a fuzz finding was refused).
+ */
+const PROOF_WORKFLOWS = ['Playwright E2E', 'Monkey', 'Freeze gate', 'Engine fuzz'];
 const PROOF_MARK = /<!-- ci-proof:([A-Za-z0-9+/=]+) -->/;
 
 function sh(file, argv, options = {}) {
@@ -194,7 +199,10 @@ function open(shape) {
     say('proof', shape.head, 'The ci-fix lane took this pull request: its finding is a red job of a push, so `CI` on this pull request is the proof. Green → it lands by itself.');
     return;
   }
-  startProof(shape);
+  // (`CI` run again on the same commit is the same news twice: a proof that is there is not started beside itself.)
+  if (judgeProof(shape).proofMissing) {
+    startProof(shape);
+  }
   say('proof', shape.head, [`The ci-fix lane took this pull request and started its proof on this branch: \`${shape.proof.workflow}\``,
     `(${Object.entries(shape.proof.inputs ?? {}).map(([name, value]) => `\`${name}=${value}\``).join(' · ')}).`,
     'That run and `CI` green on this head commit → it lands by itself.'].join(' '));
