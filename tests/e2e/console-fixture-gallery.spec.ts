@@ -125,6 +125,11 @@ if (ENABLED) {
             await look(page, `${fixture}: ${what}`);
           }
         }
+        // (A LONG LAST LOOK: what the last press set in motion lands, and every figure stands against the server's word. A walk that ended
+        // on the press read a token still in the air as a face that lies.)
+        await look(page, `${fixture}: at the end`);
+        await cinematicBeat(page, 6_000, 'the last look outlives every story the last press began');
+        await look(page, `${fixture}: when all has landed`);
         await expect(page.locator('.con-root, .con-start__frame').first(), 'the console stands').toBeVisible();
       });
     }
