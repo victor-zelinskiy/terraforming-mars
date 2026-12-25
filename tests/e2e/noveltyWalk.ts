@@ -1,0 +1,64 @@
+import {Page} from './consoleTest';
+import {cinematicBeat, press, settle} from './consoleStart';
+import {nextPress, Scene} from './noveltyWalkPlan';
+
+/*
+ * THE WALK THAT LOOKS ROUND — a hand that has never seen this console: on every screen it presses what it has not pressed on such a
+ * screen yet (what the command bar offers, then the arrows, then a step in, and back when all of it is known), and it STANDS STILL
+ * where the page draws a state of the console it has not stood on. The census reads what stands still; the players' roads the suite
+ * walks press on, and a thousand states were drawn by nobody's look (2026-12-25: a card marked for the purchase, a refused row under
+ * the cursor, a filter that leaves nothing).
+ *
+ * Read off the page's own hooks: the bar's `data-cmd` / `data-cmd-label` (what is offered, by its control), the crumb and the bar's
+ * context (what KIND of screen it is — its numbers and names are the table's). The memory outlives a table: the next one is pressed
+ * where the last was not. It judges nothing.
+ */
+export type WalkMemory = {stood: Set<string>, pressed: Map<string, number>};
+export function walkMemory(): WalkMemory {
+  return {stood: new Set(), pressed: new Map()};
+}
+
+function sceneOf(page: Page): Promise<Scene> {
+  return page.evaluate(() => {
+    const word = (selector: string): string => (document.querySelector(selector)?.textContent ?? '').replace(/[\d\s]+/g, ' ').trim();
+    const drawn = (el: Element): boolean => {
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && el.checkVisibility({visibilityProperty: true, opacityProperty: true});
+    };
+    const states = new Set<string>();
+    for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
+      const own = Array.from(el.classList).filter((name) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(name));
+      if (own.length > 0 && drawn(el)) {
+        own.forEach((name) => states.add(name));
+      }
+    }
+    return {
+      kind: [word('.con-wshead__root'), word('.con-wshead__step'), word('.con-cmdbar__context')].join(' › '),
+      offers: Array.from(document.querySelectorAll('.con-cmdbar__cmd[data-cmd]:not(.con-cmdbar__cmd--disabled)'))
+        .map((el) => ({control: el.getAttribute('data-cmd') ?? '', label: el.getAttribute('data-cmd-label') ?? ''})),
+      states: Array.from(states),
+    };
+  });
+}
+
+/** Walk for `ms` (a table's share of the runner), standing still wherever the page draws something new. */
+export async function noveltyWalk(page: Page, memory: WalkMemory, what: string, ms: number): Promise<{presses: number, looks: number}> {
+  const end = Date.now() + ms;
+  let presses = 0;
+  let looks = 0;
+  while (Date.now() < end) {
+    let scene = await sceneOf(page);
+    if (scene.states.some((state) => !memory.stood.has(state))) {
+      await settle(page, {timeoutMs: 8_000}).catch(() => undefined);
+      await cinematicBeat(page, 1_500, `${what}: a state nobody has stood on — the census reads a screen at rest`);
+      looks++;
+      scene = await sceneOf(page);
+      scene.states.forEach((state) => memory.stood.add(state));
+    }
+    const next = nextPress(scene, memory.pressed);
+    memory.pressed.set(next.id, (memory.pressed.get(next.id) ?? 0) + 1);
+    await press(page, next.key, 450, {absorbed: 'allow'});
+    presses++;
+  }
+  return {presses, looks};
+}

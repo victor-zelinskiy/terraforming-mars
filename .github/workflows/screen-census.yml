@@ -63,10 +63,10 @@ on:
         options: ['no', 'yes']
         default: 'no'
       gallery:
-        description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game)'
+        description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game; wide: another seventh each run, and the walk looks round on every screen instead of going through the cards)'
         required: false
         type: choice
-        options: ['no', 'sample', 'yes']
+        options: ['no', 'sample', 'yes', 'wide']
         default: 'no'
       tables:
         description: 'The gallery of THESE saved games alone (their names, a space between) — with gallery = yes'
@@ -266,7 +266,7 @@ jobs:
   gallery:
     name: Census · the gallery of the fixtures, part ${{ matrix.part }}/6
     needs: plan
-    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' }}
+    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' || inputs.gallery == 'wide' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -297,10 +297,16 @@ jobs:
           TM_E2E_FIXTURE_GALLERY: '1'
           TM_E2E_GALLERY_TABLES: ${{ inputs.tables }}
           TM_E2E_GALLERY_PART: ${{ matrix.part }}/${{ inputs.gallery == 'sample' && '42' || '6' }}
+          TM_E2E_GALLERY_WALK: ${{ inputs.gallery }}
+          RUN: ${{ github.run_number }}
+          PART: ${{ matrix.part }}
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '60'
           TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
-        run: npx playwright test tests/e2e/console-fixture-gallery.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
+        run: |
+          # (A wide walk is three minutes a table: a seventh of them, and another seventh at the next run. Tables asked by name are all walked.)
+          if [ "$TM_E2E_GALLERY_WALK" = 'wide' ] && [ -z "$TM_E2E_GALLERY_TABLES" ]; then export TM_E2E_GALLERY_PART="$(( (RUN % 7) * 6 + PART ))/42"; fi
+          npx playwright test tests/e2e/console-fixture-gallery.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v5
