@@ -41,6 +41,12 @@ export function exemptions(file = EXEMPTIONS) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).blocks ?? {} : {};
 }
 
+/** The declared kind of a state no screen at rest can draw (`states` — by its ending), or undefined. */
+export function declaredState(state, file = EXEMPTIONS) {
+  const rows = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')).states ?? [] : [];
+  return rows.find((row) => new RegExp(row.match).test(state))?.kind;
+}
+
 /** The frames of a screen that is not the tv profile, by viewport. */
 export const FRAMES = {'1280×800': 'deck', '1280×720': '720', '1920×1080': '1080'};
 /** Every frame of the map, the 4K mode first. */
@@ -190,14 +196,16 @@ function statesMap({states, told, files, frame, only, unseen, json, played}) {
     const rest = all.filter((s) => drew(s, 'rest'));
     const moving = all.filter((s) => !rest.includes(s) && drew(s, 'moving'));
     const exempt = c.block === undefined ? undefined : declared[c.block]?.kind;
-    return {...c, ...(exempt === undefined ? {} : {exempt}), states: all.length, rest: rest.length, moving, never: all.filter((s) => !rest.includes(s) && !moving.includes(s))};
+    const unseenStates = all.filter((s) => !rest.includes(s) && !moving.includes(s));
+    const never = unseenStates.filter((s) => declaredState(s) === undefined);
+    return {...c, ...(exempt === undefined ? {} : {exempt}), states: all.length, rest: rest.length, moving, declared: unseenStates.length - never.length, never};
   }).filter((r) => r.states > 0);
   const asked = rows.filter((r) => r.exempt === undefined);
   const sum = (list, read) => list.reduce((n, r) => n + read(r), 0);
   const total = sum(asked, (r) => r.states);
   console.log(`${files} census file(s) · ${told} look(s) that named states${told === 0 ? ' — a census before the states\' map says nothing here' : ''}`);
   console.log(`THE STATES on ${frame}: ${sum(asked, (r) => r.rest)} of ${total} stood on at rest (${Math.round(100 * sum(asked, (r) => r.rest) / Math.max(1, total))} %) · ` +
-    `${sum(asked, (r) => r.moving.length)} only moving · ${sum(asked, (r) => r.never.length)} never · ${asked.length} component(s), ${rows.length - asked.length} declared exempt`);
+    `${sum(asked, (r) => r.moving.length)} only moving · ${sum(asked, (r) => r.never.length)} never · ${sum(asked, (r) => r.declared)} declared (a beat, a surface put aside, a mirror) · ${asked.length} component(s), ${rows.length - asked.length} declared exempt`);
   if (unseen) {
     for (const r of asked.filter((x) => x.never.length > 0).sort((a, b) => b.never.length - a.never.length || a.file.localeCompare(b.file))) {
       console.log(`\n${r.file} — ${r.never.length} of ${r.states} never`);
