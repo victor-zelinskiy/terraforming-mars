@@ -417,6 +417,15 @@ test.describe('extras explorer · a late table', () => {
     const names = () => page.locator('.con-exr__slot').evaluateAll((els) => els.map((el) => el.getAttribute('data-exr-card') ?? ''));
     const first = await names();
     expect(first, 'a page of four').toHaveLength(4);
+    // (Four holders at the couch's own size were wider than the stage: the first lost its price, the last its half.)
+    const wide = await readSettled(page, async () => ({
+      page: await page.locator('.con-exr__page').boundingBox(),
+      slots: await Promise.all((await page.locator('.con-exr__slot').all()).map((slot) => slot.boundingBox())),
+    }), {message: 'the full page and its slots'});
+    for (const slot of wide.slots) {
+      expect(slot!.x, 'no slot stands past the left edge').toBeGreaterThanOrEqual(wide.page!.x - 1);
+      expect(slot!.x + slot!.width, '…nor past the right one').toBeLessThanOrEqual(wide.page!.x + wide.page!.width + 1);
+    }
     await expect(page.locator('.con-exr__pager'), 'the pages are counted').toBeVisible();
     await expect(page.locator('.con-exr__pager-dot')).toHaveCount(2);
     // (The cursor starts on the type's head or on the first card: it is walked to the page's end by what it stands on.)

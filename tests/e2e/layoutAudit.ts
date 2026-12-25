@@ -348,6 +348,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     if (el.closest('.con-sign') !== null) {
       continue;
     }
+    // (THE SEATS' BELT WHILE IT RUNS, `statusChipConveyor.ts`: at a turn's end the chip that left rides out past the strip's edge, by design —
+    // on a slow machine both looks of a moving screen met it there.)
+    if (el.closest('.con-status__players--conveyor') !== null) {
+      continue;
+    }
     // (The docked fan stands behind the bar BY DESIGN — its crown is the design: the words on its cards are no more
     // «cut» by its layer than the cards are. 430 of one autopilot census's findings were these.)
     if (el.closest(unitsNotAsked) !== null) {
