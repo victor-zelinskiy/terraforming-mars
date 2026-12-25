@@ -915,6 +915,7 @@ export function createParliamentController(shell: ParliamentPort) {
         spends: withBill(play.scene.spends),
         alloyPrice: play.scene.alloyPrice,
         targetSpends: play.scene.targetSpends,
+        answeredGains: play.scene.answeredGains,
         price: playCardPriceReward(play.payment, [...(play.scene.rewards ?? []), ...(play.scene.reactions ?? []).map((r) => r.spec)]),
         ...(billMc > 0 ? {
           bill: {

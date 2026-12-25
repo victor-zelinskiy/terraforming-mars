@@ -1110,6 +1110,8 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   alloyPrice?: RailReward,
   /** The price taken off a card the composer's own step chose — off the answered target row (PL-268). */
   targetSpends?: ReadonlyArray<ResourceTransferSpec>,
+  /** What the player's answers to the table's questions laid on cards (`answeredCardGains`) — the reactors' to show, this check's to know. */
+  answeredGains?: ReadonlyArray<ResourceTransferSpec>,
   /** The price paid BEFORE this play (PL-725 — RX36's law; P45's verdict): off the rail (and the source card's capsule)
    *  into the printed cost, before anything else. */
   bill?: PlayedHeroBill,
@@ -1157,7 +1159,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   pendingPrice = opts.price;
   pendingAlloyPrice = opts.alloyPrice;
   pendingTargetSpends = opts.targetSpends ?? [];
-  knownCardSpends = [...pendingTargetSpends, ...(opts.price?.reward.cause ?? [])].map(asLoss);
+  knownCardSpends = [...[...pendingTargetSpends, ...(opts.price?.reward.cause ?? [])].map(asLoss), ...(opts.answeredGains ?? [])];
   pendingBill = opts.bill;
   playedHeroState.bill = '';
   playedHeroState.price = '';
@@ -2929,7 +2931,8 @@ const asLoss = (spec: ResourceTransferSpec): ResourceTransferSpec => ({...spec, 
 /**
  * The play's OWN moves on the holders' counters, by the verifier's row key — what a reaction's check must allow for
  * beside the reaction itself: its own card-resource gains, AND the prices it takes off cards — off a card the
- * composer's own step chose and the card's price paid with card resources (`knownCardSpends` — the episode's record,
+ * composer's own step chose, the card's price paid with card resources, and what the player's own answers to the table's
+ * questions laid there (`knownCardSpends` — the episode's record,
  * never the shipment's queues, which the beat has emptied by the time the commit's block checks the answer).
  *
  * (The prices were missing — #386 · #387, the scheduled Autopilot 48382632700, game 235003 in the bottle and the

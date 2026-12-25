@@ -33,7 +33,7 @@ import {Decomposers} from '../../src/server/cards/base/Decomposers';
 import {ViralEnhancers} from '../../src/server/cards/base/ViralEnhancers';
 import {playPreviewWithTableQuestions} from '../../src/server/models/tableQuestions';
 import {forecastWithAnswers} from '../../src/client/console/effectForecastModel';
-import {playCardReactions} from '../../src/client/console/played/receivingStageModel';
+import {answeredCardGains, playCardReactions} from '../../src/client/console/played/receivingStageModel';
 import {AtmosphericEnhancers} from '../../src/server/cards/prelude2/AtmosphericEnhancers';
 import {UNMI_VETO_ID} from '../../src/server/parliament/resolutions/reds/UnmiVeto';
 import {resolutionInstanceId} from '../../src/common/parliament/ParliamentTypes';
@@ -400,6 +400,20 @@ describe('#396 — a table question answered in the composer is the play\'s PROM
     const {forecast, question} = table();
     expect(onDecomposers(forecast?.facts), 'unanswered: only the exact «including this»').eq(1);
     expect(onDecomposers(forecastWithAnswers(forecast, new Map([[question, 0]]))?.facts), 'answered: + the microbe on THAT card').eq(2);
+  });
+
+  /* #387, the player's game 298000: EcoTec asks «which card», the player names Decomposers as it is played. */
+  it('a unit the player\'s answer lays on a card is KNOWN to the check, by the card\'s own kind — «or» with a card behind it, or a bare pick; «a plant» lays nothing', () => {
+    const pick = {type: 'card', title: '', buttonLabel: '', cards: [], resourceGainPrompt: {amount: 1}};
+    const asks = {type: 'or', title: '', buttonLabel: '', options: [pick, {type: 'option', title: '', buttonLabel: ''}]};
+    const kindOf = (card: string): string | undefined => card === CardName.DECOMPOSERS ? 'microbe' : undefined;
+    const gains = (input: unknown, response: unknown) => answeredCardGains([{input, response}] as unknown as Parameters<typeof answeredCardGains>[0], kindOf);
+    const onto = {type: 'card', cards: [CardName.DECOMPOSERS]};
+    const microbe = {channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: CardName.DECOMPOSERS};
+    expect(gains(asks, {type: 'or', index: 0, response: onto})).to.deep.eq([microbe]);
+    expect(gains(pick, onto)).to.deep.eq([microbe]);
+    expect(gains(asks, {type: 'or', index: 1, response: {type: 'option'}})).to.deep.eq([]);
+    expect(gains(asks, undefined), 'a question left for after the press').to.deep.eq([]);
   });
 
   it('«a plant» answered: the capsule is promised its own answer only, the plant is a rail answer', () => {

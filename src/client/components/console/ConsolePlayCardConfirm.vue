@@ -875,11 +875,11 @@ import {ActionPreview, ActionPreviewBranch, ActionEffect, StagedPlacementModel, 
 import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {PARLIAMENT_MAX_POPULAR_SUPPORT} from '@/common/parliament/ParliamentTypes';
-import {extractPlayRewards} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {cardResourceKey, extractPlayRewards} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {actionKnownRailMoves, addRailMoves, besideMoves, ownPoolMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
 import {preselectedDiscardsOf} from '@/client/console/cardDiscard/preselectedDiscards';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
-import {playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
+import {answeredCardGains, playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
 import {releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 import {Tag} from '@/common/cards/Tag';
 import {SpendableResource} from '@/common/inputs/Spendable';
@@ -5845,6 +5845,13 @@ function submit(): void {
     // …and the price taken off a card THIS composer's own step chose (PL-268 — TR52's 2 data off a rival's census):
     // born on the answered target row, absorbed into the standing card's printed icons before the lift.
     targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value),
+    // …and WHAT THE ANSWERS TO THE TABLE LAID ON CARDS (#387 — EcoTec's microbe put on Decomposers as it is played): the
+    // reactor shows it, the landing scene's check of the same capsule knows it.
+    answeredGains: answeredCardGains(allChoices.value.filter((c) => c.scope === 'pre' && c.reaction !== undefined && c.index in capturedPreNow)
+      .map((c) => ({input: c.input, response: capturedPreNow[c.index]})), (name) => {
+      const kind = getCard(name)?.resourceType;
+      return kind === undefined ? undefined : cardResourceKey(kind);
+    }),
     // …and THE PLAY'S CARD PRICE out of the hand (P86 · PL-1128): the discards this composer pre-selected in the
     // album (nothing left the hand at the pick). The shell arms the ONE discard scene at the submit — the cards
     // leave from the DOCK as the hero's fourth shipment, before the lift (`shipPlayDiscard`).

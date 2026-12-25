@@ -500,7 +500,7 @@ export function createPlayCardController(shell: PlayCardPort) {
     departingPlayCard.value = undefined;
   }
 
-  function onPlayCardConfirmNative(payload: {branchIndex: number, branchFor?: PreselectAddress, preResponses: ReadonlyArray<unknown>, optionResponse: unknown, stepResponses: ReadonlyArray<unknown>, payment: Payment, rewards?: ReadonlyArray<ResourceTransferSpec>, reactions?: ReadonlyArray<PlayReaction>, rail?: RailReward, spends?: RailReward, alloyPrice?: RailReward, known?: Readonly<Record<string, number>>, targetSpends?: ReadonlyArray<ResourceTransferSpec>, discards?: ReadonlyArray<PreselectedDiscard>, draws?: number, repeat?: ConsoleRepeatPickResult, espionage?: {projection: DeltaEspionageProjectionModel, target?: Color, ownerAnswer?: DeltaStageAnswer}, staged?: StagedPlacementModel, stagedVote?: StagedVoteModel, stagedColony?: StagedColonyModel, agendaWalk?: AgendaWalkModel, agendaWalkRail?: AgendaWalkRailPromise, neutralRally?: {rally: NeutralRallyModel, known: Readonly<Record<string, number>>}, stagedCardTarget?: CardName, armedSpends?: ReadonlyArray<ArmedPlayEffectModel>, composerDraft?: PlayComposerDraft}): void {
+  function onPlayCardConfirmNative(payload: {branchIndex: number, branchFor?: PreselectAddress, preResponses: ReadonlyArray<unknown>, optionResponse: unknown, stepResponses: ReadonlyArray<unknown>, payment: Payment, rewards?: ReadonlyArray<ResourceTransferSpec>, reactions?: ReadonlyArray<PlayReaction>, rail?: RailReward, spends?: RailReward, alloyPrice?: RailReward, known?: Readonly<Record<string, number>>, targetSpends?: ReadonlyArray<ResourceTransferSpec>, answeredGains?: ReadonlyArray<ResourceTransferSpec>, discards?: ReadonlyArray<PreselectedDiscard>, draws?: number, repeat?: ConsoleRepeatPickResult, espionage?: {projection: DeltaEspionageProjectionModel, target?: Color, ownerAnswer?: DeltaStageAnswer}, staged?: StagedPlacementModel, stagedVote?: StagedVoteModel, stagedColony?: StagedColonyModel, agendaWalk?: AgendaWalkModel, agendaWalkRail?: AgendaWalkRailPromise, neutralRally?: {rally: NeutralRallyModel, known: Readonly<Record<string, number>>}, stagedCardTarget?: CardName, armedSpends?: ReadonlyArray<ArmedPlayEffectModel>, composerDraft?: PlayComposerDraft}): void {
     const action = playAction.value;
     const pending = pendingPlayCard.value;
     if (pending === undefined || action === undefined) {
@@ -523,7 +523,7 @@ export function createPlayCardController(shell: PlayCardPort) {
         cost: card?.calculatedCost ?? 0,
         scene: {
           rewards: payload.rewards, reactions: payload.reactions, rail: payload.rail, spends: payload.spends,
-          alloyPrice: payload.alloyPrice, targetSpends: payload.targetSpends, draws: payload.draws, known: payload.known,
+          alloyPrice: payload.alloyPrice, targetSpends: payload.targetSpends, answeredGains: payload.answeredGains, draws: payload.draws, known: payload.known,
         },
         // …and EVERY DOOR the composer opened (the design rule of 2026-10-20): the staged cell / vote / colony and a
         // composed repeat ride the result — the law's commit stages them where an ordinary play would, at its commit.
@@ -732,6 +732,8 @@ export function createPlayCardController(shell: PlayCardPort) {
       alloyPrice: payload.alloyPrice,
       // …and the price taken off a card the composer's own step chose (PL-268, TR52): off the answered target row.
       targetSpends: payload.targetSpends,
+      // …and what the answers to the table's questions laid on cards: the check's known move (#387).
+      answeredGains: payload.answeredGains,
       // …and the card's price paid with CARD resources (PL-163 — a floater of Dirigibles, a mech of EVA): a token off
       // each pay row into the standing card's cost badge, in the same beat. What else this play moves on the same
       // holder (a gain landing on it, a woken reaction) is the check's known move.

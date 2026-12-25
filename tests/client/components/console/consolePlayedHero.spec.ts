@@ -507,6 +507,35 @@ describe('consolePlayedHero (the animation transaction)', function() {
       expect(playedHeroState.phase).to.eq('idle');
     });
 
+    /* #387, the player's game 298000 — Decomposers played under EcoTec: +1 for its own tag, +1 the player's answer put on it. */
+    it('what the player\'s answer laid on the same capsule is a known move: the holder\'s own answer is held, never refused', async () => {
+      const decomposers = CardName.DECOMPOSERS;
+      const view = (tableau: ReadonlyArray<{name: CardName, resources: number}>): PlayerViewModel => ({
+        id: 'p-blue', thisPlayer: {megacredits: 30, tableau}, waitingFor: undefined,
+      } as unknown as PlayerViewModel);
+      const arm = (answered: boolean) => armPlayedHero(decomposers, true, {
+        manualTableOpen: false,
+        reactions: [{spec: {channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: decomposers}, tag: Tag.MICROBE}],
+        ...(answered ? {answeredGains: [{channel: 'card-resource' as const, resource: 'microbe', amount: 1, targetCard: decomposers}]} : {}),
+      });
+      const warn = console.warn;
+      console.warn = () => {};
+      try {
+        mountStandingCard();
+        for (const [answered, reads] of [[false, /^mismatch/], [true, /^held$/]] as const) {
+          arm(answered);
+          const after = view([{name: decomposers, resources: 2}]);
+          expect(detectPlayedHero(after)).to.not.be.undefined;
+          await drive(runPlayedHero(after, view([])));
+          seedPlayedHeroRewardHold(view([]), after);
+          expect(playedHeroState.reactions, answered ? 'known' : 'the control: unknown, the check refuses').to.match(reads);
+          await drive(endPlayedHero());
+        }
+      } finally {
+        console.warn = warn;
+      }
+    });
+
     it('without the two views (a staged ceremony, a caller that has none) nothing ships', async () => {
       armPlayedHero(CardName.SHIPMENT_TO_EARTH, true, {manualTableOpen: false, spends: shipment()});
       expect(detectPlayedHero(viewWithTableau([CardName.SHIPMENT_TO_EARTH]))).to.not.be.undefined;
