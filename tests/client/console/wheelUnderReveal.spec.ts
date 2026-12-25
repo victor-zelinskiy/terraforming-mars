@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {effectScope, EffectScope, nextTick, reactive} from 'vue';
+import {createApp, effectScope, EffectScope, nextTick, reactive} from 'vue';
 import {consoleState} from '@/client/console/consoleRouter';
 import {createRevealController, RevealController, RevealPort} from '@/client/console/shell/revealController';
 import {createWheelController, WheelController, WheelPort} from '@/client/console/shell/wheelController';
@@ -37,6 +37,33 @@ describe('the quick wheel gives way to a reveal', () => {
       expect(wheel.wheelInput.value).to.deep.eq(createWheelController(reactive({}) as unknown as WheelPort).wheelInput.value);
     });
   }
+
+  /*
+   * …AND SO DOES A QUESTION THAT RISES BY ITSELF: a rival's tile beside a hazard asked the player for a production while their wheel was
+   * open, and the wheel stood under the question for three screens (a whole game, 2026-12-25 — `surfaces/over-wheel/production-loss`).
+   */
+  it('a question that takes the screen on its own closes the open wheel; one that leaves it closes nothing', async () => {
+    const port = reactive({standalonePromptSurfaceStands: false});
+    const app = createApp({setup: () => {
+      createWheelController(port as unknown as WheelPort);
+      return () => null;
+    }});
+    app.mount(document.createElement('div'));
+    try {
+      consoleState.quick = 'actions';
+      await nextTick();
+      expect(consoleState.quick, 'nothing rose').to.eq('actions');
+      port.standalonePromptSurfaceStands = true;
+      await nextTick();
+      expect(consoleState.quick, 'the question rose').to.eq(undefined);
+      consoleState.quick = 'basics';
+      port.standalonePromptSurfaceStands = false;
+      await nextTick();
+      expect(consoleState.quick, 'the wheel opened as the answer goes is the player\'s').to.eq('basics');
+    } finally {
+      app.unmount();
+    }
+  });
 
   it('the batch that leaves the screen closes nothing: the wheel opened after it is the player\'s', () => {
     consoleState.quick = 'actions';
