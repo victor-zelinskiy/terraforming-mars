@@ -1,9 +1,9 @@
 <template>
-  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.zoom > 1, 'con-roomy': roomy, 'con-roomy-page': roomyPage}" :data-dossier-gallery="groups.length"
+  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.few, 'con-roomy': roomy, 'con-roomy-page': roomyPage}" :data-dossier-gallery="groups.length"
        :style="{'--dgal-cols': sparse.cols, '--dgal-rows': rows, '--dgal-zoom': sparse.zoom}">
     <div v-if="groups.length > 0" class="con-dgal__page" :key="page">
       <div v-for="at in pageIndices" :key="groups[at].key" class="con-dgal__tile"
-           :class="{'con-dgal__tile--focused': at === cursor, 'con-dgal__tile--wide': groups[at].tiles.length > 1}"
+           :class="{'con-dgal__tile--focused': at === cursor, 'con-dgal__tile--wide': groups[at].tiles.length > 1, 'con-dgal__tile--alone': at === aloneAt}"
            :data-zoom-slot="zoomName(groups[at])" :data-dgal-index="at">
         <ConsoleActionGroupView :group="groups[at]" readonly />
       </div>
@@ -169,20 +169,27 @@ const pages = computed((): number => {
  * page lays out only the columns it uses, centred, and the tiles stand at a scene's scale (the same tile, one
  * `zoom` larger — its formula fit is a ratio of two painted rects, so it is zoom-blind). The handheld keeps its
  * 2 × 2 at 1.
+ *
+ * …AND A TILE IS ENLARGED ONLY WITH ITS COLUMN. The formula's stage has a width of its own, so a scale the column does not
+ * follow is taken from the rule beside it: at three columns the page's are as narrow as a full grid's, and the rule was left
+ * two syllables a line — «До-бавьте 1 аэро-стат на л…» (the visual tour, 4K). Three and four cells stand in TWO columns; five
+ * and six keep the ordinary tile, and a long rule takes the height (`roomy`).
  */
-const sparse = computed((): {cols: number, zoom: number} => {
+const sparse = computed((): {cols: number, zoom: number, few: boolean} => {
   const cols = columns.value;
   if (consoleLayoutState.profile === 'handheld' || pageOf.value.length !== 1) {
-    return {cols, zoom: 1};
+    return {cols, zoom: 1, few: false};
   }
   const cells = groups.value.reduce((sum, g) => sum + (g.tiles.length > 1 ? Math.min(2, cols) : 1), 0);
-  if (cells <= cols) {
-    return {cols: Math.max(1, cells), zoom: 1.4};
+  if (cells <= 4) {
+    return {cols: Math.min(2, Math.max(1, cells)), zoom: 1.4, few: true};
   }
-  if (cells <= cols * 2) {
-    return {cols, zoom: 1.18};
-  }
-  return {cols, zoom: 1};
+  return {cols, zoom: 1, few: cells <= cols * 2};
+});
+/** The single tile left without a neighbour in two columns — it stands in the middle of its row (−1: none). */
+const aloneAt = computed((): number => {
+  const singles = groups.value.flatMap((g, i) => g.tiles.length > 1 ? [] : [i]);
+  return sparse.value.few && sparse.value.cols === 2 && singles.length % 2 === 1 ? singles[singles.length - 1] : -1;
 });
 /**
  * …AND ONE OR TWO ROWS WITH A LONG RULE TAKE THE HEIGHT THAT STOOD EMPTY (`descTier.roomyCaptions`, the acting workspace's own
@@ -191,8 +198,8 @@ const sparse = computed((): {cols: number, zoom: number} => {
  */
 const roomy = computed((): boolean => {
   const cells = groups.value.reduce((sum, g) => sum + (g.tiles.length > 1 ? Math.min(2, columns.value) : 1), 0);
-  const lines = Math.max(Math.ceil(cells / columns.value), groups.value.filter((g) => g.tiles.length > 1).length);
-  return sparse.value.zoom > 1 && lines <= 2 && roomyCaptions(lines, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
+  const lines = Math.max(Math.ceil(cells / sparse.value.cols), groups.value.filter((g) => g.tiles.length > 1).length);
+  return sparse.value.few && lines <= 2 && roomyCaptions(lines, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
 });
 /**
  * …AND A FULL PAGE HAS ROOM TOO, a smaller one: three rows of the ordinary tile leave a quarter of the couch's page empty under
@@ -201,7 +208,7 @@ const roomy = computed((): boolean => {
  * their height when the page turns.)
  */
 const roomyPage = computed((): boolean => {
-  return sparse.value.zoom === 1 && consoleLayoutState.profile !== 'handheld' &&
+  return sparse.value.zoom === 1 && !roomy.value && consoleLayoutState.profile !== 'handheld' &&
     roomyCaptions(rows.value, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
 });
 const cursor = computed((): number => {
@@ -242,6 +249,9 @@ function handleIntent(intent: GamepadIntent): void {
     const next = cursor.value + step;
     if (next >= 0 && next < n) {
       ui.cursor = next;
+    } else if (intent.dir === 'down' && Math.floor(cursor.value / step) < Math.floor((n - 1) / step)) {
+      // (The row below is shorter: its last tile.)
+      ui.cursor = n - 1;
     }
     return;
   }

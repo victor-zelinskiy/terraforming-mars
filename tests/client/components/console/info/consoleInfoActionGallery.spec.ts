@@ -83,10 +83,10 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     const {wrapper, focused} = mountUnderHost(seat(ACTION_CARDS, [CardName.BIRDS]));
     const root = wrapper.find('.con-dgal');
     expect(root.attributes('data-dossier-gallery')).to.eq('3');
-    // Three single tiles on a three-column grid: one row of a scene, centred and larger — never a corner of a grid.
+    // Three single tiles: two columns of a scene, larger, the third centred under them — never a corner of a grid.
     expect(root.classes()).to.contain('con-dgal--sparse');
     const style = (root.element as HTMLElement).style;
-    expect([style.getPropertyValue('--dgal-cols'), style.getPropertyValue('--dgal-rows'), style.getPropertyValue('--dgal-zoom')]).to.deep.eq(['3', '3', '1.4']);
+    expect([style.getPropertyValue('--dgal-cols'), style.getPropertyValue('--dgal-rows'), style.getPropertyValue('--dgal-zoom')]).to.deep.eq(['2', '3', '1.4']);
 
     const groups = wrapper.findAllComponents(GroupStub);
     expect(groups.map((group) => group.props('group').cardName).sort(), 'every action card of the table, once').to.deep.eq([...ACTION_CARDS].sort());
@@ -109,6 +109,43 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     expect(infoActionsUi.barCommands?.map((command) => command.label)).to.deep.eq(['Players', 'Inspect', 'To overview', 'Close']);
     wrapper.unmount();
     expect(infoActionsUi.barCommands).to.eq(undefined);
+  });
+
+  it('A TILE IS ENLARGED ONLY WITH ITS COLUMN: at three columns the scale was taken from the rule\'s own width («До-бавьте 1 аэро-стат на л…»)', () => {
+    const laid = (names: ReadonlyArray<CardName>) => {
+      const {wrapper} = mountUnderHost(seat(names));
+      const root = wrapper.find('.con-dgal');
+      const style = (root.element as HTMLElement).style;
+      const said = {
+        cells: wrapper.findAllComponents(GroupStub).reduce((sum, g) => sum + (g.props('group').tiles.length > 1 ? 2 : 1), 0),
+        cols: style.getPropertyValue('--dgal-cols'), zoom: style.getPropertyValue('--dgal-zoom'),
+        few: root.classes().includes('con-dgal--sparse'),
+        alone: wrapper.findAll('.con-dgal__tile').map((tile) => tile.classes().includes('con-dgal__tile--alone')).lastIndexOf(true),
+      };
+      wrapper.unmount();
+      return said;
+    };
+    const singles = [CardName.BIRDS, CardName.FISH, CardName.LIVESTOCK, CardName.PHYSICS_COMPLEX, CardName.PREDATORS, CardName.TARDIGRADES, CardName.ANTS];
+    expect([1, 2, 3, 4].map((n) => laid(singles.slice(0, n)))).to.deep.eq([
+      {cells: 1, cols: '1', zoom: '1.4', few: true, alone: -1},
+      {cells: 2, cols: '2', zoom: '1.4', few: true, alone: -1},
+      {cells: 3, cols: '2', zoom: '1.4', few: true, alone: 2},
+      {cells: 4, cols: '2', zoom: '1.4', few: true, alone: -1},
+    ]);
+    for (const n of [5, 7]) {
+      const at = laid(singles.slice(0, n));
+      expect([at.cols, at.zoom], `${n} tiles: three columns, the ordinary tile`).to.deep.eq(['3', '1']);
+    }
+  });
+
+  it('the cursor reaches the tile that stands alone under two', () => {
+    const {wrapper, reach, focused} = mountUnderHost(seat(ACTION_CARDS));
+    reach().handleIntent(nav('right'));
+    reach().handleIntent(nav('down'));
+    return nextTick().then(() => {
+      expect(focused(), 'down from the right one').to.deep.eq([false, false, true]);
+      wrapper.unmount();
+    });
   });
 
   it('A LONG RULE STANDS WHOLE where the page has room: one or two rows take the taller tile, short rules and a full page keep the ordinary one', () => {

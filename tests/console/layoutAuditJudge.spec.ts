@@ -44,6 +44,17 @@ describe('e2e layout-honesty judge', () => {
     expect(kinds(screen([text({em: 8})])), 'a profile that states no floor').to.deep.equal([]);
   });
 
+  it('A SENTENCE HAS A LINE TO STAND ON: four lines in a column of three letters\' height are a COLUMN — a paragraph, two short lines and an unread size are not', () => {
+    // «Добавьте 1 аэростат на любую карту» beside its enlarged formula, 4K: 183 px of a 56 px face, seven lines, six of them shown.
+    const rule = (over: Partial<TextMeasure>): Array<string> => judgeLayout(screen([text({
+      sig: 'p.con-cardactions__desc', text: 'Добавьте 1 аэростат на любую карту', box: [1465, 945, 183, 7 * 72], line: 72, em: 56, ...over,
+    })], {viewport: [3840, 2160], page: [3840, 2160]})).map((f) => f.cls);
+    expect(rule({})).to.deep.equal(['text/column/p.con-cardactions__desc']);
+    expect(rule({box: [1465, 945, 446, 5 * 72]}), 'the same rule in a full page\'s column').to.deep.equal([]);
+    expect(rule({box: [1465, 945, 183, 2 * 72]}), 'a name on two lines').to.deep.equal([]);
+    expect(rule({em: undefined}), 'a miniature — the read gives no size').to.deep.equal([]);
+  });
+
   it('ONE WORD, ONE HEIGHT: the same caption a part of a line lower in the next column is a STEP — rows of a list, a grown tile, a figure and a card\'s print are not', () => {
     const caption = (x: number, y: number, over: Partial<TextMeasure> = {}): TextMeasure =>
       text({sig: 'span.con-sitpd__kicker', text: 'Влияние', box: [x, y, 130, 36], line: 36, em: 33, ...over});
