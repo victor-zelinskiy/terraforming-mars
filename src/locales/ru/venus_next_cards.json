@@ -37,8 +37,8 @@
     "Add 3 floaters to this card": "Добавьте 3 аэростата на эту карту",
 
     "Extremophiles": "Экстремофилы",
-    "Action: Add 1 microbe to ANY card.": "Действие: добавьте 1 микроб на любую карту",
-    "1 VP for every 3rd Microbe on this card.": "1 ПО за каждые 3 микроба на этой карте",
+    "Action: Add 1 microbe to ANY card.": "Действие: добавьте 1 бактерию на любую карту",
+    "1 VP for every 3rd Microbe on this card.": "1 ПО за каждые 3 бактерии на этой карте",
 
     "Floating Habs": "Аэростанции",
     "Action: Spend 2 M€ to add 1 floater to ANY card": "Действие: потратьте 2 M€, чтобы добавить 1 аэростат на любую карту",
@@ -50,7 +50,7 @@
     "Action: Spend 2 floaters here to increase Venus 1 step.": "Действие: Потратьте 2 аэростата, чтобы увеличить шкалу Венеры на 1",
 
     "Freyja Biodomes": "Биокуполы Фрейя",
-    "Requires 10% on the Venus track. Add 2 microbes or 2 animals to another Venus card. Production: energy -1, M€ +2.": "Требование: 10% на шкале Венеры или выше. Добавьте 2 микроба или 2 животных на другую карту Венеры. Уменьшите своё производство энергии на 1 и увеличьте свое производсто M€ на 2",
+    "Requires 10% on the Venus track. Add 2 microbes or 2 animals to another Venus card. Production: energy -1, M€ +2.": "Требование: 10% на шкале Венеры или выше. Добавьте 2 бактерии или 2 животных на другую карту Венеры. Уменьшите своё производство энергии на 1 и увеличьте свое производсто M€ на 2",
 
     "GHG Import From Venus": "Углекислый газ с Венеры",
     "Raise Venus 1 step. Increase your heat production 3 steps.": "Увеличьте шкалу Венеры на 1. Увеличьте своё производство тепла на 3",
@@ -130,16 +130,16 @@
     "Increase Venus 1 step. Increase your M€ production 1 step for each Venus tag you have, including this.": "Увеличьте шкалу Венеры на 1. Увеличьте свое производство M€ на 1 за каждую вашу метку Венеры, включая эту.",
 
     "Sulphur-Eating Bacteria": "СФ-бактерии",
-    "Action: Spend any number of microbes here to gain triple amount of M€.": "Действие: потратьте любое количество микробов с этой карты, чтобы получить втрое больше M€",
+    "Action: Spend any number of microbes here to gain triple amount of M€.": "Действие: потратьте любое количество бактерий с этой карты, чтобы получить втрое больше M€",
     "Requires Venus 6%": "Требование: 6% на шкале Венеры или выше",
 
     "Terraforming Contract": "Работа по контракту",
     "Requires that you have at least 25 TR. Increase your M€ production 4 steps.": "Требование: ваш РТ должен быть не меньше 25. Увеличьте свое производство M€ на 4",
 
     "Thermophiles": "Термофилы",
-    "Action: Add 1 microbe to ANY Venus CARD.": "Действие: добавьте 1 микроба на любую карту Венеры",
-    "(Action: Remove 2 microbes to raise Venus 1 step)": "(Действие: потратьте 2 микробов с этой карты, чтобы увеличить шкалу Венеры на 1.)",
-    "Action: Remove 2 microbes to raise Venus 1 step": "Действие: удалите 2 микроба с этой карты, чтобы повысить шкалу Венеры на 1.",
+    "Action: Add 1 microbe to ANY Venus CARD.": "Действие: добавьте 1 бактерию на любую карту Венеры",
+    "(Action: Remove 2 microbes to raise Venus 1 step)": "(Действие: потратьте 2 бактерии с этой карты, чтобы увеличить шкалу Венеры на 1.)",
+    "Action: Remove 2 microbes to raise Venus 1 step": "Действие: удалите 2 бактерии с этой карты, чтобы повысить шкалу Венеры на 1.",
 
     "Water to Venus": "Поставки воды на Венеру",
     "Raise Venus 1 step.": "Увеличьте шкалу Венеры на 1",
@@ -152,7 +152,7 @@
     "Requires Venus 10%.": "Требование: 10% на шкале Венеры или выше",
 
     "Venus Soils": "Почва Венеры",
-    "Raise Venus 1 step. Increase your plant production 1 step. Add 2 microbes to ANOTHER card": "Увеличьте шкалу Венеры на 1. Увеличьте свое производство растений на 1. Добавьте 2 микробов на другую карту",
+    "Raise Venus 1 step. Increase your plant production 1 step. Add 2 microbes to ANOTHER card": "Увеличьте шкалу Венеры на 1. Увеличьте свое производство растений на 1. Добавьте 2 бактерии на другую карту",
 
     "Venus Waystation": "Венерианская станция",
     "Effect: When you play a Venus tag, you pay 2 M€ less for it.": "Эффект: разыгрывая карту с меткой Венеры, платите за нее на 2 M€ меньше",
@@ -163,12 +163,12 @@
     "Requires Venus 18%": "Требование: 18% на шкале Венеры или выше",
 
     "Venusian Insects": "Насекомые на Венере",
-    "Action: add 1 Microbe to this card.": "Действие: добавьте 1 микроба на эту карту",
-    "1 VP for every 2nd Microbe on this card.": "1 ПО за каждые 2 микроба на этой карте",
+    "Action: add 1 Microbe to this card.": "Действие: добавьте 1 бактерию на эту карту",
+    "1 VP for every 2nd Microbe on this card.": "1 ПО за каждые 2 бактерии на этой карте",
     "Requires Venus 12%.": "Требование: 12% на шкале Венеры или выше",
 
     "Venusian Plants": "Растения на Венере",
-    "Requires Venus 16%. Raise Venus 1 step. Add 1 microbe or 1 animal to ANOTHER VENUS CARD": "Требование: 16% на шкале Венеры или выше. Увеличьте шкалу Венеры на 1. Добавьте 1 микроба или животное на другую карту Венеры",
+    "Requires Venus 16%. Raise Venus 1 step. Add 1 microbe or 1 animal to ANOTHER VENUS CARD": "Требование: 16% на шкале Венеры или выше. Увеличьте шкалу Венеры на 1. Добавьте 1 бактерию или животное на другую карту Венеры",
 
     "5 floaters": "5 Аэростатов",
     "Venus Venus": "2 метки Венеры",

@@ -26,7 +26,7 @@
     "Select one option": "Выберите вариант",
     "Callisto - (Energy)": "Каллисто - (Энергия)",
     "Ceres - (Steel)": "Церера - (Сталь)",
-    "Enceladus - (Microbes)": "Энцелад - (Микробы)",
+    "Enceladus - (Microbes)": "Энцелад - (Бактерии)",
     "Europa - (Production)": "Европа - (Производство)",
     "Ganymede - (Plants)": "Ганимед - (Растения)",
     "Io - (Heat)": "Ио - (Тепло)",
@@ -48,9 +48,9 @@
     "Gain 2 steel": "Получите 2 стали",
 
     "Enceladus": "Энцелад",
-    "Add 3 microbes to ANY card": "Добавьте 3 микроба на любую карту",
-    "Add n microbes to ANY card": "Добавьте X микробов на любую карту",
-    "Add 1 microbe to ANY card": "Добавьте 1 микроба на любую карту",
+    "Add 3 microbes to ANY card": "Добавьте 3 бактерии на любую карту",
+    "Add n microbes to ANY card": "Добавьте X бактерий на любую карту",
+    "Add 1 microbe to ANY card": "Добавьте 1 бактерию на любую карту",
 
 
     "Europa": "Европа",
