@@ -750,6 +750,15 @@
     },
     "text/tiny/span.con-ma__metric-label": {
       "accepted": "the handheld's awards sheet: «ВЫ» over the seat's own figure in its frame of that seat — the figure is read, the couch prints the word at its floor"
+    },
+    "text/cut/h4.cleg__cap": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
+    },
+    "text/cut/span.cleg__fact-label": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
+    },
+    "text/cut/span.cleg__fact-value": {
+      "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
     }
   }
 }
