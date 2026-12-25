@@ -1769,6 +1769,11 @@ export function registerPlayersScreenProbe(probe: (() => string | undefined) | u
   playersScreenProbe = probe;
 }
 
+/** …the same word for whoever tells a flight: a token nobody saw because of the PLAYER's own screen is no hole of the game. */
+export function playersOwnScreen(): string | undefined {
+  return playersScreenProbe?.();
+}
+
 /**
  * The destination, measured once the surface that covered it is GONE and the layout has come to rest — or undefined
  * once the budget is spent / the flight is gone. STRICT cover (a leaving surface still covers: it still imposes its
@@ -1908,6 +1913,9 @@ function flyDetached(
         run.onDegrade?.(e.spec, 'no-destination');
       }
     }
+    // (…and its TOUCHDOWN is said as every token's is: a detached one landed in silence, and whoever told the flight waited for
+    // a word that never came — `story/never-ended/token:colony-ledger`, E2E 2026-12-25.)
+    run.onTouchdown?.(e.spec, handles.report, safetyFired());
     trail(runId, 'flight:ends', {
       id: e.id, born: handles.report.born ?? null, end: handles.report.end ?? null,
       ...(handles.report.caughtUp !== undefined ? {caughtUp: handles.report.caughtUp} : {}),

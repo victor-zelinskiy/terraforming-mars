@@ -341,7 +341,8 @@ export function agendaAnswerSettled(step?: number): Promise<void> {
  * touchdown. Nothing attached (reduced motion, a reload, no record) or no place to be born → the rows tick at once.
  */
 async function flyAgendaAnswer(specs: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
-  const flight = cardReactionAnswerFlight({rows: [...new Set(specs.map((spec) => railRowKey(spec)))]});
+  // (THIS step's share of it: the answers of one walk are one record, and the next step's flight finds the rest.)
+  const flight = cardReactionAnswerFlight({owes: specs});
   const ticked = (what: string): void => {
     specs.forEach((spec) => releasePanelRewardHold(spec));
     flightNotBegun(AGENDA_ANSWER_STORY, 'no-source', `${specs.map(railRowKey).join(', ')} — ${what}`, specs.length);

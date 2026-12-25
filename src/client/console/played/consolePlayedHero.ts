@@ -62,7 +62,7 @@ import {
 import {
   abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, giveAnswerUp, registerAnswerHost, releasePanelRewardHold,
   resetCardResourceLandings, noteCardResourceLanding,
-  cardResourceLanded, surfaceClear, noteTransferTrail,
+  cardResourceLanded, surfaceClear, noteTransferTrail, transferHomePainted,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
   ResourceTransferSpec, TRANSFER_BEAT_MS, TRANSFER_READ_MS, TRANSFER_RESIDUAL_PAUSE_MS, transferFlightBudgetMs, transferWaveDelayMs,
@@ -716,11 +716,11 @@ function holdHeroAnswers(rail: RailReward, before?: PlayerViewModel, after?: Pla
  * plant) is FLOWN from that tag to its row, the row ticking on the touchdown; one with no printed cause (a party's
  * answer) ticks at the beat, as before. Resolves once every flown answer has touched down.
  */
-async function answerHeroAfterWave(): Promise<void> {
+async function answerHeroAfterWave(onCards?: HeroCardAnswers): Promise<void> {
   const answers = heldAnswers.splice(0);
   const tags = heldAnswerTags;
   heldAnswerTags = {};
-  if (answers.length === 0) {
+  if (answers.length === 0 && onCards === undefined) {
     return;
   }
   await motionSpan(motionMs(TOUCHDOWN_TICK_GAP_MS), heroRun.scope ?? consoleSessionScope());
@@ -757,6 +757,15 @@ async function answerHeroAfterWave(): Promise<void> {
     if (covered < spec.amount) {
       releasePanelRewardHold({...spec, amount: spec.amount - covered});
     }
+  }
+  // …AND WHAT A HOLDER ANSWERED ONTO ITSELF while the play showed no place for it (`flyHeroReactions`): the reactor has risen
+  // now, so its token leaves its printed icon and lands in its own capsule — the last rung of the card's landing ladder.
+  if (onCards !== undefined) {
+    const birth = (spec: ResourceTransferSpec) => (playedHeroState.active ? reaction?.originOf(spec) : undefined) ?? onCards.originOf(spec);
+    await runToldTransfers(PLAYED_ANSWER_STORY, gainedAs(onCards.specs), {
+      specs: onCards.specs, source: onCards.source, origins: onCards.specs.map(birth), arrival: 'auto', onArrive: onCards.release,
+    });
+    playedHeroState.reactions = 'flown';
   }
   if (flown.length === 0) {
     reaction?.onDone?.();
@@ -2333,10 +2342,10 @@ export async function endPlayedHero(): Promise<void> {
     }
     // THE TABLE'S ANSWER ON THE CARDS (К-S1): the holders the play woke, each its own group after the card's own
     // gains — before the TR, which stays last.
-    await flyHeroReactions(source, release, hooks);
+    const onCards = await flyHeroReactions(source, release, hooks);
     // THE TABLE'S ANSWER ON THE RAIL with no rating to ride (PL-035): one beat after the wave's last touchdown — FLOWN
     // from the landed card's printed tag that woke it (T06), ticking on its touchdown; a party's answer ticks.
-    await answerHeroAfterWave();
+    await answerHeroAfterWave(onCards);
     // Belt-and-braces: any hold of OURS a degraded transfer left behind snaps to
     // the committed truth now (its chip fires marginally late, never lost).
     releaseHeroRewards();
@@ -2589,8 +2598,7 @@ async function payBackFromStandingCard(mine: () => boolean): Promise<void> {
   if (!mine()) {
     return;
   }
-  await flyHeroReactions(source, release, undefined);
-  await answerHeroAfterWave();
+  await answerHeroAfterWave(await flyHeroReactions(source, release, undefined));
   releaseHeroRewards();
   releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'no-destination', what: 'the fed card was not reached by its resource\'s token'}});
   if (!mine()) {
@@ -3087,11 +3095,11 @@ async function flyHeroReactions(
   source: {selectors: Array<string>},
   release: (spec: ResourceTransferSpec) => void,
   hooks: ReceivingEffectHooks | undefined,
-): Promise<void> {
+): Promise<HeroCardAnswers | undefined> {
   const reactions = heldReactions;
   heldReactions = [];
   if (reactions.length === 0 || !playedHeroState.active) {
-    return;
+    return undefined;
   }
   const card = playedHeroState.card ?? '';
   const tagOf = (spec: ResourceTransferSpec): Tag | undefined => reactions.find((r) => r.spec === spec)?.tag;
@@ -3130,19 +3138,36 @@ async function flyHeroReactions(
     });
     for (const step of receiveSteps(cardTargetGroups(specs, playedHeroState.card as CardName), hooks)) {
       if (!playedHeroState.active) {
-        return;
+        return undefined;
       }
       await receiveStepOnStage(step, hooks, payAnswers);
       if (!playedHeroState.active) {
-        return;
+        return undefined;
       }
     }
     playedHeroState.reactions = 'flown';
-    return;
+    return undefined;
   }
-  await runToldTransfers(PLAYED_ANSWER_STORY, gainedAs(specs), {specs, source, origins: originsOf(specs), arrival: 'auto', onArrive: release});
-  playedHeroState.reactions = 'flown';
+  // NO STAGE RECEIVES (an event paid off the composer's standing card — P82 Special Permit): a holder the composer does not
+  // show has no place on screen yet, and its token ticked with nowhere to land while its own card rose a beat later to pay
+  // the rail (E2E 2026-12-25). Such a token waits that beat and goes with its reactor (`answerHeroAfterWave`).
+  const seen = specs.filter((spec) => transferHomePainted(spec));
+  const unseen = specs.filter((spec) => !seen.includes(spec));
+  if (seen.length > 0) {
+    await runToldTransfers(PLAYED_ANSWER_STORY, gainedAs(seen), {specs: seen, source, origins: originsOf(seen), arrival: 'auto', onArrive: release});
+    playedHeroState.reactions = 'flown';
+  }
+  return unseen.length === 0 ? undefined : {specs: unseen, source, release, originOf: (spec) => originsOf([spec])[0]};
 }
+
+/** The holders' answers that had no place on screen as the play paid — flown with their risen reactors. */
+type HeroCardAnswers = {
+  specs: ReadonlyArray<ResourceTransferSpec>,
+  source: {selectors: Array<string>},
+  release: (spec: ResourceTransferSpec) => void,
+  /** The printed tag of the played card that woke the holder — the birth of a token whose reactor did not rise. */
+  originOf: (spec: ResourceTransferSpec) => TransferEnd | undefined,
+};
 
 /**
  * THE PLACE THE PLAY'S REWARDS ARE BORN ON — the FIRST VISIBLE place of the reward ladder (T06 — the law of visible

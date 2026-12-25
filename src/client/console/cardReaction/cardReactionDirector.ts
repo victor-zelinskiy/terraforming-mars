@@ -94,7 +94,7 @@ import {hydroTraversalPaused, hydroTraversalPending, isHydroMarkerActive} from '
 import {RectLike} from '@/client/console/cardIntake/intakeAssemblyPlan';
 import {
   CardReactionGroup, HydroStoryTurn, REACTION_HURRY_PACE, REACTION_RIVAL_SCALE, ReactionTempo, freshCardReactions, groupCardReactions, hydroStoryStep,
-  planReactionChain, ratingTouchdownStep, reactionAnswerGroups,
+  planReactionChain, ratingTouchdownStep, reactionAnswerGroups, splitReactionShare,
   reactionRisers, reactionImpactSpec, reactionStageSlots, reactionTempo, reactionTokensOf, reducedReactionTempo,
 } from '@/client/console/cardReaction/cardReactionModel';
 import {
@@ -957,6 +957,11 @@ export type ReactionAnswerOptions = {
   /** The viewer's view at the flight (the faces' live models). */
   view?: PlayerViewModel;
   /**
+   * WHAT THIS LEG OWES (a walk that pays in legs — the Agenda's steps): the flight takes that much of the attached records
+   * and leaves the rest for the next leg (`splitReactionShare`). Its rows are the ask's when `rows` is not given.
+   */
+  owes?: ReadonlyArray<ResourceTransferSpec>;
+  /**
    * THE REACTOR MAKES THE HOST's OWN PAYOUT HAPPEN AGAIN (a law that pays a placement twice — Development Craze): its row
    * prints «the placement's bonus», not steel or plants. Such a token is born where the host pays from — the cell — and
    * that is its telling, no road taken for want of an icon. A kind the face DOES print is still born on its icon.
@@ -975,22 +980,42 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
   // ONE ANSWER (P82 · H1): a host's flight takes the groups of ITS block — an unfiltered ask once took every group on
   // record, and a group an earlier press left unclaimed rose beside this press's reactor. The one question is pure.
   const byCandidate = new Map(attached.map((a) => [a.group.record.seq, a]));
-  const mine = reactionAnswerGroups(attached.map((a) => ({seq: a.group.record.seq, block: a.block, rows: [...a.rows], claimed: a.claimed, reserved: a.reserved})), opts)
+  const rows = opts.rows ?? (opts.owes === undefined ? undefined : [...new Set(opts.owes.map((spec) => railRowKey(spec)))]);
+  const mine = reactionAnswerGroups(attached.map((a) => ({seq: a.group.record.seq, block: a.block, rows: [...a.rows], claimed: a.claimed, reserved: a.reserved})), {...opts, rows})
     .map((c) => byCandidate.get(c.seq))
     .filter((a): a is Attached => a !== undefined);
   if (mine.length === 0) {
     return undefined;
   }
-  mine.forEach((a) => {
+  const groups: Array<CardReactionGroup> = [];
+  const rests: Array<Attached> = [];
+  const left = opts.owes === undefined ? undefined : new Map<string, number>();
+  opts.owes?.forEach((spec) => left?.set(railRowKey(spec), (left.get(railRowKey(spec)) ?? 0) + spec.amount));
+  for (const a of mine) {
+    if (left === undefined) {
+      a.claimed = true;
+      groups.push(a.group);
+      continue;
+    }
+    const share = splitReactionShare(a.group, left);
+    if (share.taken.rail.length + share.taken.cards.length === 0) {
+      continue; // (this leg owes none of it — it waits for its own)
+    }
     a.claimed = true;
-  });
-  attached = attached.filter((a) => !a.claimed);
+    groups.push(share.taken);
+    if (share.rest !== undefined) {
+      rests.push({...a, claimed: false, group: share.rest, rows: new Set([...share.rest.rail, ...share.rest.cards].map((spec) => railRowKey(spec)))});
+    }
+  }
+  attached = [...attached.filter((a) => !a.claimed), ...rests];
+  if (groups.length === 0) {
+    return undefined;
+  }
   // Claimed = played: the host brings the reactor forward and births on it — the feed's card about the same chain is
   // not built (iteration 4). Not under reduced motion (nothing rises), not without the layer (nothing can).
   if (cardReactionStageMounted() && !consoleReducedMotionActive()) {
-    mine.forEach((a) => markReactionTold(a.group.record));
+    groups.forEach((group) => markReactionTold(group.record));
   }
-  const groups = mine.map((a) => a.group);
   const risen: Array<Risen> = [];
   const tokenGroup = new WeakMap<ResourceTransferSpec, CardReactionGroup>();
   /**

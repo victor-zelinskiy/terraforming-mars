@@ -5,7 +5,7 @@ import {CardReactionRecord} from '../../src/common/models/CardReactionModel';
 import {
   CALM_REACTION_TEMPO, REACTION_CHAIN_CEILING_MANY_MS, REACTION_CHAIN_CEILING_MS, REACTION_HURRY_PACE, REACTION_MANY_GROUPS, REACTION_MANY_PACE,
   REACTION_RIVAL_SCALE, REACTION_STAGE_MAX_SLOTS, REACTION_STAGE_SHARE, REACTOR_ASPECT, chainCeilingFor, freshCardReactions, groupCardReactions,
-  planReactionChain, reactionAnswerGroups, reactionGroupOf, reactionRisers, reactionImpactSpec, reactionRowsOf, reactionStageHeight, reactionStageSlots, reactionTempo, reactionTokensOf,
+  planReactionChain, reactionAnswerGroups, reactionGroupOf, reactionRisers, reactionImpactSpec, reactionRowsOf, reactionStageHeight, splitReactionShare, reactionStageSlots, reactionTempo, reactionTokensOf,
   reducedReactionTempo,
 } from '../../src/client/console/cardReaction/cardReactionModel';
 import {intakeAssemblyTimings, reducedIntakeAssemblyTimings} from '../../src/client/console/cardIntake/intakeAssemblyPlan';
@@ -395,6 +395,20 @@ describe('cardReactionModel — the record → the group → the chain → the s
       expect(reactionAnswerGroups(groups, {rows: ['stock:heat']}).map((g) => g.seq)).deep.eq([1]);
       expect(reactionAnswerGroups(groups, {rows: ['stock:megacredits']})).deep.eq([]);
       expect(reactionAnswerGroups(groups, {reserved: 'stage'}).map((g) => g.seq)).deep.eq([3]);
+    });
+
+    /* Green Allegiance walks five steps, two of them ratings, and the ruling Greens answer each: ONE merged group, two legs. */
+    it('A STEP\'S SHARE of a merged answer: a leg takes what it owes, the next leg finds the rest — nothing is taken twice, nothing is left over', () => {
+      const mc = (amount: number) => ({channel: 'stock' as const, resource: 'megacredits', amount});
+      const group = {record: {seq: 7}, own: true, card: 'Greens', rail: [mc(2), mc(2)], cards: [], elsewhere: [], skips: []} as unknown as Parameters<typeof splitReactionShare>[0];
+      const first = splitReactionShare(group, new Map([['stock:megacredits', 2]]));
+      expect([first.taken.rail, first.rest?.rail]).deep.eq([[mc(2)], [mc(2)]]);
+      const second = splitReactionShare(first.rest!, new Map([['stock:megacredits', 2]]));
+      expect([second.taken.rail, second.rest]).deep.eq([[mc(2)], undefined]);
+      const apart = splitReactionShare(group, new Map([['stock:megacredits', 3]]));
+      expect([apart.taken.rail, apart.rest?.rail], 'a unit is cut where the share ends').deep.eq([[mc(2), mc(1)], [mc(1)]]);
+      const none = splitReactionShare(group, new Map([['stock:heat', 2]]));
+      expect([none.taken.rail, none.rest?.rail], 'a leg that owes nothing of it takes nothing').deep.eq([[], [mc(2), mc(2)]]);
     });
 
     it('an empty answer raises nothing', () => {

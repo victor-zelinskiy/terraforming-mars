@@ -644,13 +644,17 @@
 
           <!-- THE COMPOSITION — where each part came from. The track's own
                value keeps `data-colony-trade-source`: the reward chips and
-               card covers physically leave THAT number. -->
+               card covers physically leave THAT number. The owner's part keeps
+               `data-colony-bonus-source` too: its berth stands in the working
+               area, which a receiving card covers — the wave then leaves the
+               number the player reads here (Titan's second card, 2026-12-25). -->
           <div v-if="rewardPackage.sources.length > 0" class="con-colfocus__rsec con-colfocus__rsec--parts" data-unfold-late>
             <div class="con-colfocus__rsec-label">{{ $t('Reward breakdown') }}</div>
             <div v-for="row in rewardPackage.sources" :key="row.key" class="con-colfocus__rrow con-colfocus__rrow--part" :class="{'con-colfocus__rrow--unit': row.icons !== undefined}">
               <span class="con-colfocus__rpart">{{ sourceRowLabel(row) }}</span>
               <span class="con-colfocus__rvalue"
-                    :data-colony-trade-source="row.kind === 'track' || row.kind === 'trackFixed' ? colony.name : undefined">
+                    :data-colony-trade-source="row.kind === 'track' || row.kind === 'trackFixed' ? colony.name : undefined"
+                    :data-colony-bonus-source="row.kind === 'ownColony' ? colony.name : undefined">
                 <b>{{ row.exchange ? '' : '+' }}{{ row.amount }}</b>
                 <span class="con-colfocus__rglyph" :class="{'con-colfocus__rglyph--prod': row.production, 'con-colfocus__rglyph--cycle': row.exchange}">
                   <template v-if="row.icons !== undefined"><template v-for="(ic, k) in row.icons" :key="k"><small v-if="k > 0" class="con-colfocus__ror" aria-hidden="true">{{ $t('or') }}</small><i :class="rewardIconClass(ic)" aria-hidden="true"></i></template></template>
@@ -3721,6 +3725,15 @@ watch(() => stageBusy.value, (busy: boolean) => {
     });
   });
 }, {immediate: true});
+/** The answer named the card the press could not (`nameTheTarget`): it is presented exactly as a picked one. */
+watch(() => colonyTradeState.landsOn, (target: ColonyTradePresentedTarget | undefined): void => {
+  if (target !== undefined && colonyTradeState.colonyName === props.colony.name && presentedTargets.value.length === 0) {
+    presentedTargets.value = [target];
+    cardlandReleased.value = false;
+    clearCardlandDwell();
+    clearCardlandLeave();
+  }
+});
 /**
  * EVERY CHIP HAS TOUCHED ITS CARD — hold the landed reading for one calm
  * beat (the counter just ticked; the player must see the new number), then

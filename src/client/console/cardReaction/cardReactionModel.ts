@@ -442,6 +442,35 @@ export function reactionAnswerGroups<C extends ReactionAnswerCandidate>(candidat
   return open.filter((c) => (block === undefined || c.block === block) && (rows === undefined || c.rows.some((r) => rows.has(r))));
 }
 
+/**
+ * A STEP's SHARE OF A MERGED ANSWER. Records of one card under one root are ONE group (one play, one rise) — but a walk that
+ * pays in legs asks for its answer leg by leg: Green Allegiance's five steps earn two ratings, the Greens answer each, and
+ * the first leg's flight took the whole group; the second leg found «no record» and its M€ were a number that changed (E2E
+ * 2026-12-25). So a flight that names what it owes takes that much, and the rest stays attached for the next leg. Pure.
+ */
+export function splitReactionShare(group: CardReactionGroup, left: Map<string, number>): {taken: CardReactionGroup, rest: CardReactionGroup | undefined} {
+  const cut = (specs: ReadonlyArray<ResourceTransferSpec>): [Array<ResourceTransferSpec>, Array<ResourceTransferSpec>] => {
+    const taken: Array<ResourceTransferSpec> = [];
+    const rest: Array<ResourceTransferSpec> = [];
+    for (const spec of specs) {
+      const row = railRowKey(spec);
+      const take = spec.direction === 'loss' ? 0 : Math.min(spec.amount, left.get(row) ?? 0);
+      if (take > 0) {
+        left.set(row, (left.get(row) ?? 0) - take);
+        taken.push({...spec, amount: take});
+      }
+      if (spec.amount > take) {
+        rest.push({...spec, amount: spec.amount - take});
+      }
+    }
+    return [taken, rest];
+  };
+  const [rail, railRest] = cut(group.rail);
+  const [cards, cardsRest] = cut(group.cards);
+  const owes = [...railRest, ...cardsRest].some((spec) => spec.direction !== 'loss');
+  return {taken: {...group, rail, cards}, rest: owes ? {...group, rail: railRest, cards: cardsRest, skips: []} : undefined};
+}
+
 /** HOW one group of an answer comes forward. */
 export type ReactionRiser = {via: 'place'} | {via: 'stage', slot: number} | {via: 'none'};
 
