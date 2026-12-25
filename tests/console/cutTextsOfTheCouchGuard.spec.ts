@@ -61,7 +61,7 @@ describe('three texts the couch layout cut', () => {
     });
   });
 
-  describe('③ the points tile\'s ledger is two lines, and says what does not fit', () => {
+  describe('③ the points tile\'s ledger has its lines — two, three on the couch — and says what does not fit', () => {
     const vpxAt = less.indexOf('\n.con-vpx {');
     /** What cuts a ledger's line silently — an empty list is a well whose overflow is said. */
     const cuts = (well: string, lines: string): Array<string> => {
@@ -81,8 +81,12 @@ describe('three texts the couch layout cut', () => {
     it('the well clamps its lines; a line is a length of its profile', () => {
       expect(vpxAt, 'the explorer\'s sheet').to.be.greaterThan(-1);
       expect(cuts(block(less, 'tile-ledger', vpxAt), block(less, 'lg-lines', vpxAt))).to.deep.equal([]);
-      // Two lines are the well's own height in every profile: base 2 × 1.07 ≤ 2.15, the couch 2 × 1.5 = 3.
-      expect(tv).to.match(/&__tile-ledger \{ font-size: var\(--con-t-body\); min-height: 3rem; --con-vpx-lg-line: 1\.5rem; \}/);
+      // The clamp's lines are the well's own height in every profile, so no tile changes its box with its ledger: base 2 × 1.07 ≤ 2.15;
+      // the couch 3 × 1.5 = 4.5 (two of them ended «+6 Условные карты …» over a tile half empty, 2026-12-25).
+      const couch = /&__tile-ledger \{ font-size: var\(--con-t-body\); min-height: ([\d.]+)rem; --con-vpx-lg-line: ([\d.]+)rem; \}/.exec(tv);
+      const clamp = /&__lg-lines \{ -webkit-line-clamp: (\d+); line-clamp: \1; \}/.exec(tv);
+      expect([couch === null, clamp === null], 'the couch states the well, its line and its clamp').to.deep.equal([false, false]);
+      expect(Number(couch![1])).to.equal(Number(clamp![1]) * Number(couch![2]));
     });
 
     it('the template gives the well its lines', () => {
