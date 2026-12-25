@@ -113,6 +113,15 @@ export const cardReactionState = reactive({
   sittingYields: 0,
 });
 
+/** WHERE THE CHAIN STANDS, for the line of whoever waits for it: its phase, what it waits out, its cards — «held by table-answer» alone sent its reader to replay a whole game. */
+export function cardReactionWords(): string {
+  const s = cardReactionState;
+  const waits = [s.waitsOut === '' ? '' : `behind ${s.waitsOut}`, s.waitsForPlace ? 'for its place' : '', s.waitingOnOther ? 'on a story of its own' : '', s.waitingOnPlayer]
+    .filter((word) => word !== '').join(', ');
+  return `the reactions: ${s.phase}${waits === '' ? '' : ` (${waits})`}` +
+    `${s.chain === undefined ? '' : ` · ${s.chain.cards.join(', ')} · ${s.chain.landed} landed`}${s.faces.length === 0 ? '' : ` · on stage: ${s.faces.map((face) => face.name).join(', ')}`}`;
+}
+
 /*
  * THE FLOW IS A RUN OF THE TREE (architecture v2 — PLAN §10 · C4, the phase-keyed flows): DERIVED from its own phase,
  * so every writer of the phase moves the run by construction. It stands in the flow tree with its age while the

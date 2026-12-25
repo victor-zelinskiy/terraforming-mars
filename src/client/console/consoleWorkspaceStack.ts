@@ -2823,6 +2823,11 @@ export function workspaceFrameScope(kind: WorkspaceFrameKind): FlowScope<'frame'
  * same records, and yet what was started for its earlier stretch — a flight's own «the hand goes away», half a second
  * later — is not about this one. A verb that runs LATER than it was decided names the stand it was decided for, and
  * is void when that stand is over (issue #252: it took down the hand the player had just brought back).
+ *
+ * …AND A HOST THAT OUTLIVES ITS LEAVE PUBLISHES ITS ZONE PER STAND. Both doors back (`restoreWorkspaceStack`,
+ * `resumeStackFromBoard`) take the zone off the returning frame: its host is about to re-mount. A section that is ONE instance
+ * through its leave (the Parliament, the colonies) is not, when the player is quicker than the leave — it watches this number
+ * and publishes again, or its hosted step has nowhere to stand and the screen is dead (#498). Guard: `latchedHostZoneGuard.spec`.
  */
 export function workspaceFrameStand(kind: WorkspaceFrameKind): number {
   void lifetimesEpoch.value;

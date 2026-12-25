@@ -397,7 +397,7 @@ import {BenchSource, benchSourceOf, benchWarnOf} from '@/client/console/parliame
 import {
   setWorkspaceFramePhase, setWorkspaceFrameSlot, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameAnchor,
   hostCarriesPlayersLook, workspaceFrameHasNested, workspaceFrameHost, workspaceFrameRenders, workspaceFrameStage, workspaceHostYieldsScene, workspaceStackCrumb,
-  workspaceSceneHidden,
+  workspaceSceneHidden, workspaceFrameStand,
 } from '@/client/console/consoleWorkspaceStack';
 import {AGENDA_WALK_STEP_STAGE, DELEGATE_GRANT_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, taskFor} from '@/client/console/consoleTaskRouter';
 import {adoptWorkspaceFrame, frameServing, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameParked, workspaceFramePhase, workspaceKindSpec} from '@/client/console/consoleWorkspaceStack';
@@ -3934,6 +3934,15 @@ watch(() => sittingStepOpen.value, (on: boolean, was: boolean): void => {
   if (!on && was && sittingStage.value === 'reward' && sittingLedger.value !== undefined) {
     ledgerReadOwed.value = true;
     queueWalk();
+  }
+}, {flush: 'post'});
+/**
+ * …AND THE DOOR IS PUBLISHED PER STAND OF THE FRAME (#498): folded for the board and taken back inside its own leave, this
+ * section is the same instance — nothing above changes, nothing mounts — and the frame that returned has no zone.
+ */
+watch(() => workspaceFrameStand('parliament'), (stand: number): void => {
+  if (stand !== 0) {
+    publishStepDoor(sittingStepOpen.value);
   }
 }, {flush: 'post'});
 /**

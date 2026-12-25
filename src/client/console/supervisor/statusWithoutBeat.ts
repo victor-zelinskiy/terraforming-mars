@@ -31,7 +31,9 @@
  *    the pad, a surface of its own over the frame (a reveal, the plate, the viewer, the journal — they carry their
  *    own verbs and their own contracts);
  *  · another seat's turn: the server asks nobody here, and a status is then the truth;
- *  · a bar that is not there at all (no command painted): nothing was promised and nothing withheld.
+ *  · a bar that is not there at all: nothing was promised and nothing withheld. (A bar that STANDS with no command on it over a
+ *    workspace of the stack is judged like a disabled one — `barStands`: the sitting whose hosted hand had nowhere to stand read
+ *    «Парламент» and not one verb, B dead, for as long as nobody reloaded — #498.)
  *
  * PURE: a function over the bar's commands and the facts; the supervisor samples them (`supervisorController`).
  */
@@ -61,11 +63,13 @@ export type StatusBarFacts = {
   stackOffStage: boolean,
   /** A surface of its own owns the pad over the frame (`consoleLiveness.PAD_OWNING_OVERLAYS`). */
   padOwnedElsewhere: boolean,
+  /** The command bar itself is on screen under a workspace of the stack — so «no command on it» is a word, not an absence. */
+  barStands?: boolean,
 };
 
-/** The bar STANDS and offers no enabled verb — a status, nothing the pad may press. An absent bar is not a status. */
-export function barIsStatusOnly(bar: ReadonlyArray<BarVerb>): boolean {
-  return bar.length > 0 && bar.every((verb) => !verb.enabled);
+/** The bar STANDS and offers no enabled verb — a status, nothing the pad may press. An absent bar is not a status; an EMPTY one is. */
+export function barIsStatusOnly(bar: ReadonlyArray<BarVerb>, stands = false): boolean {
+  return bar.length === 0 ? stands : bar.every((verb) => !verb.enabled);
 }
 
 /**
@@ -96,7 +100,7 @@ export function statusFlight(facts: Pick<StatusBarFacts, 'beat' | 'inFlight' | '
  * on a screen that is the stack's own to answer for. (Its standing is the arbiter's to count.)
  */
 export function statusWithoutBeat(facts: StatusBarFacts): boolean {
-  return facts.asked && !facts.stackOffStage && !facts.padOwnedElsewhere && barIsStatusOnly(facts.bar) && statusFlight(facts) === '';
+  return facts.asked && !facts.stackOffStage && !facts.padOwnedElsewhere && barIsStatusOnly(facts.bar, facts.barStands) && statusFlight(facts) === '';
 }
 
 /**
