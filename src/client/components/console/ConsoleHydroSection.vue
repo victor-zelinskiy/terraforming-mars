@@ -1605,7 +1605,7 @@ const rewardChoice = computed((): number | undefined => {
 const model = computed((): HydroModel => {
   const players = props.playerView.players.map((p) => ({
     color: p.color,
-    name: p.name,
+    name: participantDisplayName(p),
     position: p.deltaProject?.position ?? 0,
     isViewer: p.color === viewerColor.value,
     isMarsBot: p.isMarsBot === true,

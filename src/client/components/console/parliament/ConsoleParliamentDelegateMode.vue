@@ -83,6 +83,7 @@
 
 import {computed, markRaw, nextTick, onBeforeUnmount, PropType, ref} from 'vue';
 import {Color} from '@/common/Color';
+import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {CardName} from '@/common/cards/CardName';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -252,7 +253,7 @@ function ownerName(owner: DelegateOwner): string {
   if (owner === 'neutral') {
     return translateText('Neutral');
   }
-  return props.playerView.players.find((p) => p.color === owner)?.name ?? owner;
+  return displayNameForColor(props.playerView.players, owner);
 }
 function emblemOf(party: PartyName): string {
   return partyEmblemUrl(party as ReduxParty);

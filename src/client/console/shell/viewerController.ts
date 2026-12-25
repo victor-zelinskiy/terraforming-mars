@@ -14,6 +14,7 @@ import {computed, ref, onBeforeUnmount, onMounted} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
+import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {GameModel} from '@/common/models/GameModel';
 import {CardModel} from '@/common/models/CardModel';
 import {CardName} from '@/common/cards/CardName';
@@ -324,7 +325,7 @@ export function createViewerController(shell: ViewerPort) {
       colonies: shell.game.colonies,
       // …and the BOARD, for a law that takes a tile off it (Water Export — `tileRemovalModel`): the ocean count and the plain ones.
       removal: tileRemovalTableOf(shell.game.spaces, shell.game.gameOptions.boardName),
-      nameOf: (color: Color) => shell.playerView.players.find((p) => p.color === color)?.name ?? String(color),
+      nameOf: (color: Color) => displayNameForColor(shell.playerView.players, color),
     };
   });
 

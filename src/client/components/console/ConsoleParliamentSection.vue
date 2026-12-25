@@ -256,7 +256,7 @@ import {ExposedOf} from '@/client/components/exposedOf';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {Color} from '@/common/Color';
-import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
+import {displayNameForColor, participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ChoiceContextSource, PlayerInputModel} from '@/common/models/PlayerInputModel';
@@ -1229,7 +1229,7 @@ const seatTargets = computed((): ReadonlyArray<DelegateTargetProjection> => {
   return bridge.value.seat?.votePrompt?.targets ?? [];
 });
 function seatOwnerName(owner: DelegateOwner): string {
-  return owner === 'neutral' ? translateText('Neutral') : pv.value.players.find((p) => p.color === owner)?.name ?? owner;
+  return owner === 'neutral' ? translateText('Neutral') : displayNameForColor(pv.value.players, owner);
 }
 /** The figure the seat would take — the viewer's NEWEST on the resolution under the cursor (the rule's own pick). */
 const seatTarget = computed((): {party: string, seq: number} | undefined => {

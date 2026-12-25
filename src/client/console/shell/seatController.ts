@@ -6,6 +6,7 @@
 import {computed} from 'vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
+import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {armQuestionTable, clearSettlementTable, settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {Phase} from '@/common/Phase';
@@ -192,7 +193,7 @@ export function createSeatController(shell: SeatPort) {
 
   /** A seat's display name for a parliament caption (the winner's recipient). */
   const parliamentSeatName = computed((): (color: Color) => string => {
-    return (color: Color) => shell.playerView.players.find((p) => p.color === color)?.name ?? color;
+    return (color: Color) => displayNameForColor(shell.playerView.players, color);
   });
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
