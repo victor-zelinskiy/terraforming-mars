@@ -18,6 +18,8 @@ import {inPremiumScope} from '@/common/cards/premiumScope';
  *  ② THE THINGS — a resource named in one language is named in the other.
  *  ③ THE CHOICE — a line that offers no «or» does not offer an «или».
  *  ④ THE JOURNAL KEEPS EVERY SLOT — a line that drops one drops a fact: «поторговал с Ганимедом» never said what was paid.
+ *  ⑤ ONE THING, ONE WORD — a microbe is «бактерия» (`docs/claude/parliament-glossary.md`): a hundred lines said «микроб», so the
+ *    card's sentence and the chip beside it named two things.
  */
 
 /** The things a line may name: the English, the Russian. */
@@ -27,7 +29,7 @@ const THINGS: ReadonlyArray<[string, RegExp, RegExp]> = [
   ['steel', /\bsteel/i, /(?<![а-яё])стал(ь|и|ью)(?![а-яё])/i],
   ['energy', /\benergy\b|\bpower (tag|card|plant)/i, /(?<!гидро)энерг/i],
   ['heat', /\bheat\b/i, /тепл/i],
-  ['microbes', /microbe/i, /бактери|микроб/i],
+  ['microbes', /microbe/i, /бактери/i],
   ['animals', /\banimal/i, /животн/i],
   ['asteroids', /asteroid/i, /астероид/i],
   ['fighters', /fighter/i, /истребител/i],
@@ -151,5 +153,14 @@ describe('A card\'s Russian says what its English says', () => {
     const lines = JSON.parse(fs.readFileSync('src/locales/ru/log_messages.json', 'utf8')) as Record<string, string>;
     const slots = (text: string) => Array.from(new Set(text.match(/\$\{\d+\}/g) ?? [])).sort().join(' ');
     expect(Object.entries(lines).filter(([en, ru]) => ru !== '' && slots(en) !== slots(ru)).map(([en, ru]) => `«${en}» → «${ru}»`)).to.deep.equal([]);
+  });
+
+  it('⑤ one thing, one word', () => {
+    // (The frontier's own files are not read; «Промышленные микробы» is a card's NAME.)
+    const frontier = /^(moon|pathfinders|underworld|community|starwars|ceo|lore|help)/;
+    const said = fs.readdirSync('src/locales/ru').filter((file) => !frontier.test(file)).flatMap((file) =>
+      Object.entries(JSON.parse(fs.readFileSync(`src/locales/ru/${file}`, 'utf8')) as Record<string, string>)
+        .filter(([en, ru]) => en !== 'Industrial Microbes' && /микроб|флоатер/i.test(ru)).map(([en, ru]) => `${file} · «${en}» → «${ru}»`));
+    expect(said).to.deep.equal([]);
   });
 }).timeout(60_000);

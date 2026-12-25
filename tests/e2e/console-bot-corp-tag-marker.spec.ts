@@ -63,7 +63,7 @@ test.describe('console: a MarsBot tracker that reminds of a TAG rule', () => {
     await expect(legend).toBeVisible();
     const legendText = (await legend.innerText()).replace(/\s+/g, ' ');
     expect(legendText).toMatch(/метка растения или животного/i);
-    expect(legendText, 'the exclusion the card exists for').toMatch(/микроба не приносит ничего/i);
+    expect(legendText, 'the exclusion the card exists for').toMatch(/бактерии не приносит ничего/i);
 
     await page.screenshot({path: 'screenshots/bot-corp-tag-marker.png', fullPage: false});
   });

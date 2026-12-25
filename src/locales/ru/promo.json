@@ -18,7 +18,7 @@
 
     "Vermin": "Крысы",
     "Effect: When any city is placed, add 1 animal here.": "Эффект: Каждый раз, когда любой игрок размещает город, добавьте сюда 1 животное.",
-    "Action: Add 1 animal here or 1 microbe to ANOTHER card.": "Действие: Добавьте сюда 1 животное или 1 микроб на другую карту.",
+    "Action: Add 1 animal here or 1 microbe to ANOTHER card.": "Действие: Добавьте сюда 1 животное или 1 бактерию на другую карту.",
     "Each player, including you, gets -1 VP per city they have IF THERE ARE AT LEAST 10 ANIMALS HERE.": "Каждый игрок, включая вас, теряет 1 ПО за каждый город, если здесь есть как минимум 10 животных.",
 
     "Public Plans": "Общественные планы",
@@ -60,7 +60,7 @@
     "Action: Spend 5 heat to gain 3 steel.": "Действие: Потратьте 5 тепла и получите 3 стали",
 
     "Mohole Lake": "Озеро Мохол",
-    "Action: Add a microbe or animal to ANOTHER card.": "Действие: Добавьте 1 микроб или 1 животное на другую карту",
+    "Action: Add a microbe or animal to ANOTHER card.": "Действие: Добавьте 1 бактерию или 1 животное на другую карту",
     "Gain 3 plants. Raise temperature 1 step, and place 1 ocean tile.": "Получите 3 растения. Залейте океан и поднимите температуру на 1",
 
     "Diversity Support": "Диверсификация",
@@ -68,11 +68,11 @@
     "9 Resource types": "9 типов ресурсов",
 
     "Topsoil Contract": "Контракт на удобрения",
-    "Effect: When you gain a microbe to ANY CARD, also gain 1 M€.": "Эффект: Получая микроб на любую карту, получайте также 1 М€",
+    "Effect: When you gain a microbe to ANY CARD, also gain 1 M€.": "Эффект: Получая бактерию на любую карту, получайте также 1 М€",
     "Gain 3 plants.": "Получите 3 растения",
 
     "Imported Nutrients": "Привозные нутриенты",
-    "Gain 4 plants and add 4 microbes to ANOTHER CARD.": "Получите 4 растения и добавьте 4 микроба на другую карту",
+    "Gain 4 plants and add 4 microbes to ANOTHER CARD.": "Получите 4 растения и добавьте 4 бактерии на другую карту",
 
     "Asteroid Deflection System": "Защита от астероидов",
     "Action: REVEAL AND DISCARD the top card of the deck. If it has a space tag, add an asteroid here.": "Действие: Покажите и сбростье верхнюю карту из добора. Если на ней была метка Космоса, добавьте сюда астероид",
@@ -227,7 +227,7 @@
     "Action: Spend 1 asteroid here to place an ocean tile. FIRST PLAYER CHOOSES WHERE YOU MUST PLACE IT.": "Действие: Потратьте 1 астероид здесь, чтобы разместить тайл океана. Первый игрок выбирает, где вы должны его разместить.",
 
     "Soil Enrichment": "Удобрение почвы",
-    "Spend 1 microbe from ANY of your cards to gain 5 plants": "Потратьте 1 микроб с любой вашей карты, чтобы получить 5 растений.",
+    "Spend 1 microbe from ANY of your cards to gain 5 plants": "Потратьте 1 бактерию с любой вашей карты, чтобы получить 5 растений.",
 
     "Supermarkets": "Супермаркеты",
     "Requires two cities in play. Increase your M€ production 2 steps.": "Требуется наличие 2 городов в игре. Увеличьте производство M€ на 2.",

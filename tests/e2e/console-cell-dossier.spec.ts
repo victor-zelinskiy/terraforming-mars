@@ -201,11 +201,11 @@ async function answerMicrobeTarget(page: Page): Promise<void> {
   await expect(page.locator(`${COMPOSER} [data-composer-target-row] [data-seeded-mark]`), 'and marked').toHaveCount(1);
   expect(await ctaReady(page), 'nothing left to ask — the play is ready').toBe(true);
   for (const k of ['ArrowUp', 'ArrowDown']) {
-    for (let i = 0; i < 8 && !/получател|микроб|Куда/i.test(await focusedRow(page)); i++) {
+    for (let i = 0; i < 8 && !/получател|бактери|Куда/i.test(await focusedRow(page)); i++) {
       await press(page, k, 220);
     }
   }
-  expect(await focusedRow(page), 'the microbes\' target row is focused').toMatch(/получател|микроб|Куда/i);
+  expect(await focusedRow(page), 'the microbes\' target row is focused').toMatch(/получател|бактери|Куда/i);
   await press(page, 'Enter', 600);
   await expect(page.locator('.con-ptsel'), 'A on the seeded row still opens the step').toBeVisible();
   await press(page, 'Enter', 600);
