@@ -16,7 +16,7 @@ describe('the screen census workflow', () => {
   });
 
   it('every game and the tour run UNDER the census, on the couch\'s layout, by the keyboard\'s hands', () => {
-    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games, the tour, the suite and the stand').to.have.length(4);
+    expect(workflow.match(/TM_E2E_VISUAL_CENSUS: '1'/g), 'the games, the tour, the suite, the gallery and the stand').to.have.length(5);
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_PROFILE: tv');
     expect(workflow, 'a press is what re-reads a screen: the census listens for keys').to.contain('TM_E2E_AUTOPILOT_HANDS: keys');
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}');
@@ -25,7 +25,7 @@ describe('the screen census workflow', () => {
   it('it is no pass of the coverage ledger and no verdict of the games', () => {
     expect(workflow, 'no coverage ledger is written').not.to.contain('TM_E2E_COVERAGE');
     expect(workflow, 'no gate of the Autopilot').not.to.match(/coverage-ledger|monkey-report|--gate/);
-    expect(workflow.match(/continue-on-error: true/g), 'a red game, tour or spec is not the census\'s verdict').to.have.length(3);
+    expect(workflow.match(/continue-on-error: true/g), 'a red game, tour, spec or fixture is not the census\'s verdict').to.have.length(4);
   });
 
   it('the whole suite, when asked, runs the time-balanced shards under the census — and `file: no` reports without filing', () => {
@@ -34,8 +34,18 @@ describe('the screen census workflow', () => {
     expect(workflow, 'the census per test is bounded on the suite').to.contain('TM_E2E_SCREEN_CENSUS_MAX: \'120\'');
     expect(workflow, 'the suite reads the 4K mode: the tv profile where a spec chooses none, the field\'s page where it chooses no viewport')
       .to.contain('TM_E2E_CENSUS_PROFILE: tv').and.to.contain('TM_E2E_DEFAULT_VIEWPORT: 1920x1080');
-    expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite, stand]');
+    expect(workflow, 'the report reads the suite too').to.contain('needs: [plan, census, tour, suite, gallery, stand]');
     expect(workflow, 'the first reading of a new source files nothing').to.contain('if: ${{ !cancelled() && inputs.file != \'no\' && inputs.specs == \'\' }}');
+  });
+
+  it('the gallery, when asked, looks at every saved game in parts that cover them all', () => {
+    const at = workflow.indexOf('\n  gallery:\n    name:');
+    const gallery = workflow.slice(at, workflow.indexOf('\n  stand:\n', at));
+    expect(at, 'the job').to.be.greaterThan(0);
+    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
+    const parts = /part: \[([\d, ]+)\]/.exec(gallery)![1].split(',').length;
+    expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/${parts}`);
+    expect(readFileSync('tests/e2e/console-fixture-gallery.spec.ts', 'utf8'), 'the suite carries no test of it').to.match(/^if \(ENABLED\) \{$/m);
   });
 
   it('a stand of named specs: pictures, the suite\'s own 4K frame, a name no spec answers is red — and nothing is filed', () => {
