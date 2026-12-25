@@ -18,6 +18,7 @@ import {inPremiumScope} from '@/common/cards/premiumScope';
  *  ② THE THINGS — a resource named in one language is named in the other.
  *  ③ THE CHOICE — a line that offers no «or» does not offer an «или».
  *  ④ THE JOURNAL KEEPS EVERY SLOT — a line that drops one drops a fact: «поторговал с Ганимедом» never said what was paid.
+ *  ⑤ A FLOATER IS «АЭРОСТАТ» (`docs/claude/ru-translation-standard.md` § 3) — on every surface, the bot's and the playground's too.
  */
 
 /** The things a line may name: the English, the Russian. */
@@ -145,6 +146,15 @@ describe('A card\'s Russian says what its English says', () => {
 
   it('③ the choice', () => {
     expect(wrong((en, ru) => (!/\bor\b|\/|any amount/i.test(en) && /(?<![а-яё-])(или|либо)(?![а-яё])(?! (выше|ниже|больше|меньше|более|менее|несколько))/i.test(ru) ? 'an «или» of its own' : undefined))).to.deep.equal([]);
+  });
+
+  it('⑤ a floater is «аэростат»', () => {
+    // (The frontier's own files are not read.)
+    const frontier = /^(moon|pathfinders|underworld|community|starwars|ceo|lore|help)/;
+    const said = fs.readdirSync('src/locales/ru').filter((file) => !frontier.test(file)).flatMap((file) =>
+      Object.entries(JSON.parse(fs.readFileSync(`src/locales/ru/${file}`, 'utf8')) as Record<string, string>)
+        .filter(([, ru]) => /фло[ау]?тер/i.test(ru)).map(([en, ru]) => `${file} · «${en}» → «${ru}»`));
+    expect(said).to.deep.equal([]);
   });
 
   it('④ the journal keeps every slot of its line', () => {
