@@ -91,12 +91,13 @@ type PastTile = 'all' | 'none' | 'not the card\'s';
 function answered(chain: ReadonlyArray<GameEvent>, played: CardName, past: PastTile, own: ReadonlySet<TileType>): Ledger {
   const paid: Ledger = new Map();
   // (THE CUT FALLS AT THE CARD'S OWN TILE: the ocean of 0 °C may land before it — Metallic Asteroid's — and its rating is in the
-  // composer's sum. The stream names both by the card, so the tile itself tells them apart.)
+  // composer's sum. The stream names both by the card, so the tile itself tells them apart. And once the card's own tile stands,
+  // the cut stays: the ocean its CELL prints — Lava Flows on a Hellas pole, fuzz 2081220855 — opened the count again.)
   let behind: 'none' | 'bonus' | 'own' = 'none';
   const markers = new Map<number, GameEvent>();
   for (const event of chain) {
     if (event.type === 'tile-placed') {
-      behind = event.tile === TileType.OCEAN && own.size > 0 && !own.has(TileType.OCEAN) ? 'bonus' : 'own';
+      behind = behind !== 'own' && event.tile === TileType.OCEAN && own.size > 0 && !own.has(TileType.OCEAN) ? 'bonus' : 'own';
     }
     if (event.type === 'effect-triggered' &&
         (behind === 'none' || past === 'all' || (past !== 'none' && behind === 'bonus') || OF_THE_PLAY.has(String(event.trigger)))) {
