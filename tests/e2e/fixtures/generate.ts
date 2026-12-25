@@ -426,12 +426,24 @@ function soloActionPhase(options: Partial<TestGameOptions> = {}): {game: IGame, 
 /** `FIXTURES=a,b npm run e2e:fixtures` regenerates ONLY the named fixtures (the rest stay as checked in). */
 const ONLY = (process.env.FIXTURES ?? '').split(',').map((s) => s.trim()).filter((s) => s !== '');
 
+/**
+ * A CARD IS IN ONE PLACE. A table arranged by hand puts a card down that the deal had given to a hand already, and the hand offered
+ * what the server must refuse («Pets already exists», the night's monkey, #489): what stands on a table leaves every hand.
+ */
+function onePlaceACard(serialized: SerializedGame): void {
+  const played = new Set(serialized.players.flatMap((player) => player.playedCards.map((card) => card.name)));
+  for (const player of serialized.players) {
+    player.cardsInHand = player.cardsInHand.filter((name) => !played.has(name));
+  }
+}
+
 function write(name: string, game: IGame): void {
   if (ONLY.length > 0 && !ONLY.includes(name)) {
     console.log(`${name}: skipped (FIXTURES=${ONLY.join(',')})`);
     return;
   }
   const serialized = game.serialize();
+  onePlaceACard(serialized);
   const file = path.join(OUT_DIR, `${name}.json`);
   fs.writeFileSync(file, JSON.stringify(serialized, null, 1) + '\n');
   console.log(`${name}: phase=${serialized.phase} gen=${serialized.generation} → ${path.relative(process.cwd(), file)}`);

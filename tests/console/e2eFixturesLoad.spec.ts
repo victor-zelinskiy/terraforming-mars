@@ -33,6 +33,15 @@ describe('e2e fixtures load', function() {
     expect(fixtureFiles().length).to.be.greaterThanOrEqual(2);
   });
 
+  it('a card is in one place: no hand holds what stands on a table (the hand would offer what the server must refuse, #489)', () => {
+    const twice = fixtureFiles().flatMap((file) => {
+      const {players} = JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, file), 'utf8')) as SerializedGame;
+      const played = new Set(players.flatMap((player) => player.playedCards.map((card) => card.name)));
+      return players.flatMap((player) => player.cardsInHand.filter((name) => played.has(name)).map((name) => `${file}: ${name} in the hand of ${player.color}`));
+    });
+    expect(twice).to.deep.equal([]);
+  });
+
   for (const file of fixtureFiles()) {
     it(`${file} deserializes with the current engine and resumes a live prompt`, () => {
       const serialized = JSON.parse(
