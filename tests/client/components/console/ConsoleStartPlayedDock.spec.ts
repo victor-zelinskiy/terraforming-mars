@@ -240,6 +240,24 @@ describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» de
     wrapper.unmount();
   });
 
+  it('THE TOP OUT ON LOAN of a deeper pile: the cards beneath close up under the promoted one — no hole in the middle, the same height', async () => {
+    const strips = (fam: ReturnType<ReturnType<typeof make>['find']>) =>
+      fam.findAll('.con-splayed__strip').map((s) => s.attributes('data-played-key') ?? '—');
+    const three = [CardName.ECOLINE, CardName.THORGATE, CardName.VALLEY_TRUST];
+    const wrapper = make(view(three));
+    const fam = wrapper.find('[data-splayed-fam="corporation"]');
+    expect(strips(fam)).to.deep.eq([CardName.ECOLINE, CardName.THORGATE]);
+    await wrapper.setProps({awayCard: CardName.VALLEY_TRUST});
+    expect(strips(fam), 'the free room stands at the head').to.deep.eq(['—', CardName.ECOLINE]);
+    expect(fam.find('.con-splayed__top').attributes('data-played-face')).to.eq(CardName.THORGATE);
+    await wrapper.setProps({awayCard: undefined});
+    expect(strips(fam)).to.deep.eq([CardName.ECOLINE, CardName.THORGATE]);
+    // A FOURTH: the oldest one, hidden by the cap, shows its strip — the pile is whole.
+    await wrapper.setProps({playerView: view([CardName.HELION, ...three]), awayCard: CardName.VALLEY_TRUST});
+    expect(strips(fam)).to.deep.eq([CardName.HELION, CardName.ECOLINE]);
+    wrapper.unmount();
+  });
+
   /**
    * THE FACE A WITNESS READS IS THE FACE THE SHELF PAINTS (FREEZE ZERO stage 8 — `console-campaign-merge-seat`, both of
    * its roads red on the box with ONE «twin» each). While the merged card presides in the start's source seat it is on

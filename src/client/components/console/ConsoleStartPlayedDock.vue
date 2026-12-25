@@ -139,7 +139,7 @@ type StartPlayedFamily = {
   /** Honest caption count (ticks to N+1 exactly at the dock). */
   count: number,
   /** Peek strips under the top (oldest → newest, capped) — `prev` marks the previous top waiting on its future strip,
-   *  `spacer` the promoted card's own strip kept EMPTY while it stands in the top slot (the away-card loan). */
+   *  `spacer` the room of a strip kept EMPTY at the stack's head while the top card is out on loan. */
   strips: ReadonlyArray<{name: CardName, prev: boolean, spacer?: boolean}>,
   /** The previous top (only meaningful while receiving — it waits on its
    *  future strip while the top slot stands as the front anchor). */
@@ -270,13 +270,15 @@ const families = computed((): ReadonlyArray<StartPlayedFamily> => {
     // place) and the older strips fill the cap under it — exactly the set the family shows once the landed card
     // is its top, so the finish changes a flag, never the stack's height (a third strip used to stand under the
     // arriving card and vanish in the patch after the proxy was gone — a one-frame jump at the very landing).
-    // …and so are they while THE TOP IS OUT ON LOAN: the promoted card leaves its strip as a SPACER (its own
-    // key, no face) — the stack keeps its height while the card is away and when it comes back (the return
-    // flight lands on a slot that has not moved; the spacer then simply paints the promoted card's crop again).
+    // …and so are they while THE TOP IS OUT ON LOAN: the stack keeps its height while the card is away and when it
+    // comes back (the return flight lands on a slot that has not moved). The cards beneath close up under the promoted
+    // one: an older card the cap was hiding shows its strip, and where there is none the free room is a SPACER at the
+    // stack's HEAD (the promoted card's own key, no face). It stood on the promoted card's strip once — a hole in the
+    // middle of a pile of merged corporations (the census, 4K).
     const strips = receiving && top !== undefined ?
       [...rest.slice(Math.max(0, rest.length - (STRIP_CAP - 1))).map((name) => ({name, prev: false})), {name: top, prev: true}] :
       topAway && promoted !== undefined ?
-        [...rest.slice(Math.max(0, rest.length - (STRIP_CAP - 1))).map((name) => ({name, prev: false})), {name: promoted, prev: false, spacer: true}] :
+        [...(rest.length < STRIP_CAP ? [{name: promoted, prev: false, spacer: true}] : []), ...rest.slice(Math.max(0, rest.length - STRIP_CAP)).map((name) => ({name, prev: false}))] :
         rest.slice(Math.max(0, rest.length - STRIP_CAP)).map((name) => ({name, prev: false}));
     return {
       key,

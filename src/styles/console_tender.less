@@ -1227,7 +1227,12 @@ html.con-profile-tv .con-bidding {
 .con-dcmp__tcards { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 /* The overview's seat row: a 2rem line of certificates — the titles' emblems' register; the row's tenders column is
    content-sized (the titles' 3.4rem column holds no five certificates). */
-.con-cmpov__seat--tenders { grid-template-columns: auto minmax(7rem, 13rem) auto 5.2rem minmax(0, 1fr) auto; }
+/* ONE GRID FOR EVERY ROW, the tenders' too: the list owns the columns and a row takes them (`subgrid`). Each row sized its
+   own: «Тендеров пока нет» was wider than its fixed cell and went under the next seat's corporation, and the tallies of two
+   seats stood on two verticals (the census, 4K). */
+.con-cmpov__seats--tenders { display: grid; grid-template-columns: auto minmax(7rem, 13rem) auto max-content minmax(0, 1fr) auto; }
+.con-cmpov__seats--tenders > .con-cmpov__seats-note { grid-column: 1 / -1; }
+.con-cmpov__seat--tenders { grid-column: 1 / -1; grid-template-columns: subgrid; }
 .con-cmpov__seat-tenders .con-tmini { --tmini-zoom: 0.1; }
 /* THE LEGACY LAYER's «ТЕНДЕРЫ» zone (`CampaignSeatLegacy`): the certificates at the card slot's size (6.6rem wide —
    the face is rem-based, so `--tender-w` is the slot's width and its height lands on the cards' 9.4rem), the reading

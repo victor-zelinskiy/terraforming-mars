@@ -1343,7 +1343,8 @@ html.con-profile-handheld {
     font-size: .7rem;
     color: mix(#ffffff, @con-red, 45%);
 }
-.cm-field__arrow { color: fade(@con-cyan, 80%); font-size: .75rem; }
+/* (The profile's two are real buttons for the pointer: without the reset they stood on the browser's own light plate.) */
+.cm-field__arrow { padding: 0; border: 0; background: none; color: fade(@con-cyan, 80%); font-family: inherit; font-size: .75rem; }
 .cm-field__stepval { min-width: 4.4rem; text-align: center; }
 .cm-field__gauge {
     display: inline-flex;
