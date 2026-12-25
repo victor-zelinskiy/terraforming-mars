@@ -17,7 +17,7 @@ import {multiPickConfirmCommand, pickToggleVerb} from '@/client/components/conso
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {consoleSystemAlertState} from '@/client/console/consoleSystemAlertState';
 import {FINALE_KICKER, finalGreeneryFinishCommand} from '@/client/console/finalGreenery/finalGreeneryModel';
-import {workspaceHostYieldsScene, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFrameStage, workspaceFrameHost, workspaceFrameRoot, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStepRoot, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
+import {workspaceHostYieldsScene, workspaceStackState, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceFrameStage, workspaceFrameHost, workspaceFrameRoot, workspaceLateralBackTarget, workspaceStackTopAxis, workspaceStepRoot, workspaceStackAwaitsZone} from '@/client/console/consoleWorkspaceStack';
 import {acceptsInput} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardTransaction} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
@@ -161,6 +161,7 @@ export type CommandBarPort = {
   journalPanelVisible: UnwrapRef<JournalController['journalPanelVisible']>,
   liveGrantStepEntered: UnwrapRef<OutcomeController['liveGrantStepEntered']>,
   finishedOverFreeTurn: UnwrapRef<OutcomeController['finishedOverFreeTurn']>,
+  finishedUnderAnotherQuestion: UnwrapRef<OutcomeController['finishedUnderAnotherQuestion']>,
   maFocusAvailable: UnwrapRef<MaController['maFocusAvailable']>,
   maFocusItem: UnwrapRef<MaController['maFocusItem']>,
   mandatoryAnnounceView: UnwrapRef<MandatoryController['mandatoryAnnounceView']>,
@@ -1741,11 +1742,18 @@ export function createCommandBarController(shell: CommandBarPort) {
    * …AND NO «Свернуть» OVER A FINISHED FRAME (`finishedOverFreeTurn` — the pad's collapse reads the same function and
    * absorbs the press there: the move is answered, its ending is on its way, and a park would hold a decision that no
    * longer exists). A verb that cannot land is not offered.
+   *
+   * …AND NONE OVER A FINISHED SCREEN WHOSE QUESTION IS ANSWERED ELSEWHERE (`finishedUnderAnotherQuestion`, the same function
+   * again): B LEAVES it there — to the phase it stands over, or to the board — and sets nothing aside.
    */
   const barCommands = computed((): Array<ConsoleCommand> => {
     const standing = shell.finishedOverFreeTurn() ?
       commands.value.filter((command) => !(command.control === 'back' && command.label === 'Minimize')) : commands.value;
     const asked = shell.shellTaskActive ? taskFor(shell.playerView)?.kind : undefined;
+    if (shell.finishedUnderAnotherQuestion()) {
+      const over = workspaceStackState.frames.length > 1 && workspaceStackState.frames[0].anchor.type === 'phase';
+      return standing.map((command) => command.control === 'back' && command.label === 'Minimize' ? {...command, label: over ? 'Back' : 'To the board'} : command);
+    }
     if (workspaceLateralBackTarget(asked) === undefined) {
       return standing;
     }
