@@ -975,6 +975,16 @@ export const CERTAINTY_LABEL: Readonly<Record<EffectForecastCertainty, string>> 
   no: 'Will not trigger',
 };
 
+/** An effect that will not come: skipped (nowhere to apply it, a rule that takes it) or never triggered. */
+export function factNeverComes(fact: EffectForecastFact): boolean {
+  return fact.certainty === 'skipped' || fact.certainty === 'no';
+}
+
+/** The heading over a line's questions (English i18n key): what is skipped is not «what will happen». */
+export function factDossierTitle(item: ForecastItem): string {
+  return item.kind === 'fact' && item.fact.certainty === 'skipped' ? 'What will be skipped' : 'What will happen';
+}
+
 /** A fact whose chips carry no arrow states «сверх собственного эффекта карты»
  *  — the play touches that pool itself (the engine stripped the arrow). */
 export function factBeyondOwnEffect(fact: EffectForecastFact): boolean {

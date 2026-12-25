@@ -69,7 +69,7 @@
                 <span aria-hidden="true">{{ focusedFTile.glyph }}</span> <span v-i18n>{{ focusedFTile.groupLabel }}</span>
               </span>
               <div class="con-efx__fq" data-forecast-questions>
-                <div class="con-efx__fq-title" v-i18n>What will happen</div>
+                <div class="con-efx__fq-title">{{ $t(factDossierTitle(focusedFTile.item)) }}</div>
                 <div v-for="q in ftileQuestions(focusedFTile)" :key="q.id" class="con-efx__fq-row" :class="'con-efx__fq-row--' + q.id">
                   <span class="con-efx__fq-label" v-i18n>{{ q.label }}</span>
                   <span class="con-efx__fq-value">
@@ -85,7 +85,7 @@
                     <span v-if="q.state !== undefined" class="con-efx__fq-state" :class="'con-efx__fq-state--' + q.state" v-i18n>{{ stateLabel(q.state) }}</span>
                     <span v-if="(q.text !== undefined && q.text !== '') || q.textTail !== undefined" class="con-efx__fq-text">{{ q.text }}<span v-if="q.textTail !== undefined" class="con-efx__fq-tail">{{ q.textTail }}<span v-if="q.tag !== undefined" class="resource-tag con-efx__fq-tag" :class="'tag-' + q.tag" aria-hidden="true"></span></span></span>
                     <span v-if="q.tag !== undefined && q.textTail === undefined" class="resource-tag con-efx__fq-tag" :class="'tag-' + q.tag" aria-hidden="true"></span>
-                    <span v-if="q.note !== undefined" class="con-efx__fq-note">{{ q.note }}</span>
+                    <span v-for="(said, n) in (q.notes ?? [])" :key="'n' + n" class="con-efx__fq-note">{{ said }}</span>
                   </span>
                 </div>
               </div>
@@ -341,7 +341,7 @@
                    statistic follow as secondary reading. -->
               <div v-if="forecastMode && detailFTile !== undefined" class="con-efx__fq con-efx__fq--stage" data-unfold-item data-forecast-questions>
                 <div class="con-efx__fq-title">
-                  <span v-i18n>What will happen</span>
+                  <span>{{ $t(factDossierTitle(detailFTile.item)) }}</span>
                   <span v-if="detailFTile !== undefined" class="con-efx__tile-fam" :class="'con-efx__tile-fam--fx-' + detailFTile.group">
                     <span aria-hidden="true">{{ detailFTile.glyph }}</span> <span v-i18n>{{ detailFTile.groupLabel }}</span>
                   </span>
@@ -361,7 +361,7 @@
                     <span v-if="q.state !== undefined" class="con-efx__fq-state" :class="'con-efx__fq-state--' + q.state" v-i18n>{{ stateLabel(q.state) }}</span>
                     <span v-if="(q.text !== undefined && q.text !== '') || q.textTail !== undefined" class="con-efx__fq-text">{{ q.text }}<span v-if="q.textTail !== undefined" class="con-efx__fq-tail">{{ q.textTail }}<span v-if="q.tag !== undefined" class="resource-tag con-efx__fq-tag" :class="'tag-' + q.tag" aria-hidden="true"></span></span></span>
                     <span v-if="q.tag !== undefined && q.textTail === undefined" class="resource-tag con-efx__fq-tag" :class="'tag-' + q.tag" aria-hidden="true"></span>
-                    <span v-if="q.note !== undefined" class="con-efx__fq-note">{{ q.note }}</span>
+                    <span v-for="(said, n) in (q.notes ?? [])" :key="'n' + n" class="con-efx__fq-note">{{ said }}</span>
                   </span>
                 </div>
               </div>
@@ -472,7 +472,7 @@ import {
   attributeItemToEffect,
   buildForecastBrowseModel,
   cycleForecastSection,
-  factBeyondOwnEffect,
+  factBeyondOwnEffect, factDossierTitle, factNeverComes,
   forecastItemCard,
   forecastItemOwner,
   forecastItemPoliticalSource,
@@ -548,8 +548,8 @@ type ForecastQuestion = {
   tag?: Tag,
   state?: 'met' | 'depends' | 'unmet',
   recipient?: EffectForecastRecipient,
-  /** Already translated. */
-  note?: string,
+  /** Already translated, each a line of its own: two sentences joined by a «·» left it alone at the end of a line. */
+  notes?: ReadonlyArray<string>,
 };
 
 /** The zoom-entry name of a political source — `PARTY_<party>` for a party's effect, the law's id (`cardZoomTypes`). */
@@ -1314,12 +1314,13 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
     if (fact.effects.length === 0 && (fact.certainty === 'no' || fact.certainty === 'unknown')) {
       what.text = translateText(CERTAINTY_LABEL[fact.certainty]);
     }
-    if (factBeyondOwnEffect(fact)) {
-      what.note = translateText('Beyond its own effect');
-    }
-    if (fact.note !== undefined) {
-      what.note = (what.note === undefined ? '' : what.note + ' · ') + textOf(fact.note);
-    }
+    // WHAT WILL NOT COME IS NOT ANSWERED LIKE WHAT WILL: it has no moment, it is no gain beyond anything, and a condition with no words
+    // of its own has nothing to add to the reason («Условие: не выполнено» under «Пропустится», the wide walk, 2026-12-25).
+    const comes = !factNeverComes(fact);
+    what.notes = [
+      ...(comes && factBeyondOwnEffect(fact) ? [translateText('Beyond its own effect')] : []),
+      ...(fact.note !== undefined ? [textOf(fact.note)] : []),
+    ];
     out.push(what);
     out.push({id: 'why', label: 'Why', ...whyText(textOf(fact.reason, fact.reasonTag), fact.reasonTag), tag: fact.reasonTag});
     if (fact.condition !== undefined) {
@@ -1327,22 +1328,26 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
       if (fact.condition.state === 'depends' && fact.condition.branchPos !== undefined) {
         cond.text = branchTitle(fact.condition.branchPos);
         if (fact.condition.branchPos === props.selectedBranchPos) {
-          cond.note = translateText('Selected');
+          cond.notes = [translateText('Selected')];
         }
       } else if (textOf(fact.condition.text, fact.reasonTag) !== textOf(fact.reason, fact.reasonTag)) {
         cond.text = textOf(fact.condition.text, fact.reasonTag);
       }
-      out.push(cond);
+      if (comes || cond.text !== undefined) {
+        out.push(cond);
+      }
     }
     out.push({id: 'whom', label: 'To whom', text: recipientText(fact.recipient), recipient: fact.recipient});
-    out.push({id: 'when', label: 'When', text: translateText(timingLabel(fact.timing, props.operation))});
+    if (comes) {
+      out.push({id: 'when', label: 'When', text: translateText(timingLabel(fact.timing, props.operation))});
+    }
     return out;
   }
   if (item.kind === 'discount' || item.kind === 'other-discount') {
     // The saving, never the offer: an offer the 0-floor cut says so in words (invariant 4 — P62 · GB).
     const saved = item.kind === 'discount' ? item.saved : undefined;
     out.push({id: 'what', label: 'What', chips: [{direction: 'gain', icon: 'megacredits', amount: saved ?? item.amount, note: 'discount'}],
-      note: saved === undefined ? undefined : translateTextWithParams('The price cannot go below 0 — ${0} of the ${1} offered', [String(saved), String(item.amount)])});
+      notes: saved === undefined ? [] : [translateTextWithParams('The price cannot go below 0 — ${0} of the ${1} offered', [String(saved), String(item.amount)])]});
     out.push({id: 'why', label: 'Why', text: item.kind === 'discount' ?
       translateTextWithParams('${0} lowers the printed cost', [ftileTitle(tile)]) :
       translateText('A discount with no card source')});
@@ -1355,7 +1360,7 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
     // THE FIVE QUESTIONS of a requirement modifier (TR49 class) — every word from the class's one formatter.
     const name = ftileTitle(tile);
     out.push({id: 'what', label: 'What', text: item.armed !== undefined ? armedEffectFormula(item.armed.effect) : item.easings.map((e) => easingLine(e)).join(' · '),
-      note: item.oneShot ? translateText(item.used ? 'One play — spent by this play' : 'One play — this play spends it for nothing') : undefined});
+      notes: item.oneShot ? [translateText(item.used ? 'One play — spent by this play' : 'One play — this play spends it for nothing')] : []});
     out.push({id: 'why', label: 'Why', text: translateTextWithParams(item.armed !== undefined ? '${0} armed it for your next card' : '${0} bends the printed requirement', [name])});
     if (item.easings.length > 0) {
       out.push({id: 'condition', label: 'Condition', text: item.easings.map((e) => easingLine(e)).join(' · '), state: item.easings.every((e) => e.met) ? 'met' : 'unmet'});
@@ -1375,7 +1380,7 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
   }
   out.push({id: 'what', label: 'What', text: translateText('Nothing will trigger')});
   out.push({id: 'condition', label: 'Condition', text: branchTitle(item.branchPos), state: 'depends',
-    note: item.branchPos === props.selectedBranchPos ? translateText('Selected') : undefined});
+    notes: item.branchPos === props.selectedBranchPos ? [translateText('Selected')] : []});
   return out;
 }
 function orderStepText(step: OrderStep): string {
@@ -1560,7 +1565,12 @@ function onTilePressed(key: string): void {
 function detailIdentityOf(key: string): {cardName: CardName, effectKey: string, title?: string} | undefined {
   if (forecastMode.value) {
     const tile = ftileByKey.value.get(key);
-    return tile === undefined ? undefined : {cardName: ftileCard(tile) ?? ('' as CardName), effectKey: key};
+    if (tile === undefined) {
+      return undefined;
+    }
+    // (A party's, a law's, a rule's effect has no card: its dossier is named by the title of its tile.)
+    const cardName = ftileCard(tile);
+    return cardName !== undefined ? {cardName, effectKey: key} : {cardName: '' as CardName, effectKey: key, title: ftileTitle(tile)};
   }
   const tile = tileByKey.value.get(key);
   if (tile === undefined) {

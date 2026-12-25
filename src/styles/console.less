@@ -10808,12 +10808,13 @@ html.console-mode {
         zoom: ~"calc(0.99 / var(--con-hand-zoom, 0.66))";
         pointer-events: none;
     }
-    /* A NAMED reason's chip (PL-479): the party's emblem, then its counter — the verdict bar's own «[emblem] 0/2». */
+    /* A NAMED reason's chip (PL-479): the party's emblem, then its counter — the verdict bar's own «[emblem] 0/2». (Or its WORDS — «Кресло
+       свободно» ran past the card's edge under the counter's one line: they wrap like every reason's, a counter has nothing to wrap at.) */
     &__chip--emblem {
         display: inline-flex;
         align-items: center;
         gap: .35rem;
-        white-space: nowrap;
+        text-align: left;
         font-size: .85rem;
         font-variant-numeric: tabular-nums;
     }
@@ -22572,11 +22573,11 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     }
     &__rcards-label { font-size: .64rem; color: fade(@con-text, 70%); }
     &__rcard-only { flex: 0 0 auto; font-size: .62rem; color: fade(@con-text, 62%); }
+    /* (The card the reward lands on is what the player decides by: beside «Единственная цель» a long name takes a second line, never a cut —
+       «Очистка воздуха Ти…», the wide walk, 2026-12-25.) */
     &__rcard-name {
         min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.15;
         color: fade(#dfeaf6, 88%);
         font-weight: 700;
     }

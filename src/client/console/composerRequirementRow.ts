@@ -198,12 +198,17 @@ export const RULE_EASING_KEYS = {
  */
 export function ruleEasingLine(easing: RequirementEasingModel, t: RowTranslator): string {
   if (easing.effective === 'waived') {
-    return t.params(RULE_EASING_KEYS.waived, [easingSourcesText(easing)]);
+    return dotsBound(t.params(RULE_EASING_KEYS.waived, [easingSourcesText(easing)]));
   }
   if (easing.effective === 'allied') {
-    return t.params(RULE_EASING_KEYS.throughAlly, [easingSourcesText(easing)]);
+    return dotsBound(t.params(RULE_EASING_KEYS.throughAlly, [easingSourcesText(easing)]));
   }
-  return t.params(RULE_EASING_KEYS.shifted, [`${easingBound(easing, easing.effective)} · ${easingSourcesText(easing)}`]);
+  return dotsBound(t.params(RULE_EASING_KEYS.shifted, [`${easingBound(easing, easing.effective)} · ${easingSourcesText(easing)}`]));
+}
+
+/** A «·» of a line that wraps holds to the words it parts: «Снято: Эксперты-экологи ·» ended a line in the rules panel (2026-12-25). */
+function dotsBound(line: string): string {
+  return line.replace(/ · /g, '\u00a0·\u00a0');
 }
 
 /**

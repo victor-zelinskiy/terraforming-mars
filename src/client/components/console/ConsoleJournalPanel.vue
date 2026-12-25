@@ -109,7 +109,7 @@
             <div v-if="inspectDescription !== ''" class="con-journal__inspect-desc" v-i18n>{{ inspectDescription }}</div>
           </div>
           <div v-if="inspectCost !== undefined" class="con-journal__inspect-cost">
-            <span v-i18n>Cost</span>: <b>{{ inspectCost }}</b>
+            <span>{{ $t('Cost') }}:</span> <b>{{ inspectCost }}</b>
             <i class="resource_icon resource_icon--megacredits" aria-hidden="true"></i>
           </div>
         </div>

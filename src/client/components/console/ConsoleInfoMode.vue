@@ -29,8 +29,9 @@
             <!-- The bot with a corporation wears it as its primary identity,
                  difficulty second: «CrediCor · Обычный». A multi-corporation
                  human (campaign lineage) NAMES the count — a single name must
-                 never read as the whole composition. -->
-            <span v-if="corpName !== ''" class="con-info__corp" :class="{'con-info__corp--bot': viewedIsBot}">{{ $t(corpName) }}<template v-if="corpExtraCount > 0"> · {{ corpExtraText }}</template><template v-if="viewedIsBot"> · {{ botDifficultyText }}</template></span>
+                 never read as the whole composition. (Inside a detail the head is the
+                 PATH's: the difficulty was said on the way in, and here it stood cut.) -->
+            <span v-if="corpName !== ''" class="con-info__corp" :class="{'con-info__corp--bot': viewedIsBot}">{{ $t(corpName) }}<template v-if="corpExtraCount > 0"> · {{ corpExtraText }}</template><template v-if="viewedIsBot && headDepth === 0"> · {{ botDifficultyText }}</template></span>
             <span v-else-if="viewedIsBot" class="con-info__corp con-info__corp--bot">{{ botDifficultyText }}</span>
           </span>
         </template>
