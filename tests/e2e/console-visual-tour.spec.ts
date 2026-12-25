@@ -1,7 +1,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {createCampaign, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
 import {
-  answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
+  answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, finiteMotion, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
   soloGameConfig,
 } from './consoleStart';
 import {drive, terraformed} from './consoleEndgameHarness';
@@ -47,9 +47,16 @@ const RASTERS = [
   {id: 'tv-4k', viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'},
 ];
 
-/** Stand on the screen: rest, then the beat the census needs to call it a screen and read it. */
-async function stand(page: Page, what: string): Promise<void> {
-  await settle(page).catch(() => undefined);
+/**
+ * Stand on the screen: rest, then the beat the census needs to call it a screen and read it. (`game: false` — the screens before a
+ * game have no readiness probe, and `settle` waits its whole budget out on each: nine stops took the walk's ten minutes.)
+ */
+async function stand(page: Page, what: string, game = true): Promise<void> {
+  if (game) {
+    await settle(page).catch(() => undefined);
+  } else {
+    await expect.poll(() => finiteMotion(page), {timeout: 4_000}).toBe(0).catch(() => undefined);
+  }
   await cinematicBeat(page, 1800, `the tour stands on ${what} — the census reads a screen at rest`);
 }
 
@@ -57,12 +64,12 @@ const crumbOf = async (page: Page, within = ''): Promise<string> =>
   ((await page.locator(`${within} .con-wshead`.trim()).first().textContent().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 /** The stops of one tour: each stood on, named with its crumb, and shot (the stop as the eye has it, beside the census's word). */
-function stopsOf(page: Page): {note: (what: string) => Promise<void>, stops: Array<string>} {
+function stopsOf(page: Page, game = true): {note: (what: string) => Promise<void>, stops: Array<string>} {
   const stops: Array<string> = [];
   return {
     stops,
     note: async (what) => {
-      await stand(page, what);
+      await stand(page, what, game);
       stops.push(`${what} · «${await crumbOf(page)}»`);
       await page.screenshot({path: test.info().outputPath(`stop-${String(stops.length).padStart(2, '0')}.png`)}).catch(() => undefined);
     },
@@ -136,6 +143,71 @@ async function playTo(page: Page, request: APIRequestContext, seats: ReadonlyArr
   return at;
 }
 
+/**
+ * A MISSION'S START FROM ITS WIZARD TO ITS TABLE, stood on at every step: the picks, the summary (pressed once and read, pressed
+ * again), the other seat's answers from a second device, and every stage the opening brings.
+ */
+async function walkOpening(page: Page, request: APIRequestContext, {id, mission, note}: {id: string, mission: number, note: (what: string) => Promise<void>}): Promise<void> {
+  // ── THE WIZARD, step by step, as far as A and RT carry it: A commits a single-pick step, RT advances a
+  //    multi-pick one. At the summary the start is pressed ONCE and the screen stood on — the notice, if the
+  //    table has one to give — before the second press begins the game.
+  let summaryPressed = false;
+  let launched = false;
+  let stoodOn = '';
+  let refused = 0;
+  for (let i = 0; i < 28 && !launched; i++) {
+    const crumb = await crumbOf(page);
+    if (!/Старт партии|Start of/i.test(crumb)) {
+      break;
+    }
+    if (/Сводка|Summary/i.test(crumb)) {
+      if (!summaryPressed) {
+        summaryPressed = true;
+        await note('the summary');
+        await press(page, 'Enter', 900);
+        await note('the summary after the first press of the start');
+        continue;
+      }
+      await press(page, 'Enter', 900);
+      launched = true;
+      continue;
+    }
+    // A STEP SAYS HOW MANY IT WANTS («Выбрано 1 из 2»): a pick is A on the card under the cursor, and the NEXT pick is
+    // another card (A on the same one takes the pick back) — so the cursor steps on after every pick; a step that
+    // has what it asked for (two of an «up to ten» are enough for a reader) is advanced by RT.
+    // (A step that takes no pick — a purse that buys nothing — is advanced all the same: two presses that picked
+    // nothing are the step's answer, and a reader goes on.)
+    const said = /Выбрано\s*(\d+)\s*из\s*(\d+)/.exec(crumb);
+    const picked = Number(said?.[1] ?? 0);
+    const wanted = Math.min(Number(said?.[2] ?? 1), 2);
+    refused = crumb === stoodOn ? refused + 1 : 0;
+    stoodOn = crumb;
+    if (picked < wanted && refused < 2) {
+      await press(page, 'Enter', 900);
+      await press(page, 'ArrowRight', 500);
+    } else {
+      await press(page, 'Period', 900);
+      refused = 0;
+    }
+    await note(`the wizard after press ${i + 1}`);
+  }
+
+  // ── THE OTHER SEAT ANSWERS ITS OPENING, as a second device answers it — and the table begins: what the viewer's
+  //    own opening still owes comes to the start's stage (its preludes, its corporation's first action), over the
+  //    «РАЗЫГРАНО» band and the piles of a line that carried three corporations.
+  await note('the start, the other seat still choosing');
+  const bruno = (await campaignModelAs(request, id, 'Bruno')).missions[mission]?.yourPlayerId;
+  const rivalRng = new SeededRandom(0.7313);
+  for (let i = 0; i < 18; i++) {
+    // (Before every stop: a stage of the viewer's opening that waits for the other seat is answered from there.)
+    if (bruno !== undefined) {
+      await rivalAnswers(request, bruno, rivalRng);
+    }
+    await note(`the opening, stop ${i + 1}`);
+    await press(page, 'Enter', 900);
+  }
+}
+
 test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
   for (const raster of RASTERS) {
     test(`the screens before a game: the menu's every door, the rollback of a game, the creator's decks and pickers · ${raster.id}`, async ({page, request}) => {
@@ -156,7 +228,7 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       await page.goto(`/?x=1${raster.query}`);
       await page.waitForSelector('.cm-menu__items', {timeout: 60_000});
       await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000}).catch(() => undefined);
-      const {note, stops} = stopsOf(page);
+      const {note, stops} = stopsOf(page, false);
       await note('the menu');
 
       const doors = await page.$$eval('[data-menu-item]', (els) => els.map((el) => el.getAttribute('data-menu-item') ?? ''));
@@ -289,68 +361,42 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         await note('back from the tenders');
       }
 
-      // ── THE WIZARD, step by step, as far as A and RT carry it: A commits a single-pick step, RT advances a
-      //    multi-pick one. At the summary the start is pressed ONCE and the screen stood on — the notice, if the
-      //    table has one to give — before the second press begins the game.
-      let summaryPressed = false;
-      let launched = false;
-      let stoodOn = '';
-      let refused = 0;
-      for (let i = 0; i < 28 && !launched; i++) {
-        const crumb = await crumbOf(page);
-        if (!/Старт партии|Start of/i.test(crumb)) {
-          break;
-        }
-        if (/Сводка|Summary/i.test(crumb)) {
-          if (!summaryPressed) {
-            summaryPressed = true;
-            await note('the summary');
-            await press(page, 'Enter', 900);
-            await note('the summary after the first press of the start');
-            continue;
-          }
-          await press(page, 'Enter', 900);
-          launched = true;
-          continue;
-        }
-        // A STEP SAYS HOW MANY IT WANTS («Выбрано 1 из 2»): a pick is A on the card under the cursor, and the NEXT pick is
-        // another card (A on the same one takes the pick back) — so the cursor steps on after every pick; a step that
-        // has what it asked for (two of an «up to ten» are enough for a reader) is advanced by RT.
-        // (A step that takes no pick — a purse that buys nothing — is advanced all the same: two presses that picked
-        // nothing are the step's answer, and a reader goes on.)
-        const said = /Выбрано\s*(\d+)\s*из\s*(\d+)/.exec(crumb);
-        const picked = Number(said?.[1] ?? 0);
-        const wanted = Math.min(Number(said?.[2] ?? 1), 2);
-        refused = crumb === stoodOn ? refused + 1 : 0;
-        stoodOn = crumb;
-        if (picked < wanted && refused < 2) {
-          await press(page, 'Enter', 900);
-          await press(page, 'ArrowRight', 500);
-        } else {
-          await press(page, 'Period', 900);
-          refused = 0;
-        }
-        await note(`the wizard after press ${i + 1}`);
-      }
-
-      // ── THE OTHER SEAT ANSWERS ITS OPENING, as a second device answers it — and the table begins: what the viewer's
-      //    own opening still owes comes to the start's stage (its preludes, its corporation's first action), over the
-      //    «РАЗЫГРАНО» band and the piles of a line that carried three corporations.
-      await note('the start, the other seat still choosing');
-      const bruno = (await campaignModelAs(request, id, 'Bruno')).missions[1]?.yourPlayerId;
-      const rivalRng = new SeededRandom(0.7313);
-      for (let i = 0; i < 18; i++) {
-        // (Before every stop: a stage of the viewer's opening that waits for the other seat is answered from there.)
-        if (bruno !== undefined) {
-          await rivalAnswers(request, bruno, rivalRng);
-        }
-        await note(`the opening, stop ${i + 1}`);
-        await press(page, 'Enter', 900);
-      }
+      await walkOpening(page, request, {id, mission: 1, note});
       console.log(`[visual tour · start · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
       expect(stops.length, 'the tour stood on the start').toBeGreaterThan(6);
       // (The lineage above names «Thorgate» in its OLD spelling — #366: the dev door now writes the card's own name, so
       // the opening deploys and hands the screen to the free turn; the strand guard of the fixture judges it.)
+    });
+
+    test(`the finale of a «Тендеры» campaign: the tenders executed, the bonus of the seat behind, the compensation for what was not · ${raster.id}`, async ({page, request}) => {
+      test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
+      test.setTimeout(900_000);
+      await page.setViewportSize(raster.viewport);
+      const {id} = await createCampaign(request, {
+        expansions: {
+          corpera: true, promo: false, venus: false, colonies: false, prelude: true, prelude2: false, turmoil: false, community: false, ares: false,
+          moon: false, pathfinders: false, ceo: false, starwars: false, underworld: false, deltaProject: false,
+        },
+        customCorporationsList: ['Tharsis Republic', 'Inventrix', 'Vitor', 'Valley Trust'],
+      }, {missionCount: 3, rewardMode: 'tenders'});
+      // (The viewer comes SECOND in both missions: the mission after it opens on the bonus of the seat behind.)
+      await launchMission(request, id);
+      await devCommit(request, id, [1, 0], {lineages: {0: ['Ecoline'], 1: ['Helion']}});
+      await launchMission(request, id);
+      await devCommit(request, id, [1, 0], {
+        lineages: {0: ['Ecoline', 'ThorGate'], 1: ['Helion']},
+        carryover: {0: ['Asteroid Mining', 'Solar Wind Power']},
+        tenders: {0: [TENDER_IDS[0], TENDER_IDS[1], TENDER_IDS[2], TENDER_IDS[3]]},
+      });
+      const {yourPlayerId} = await launchMission(request, id);
+      expect(yourPlayerId, 'the finale seats the viewer').toBeTruthy();
+      await openConsole(page, String(yourPlayerId), raster.query);
+      await expect(page.locator('.con-start__frame'), 'the start wizard stands').toHaveCount(1, {timeout: 60_000});
+      const {note, stops} = stopsOf(page);
+      await note('the finale\'s wizard');
+      await walkOpening(page, request, {id, mission: 2, note});
+      console.log(`[visual tour · finale · ${raster.id}] ${stops.length} stop(s):\n  ${stops.join('\n  ')}`);
+      expect(stops.length, 'the tour stood on the finale\'s start').toBeGreaterThan(6);
     });
 
     for (const table of ['plain', 'campaign'] as const) {
@@ -426,6 +472,25 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
               await press(page, 'Enter', 900);
               if (await infoCrumb() !== opened) {
                 await note(`seat ${seat + 1}, «${zone}» one level deeper`);
+              }
+              // EVERY SOURCE OF THE POINTS, and one thing inside it — the milestones, the awards, the cities, the cards: the viewer's
+              // own seat (the others print the same sheets).
+              const tiles = seat === 0 ? await page.locator('.con-vpx__tile').count() : 0;
+              for (let tile = 1; tile < tiles; tile++) {
+                for (let back = 0; back < 3 && await infoCrumb() !== opened; back++) {
+                  await press(page, 'Escape', 800);
+                }
+                await press(page, 'ArrowRight', 500);
+                await press(page, 'Enter', 900);
+                const inside = await infoCrumb();
+                if (inside !== opened) {
+                  await note(`the points, source ${tile + 1}`);
+                  await press(page, 'Enter', 900);
+                  if (await infoCrumb() !== inside || await page.locator('.con-vpx__inspect').count() > 0) {
+                    await note(`the points, source ${tile + 1}, a thing of it`);
+                    await press(page, 'Escape', 800);
+                  }
+                }
               }
             }
             // BACK TO THE SUMMARY — a viewer that opened over it first, then one level at a time; never past the summary
