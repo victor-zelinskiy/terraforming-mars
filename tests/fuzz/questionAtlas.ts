@@ -12,6 +12,7 @@
  * Deterministic by the seeds: the atlas of a range is the same views every time.
  */
 import {isActionMenuTitle} from '../../src/common/inputs/actionMenuTitles';
+import {Phase} from '../../src/common/Phase';
 import {IGame} from '../../src/server/IGame';
 import {IPlayer} from '../../src/server/IPlayer';
 import {Server} from '../../src/server/models/ServerModel';
@@ -81,13 +82,27 @@ export function kindAsked(player: IPlayer): string {
   return model === undefined ? '' : questionKind(model);
 }
 
+/**
+ * …AND THE END OF A GAME is a page too, one for each make of table: a finale opened off a table arranged for it has no history behind it —
+ * no generations to draw a line through, no moments to pin — and the overview's chronicle had never been looked at with one.
+ */
+function kindOfEnd(game: IGame): string {
+  const humans = game.players.filter((player) => !player.isMarsBot).length;
+  return game.phase !== Phase.END ? '' : `over{seats=${humans}${game.players.some((player) => player.isMarsBot) ? ',bot' : ''}}`;
+}
+
+/** The kind `player`'s page stands on: the question it is asked, or the end of the game. */
+function kindOf(game: IGame, player: IPlayer): string {
+  return kindOfEnd(game) || kindAsked(player);
+}
+
 /** The atlas of a range of games: the first page of each kind, in the order the games asked them. */
 export function questionAtlas(seeds: ReadonlyArray<number>): Array<AtlasPage> {
   const pages = new Map<string, AtlasPage>();
   for (const seed of seeds) {
     const look = (game: IGame, step: number): void => {
       for (const player of game.players) {
-        const kind = kindAsked(player);
+        const kind = player.isMarsBot ? '' : kindOf(game, player);
         if (kind !== '' && !pages.has(kind)) {
           pages.set(kind, {kind, seed, step, seat: player.id});
         }
@@ -104,7 +119,7 @@ export function standOn(page: AtlasPage): IGame {
   const game = newGame(config);
   runFuzzGame({...config, maxSteps: page.step + 1}, {game: () => game});
   const seat = game.players.find((player) => player.id === page.seat);
-  const kind = seat === undefined ? '' : kindAsked(seat);
+  const kind = seat === undefined ? '' : kindOf(game, seat);
   if (kind !== page.kind) {
     throw new Error(`the atlas's page is not where it was: seed ${page.seed}, answer ${page.step}, seat ${page.seat} — «${page.kind}» became «${kind}»`);
   }
