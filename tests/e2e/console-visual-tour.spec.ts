@@ -243,7 +243,7 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
 
       const doors = await page.$$eval('[data-menu-item]', (els) => els.map((el) => el.getAttribute('data-menu-item') ?? ''));
       const cursorOn = async () => await page.locator('.cm-item--cursor').first().getAttribute('data-menu-item', {timeout: 2_000}).catch(() => null);
-      const atMenu = async () => await page.locator('.cm-overlay, .cm-lobby, .cm-create').count() === 0 && await cursorOn() !== null;
+      const atMenu = async () => await page.locator('.cm-overlay, .cm-lobby, .cm-create, .con-sys').count() === 0 && await cursorOn() !== null;
       /** B, one level at a time, until the menu's own column has the cursor. */
       const home = async () => {
         for (let i = 0; i < 6 && !await atMenu(); i++) {
@@ -272,6 +272,12 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         if (door === 'games' || door === 'campaigns') {
           await menuPress(page, 'KeyC', 900); // (L3: the finished ones)
           await note(`«${door}», the finished`);
+        } else if (door === 'options') {
+          // (A on a row CHANGES it — the display's own profile first: the settings are looked at, a tab at a time.)
+          for (let i = 1; i < await page.locator('.con-set__tab').count(); i++) {
+            await menuPress(page, 'KeyE', 700);
+            await note(`«options», tab ${i + 1}`);
+          }
         } else {
           await menuPress(page, 'Enter', 900);
           await note(`«${door}», one level deeper`);
@@ -467,6 +473,12 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       await expect(page.locator('.con-endgame'), 'the results stand').toHaveCount(1, {timeout: 90_000});
       const {note, stops} = stopsOf(page);
       await note('the results, on their way');
+      // (A card still owed stands over the results of a game opened after its end, and takes every press first.)
+      const owed = page.locator('.con-reveal');
+      for (let i = 0; i < 12 && await owed.count() > 0; i++) {
+        await note(`a card over the results, press ${i + 1}`);
+        await press(page, 'Enter', 1500);
+      }
       await press(page, 'KeyX', 900);
       await expect(page.locator('.con-eg__actions'), 'the results are settled').toHaveCount(1, {timeout: 60_000});
       await note('the results');
@@ -641,8 +653,13 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         await closeTo('.con-journal');
 
         // ── THE PARLIAMENT, read: the cursor over its zones, and what X opens from each (a resolution, the quest, the ruler).
+        // (The journal's last key opens the LEFT wheel when the map had closed the journal before it — «down» leads to the awards there:
+        // whatever stands is closed first, and once more should the way lead elsewhere.)
         const parliament = page.locator('.con-parl');
         for (let i = 0; i < 5 && await parliament.count() === 0; i++) {
+          for (let back = 0; back < 4 && await page.locator('.con-quick, .con-ma').count() > 0; back++) {
+            await press(page, 'Escape', 700);
+          }
           await openQuickWheel(page);
           await press(page, 'ArrowDown', 1400);
         }
