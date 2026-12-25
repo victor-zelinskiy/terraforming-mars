@@ -50,6 +50,7 @@ import {watchStatesDrawn} from './statesDrawn';
 import {fileStories, isStoryRead, StoriesFiled, StoryRead} from '../../testing/storyTally';
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
+import type {FlowCoverageReport} from '@/client/console/flowCoverageProbe';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /** The keys of the console key bridge (`CONSOLE_KEY_NAV` / `CONSOLE_KEY_BUTTON`) — the pad's verbs as the monkey presses them. */
@@ -289,7 +290,7 @@ export type ConsoleBottle = {
    */
   offered(): Array<{key: BottleKey, hot: boolean, label: string}>,
   /** How much of the kernel's state space this page walked (`__conCoverage()` — only when booted with `coverage=1`). */
-  coverage(): {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>} | undefined,
+  coverage(): FlowCoverageReport | undefined,
   /** THE ONE FUNCTION's measure (`__conServingOwner()` — stage 2): how often `servingOwnerOf` agreed with what painted. */
   servingOwner(): {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>} | undefined,
   /**
@@ -536,7 +537,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     },
     bar,
     offered,
-    coverage: () => (window as unknown as {__conCoverage?: () => {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>}}).__conCoverage?.(),
+    coverage: () => (window as unknown as {__conCoverage?: () => FlowCoverageReport}).__conCoverage?.(),
     servingOwner: () => (window as unknown as {__conServingOwner?: () => {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>}}).__conServingOwner?.(),
     stories: () => {
       const now = readStories();

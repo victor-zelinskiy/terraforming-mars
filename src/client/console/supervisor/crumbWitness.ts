@@ -12,7 +12,7 @@
  *  · `subject` — past the commit, the object the line carried is no longer named on it (a finished flow folding home is not past it).
  * Said ONCE per flow and kind, after `CRUMB_LOOKS` looks in a row. It names and cures nothing.
  *
- * A SHADOW for now (`info`): the pilots' walks say how often it speaks of a healthy screen before it may call a defect.
+ * A SHADOW for now (`shadowBook.ts`): the pilots' walks count how often it speaks of a healthy screen before it may call a defect.
  *
  * The rule is pure (`observeCrumb`); `readCrumb` reads the page, `supervisorController` asks once a second.
  */

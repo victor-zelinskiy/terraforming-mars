@@ -979,3 +979,35 @@ describe('the monkey\'s report — a run summed by cause class', () => {
     ]);
   });
 });
+
+/*
+ * THE SHADOWS (stage 9): what a law still being measured counted is summed and printed — and no bar reads it, the zero bar included.
+ */
+describe('the shadows of a pass', () => {
+  it('are summed by class over the tests, with the first in words — and judged by nothing', async () => {
+    const lib = await import(pathToFileURL(path.resolve(__dirname, '../../scripts/monkey-report.mjs')).href) as {
+      aggregateShadows: (files: ReadonlyArray<unknown>) => Record<string, {n: number, tests: number, first: string, in: string}> | undefined,
+      renderShadows: (shadows: unknown) => string,
+      aggregateCauseFiles: (files: ReadonlyArray<unknown>) => {classes: Record<string, unknown>},
+    };
+    const walk = (title: string, shadows?: Record<string, {n: number, first: string}>) => ({file: 'x', title, retry: 0, records: [], coverage: {keys: [], machines: {}, frames: [], shadows}});
+    const files = [
+      walk('a', {'cursor/lost/gone/hand:browse': {n: 2, first: 'no cursor'}}),
+      walk('b', {'cursor/lost/gone/hand:browse': {n: 1, first: 'another'}, 'crumb/broken/gone/hand:browse': {n: 5, first: 'no line'}}),
+      walk('c'),
+    ];
+    const sum = lib.aggregateShadows(files);
+    expect(sum).to.deep.equal({
+      'cursor/lost/gone/hand:browse': {n: 3, tests: 2, first: 'no cursor', in: 'a'}, 'crumb/broken/gone/hand:browse': {n: 5, tests: 1, first: 'no line', in: 'b'},
+    });
+    expect(lib.renderShadows(sum)).to.contain('3 in 2 test(s)  cursor/lost/gone/hand:browse — no cursor (a)');
+    expect(lib.aggregateCauseFiles(files).classes, 'no class of the report').to.deep.equal({});
+    // …and an instrument that stood apart from the server's view in a whole game stands beside them.
+    const lie = {instrument: 'face/Decomposers', shown: '0', applied: '2', heldMs: 4_250, moving: false, where: '1920×1080 | hand'};
+    expect(lib.aggregateShadows([{...walk('d'), truth: {views: 9, read: {}, lies: [lie, lie]}}])).to.deep.equal({
+      'truth/face': {n: 2, tests: 1, first: 'face/Decomposers shows 0, the view says 2 — 4.3 s; 1920×1080 | hand', in: 'd'},
+    });
+    expect(lib.aggregateShadows([walk('c')])).to.equal(undefined);
+    expect(lib.renderShadows(undefined)).to.equal('');
+  });
+});

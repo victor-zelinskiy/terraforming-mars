@@ -48,6 +48,7 @@ const PAGE_LIFETIME_MODULES: Readonly<Record<string, string>> = {
   'src/client/console/kernel/': 'the kernel itself: its registries of scopes, waits and machines are the page\'s — what they HOLD ends with the session\'s scope',
   'src/client/diagnostics/': 'the journal and its transport live as long as the page: a record must outlive the session it is about',
   'src/client/console/flowCoverageProbe.ts': 'an e2e instrument: the walk\'s coverage is summed across sessions on purpose',
+  'src/client/console/supervisor/shadowBook.ts': 'an e2e instrument beside it: what the shadows counted is summed over the whole walk; on a player\'s page the book is closed',
 };
 
 /** One name of a module that is the page's: file → name → why. */

@@ -563,8 +563,12 @@ function sleepSiteOf(stack: string): string {
  * What the test's pages marked of the kernel's state space — the union over the pages that still answer (a page that
  * hangs or was closed is skipped: a read bounded by its own few seconds, never by the test's).
  */
-async function readCoverage(pages: ReadonlyArray<Page>): Promise<{keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>} | undefined> {
-  type Report = {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>};
+type CoverageReport = {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>,
+  /** What the laws still being measured counted (`supervisor/shadowBook.ts`): class → how often, and the first in words. */
+  shadows?: Record<string, {n: number, first: string}>};
+async function readCoverage(pages: ReadonlyArray<Page>): Promise<CoverageReport | undefined> {
+  type Report = CoverageReport;
+  const shadows: NonNullable<CoverageReport['shadows']> = {};
   const keys = new Set<string>();
   let machines: Record<string, Array<string>> | undefined;
   let frames: Array<string> | undefined;
@@ -578,10 +582,13 @@ async function readCoverage(pages: ReadonlyArray<Page>): Promise<{keys: Array<st
       continue;
     }
     report.keys.forEach((key) => keys.add(key));
+    for (const [cls, row] of Object.entries(report.shadows ?? {})) {
+      shadows[cls] = {n: row.n + (shadows[cls]?.n ?? 0), first: shadows[cls]?.first ?? row.first};
+    }
     machines ??= report.machines;
     frames ??= report.frames;
   }
-  return machines === undefined ? undefined : {keys: [...keys].sort(), machines, frames: frames ?? []};
+  return machines === undefined ? undefined : {keys: [...keys].sort(), machines, frames: frames ?? [], shadows};
 }
 
 /**
