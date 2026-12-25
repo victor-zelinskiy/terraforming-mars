@@ -41,12 +41,18 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
     return;
   }
   const story = cls.open({units: run.specs.length, stage});
-  story.telling();
   const units = waveUnits(story, run.specs, subject);
   // (A DETACHED token outlives its run: the run counts it done at its pop, it lands once the surface over its row has left.)
   const detached = new Set<ResourceTransferSpec>();
   await runResourceTransfers({
     ...run,
+    // (THE TELLING BEGINS AS THE TOKENS LEAVE, never at the call: a story said to be told at once can have no proof that the
+    // player's own screen kept it untold, and a token refused under the card they were reading was a defect every time —
+    // `console-step-zone-awaited`, E2E 2026-12-25.)
+    onLeft: () => {
+      story.telling();
+      run.onLeft?.();
+    },
     onDetach: (spec) => {
       detached.add(spec);
       run.onDetach?.(spec);
