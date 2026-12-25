@@ -57,7 +57,7 @@ import {EffectForecastFact} from '../../common/models/EffectForecastModel';
 import {landingFactsOf} from '../deferredActions/AddResourcesToCard';
 import {cardResourceForIcon, grantReactionFacts, ratingReactionFacts} from '../models/effectForecast';
 import {highestOtherRating, ratingVetoLaw} from '../parliament/ratingVetoGate';
-import {lawRepeatsOfPrint} from './marsSelectSpaceHelper';
+import {lawRepeatsOfPrint, unpaidPlanOf} from './marsSelectSpaceHelper';
 
 /**
  * BoardInformationEngine — the read-only fact collector behind the premium
@@ -247,8 +247,11 @@ export function boardCellPreview(
  * every line addressed as the CHOOSER reads it — the owner's gains to the owner, the chooser's own (their Pets answering
  * the tile) to «you».
  */
-export function boardCellPreviewFor(viewer: IPlayer, credited: IPlayer, ...rest: Parameters<typeof boardCellPreview> extends [IPlayer, ...infer Rest] ? Rest : never): BoardPlacementPreview {
-  const preview = boardCellPreview(credited, ...rest);
+export function boardCellPreviewFor(viewer: IPlayer, credited: IPlayer, space: Space, kind: BoardPlacementKind, options?: Parameters<typeof boardCellPreview>[3]): BoardPlacementPreview {
+  // (A STANDARD PROJECT IS PAID BY THE PRESS ON ITS CELL: while the player looks around, its price still lies in the purse. The
+  //  standing prompt knows it, the page that asks does not — without it the cell promised a second paid step nobody could pay.)
+  const unpaid = options?.canAffordOptions ?? (viewer.id === credited.id ? unpaidPlanOf(viewer, kind) : undefined);
+  const preview = boardCellPreview(credited, space, kind, unpaid === undefined ? options : {...options, canAffordOptions: unpaid});
   if (viewer.id === credited.id) {
     return preview;
   }
