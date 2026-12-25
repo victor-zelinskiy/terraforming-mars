@@ -92,7 +92,8 @@ export function isBeatPhase(phase: WorkspacePhase): boolean {
  *                                                                    a move is its bound's, and the recovery's)
  *
  * A move outside the set is still MADE — and SAID (`consoleWorkspaceStack.writeFramePhase`: «[workspace] … off the
- * frame's protocol»): a line for the trail, a row of `unlisted` in the walks' report — never a silent permission.
+ * frame's protocol»): a DEFECT of its own class (`workspace/off-protocol/<kind>/<from>/<to>` — stage 9, 2026-12-25), a row
+ * of `unlisted` in the walks' report — never a silent permission.
  * The coverage's universe is the protocol (`flowMachines` → `flowCoverageProbe.machineUniverse`). Widening it is a
  * decision written here, with the walk that makes the move.
  */
