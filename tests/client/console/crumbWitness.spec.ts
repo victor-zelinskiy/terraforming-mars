@@ -1,5 +1,4 @@
 import {expect} from 'chai';
-import {causeOf} from '@/common/diagnostics/cause';
 import {CRUMB_LOOKS, CrumbLook, initialCrumbSpell, observeCrumb, readCrumb} from '@/client/console/supervisor/crumbWitness';
 
 /*
@@ -68,10 +67,5 @@ describe('the crumb of a standing flow', () => {
     } finally {
       root.remove();
     }
-  });
-
-  it('the line has a class of its own, and it is a shadow', () => {
-    expect(causeOf('[crumb] broken (gone) — hand>colonies:committed · it read «КАРТЫ В РУКЕ», and reads nothing; asked: card', 'warn'))
-      .to.deep.include({cls: 'crumb/broken/gone/hand>colonies:committed', tier: 'info'});
   });
 });

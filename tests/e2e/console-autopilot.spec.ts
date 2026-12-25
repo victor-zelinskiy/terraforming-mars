@@ -22,6 +22,7 @@ import {TENDER_IDS} from '../../src/common/campaign/tenders';
 import {InputResponse} from '../../src/common/inputs/InputResponse';
 import {LogMessageDataType} from '../../src/common/logs/LogMessageDataType';
 import {SeededRandom} from '../../src/common/utils/Random';
+import {armDisplayTruth} from './displayTruth';
 import {countSentTypes, isInputPost, questionMarkers, questionShape} from '../testing/questionShape';
 
 /**
@@ -2161,6 +2162,10 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
         test.info().annotations.push({type: 'autopilot-profile', description: PROFILE});
         await page.setViewportSize({width: 1920, height: 1080});
       }
+      // DISPLAY TRUTH OVER A WHOLE GAME (`displayTruth.ts` — the owner, 2026-12-11: «a number shown that is not the number applied must
+      // be seen by OUR passes»). The screen census reads the specs' screens; a game's own hundreds of turns were read by nobody.
+      // MEASURED first, as the shadows are (`scripts/monkey-report.mjs` prints them together): filed, judged by nothing.
+      const truth = process.env.TM_E2E_VISUAL_CENSUS === '1' ? undefined : await armDisplayTruth(page).catch(() => undefined);
       await openConsole(page, viewer, PROFILE === '' ? '' : `&consoleProfile=${PROFILE}`);
       let played: Played | undefined;
       // (WHO PLAYED EACH CARD — noted outside the game, so a game that throws keeps what it noted; `cardProvenance.ts`.)
@@ -2202,7 +2207,12 @@ test.describe('THE AUTOPILOT — whole games through the real console', () => {
         // that is said, never skipped.
         barWords.unknown.forEach((word, label) => causeHarvest.file(unknownGlyphClass(label),
           `the bar shows «${label}» (${word === '' ? 'no word' : `«${word}»`}) and the pilot has no button for it on a ${pad} pad`));
+        const told = truth === undefined || page.isClosed() ? undefined : await Promise.race([
+          Promise.all([truth.views(), truth.read(), truth.lies()]).then(([views, read, lies]) => ({views, read, lies})).catch(() => undefined),
+          new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 10_000)),
+        ]);
         causeHarvest.note({
+          ...(told === undefined ? {} : {truth: told}),
           monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', landing: 'boot', duo: table.duo, reload: false, hidden: false, presses: played?.presses ?? log.filter((l) => !l.startsWith('[')).length,
             perturb: {netMs: 0, cpu: slow > 1 ? slow : Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}},
           autopilot: {

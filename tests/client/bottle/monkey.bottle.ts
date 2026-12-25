@@ -128,7 +128,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
       let why: Array<string> = [];
       let status = 'passed';
       let coverageKeys: Array<string> = [];
-      let coverage: {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>} | undefined;
+      let coverage: ReturnType<ConsoleBottle['coverage']>;
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
       let steps: Array<MonkeyStep> = [];
       let seats = 1;
@@ -181,7 +181,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         }
         const covered = bottle.coverage();
         if (covered !== undefined) {
-          coverage = {keys: [...new Set([...coverageKeys, ...covered.keys])].sort(), machines: covered.machines, frames: covered.frames};
+          coverage = {keys: [...new Set([...coverageKeys, ...covered.keys])].sort(), machines: covered.machines, frames: covered.frames, shadows: covered.shadows};
         }
         owner = bottle.servingOwner();
         // THE STORIES OF THE WALK (stage 8): every page's book of this walk — the ones a reload replaced included —

@@ -694,9 +694,11 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
 
   it('15b · A CURSOR THAT WAS THERE AND IS NOT is named by the shadow — once, on the screen it stood on; a screen left alone is silent', async () => {
     const table = await bottleServer().bootFixture(FIXTURE);
-    bottle = await bootBottle(table);
+    // (A shadow is counted on a pilot's page alone — `coverage=1` — and prints no line.)
+    bottle = await bootBottle(table, {query: 'coverage=1'});
     await bottle.advance(6_000);
-    const cursors = () => (bottle as ConsoleBottle).journal().filter((entry) => (entry.cause?.cls ?? '').startsWith('cursor/'));
+    const shadows = (family: string) => Object.entries((bottle as ConsoleBottle).coverage()?.shadows ?? {}).filter(([cls]) => cls.startsWith(family)).map(([cls, row]) => `${cls} ×${row.n}`);
+    const cursors = () => shadows('cursor/');
     await bottle.press('KeyQ');
     await bottle.advance(8_000);
     expect(bottle.frames().at(-1), 'the milestones stand').to.match(/^milestones:/);
@@ -708,18 +710,13 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
       el.className = el.className.split(/\s+/).filter((name) => !name.endsWith('--focused')).join(' ');
     }
     await bottle.advance(12_000);
-    const named = cursors();
-    say(`the cursor: ${named.map((entry) => entry.text.slice(0, 160)).join(' | ')}`);
-    expect(named.length, 'named ONCE for the screen').to.equal(1);
-    expect(named[0].cause?.cls).to.equal('cursor/lost/gone/milestones:browse');
-    expect(named[0].cause?.tier, 'a shadow').to.equal('info');
+    expect(cursors(), 'named ONCE for the screen').to.deep.equal(['cursor/lost/gone/milestones:browse ×1']);
     // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow.
-    const crumbs = () => (bottle as ConsoleBottle).journal().filter((entry) => (entry.cause?.cls ?? '').startsWith('crumb/'));
-    expect(crumbs(), 'a flow with its line is silent').to.deep.equal([]);
+    expect(shadows('crumb/'), 'a flow with its line is silent').to.deep.equal([]);
     document.querySelectorAll<HTMLElement>('.con-ma .con-wshead').forEach((head) => head.style.setProperty('display', 'none'));
     await bottle.advance(12_000);
-    say(`the crumb: ${crumbs().map((entry) => entry.text.slice(0, 160)).join(' | ')}`);
-    expect(crumbs().map((entry) => `${entry.cause?.tier} ${entry.cause?.cls}`)).to.deep.equal(['info crumb/broken/gone/milestones:browse']);
+    expect(shadows('crumb/')).to.deep.equal(['crumb/broken/gone/milestones:browse ×1']);
+    expect(bottle.journal().filter((entry) => /cursor|crumb/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
   });
 
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {

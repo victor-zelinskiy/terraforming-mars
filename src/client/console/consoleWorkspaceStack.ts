@@ -93,6 +93,7 @@ import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {frameMachine, frameMoveOnProtocol, isBeatPhase} from '@/client/console/consoleWorkspaceFrame';
 import {surfacePhaseOf} from '@/client/console/workspaceBeatStall';
 import {onSubmitTicket, submitDidNotLand, SubmitTicket} from '@/client/console/transport/submitTicket';
+import {noteShadow} from '@/client/console/supervisor/shadowBook';
 
 /**
  * The screens that can be a frame. A CLOSED union on purpose: a frame has to
@@ -1921,8 +1922,8 @@ export function setWorkspaceFrameStage(kind: WorkspaceFrameKind, stage: string):
 
 /**
  * THE CARRIED OBJECT SURVIVES ITS COMMIT («A WORKSPACE IS ONE FLOW», law 4; FREEZE ZERO, stage 9): the card's name is in the crumb
- * from the pick to the flow's end. A frame past its commit whose subject is dropped, or becomes another object, is said — a
- * SHADOW (`info`): a flow of several objects (a sitting's steps, the opening's preludes) changes hands by design, and the pilots'
+ * from the pick to the flow's end. A frame past its commit whose subject is dropped, or becomes another object, is COUNTED — a
+ * SHADOW (`supervisor/shadowBook.ts`): a flow of several objects (a sitting's steps, the opening's preludes) changes hands by design, and the pilots'
  * walks say which kinds do before this may call a defect.
  */
 const SUBJECT_HELD_IN: ReadonlyArray<WorkspacePhase> = ['executing', 'committed', 'completing'];
@@ -1934,7 +1935,7 @@ export function setWorkspaceFrameSubject(kind: WorkspaceFrameKind, subject: stri
     return;
   }
   if (frame.subject !== '' && frame.subject !== subject && SUBJECT_HELD_IN.includes(frame.phase)) {
-    console.warn(`[workspace] «${kind}» let its subject go in ${frame.phase}: ${subject === '' ? 'dropped' : 'replaced'} — «${frame.subject}» → «${subject}»`);
+    noteShadow(`workspace/subject-moved/${kind}/${frame.phase}/${subject === '' ? 'dropped' : 'replaced'}`, `«${frame.subject}» → «${subject}»`);
   }
   frame.subject = subject;
 }

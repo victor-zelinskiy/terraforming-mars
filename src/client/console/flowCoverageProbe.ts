@@ -9,7 +9,8 @@
  *  · every step of the kernel's trace marks its key;
  *  · the set survives a reload of the same tab (written on `pagehide`, read back at install) — a walk that reloads
  *    the page is still ONE walk;
- *  · `window.__conCoverage()` answers `{keys, machines, frames}`: what was walked; what the registered machines CAN
+ *  · the SHADOW BOOK is open (`supervisor/shadowBook.ts`): the laws of the screen still being measured count their words;
+ *  · `window.__conCoverage()` answers `{keys, machines, frames, shadows}`: what was walked; what the registered machines CAN
  *    do — every `from → to` their definitions reach with their sample events and their bounds (the universe of the
  *    `state` keys); and every workspace frame there is. (The universe of the other `open` keys is what the sources
  *    declare — `scripts/flow-universe.mjs`, read by `scripts/monkey-report.mjs`.)
@@ -20,9 +21,11 @@ import {delayedEventTypes} from '@/client/console/kernel/flowLaw';
 import {FLOW_MACHINES} from '@/client/console/kernel/flowMachines';
 import {dumpFlowTree} from '@/client/console/kernel/flowScope';
 import {ALL_WORKSPACE_KINDS} from '@/client/console/screenDirector';
+import {shadowBook, ShadowRow, watchShadows} from '@/client/console/supervisor/shadowBook';
 
 const STORAGE_KEY = 'tm_coverage_keys';
 const FLAG_KEY = 'tm_coverage';
+const SHADOWS_KEY = 'tm_coverage_shadows';
 /** A machine whose context counts without bound must not hang the page. */
 const EDGES_MAX_STATES = 2_000;
 
@@ -97,7 +100,7 @@ export function machineUniverse(): Record<string, Array<string>> {
   return Object.fromEntries(Object.entries(out).map(([kind, set]) => [kind, [...set].sort()]));
 }
 
-export type FlowCoverageReport = {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>};
+export type FlowCoverageReport = {keys: Array<string>, machines: Record<string, Array<string>>, frames: Array<string>, shadows: Record<string, ShadowRow>};
 
 let installed = false;
 
@@ -124,12 +127,18 @@ export function installFlowCoverageProbe(): void {
   } catch {
     // An unreadable set is an empty one.
   }
+  try {
+    watchShadows(JSON.parse(sessionStorage.getItem(SHADOWS_KEY) ?? '{}') as Record<string, ShadowRow>);
+  } catch {
+    watchShadows();
+  }
   // What already stands (the session, the transport, a frame restored at boot) opened before the probe was asked for.
   seedFlowCoverage(dumpFlowTree().map((line) => `open ${coverageScope(line.trim().split(' ')[0])}`));
   installFlowCoverage();
   window.addEventListener('pagehide', () => {
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(flowCoverage()));
+      sessionStorage.setItem(SHADOWS_KEY, JSON.stringify(shadowBook()));
     } catch {
       // Storage full — the next page starts its own set.
     }
@@ -138,6 +147,6 @@ export function installFlowCoverageProbe(): void {
   (window as unknown as {__conCoverage?: () => FlowCoverageReport}).__conCoverage = () => {
     // (The machines' universe is the same for the page's whole life: explored once, when first asked.)
     machines ??= machineUniverse();
-    return {keys: flowCoverage(), machines, frames: ALL_WORKSPACE_KINDS.map((kind) => `frame:${kind}`)};
+    return {keys: flowCoverage(), machines, frames: ALL_WORKSPACE_KINDS.map((kind) => `frame:${kind}`), shadows: shadowBook()};
   };
 }
