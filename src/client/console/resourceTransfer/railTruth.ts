@@ -130,6 +130,7 @@ export function openRailBlock(departed: ReadonlyArray<ResourceTransferSpec> = []
 export function auditRailTruth(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, was: RailSides, now: RailSides = railSides()): void {
   const holds = takeHoldWitness();
   for (const lie of railLies(before, after, was, now)) {
+    (globalThis as unknown as {process?: {stderr?: {write?: (t: string) => void}}}).process?.stderr?.write?.(`[probe] lie ${JSON.stringify({lie, phase: [before?.game.phase, after?.game.phase], age: [before?.game.gameAge, after?.game.gameAge], plants: [before?.thisPlayer.plants, after?.thisPlayer.plants], gains: [before?.railGains, after?.railGains], placed: [before?.game.tilePlacements, after?.game.tilePlacements], grants: [before?.game.aresAdjacencyGrants, after?.game.aresAdjacencyGrants], holds: [was, now]})}\n`);
     const channel = lie.row.startsWith(CARDS) ? 'card' : lie.row.startsWith('production:') ? 'production' : lie.row.endsWith(`:${RATING_RAIL_KEY}`) ? 'rating' : 'stock';
     const sign = lie.side === 'gain' ? '+' : '−';
     invariantBroken(`rail-truth:${channel}`, `${lie.row}: the scenes of one answer hold ${sign}${lie.held}, the server ${lie.side === 'gain' ? 'paid' : 'took'} ${sign}${lie.paid}${tellersOf(holds, lie.row)}`);

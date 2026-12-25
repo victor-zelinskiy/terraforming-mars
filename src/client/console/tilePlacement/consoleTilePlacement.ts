@@ -1417,6 +1417,7 @@ export function seedTilePlacementRewardHold(): void {
   // its pre-payout count until the receiving card comes HOME; what the table answered (Martian Fiber's M€) waits
   // for its own flight. Another seat's records hold nothing here — their chip is not this panel.
   specs.push(...ownCityPayoutHolds(pendingCityPayouts));
+  (globalThis as unknown as {process?: {stderr?: {write?: (t: string) => void}}}).process?.stderr?.write?.(`[probe] seed ${JSON.stringify({cell: tilePlacementState.spaceId, bonuses: pendingBonuses, repeats: pendingBonusRepeats, ocean: pendingOceanBonus, ares: pendingAresFlights, law: pendingLawWave, city: pendingCityPayouts, move: pendingMoveReward})}\n`);
   // THE MOVE'S OWN share (TR39): the rating it pays and the table's answer are held to the landing too — the score
   // cell keeps its pre-move value until the token touches down, and the answer waits for that touchdown (so the
   // card's price leaves the M€ row ALONE at the response, never netted with an answer that has no cause yet).
