@@ -32,9 +32,12 @@ function sceneOf(page: Page): Promise<Scene> {
         own.forEach((name) => states.add(name));
       }
     }
+    // (A dialog over the screen — the card viewer — is a screen of its own: the verbs are ITS, the bar under it answers nobody.)
+    const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop();
+    const verbs = dialog === undefined ? '.con-cmdbar__cmd[data-cmd]:not(.con-cmdbar__cmd--disabled)' : '[data-cmd]';
     return {
-      kind: [word('.con-wshead__root'), word('.con-wshead__step'), word('.con-cmdbar__context')].join(' › '),
-      offers: Array.from(document.querySelectorAll('.con-cmdbar__cmd[data-cmd]:not(.con-cmdbar__cmd--disabled)'))
+      kind: [word('.con-wshead__root'), word('.con-wshead__step'), word('.con-cmdbar__context'), ...(dialog === undefined ? [] : [dialog.classList[0]])].join(' › '),
+      offers: Array.from((dialog ?? document).querySelectorAll(verbs))
         .map((el) => ({control: el.getAttribute('data-cmd') ?? '', label: el.getAttribute('data-cmd-label') ?? ''})),
       states: Array.from(states),
     };

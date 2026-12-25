@@ -15,7 +15,10 @@ export function nextPress(scene: Pick<Scene, 'kind' | 'offers'>, pressed: Readon
   const all = [
     ...known.map((offer) => ({id: `${scene.kind}|${offer.label}`, key: KEY_OF[offer.control], bias: offer.control === 'back' ? 9 : offer.control === 'confirm' ? 2 : 0})),
     ...ARROWS.map((key) => ({id: `${scene.kind}|${key}`, key, bias: 1})),
-    ...(known.some((offer) => offer.control === 'confirm') ? [] : [{id: `${scene.kind}|Enter`, key: 'Enter', bias: 12}]),
+    // (A surface with verbs of its own — the card viewer — offers little or nothing: its pages are the bumpers', and B leaves it whether it says so or not.)
+    ...(scene.offers.length > 1 ? [] : ['KeyQ', 'KeyE'].map((key) => ({id: `${scene.kind}|${key}`, key, bias: 1}))),
+    ...(known.some((offer) => offer.control === 'back') ? [] : [{id: `${scene.kind}|Escape`, key: 'Escape', bias: 9}]),
+    ...(known.some((offer) => offer.control === 'confirm') ? [] : [{id: `${scene.kind}|Enter`, key: 'Enter', bias: 8}]),
   ].map((each) => ({...each, cost: (pressed.get(each.id) ?? 0) * 10 + each.bias}));
   return all.reduce((best, each) => (each.cost < best.cost ? each : best));
 }

@@ -31,7 +31,12 @@ describe('noveltyWalkPlan — the next press of a hand that has never seen the c
     expect(nextPress({...HAND, kind: 'КАРТЫ В РУКЕ › РОЗЫГРЫШ › РОЗЫГРЫШ'}, pressed).key).to.equal('KeyX');
   });
 
-  it('a screen that offers nothing is still pressed, by the arrows and the key of a step in', () => {
-    expect(new Set(walk({kind: '', offers: []}, 10))).to.deep.equal(new Set(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Enter']));
+  it('a screen that offers nothing is still pressed, by the arrows, the bumpers and the key of a step in', () => {
+    expect(new Set(walk({kind: '', offers: []}, 10))).to.deep.equal(new Set(['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'KeyQ', 'KeyE', 'Enter', 'Escape']));
+  });
+
+  it('…AND IT IS LEFT: the way back is tried where nobody names it (the card viewer draws verbs of its own — the walk pressed arrows in it for minutes, 2026-12-25)', () => {
+    const keys = walk({kind: 'the viewer', offers: [{control: 'confirm', label: 'Play'}]}, 9);
+    expect(keys.indexOf('Escape'), keys.join(' ')).to.be.greaterThan(keys.indexOf('Enter'));
   });
 });
