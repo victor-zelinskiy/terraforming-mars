@@ -20,6 +20,8 @@ export type TruthLie = {
   moving: boolean,
   /** Where: `<viewport> | <surfaces> | <scene> | <crumb>` — the screen census's own key, short. */
   where: string,
+  /** What the press sent, for a promise the answer did not keep: the names in it — a card, a colony, a cell. */
+  pressed?: string,
   /** The animation holds standing at that moment, by their labels (`__conReady().holds`) — WHO kept the figure back. */
   holds?: Array<string>,
   profile?: string,
@@ -50,7 +52,7 @@ type ViewRead = {
  *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). */
 type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
-type BrokenPromise = {pool: string, said: string, brought: string, where: string, end?: true};
+type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true};
 type TruthWindow = {
   __tmTruthView?: {view: ViewRead, at: number, n: number},
   __tmTruthPlanted?: boolean,
@@ -132,7 +134,28 @@ export function plantViewWitness(): void {
     const crumb = (document.querySelector('.con-wshead')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
     return `${window.innerWidth}×${window.innerHeight} | ${surfaces} | ${scene} | ${crumb}`;
   };
-  const broken = (chips: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string): void => {
+  /** The names an answer carries (its card, its colony, its cell), in its own order: which press it was. */
+  const namesIn = (body: unknown): string => {
+    const out: Array<string> = [];
+    const walk = (value: unknown, key: string): void => {
+      if (typeof value === 'string') {
+        if (/^(?:card|cards|name|colonyName|spaceId|party|player|resolution)$/.test(key) && !out.includes(value)) {
+          out.push(value);
+        }
+      } else if (Array.isArray(value)) {
+        value.forEach((item) => walk(item, key));
+      } else if (typeof value === 'object' && value !== null) {
+        Object.entries(value).forEach(([member, item]) => walk(item, member));
+      }
+    };
+    try {
+      walk(typeof body === 'string' ? JSON.parse(body) : undefined, '');
+    } catch {
+      // (A body that is no JSON names nothing.)
+    }
+    return out.slice(0, 6).join(' · ');
+  };
+  const broken = (chips: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string, pressed: string): void => {
     // (The answer that ends a generation — or takes the game past its production, into the solar phase, the Parliament, the
     //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
     const phase = after.game?.phase;
@@ -175,7 +198,7 @@ export function plantViewWitness(): void {
         (steps.every((step) => step === 0) || Array.from(readings).some((r) => r !== 0 && Math.sign(r) === Math.sign(moved) && Math.abs(r) <= Math.abs(moved))));
       if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
-        (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where});
+        (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where, pressed});
         continue;
       }
       // (The viewer's own stock: a scale is everybody's, and a rating's two reasons are two lines of one sum. A bare delta
@@ -189,7 +212,7 @@ export function plantViewWitness(): void {
           }
         }
         if (!ends.some((end) => Array.from(bare).some((sum) => end + sum === is))) {
-          (w.__tmTruthBroken ??= []).push({pool, said: ends.join(' · '), brought: `${is}`, where, end: true});
+          (w.__tmTruthBroken ??= []).push({pool, said: ends.join(' · '), brought: `${is}`, where, pressed, end: true});
         }
       }
     }
@@ -232,7 +255,7 @@ export function plantViewWitness(): void {
       void res.clone().json().then((view: ViewRead | undefined) => {
         if (view?.thisPlayer !== undefined && view.game !== undefined) {
           if (chips.length > 0 && w.__tmTruthView !== undefined) {
-            broken(chips, w.__tmTruthView.view, view, where);
+            broken(chips, w.__tmTruthView.view, view, where, namesIn(args[1]?.body));
           }
           w.__tmTruthView = {view, at: performance.now(), n: (w.__tmTruthView?.n ?? 0) + 1};
         }
@@ -254,6 +277,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     s.said++;
     return {
       instrument: `${promise.end === true ? 'end' : 'promise'}/${promise.pool}`, shown: promise.said, applied: promise.brought, heldMs: 0, moving: false, where: promise.where,
+      ...(promise.pressed !== undefined && promise.pressed !== '' ? {pressed: promise.pressed} : {}),
       ...(profile !== undefined ? {profile} : {}),
     };
   }
@@ -482,7 +506,7 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
       // (One class for every card's face: the defect is the host that draws it, not the card.)
       cls: `truth/${lie.instrument.startsWith('face/') ? 'face' : lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
       detail: lie.instrument.startsWith('promise/') ?
-        `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}` :
+        `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}${lie.pressed === undefined ? '' : ` · pressed: ${lie.pressed}`}` :
         lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
           `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}${lie.holds === undefined ? '' : ` · held by ${lie.holds.join(', ')}`}`,
     }],

@@ -248,7 +248,7 @@ describe('the display-truth reader — a figure on the screen against the server
         `<span data-chip-pool="${pool}" data-chip-now="${a}" data-chip-then="${b}"></span>`)).join('') + (more ? '<span data-chips-more>+2</span>' : '');
     };
     /** One press: the chips stand, the answer leaves and brings `after`. */
-    const press = async (after: unknown, before: unknown = view(), standing: () => void = () => undefined): Promise<Array<TruthLie>> => {
+    const press = async (after: unknown, before: unknown = view(), standing: () => void = () => undefined, body?: unknown): Promise<Array<TruthLie>> => {
       window.fetch = (async () => {
         const make = (): unknown => ({ok: true, json: async () => JSON.parse(JSON.stringify(after)), clone: make});
         return make();
@@ -257,7 +257,7 @@ describe('the display-truth reader — a figure on the screen against the server
       plantViewWitness();
       served(before as ReturnType<typeof view>);
       standing();
-      await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
+      await window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`, body === undefined ? undefined : {method: 'POST', body: JSON.stringify(body)});
       await new Promise((resolve) => setTimeout(resolve, 0));
       return run(300);
     };
@@ -267,6 +267,14 @@ describe('the display-truth reader — a figure on the screen against the server
       const lies = await press(view({plants: 7}));
       expect(lies.map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['promise/stock/plants', '+1', '+2']]);
       expect((truthScreens(lies)[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1, the answer brought +2');
+    });
+
+    it('…and WHICH PRESS IT WAS: the names in the answer that was sent — its card, its cell', async () => {
+      chips([['stock/plants', 5, 6]]);
+      const sent = {type: 'or', index: 2, response: {type: 'projectCard', card: 'Immigrant City', placement: {spaceId: '34'}, payment: {megaCredits: 13}}};
+      const [lie] = await press(view({plants: 7}), view(), undefined, sent);
+      expect(lie.pressed).to.equal('Immigrant City · 34');
+      expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1, the answer brought +2 · pressed: Immigrant City · 34');
     });
 
     it('kept: one chip, a chain of two, one of two alternatives — and a pool that did not move is another press', async () => {
