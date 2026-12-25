@@ -2879,6 +2879,12 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
 - **#435, #439 — whose time a wait was.** A flight awaited as a bare promise had no name the kernel could excuse on a hidden page
   (`settledWaitFamily.spec` holds every bound that speaks); a token whose cell the player covered says so.
 
+- **The coverage gate measured the deal, not the code.** Thirteen nights of one commit read the browser's window of four passes at
+  11 … 31 against a ceiling of 14, so a clean wide pass was red by luck. The ledger remembers what was ever walked now
+  (`autopilotRecord.json`, read off 34 passes), and a key the passes used to walk and stopped walking is named by itself. What is
+  left is a finite list: 28 keys in the bottle, 7 in the browser, 5 by a player. Six rows a world had declared unwalkable were
+  on the record as walked, two of them a claim ended by its own watchdog: those games are the next worklist.
+
 - **The lesson: a ticket's «suspected cause» is a guess until the walk is read.** The verdicts were written without the artifacts, and
   five of nine pointed at the wrong module. The first hour goes to the record.
 - **…and a line that names itself alone costs a whole game to reread.** Four lines say what stood now: a dead end behind a beat, the

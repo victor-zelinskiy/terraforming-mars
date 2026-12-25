@@ -12,12 +12,15 @@ import {pathToFileURL} from 'url';
  */
 type Kernel = {walks: number, universe: Array<string>, walked: Array<string>, unlisted: Array<string>};
 type Column = {column: Record<string, string>, counts: {walked: number, declared: number, open: number}, falsified: Array<string>, silent: Array<string>, open: Array<string>};
-type World = {kernel: Kernel, column: Column, windowOpen: Array<string>};
+type Silence = {key: string, seen: number, of: number, silent: number};
+type World = {kernel: Kernel, column: Column, windowOpen: Array<string>, vanished?: Array<Silence>};
 type Verdict = {pass: boolean, reasons: Array<string>, notes: Array<string>};
 type Lib = {
   worldLedger: (raw: unknown, world: string) => Map<string, string>,
   worldColumn: (kernel: Kernel, ledger: Map<string, string>) => Column,
-  windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string) => Array<string>,
+  windowOpen: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string, record?: unknown) => Array<string>,
+  vanishedKeys: (world: string, kernel: Kernel, ledger: Map<string, string>, history: Array<unknown>, part?: string) => Array<Silence>,
+  learnRecord: (record: unknown, ledgers: Array<unknown>) => {record: {runs: Array<number>, worlds: Record<string, Record<string, Array<string>>>}, added: Array<string>},
   ledgerVerdict: (input: {sha: string, expect: Array<string>, worlds: Record<string, World>, ceiling: unknown, cards?: Record<string, World>, types?: Record<string, World>, narrow?: Array<string>}) => Verdict,
   worldTypeLedger: (raw: unknown, world: string) => Map<string, string>,
   typesOfWorld: (files: Array<unknown>, reachable: Array<string>) => (Kernel & {excluded: Array<{type: string, why: string}>}) | undefined,
@@ -179,12 +182,47 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(open, 'b was walked by an earlier pass of this world; c only by another world; d is declared').to.deep.equal(['flow · c']);
     const world = {kernel: k, column: worldColumn(k, ledger), windowOpen: open};
     const rose = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: world}, ceiling: {open: {bottle: 0}}});
-    expect(rose.reasons).to.deep.equal(['bottle: the window\'s open keys rose 0 → 1 — a key no recent pass walks and nobody declared']);
+    expect(rose.reasons).to.deep.equal(['bottle: the keys nobody ever walked rose 0 → 1 — a key no pass has walked and nobody declared']);
     const fell = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: world}, ceiling: {open: {bottle: 3}}});
     expect(fell.pass).to.equal(true);
-    expect(fell.notes).to.deep.equal(['bottle: the window\'s open keys fell 3 → 1 — lock it in: lower the ceiling']);
+    expect(fell.notes).to.deep.equal(['bottle: the keys nobody ever walked fell 3 → 1 — lock it in: `--learn` the passes, lower the ceiling']);
     const none = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: world}, ceiling: {}});
-    expect(none.reasons.map((r) => r.replace(/ \(.*$/, ''))).to.deep.equal(['bottle: no ceiling for its window\'s open keys']);
+    expect(none.reasons.map((r) => r.replace(/ \(.*$/, ''))).to.deep.equal(['bottle: no ceiling for the keys nobody ever walked']);
+  });
+
+  /*
+   * THE LUCK OF A DEAL IS NO REGRESSION (2026-12-25): thirteen nights of ONE commit read the browser's four-pass window at
+   * 11 … 31 against a ceiling of 14. What was ever walked is remembered now, and a key that WAS walked regularly and stopped is
+   * judged by itself.
+   */
+  it('③⁗ the RECORD: what a pass long gone walked is walked, and joins by a union — never from a hand', async () => {
+    const {windowOpen, learnRecord} = await script<Lib>('ci/coverage-ledger.mjs');
+    const k = kernel(['flow · a'], ['flow · b', 'flow · c']);
+    const pass = (run: number, walked: Array<string>) => ({run, kernel: {worlds: {bottle: {walked}}}});
+    const first = learnRecord(undefined, [pass(7, ['flow · b'])]);
+    expect(first.added).to.deep.equal(['bottle · flow · b']);
+    expect(windowOpen('bottle', k, new Map(), [], 'kernel', first.record)).to.deep.equal(['flow · c']);
+    expect(windowOpen('browser', k, new Map(), [], 'kernel', first.record), 'another world\'s memory is not this one\'s').to.deep.equal(['flow · b', 'flow · c']);
+    const second = learnRecord(first.record, [pass(9, ['flow · a']), pass(7, [])]);
+    expect({runs: second.record.runs, kernel: second.record.worlds.bottle.kernel, added: second.added})
+      .to.deep.equal({runs: [7, 9], kernel: ['flow · a', 'flow · b'], added: ['bottle · flow · a']});
+  });
+
+  it('④ a key that went SILENT: walked by every pass and by none of the last ones is red and named; a rare scene\'s absence is luck', async () => {
+    const {vanishedKeys, ledgerVerdict, worldColumn} = await script<Lib>('ci/coverage-ledger.mjs');
+    const now = kernel(['flow · alive'], ['flow · habit', 'flow · rare', 'flow · declared']);
+    const ledger = ledgerOf({'flow · declared': 'a test switch'});
+    /** Newest first: `silent − 1` passes without the habit, then sixteen with it; the rare scene in two of them. */
+    const history = (silent: number) => Array.from({length: silent - 1 + 16}, (_, i) => ({kernel: {worlds: {browser: {
+      walked: ['flow · alive', ...(i >= silent - 1 ? ['flow · habit', 'flow · declared'] : []), ...(i === silent + 3 || i === silent + 9 ? ['flow · rare'] : [])],
+    }}}}));
+    expect(vanishedKeys('browser', now, ledger, history(2)), 'two nights prove nothing yet').to.deep.equal([]);
+    const said = vanishedKeys('browser', now, ledger, history(6));
+    expect(said).to.deep.equal([{key: 'flow · habit', seen: 16, of: 16, silent: 6}]);
+    const world = {kernel: now, column: worldColumn(now, ledger), windowOpen: [], vanished: said};
+    const judged = (narrow: Array<string>) => ledgerVerdict({sha: 'x', expect: ['browser'], worlds: {browser: world}, ceiling: {open: {browser: 0}}, narrow}).reasons;
+    expect(judged([])).to.deep.equal(['browser: «flow · habit» went silent — 16 of 16 passes walked it, and none of the last 6']);
+    expect(judged(['browser']), 'one game repeated is silent about nearly everything').to.deep.equal([]);
   });
 
   it('③‴ a NARROW pass proves no window: its open count is a note, the reds it can prove stay red, and a whole pass is judged as ever', async () => {
@@ -252,7 +290,7 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(verdict.reasons).to.deep.equal([
       'bottle: «card · Algae» is declared unplayable and this pass\'s hands PLAYED it — its row falls',
       'bottle: «card · Kelp Farming» is declared with no reason',
-      'bottle: the window\'s open cards rose 0 → 1 — a card no recent pass\'s hands play and nobody declared',
+      'bottle: the cards nobody ever walked rose 0 → 1 — a card no pass\'s hands have played and nobody declared',
     ]);
     const missing = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}}, cards: {}});
     expect(missing.reasons.map((r) => r.replace(/ — .*$/, '')), 'a world with the kernel and no cards').to.deep.equal(['world «bottle» carries the kernel\'s coverage and no whole game\'s cards']);
@@ -295,11 +333,11 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     expect(verdict.reasons).to.deep.equal([
       'bottle: «type · card» is declared unanswered and this pass\'s screen ANSWERED it — its row falls',
       'bottle: «type · payment» is declared with no reason',
-      'bottle: the window\'s open input types rose 0 → 1 — a type no recent pass\'s screen answers and nobody declared',
+      'bottle: the input types nobody ever walked rose 0 → 1 — a type no pass\'s screen has answered and nobody declared',
     ]);
     const under = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}, types: {open: {bottle: 4}}},
       types: {bottle: {kernel: answered, column: worldColumn(answered, ledgerOf({})), windowOpen: open}}});
-    expect(under.notes, 'a fall is a note').to.deep.equal(['bottle: the window\'s open input types fell 4 → 1 — lock it in: lower the ceiling']);
+    expect(under.notes, 'a fall is a note').to.deep.equal(['bottle: the input types nobody ever walked fell 4 → 1 — lock it in: `--learn` the passes, lower the ceiling']);
     const missing = ledgerVerdict({sha: 'abc', expect: ['bottle'], worlds: {bottle: kernelWorld}, ceiling: {open: {bottle: 0}}, types: {}});
     expect(missing.reasons.map((r) => r.replace(/ — .*$/, '')), 'a world with the kernel and no shapes').to.deep.equal(['world «bottle» carries the kernel\'s coverage and no question shapes']);
     const typesOf = {kernel: answered, column, windowOpen: open};
@@ -316,6 +354,18 @@ describe('the coverage ledger of one pass — per world, walked · declared · o
     const bottleDir = path.join(__dirname, '..', 'client', 'bottle');
     const raw = JSON.parse(fs.readFileSync(path.join(bottleDir, 'autopilotUnwalked.json'), 'utf8')) as {worlds: Record<string, unknown>};
     const ceiling = JSON.parse(fs.readFileSync(path.join(bottleDir, 'autopilotOpenCeiling.json'), 'utf8')) as {open: Record<string, number>, declared: Record<string, number>};
+
+    it('the record names the three worlds and the passes it was read off, and holds no key the ledger declares unwalkable', async () => {
+      const {worldLedger} = await script<Lib>('ci/coverage-ledger.mjs');
+      const read = (name: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'client', 'bottle', name), 'utf8'));
+      const record = read('autopilotRecord.json') as {runs: Array<number>, worlds: Record<string, {kernel: Array<string>}>};
+      expect(Object.keys(record.worlds).sort()).to.deep.equal(['bottle', 'browser', 'player']);
+      expect(record.runs.length).to.be.greaterThan(20);
+      for (const [world, walked] of Object.entries(record.worlds)) {
+        const declared = worldLedger(read('autopilotUnwalked.json'), world);
+        expect(walked.kernel.filter((key) => declared.has(key)), `${world}: declared unwalkable, and walked on record`).to.deep.equal([]);
+      }
+    });
 
     it('it names the three worlds, and the ceilings name the same', () => {
       expect(Object.keys(raw.worlds).sort()).to.deep.equal(['bottle', 'browser', 'player']);
