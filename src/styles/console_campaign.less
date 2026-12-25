@@ -719,6 +719,8 @@
   }
   &__prelude {
     position: relative;
+    anchor-scope: ~"--con-carry-art";
+    .pcard__art { anchor-name: ~"--con-carry-art"; }
     border-radius: .35rem;
     padding: .2rem;
     box-shadow: inset 0 0 0 .05rem rgba(150, 175, 205, 0.2);
@@ -739,7 +741,8 @@
     position: absolute;
     left: .3rem;
     right: .3rem;
-    bottom: .3rem;
+    /* On the picture, never over the print — the album's law of every mark: at the card's foot it lay on the prelude's own figures. */
+    bottom: ~"calc(anchor(--con-carry-art bottom, .3rem) + .15rem)";
     padding: .14rem .3rem;
     border-radius: .25rem;
     background: rgba(14, 22, 33, 0.88);
