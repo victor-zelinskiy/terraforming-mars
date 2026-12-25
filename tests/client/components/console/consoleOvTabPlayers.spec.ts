@@ -212,6 +212,19 @@ describe('ConsoleOvTabPlayers — how the strategies differed', () => {
     expect(w.findAllComponents(DiscStub).map((d) => d.props('glyph'))).to.deep.eq([scoreCategoryGlyph('tr'), scoreCategoryGlyph('cards')]);
   });
 
+  it('a strong seat\'s six merits stand a line each, a step smaller — four keep the full size (the plate held four, and cut the fifth)', () => {
+    const withMerits = (count: number) => {
+      const vm = overviewVm();
+      const first = vm.players.players[0];
+      const merits = Array.from({length: count}, (_, i) => ({...first.maMedals[0], name: `Merit ${i + 1}`}));
+      return tab({...vm, players: {...vm.players, players: [{...first, maMedals: merits}, ...vm.players.players.slice(1)]}});
+    };
+    expect(withMerits(4).find('.con-ovpl__ma').classes()).to.not.include('con-ovpl__ma--dense');
+    const six = withMerits(6);
+    expect(six.find('.con-ovpl__ma').classes()).to.include('con-ovpl__ma--dense');
+    expect(six.findAll('.con-ovpl__medal')).to.have.length(6);
+  });
+
   it('follows the module\'s ring: a human with nothing to show says so, and the bot wears its own honest groups', async () => {
     const w = tab(overviewVm());
     const heads = () => w.findAll('.con-ovpl__ghead').map((head) => head.text());

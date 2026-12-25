@@ -750,9 +750,9 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
  *
  * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
  */
-// (Rung 3 — the caption before a seat, whose figure and name say it. Rungs 4 and 5 — a party's name, then a seat's — for a line whose
-// COUNT stood past the band: the rally's recount on 720.)
-const BAND_FIT_MAX = 5;
+// (Rung 3 — what a wait means for the viewer: the bar's own verb says it. Rung 4 — the caption before a seat, whose figure and name say it.
+// Rungs 5 and 6 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.)
+const BAND_FIT_MAX = 6;
 const bandEl = useTemplateRef<HTMLElement>('bandEl');
 function fitLines(): void {
   const band = bandEl.value ?? undefined;
@@ -764,7 +764,7 @@ function fitLines(): void {
     if (row !== null) {
       const words = Array.from(lineEl.querySelectorAll<HTMLElement>('.con-band__kicker, .con-band__text'));
       resolveLineFit(row, (level) => lineEl.setAttribute('data-band-fit', String(level)), BAND_FIT_MAX,
-        () => words.some((word) => word.clientWidth > 0 && word.scrollWidth > word.clientWidth + 1));
+        () => words.reduce((px, word) => px + (word.clientWidth > 0 ? Math.max(0, word.scrollWidth - word.clientWidth - 1) : 0), 0));
     }
   }
 }

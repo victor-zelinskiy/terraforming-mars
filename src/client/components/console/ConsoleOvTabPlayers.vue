@@ -67,7 +67,7 @@
 
           <!-- Milestones & awards as MEDALLIONS (TR69): the emblem's own art, the name, the VP it brought — the
                server's breakdown rows, never a re-told sentence. -->
-          <div v-else-if="g.key === 'ma'" class="con-ovpl__ma">
+          <div v-else-if="g.key === 'ma'" class="con-ovpl__ma" :class="{'con-ovpl__ma--dense': player.maMedals.length > 4}">
             <span v-for="(m, mi) in player.maMedals" :key="m.kind + mi" class="con-ovpl__medal" :class="'con-ovpl__medal--' + m.kind"
                   :data-ovpl-ma="m.kind">
               <img class="con-ovpl__medal-art" :src="maArt(m.slug)" alt="" draggable="false" />

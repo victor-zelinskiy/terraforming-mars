@@ -15,8 +15,8 @@ import * as path from 'path';
  *   · a reading's groups are RIGID in the band — what does not fit runs past the row, where it is measured;
  *   · the band reads every line of its strip after each change of the line and of its own box, and gives the line the
  *     gentlest rung at which its members stand inside the row (`resolveLineFit`, the shared composer);
- *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name, 3 — the
- *     caption of a seat, 4 — a party chip's name (its emblem stays), 5 — a seat chip's name (its figure stays). The levy, the result, who receives,
+ *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name, 3 — what
+ *     a wait means for the viewer, 4 — the caption of a seat, 5 — a party chip's name (its emblem stays), 6 — a seat chip's name (its figure stays). The levy, the result, who receives,
  *     every number and every COUNT are on no rung (the rally's recount on the handheld's 720 stood 240 px past the
  *     band, cut by the row — #371 · #388).
  *
@@ -54,10 +54,11 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
     ]);
   });
 
-  it('RUNGS 3 TO 5: the caption of a seat goes before any name; a party chip keeps its emblem, then a seat chip its figure — and no count, no number is on any rung', () => {
-    expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"], [data-band-fit="5"]) [data-parl-band-caption="player"] { display: none; }');
-    expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
-    expect(sheet).to.contain('&__line[data-band-fit="5"] [data-parl-band-chip="player"] .con-band__text { display: none; }');
+  it('RUNGS 3 TO 6: what the bar says already, then the caption of a seat, go before any name; a party chip keeps its emblem, then a seat chip its figure — and no count, no number is on any rung', () => {
+    expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"]) [data-sit-asking-viewer] { display: none; }');
+    expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"]) [data-parl-band-caption="player"] { display: none; }');
+    expect(sheet).to.contain('&__line:is([data-band-fit="5"], [data-band-fit="6"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
+    expect(sheet).to.contain('&__line[data-band-fit="6"] [data-parl-band-chip="player"] .con-band__text { display: none; }');
     const hides = sheet.match(/&__line[^{\n]*\{ display: none; \}/g) ?? [];
     expect(hides.filter((r) => /con-band__num|data-parl-band-chip="count"|con-parl__tick|con-iyield__result/.test(r)), 'a count stands on every rung').to.deep.equal([]);
   });
@@ -76,9 +77,9 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
   });
 
   it('the band reads every line of its strip, after each change of the line and of its box', () => {
-    expect(band).to.match(/const BAND_FIT_MAX = 5;/);
+    expect(band).to.match(/const BAND_FIT_MAX = 6;/);
     expect(band).to.match(/for \(const lineEl of Array\.from\(band\.querySelectorAll<HTMLElement>\('\[data-parl-band-line\]'\)\)\) \{/);
-    expect(band).to.match(/resolveLineFit\(row, \(level\) => lineEl\.setAttribute\('data-band-fit', String\(level\)\), BAND_FIT_MAX,\s*\(\) => words\.some\(/);
+    expect(band).to.match(/resolveLineFit\(row, \(level\) => lineEl\.setAttribute\('data-band-fit', String\(level\)\), BAND_FIT_MAX,\s*\(\) => words\.reduce\(/);
     expect(band).to.match(/watch\(line, fitLines, \{flush: 'post'\}\);/);
     expect(band).to.match(/onMounted\(fitLines\);/);
     expect(band).to.match(/useResizeObserver\(bandEl, fitLines\);/);
@@ -89,9 +90,7 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
   it('the composer judges a rail on WIDTH, from rung 0 every time', () => {
     const at = fit.indexOf('export function resolveLineFit(');
     const body = fit.slice(at, fit.indexOf('\n}\n', at));
-    expect(body).to.match(/for \(let whole = 0; whole <= max; whole\+\+\)/);
-    expect(body).to.match(/let level = 0;\s*apply\(level\);/);
-    expect(body).to.match(/while \(level < max && row\.scrollWidth > row\.clientWidth \+ TOLERANCE\)/);
+    expect(body).to.match(/let level = 0;\s*for \(; level <= max && least > 0; level\+\+\) \{\s*apply\(level\);\s*if \(row\.scrollWidth <= row\.clientWidth \+ TOLERANCE\)/);
   });
 
   it('CONTROL — a ladder that gives up the result, or in the other order, is told apart', () => {

@@ -1940,6 +1940,8 @@
  * EMPTY (grid geometry stays — labels/values keep their columns), and the
  * value alone carries the fact. */
 .con-ovpl__metric--solo .con-ovpl__mtrack { display: none; }
+/* …and a WORD with no comparison takes the width the bar would have: «Остаток M€ при подсчёте» ran under its own figure in a column of ten. */
+.con-ovpl__metric--labeled.con-ovpl__metric--solo { grid-template-columns: minmax(0, 1fr) max-content; }
 .con-ovpl__mval--wide { white-space: nowrap; }
 .con-ovpl__diff { color: rgba(124, 214, 226, 0.8); }
 .con-ovpl__track-pos { font-variant-numeric: tabular-nums; color: #eaf4ff; }
@@ -1966,6 +1968,15 @@
     flex-wrap: wrap;
     gap: 0.6rem 1.1rem;
     align-content: center;
+}
+/* Five and six of them (three milestones and three awards — a strong seat's own) stand in the plate too: a line each, the art a step smaller.
+   At the full size the plate held four, and the fifth was cut by its foot (the gallery of the questions, 2026-12-25). */
+.con-ovpl__ma--dense {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: space-evenly;
+    gap: 0.2rem;
+    .con-ovpl__medal-art { width: 2.1rem; height: 2.1rem; }
 }
 .con-ovpl__medal {
     display: inline-flex;

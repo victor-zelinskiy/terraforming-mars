@@ -208,12 +208,14 @@
             height: calc(var(--cp-r) * .19rem);
         }
     }
-    /* The tile's OWN points at the end — the score cell's gold shield + the signed count. */
+    /* The tile's OWN points at the end — the score cell's gold shield + the signed count. At the LOWER LEFT, across from the owner's cube: a
+       neighbour says what it brings at its own foot, and the two upper neighbours' feet meet this tile's head — the city's «+1» stood on
+       the greenery's «+1 ПО» (the gallery of the questions, 2026-12-25). */
     &__vp {
         position: absolute;
         z-index: 3;
-        top: 4%;
-        right: -6%;
+        bottom: 12%;
+        left: -6%;
         display: inline-flex;
         align-items: center;
         gap: .12rem;

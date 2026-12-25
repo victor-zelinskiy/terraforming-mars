@@ -58,15 +58,29 @@ describe('the measured ladders', () => {
     it('A WORD ENDED BY «…» IS NO FIT: a line whose words shrink never overflows — the gentlest rung that cuts nothing is taken first', () => {
       const line = box([744], 744);
       let level = 0;
-      const cutAt = (rungs: ReadonlyArray<number>) => () => rungs.includes(level);
+      const lostAt = (px: ReadonlyArray<number>) => () => px[level];
       const apply = (next: number): void => {
         level = next;
         line.apply(next);
       };
-      expect(resolveLineFit(line.el, apply, 5, cutAt([0, 1, 2])), 'the caption goes, every word stands').to.equal(3);
-      expect(resolveLineFit(line.el, apply, 5, cutAt([0, 1, 2, 3, 4, 5])), 'no rung spares them all: what fits, with nothing given up for it').to.equal(0);
-      expect(level, '…and the line WEARS the rung it answered with').to.equal(0);
-      expect(resolveLineFit(line.el, apply, 5, cutAt([]))).to.equal(0);
+      expect(resolveLineFit(line.el, apply, 5, lostAt([90, 40, 40, 0, 0, 0])), 'the caption goes, every word stands').to.equal(3);
+      expect(resolveLineFit(line.el, apply, 5, lostAt([0, 0, 0, 0, 0, 0]))).to.equal(0);
+      // No rung spares them all: the one that loses the LEAST, the gentlest of equals. (A budget with a city, a wait and a levy read «ВА… · О… ·
+      // РА… · ВАС…» with the inputs of its formula standing whole beside them — the gallery of the questions, 2026-12-25.)
+      expect(resolveLineFit(line.el, apply, 5, lostAt([337, 160, 160, 160, 160, 122]))).to.equal(5);
+      expect(level, '…and the line WEARS the rung it answered with').to.equal(5);
+      expect(resolveLineFit(line.el, apply, 5, lostAt([337, 160, 160, 160, 160, 160]))).to.equal(1);
+      expect(level).to.equal(1);
+    });
+
+    it('…and a rung whose members run past the row is no answer, however few words it cuts', () => {
+      const line = box([900, 820, 744], 744);
+      let level = 0;
+      const apply = (next: number): void => {
+        level = next;
+        line.apply(next);
+      };
+      expect(resolveLineFit(line.el, apply, 3, () => [0, 0, 60, 80][level])).to.equal(2);
     });
 
     it('a pixel of rounding is no overflow', () => {

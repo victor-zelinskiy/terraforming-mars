@@ -210,7 +210,10 @@ const subjectLabel = computed((): string => {
 const stageText = computed((): string => {
   return model.value.stageKey;
 });
+/** (A stage names itself for every host it can stand in; beside a subject that IS that name it says its own part alone — «ГОЛОСОВАНИЕ › 3 / 3».) */
 const stageLabel = computed((): string => {
-  return props.stageRaw ? stageText.value : translateText(stageText.value);
+  const label = props.stageRaw ? stageText.value : translateText(stageText.value);
+  const said = `${subjectLabel.value} · `;
+  return subjectLabel.value !== '' && label.startsWith(said) ? label.slice(said.length) : label;
 });
 </script>
