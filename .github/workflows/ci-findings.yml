@@ -7,11 +7,30 @@ name: CI findings
 #
 # …and the nightly `Reactive census` (the leak class of Vue 3.6 — one job, red when a visit leaves a computed behind).
 #
+# …and `Land ci-fix`, the lane that lands the morning agent's fixes: it files nothing about itself, and from 2026-11-17
+# to 2026-12-25 two of its three ways in were dead with nobody told.
+#
+# A RUN THAT NEVER STARTED (`startup_failure`) IS WATCHED FOR EVERY WORKFLOW: it has no job, so a workflow that files its
+# own findings from inside says nothing either — a night with no verdict would read as a quiet one. The list below is
+# every workflow of the repository but this one (guard: tests/ci/ciFindingsWorkflow.spec.ts).
+#
 # It runs AFTER the run it watches has ended, so it can never delay it; a cancelled run (a newer push took its place)
 # is not a finding.
 on:
   workflow_run:
-    workflows: ['CI', 'Release Electron App', 'Reactive census']
+    workflows:
+      - 'CI'
+      - 'Release Electron App'
+      - 'Reactive census'
+      - 'Land ci-fix'
+      - 'Autopilot'
+      - 'Engine fuzz'
+      - 'Freeze gate'
+      - 'Monkey'
+      - 'Playwright E2E'
+      - 'Screen census'
+      - 'Sentry findings'
+      - 'Sentry housekeeping'
     types: [completed]
 
 permissions:
@@ -22,7 +41,11 @@ permissions:
 jobs:
   file:
     name: File a red run
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_branch == 'main' }}
+    if: >-
+      ${{ github.event.workflow_run.head_branch == 'main'
+        && (github.event.workflow_run.conclusion == 'startup_failure'
+          || (github.event.workflow_run.conclusion == 'failure'
+              && contains(fromJSON('["CI", "Release Electron App", "Reactive census", "Land ci-fix"]'), github.event.workflow_run.name))) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

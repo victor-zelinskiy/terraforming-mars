@@ -15,7 +15,9 @@
  *   node scripts/ci/findings.mjs from-census <test-results/census> --baseline tests/e2e/censusScreensBaseline.json [--context "…"]
  *                                                                              (the screen census: a class the baseline does not hold, filed to its owner)
  *   node scripts/ci/findings.mjs broken --source <source> --context "seed fz1" --what "the gate died before its report"
- *   node scripts/ci/findings.mjs red-run --source ci|release --workflow "CI" --run-id <id>   (a red run of a push: one finding per failed job)
+ *   node scripts/ci/findings.mjs red-run --source ci|release --workflow "CI" --run-id <id>   (a red run of a push: one finding per failed job;
+ *                                            a run that never started, `startup_failure`, has no job: one finding of its own.
+ *                                            `--run-json <file>`: the run as `gh run view --json` gave it, read from a file)
  *   node scripts/ci/findings.mjs from-sentry <issues.json> [<issues.json> …] [--since 26h]   (what REAL sessions reported: `node scripts/diag.mjs issues --env box|production --json`, a file per environment)
  *   node scripts/ci/findings.mjs sentry-open                                   (the Sentry short ids of the OPEN `src:sentry` issues, a line each)
  *   node scripts/ci/findings.mjs sentry-settled <statuses.json> [--dry]        (closes the ones Sentry no longer holds open: `node scripts/diag.mjs status <ids> --json`)
@@ -1391,11 +1393,29 @@ if (command === 'sentry-open') {
   const workflow = flag('workflow', 'CI');
   const id = flag('run-id', process.env.FINDING_RUN_ID ?? '');
   const repo = process.env.GITHUB_REPOSITORY ?? flag('repo', '');
-  const run = JSON.parse(gh(['run', 'view', id, '--repo', repo, '--json', 'jobs,displayTitle,headSha,headBranch']));
+  const given = flag('run-json', '');
+  const run = JSON.parse(given !== '' ? fs.readFileSync(given, 'utf8') :
+    gh(['run', 'view', id, '--repo', repo, '--json', 'jobs,displayTitle,headSha,headBranch,conclusion']));
   process.env.FINDING_RUN_ID = id;
   process.env.FINDING_SHA = run.headSha ?? '';
   const failed = (run.jobs ?? []).filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
-  emit({source, context: workflow, run: runInfo(), findings: failed.map((job) => ({
+  // IT NEVER STARTED (2026-12-25): GitHub refused the workflow itself — its file, an event it may not have, a policy.
+  // There is no job, no step and no log, so «one finding per failed job» said nothing, and a workflow that had stopped
+  // working altogether read as one with nothing to say.
+  const unstarted = run.conclusion === 'startup_failure' ? [{
+    key: `${source}|not-started|${workflow}`,
+    kind: 'broken-run',
+    title: `[${source}] did not start: ${workflow}`.slice(0, 240),
+    body: [
+      `**GitHub refused to start \`${workflow}\`** (\`startup_failure\`): no job ran, and there is no log to read.`,
+      '',
+      `- commit: \`${String(run.headSha ?? '').slice(0, 10)}\` on \`${String(run.headBranch ?? '')}\``,
+      '- **the reason stands on the run\'s own page alone** (the link below): an error in the workflow\'s file, or an event / a permission the repository\'s Actions policy does not allow',
+      '',
+      'Until it starts again, whatever this workflow judges is judged by nobody.',
+    ].join('\n'),
+  }] : [];
+  emit({source, context: workflow, run: runInfo(), findings: unstarted.concat(failed.map((job) => ({
     key: `${source}|job|${workflow}|${job.name}`,
     kind: 'failed',
     title: `[${source}] red: ${workflow} › ${job.name}`.slice(0, 240),
@@ -1408,7 +1428,7 @@ if (command === 'sentry-open') {
       '**Read it:**',
       fence(`gh run view ${id} --repo ${repo} --log-failed | tail -n 200`),
     ].join('\n'),
-  }))});
+  })))});
 } else if (command === 'from-monkey') {
   fromMonkey();
 } else if (command === 'from-playwright') {
