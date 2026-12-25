@@ -73,7 +73,7 @@ import {
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   beginPanelRewardHold, heldCardResource, heldProduction, heldStock, noteTransferTrail, oweSurfaceTokens, registerRewardHoldKeeper, releasePanelRewardHold,
-  settleSurfaceDebt, takeDeclaredAnswers,
+  settleSurfaceDebt, takeDeclaredAnswers, transferHomePainted,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RailAnswerFlight} from '@/client/console/resourceTransfer/railReward';
 import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
@@ -102,7 +102,7 @@ import {
   nextPaintedFrame, paceReactorTweens, reactorEl, recedeReactor, riseReactor, seatReactor, unseatAllReactors, unseatReactor, warmReactorFaces,
 } from '@/client/console/cardReaction/cardReactionStage';
 import {ReactorEmergence, describeReactorPlaces, findReactorPlace, reactorPlaceArriving, settleInPlace} from '@/client/console/cardReaction/reactorPlaces';
-import {resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
+import {facePrints, resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
 import {ReactionCausePlate, causePlateOf} from '@/client/console/cardReaction/reactionCausePlate';
 import {buildCardReactionSummaryNotification} from '@/client/console/cardReaction/cardReactionSummary';
 import {pushTransient} from '@/client/components/notifications/notificationState';
@@ -954,6 +954,12 @@ export type ReactionAnswerOptions = {
   emergence?: ReactorEmergence;
   /** The viewer's view at the flight (the faces' live models). */
   view?: PlayerViewModel;
+  /**
+   * THE REACTOR MAKES THE HOST's OWN PAYOUT HAPPEN AGAIN (a law that pays a placement twice — Development Craze): its row
+   * prints «the placement's bonus», not steel or plants. Such a token is born where the host pays from — the cell — and
+   * that is its telling, no road taken for want of an icon. A kind the face DOES print is still born on its icon.
+   */
+  repeatsTheHost?: boolean;
 };
 
 /**
@@ -1180,7 +1186,7 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
         return undefined;
       }
       const end = birthEnds(r, [spec])[0];
-      if (end === undefined) {
+      if (end === undefined && !(opts.repeatsTheHost === true && r.face !== undefined && !facePrints(r.face, spec))) {
         noteDegrade(`${r.group.card}: its effect row prints no ${spec.resource}`);
         if (r.face !== undefined) {
           REACTION_TOKEN_STORY.untold('no-source', 'plain-road', `${r.group.card}: its effect row prints no ${spec.resource} to be born on — the host's own origin takes it`);
@@ -1317,7 +1323,7 @@ function runStandalone(): void {
       yield* waitBlockingQuiet(run);
       yield* waitRatingStoryQuiet(run);
       yield* waitHydroStoryQuiet(run);
-      yield* waitDecisionClear(run);
+      yield* waitDecisionClear(run, forSitting);
       yield* waitAttachedQuiet(run);
       cardReactionState.waitingOnOther = false;
       cardReactionState.waitingOnPlayer = '';
@@ -2014,8 +2020,17 @@ export async function awaitArrivingFace<T>(spec: ArrivingFaceWait<T>): Promise<{
  * stands for its take): the chain waits for the decision, bounded — past the bound it plays (the take's press
  * hurries it).
  */
-function* waitDecisionClear(run: ReactionRun): RunBody<void> {
+function* waitDecisionClear(run: ReactionRun, forSitting: boolean): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
+  // …UNLESS IT WOULD PLAY TO NOBODY: a unit laid ON A CARD whose capsule and whose satellite are both under the decision's
+  // own surface has nowhere to land. Medical Institute's two microbes for Research (E2E 2026-12-25): the two drawn cards
+  // stood at the centre, six seconds passed, the Institute rose and its tokens ticked with nowhere to go. No number of the
+  // rail waits with them, so the chain waits for the player as long as they read — and then, bounded, for the place to show.
+  const placeless = (): boolean => {
+    const specs = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting).flatMap((entry) => entry.held);
+    return specs.length > 0 && specs.every((spec) => spec.channel === 'card-resource') && specs.some((spec) => !transferHomePainted(spec));
+  };
+  let hidden = false;
   let wait: CeilingWait | undefined;
   try {
     while (decisionStands()) {
@@ -2023,9 +2038,14 @@ function* waitDecisionClear(run: ReactionRun): RunBody<void> {
         // PAST THE BOUND THE CHAIN PLAYS BESIDE THE DECISION — the design's own step, never a net that caught something
         // (CI's autopilot on `4d74b4f9a0`, game 581: the player read the drawn cards at the centre for six seconds and the
         // wait «ended on its ceiling (planned: …)» — a line for a rule working as written). The wait ends in silence.
-        cardReactionState.waitingOnPlayer = '';
         wait?.end();
-        return;
+        hidden = placeless();
+        if (!hidden) {
+          cardReactionState.waitingOnPlayer = '';
+          return;
+        }
+        yield* run.step(nextPaintedFrame());
+        continue;
       }
       cardReactionState.waitingOnOther = true;
       cardReactionState.waitingOnPlayer = 'the decision at the centre';
@@ -2039,6 +2059,10 @@ function* waitDecisionClear(run: ReactionRun): RunBody<void> {
       yield* run.step(nextPaintedFrame());
     }
     cardReactionState.waitingOnPlayer = '';
+    for (const left = typeof performance === 'undefined' ? 0 : performance.now();
+      hidden && placeless() && typeof performance !== 'undefined' && performance.now() - left < motionCeilingMs(PLACE_ARRIVAL_WAIT_MS);) {
+      yield* run.step(nextPaintedFrame()); // (the surface is leaving: the card or its satellite comes back with the board)
+    }
   } finally {
     closeReactionWait(wait, run);
   }

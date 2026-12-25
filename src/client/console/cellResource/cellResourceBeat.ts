@@ -31,13 +31,15 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {BoardStageDebt, BoardStageSpec, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {boardBeatBoardWatchable, boardCoverReasonsNow, boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
-import {beginPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {acceptSeatIntake, openSeatIntake, seatIntakeEnd} from '@/client/console/statusIntake';
 import {deriveFlowRun, SCENE_RUN_CEILING_MS} from '@/client/console/session/flowRun';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /** The beat's own name — its notification-only hold, its ledger story. */
 export const CELL_RESOURCE_KEY = 'cell-resource';
@@ -287,6 +289,7 @@ async function pay(e: Entry, gen: number): Promise<void> {
   const origin = cellPoint(e.record.spaceId);
   if (origin === undefined) {
     cellResourceState.degraded = true;
+    flightNotBegun(CELL_RESOURCE_STORY, 'no-source', `${railRowKey(e.spec)}: the cell ${e.record.spaceId} is not on screen to be born on`);
     release(e);
     return;
   }
@@ -299,7 +302,7 @@ async function pay(e: Entry, gen: number): Promise<void> {
     }
   }
   const destination = seat === undefined ? undefined : seatIntakeEnd(seat, e.spec.resource);
-  await runResourceTransfers({
+  await runToldTransfers(CELL_RESOURCE_STORY, `${railRowKey(e.spec)} at ${e.record.spaceId}`, {
     specs: [e.spec],
     origins: [origin],
     source: {},

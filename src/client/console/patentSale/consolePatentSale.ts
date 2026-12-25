@@ -51,7 +51,7 @@ import {
   startSaleProcessing, playSaleDispense, playSaleSettle, killSaleTweens, saleSlitCenter,
 } from '@/client/console/patentSale/patentSaleDirector';
 import {
-  runResourceTransfers, settleResourceTransfers, abortResourceTransfers,
+  settleResourceTransfers, abortResourceTransfers,
   beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint, transferFlightBudgetMs} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -63,6 +63,21 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const SALE_ANSWER_STORY = declareStory('token:sale-answer', {
+  says: 'a card answers the sale\'s answer: its tokens leave its face for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const SALE_PAYOUT_STORY = declareStory('token:sale-payout', {
+  says: 'the terminal pays: tokens leave its slit for the rail and the receiving cards',
+  witness: 'touchdown',
+  measured: true,
+});
 
 export type SaleFlight = {
   id: number,
@@ -341,7 +356,7 @@ export async function endPatentSale(): Promise<void> {
     // answering another effect holds its own chips, after the one it answers).
     const settled = settleResourceTransfers();
     const specs = [...heldAnswerSpecs];
-    await runResourceTransfers({
+    await runToldTransfers(SALE_ANSWER_STORY, specs.map(railRowKey).join(', '), {
       specs,
       // Each chip from the face of the card that pays it; the receivers' strip is the fallback birth band.
       source: {selectors: ['.con-sale-hero__recvs']},
@@ -551,7 +566,7 @@ async function executePayout(): Promise<void> {
   if (!patentSaleState.active) {
     return;
   }
-  await runResourceTransfers({
+  await runToldTransfers(SALE_PAYOUT_STORY, `the sale of ${patentSaleState.payout}`, {
     specs: [{channel: 'stock', resource: 'megacredits', amount: patentSaleState.payout}, ...fromSlit],
     source: {point: slit},
     arrival: 'hold',

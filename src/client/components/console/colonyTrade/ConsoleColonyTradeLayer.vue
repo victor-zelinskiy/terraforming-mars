@@ -66,7 +66,7 @@ import {
   colonyPayoutPending, colonyTrackWavePlan, colonyTrackWaveState, noteColonyTrackWaveTouched, colonyTradeClaimsReveal, colonyTradeGlidePlan, colonyTradeState,
   finishColonyTrackAdvance, finishColonyTrackReset, finishColonyTrackWave, isColonyTradeRevealStaged,
   markColonyTradeZoomReady, noteColonyTrackAdvanceGliding, noteColonyTrackWaveGliding, noteColonyTrackWaveLanded, registerColonyTradeZoomOrigin,
-  setColonyTradeBeat, setColonyTradeCardScene, stageColonyTradeReveal, trackGlideNotShown, TRACK_STANDING_CEILING_MS, TRACK_STANDING_WAIT_MS, tradeCoversNotFlown,
+  setColonyTradeBeat, setColonyTradeCardScene, stageColonyTradeReveal, trackGlideLanded, trackGlideNotShown, TRACK_STANDING_CEILING_MS, TRACK_STANDING_WAIT_MS, tradeCoversNotFlown,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {
   TRADE_COVER_FLIGHT_MS, TRADE_COVER_LIFT_MS, TRADE_FRAME_MS, TRADE_LIFTOFF_AT_F,
@@ -884,6 +884,7 @@ async function runTrackGlide(): Promise<void> {
       // Release the frozen readouts UNDER the settled proxy (the real
       // marker paints on the landed cell), then dissolve the proxy over
       // it. Same handoff for both legs — only the finisher differs.
+      trackGlideLanded();
       finish();
       gsap.to(markerNow, {autoAlpha: 0, duration: motionMs(220) / 1000, ease: 'power1.out', onComplete: () => {
         markerVisible.value = false;

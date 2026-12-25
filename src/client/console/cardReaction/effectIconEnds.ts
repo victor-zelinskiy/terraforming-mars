@@ -70,6 +70,12 @@ export function rowPrints(row: HTMLElement, spec: ResourceTransferSpec): boolean
   return icons.some((icon) => !onPlate(icon) && iconMatches(icon, key)) || (spec.resource === 'megacredits' && mcTiles.some((mc) => !onPlate(mc)));
 }
 
+/** Does the face print the token's kind on ANY of its effect rows (the whole face, when it prints no row)? */
+export function facePrints(face: HTMLElement, spec: ResourceTransferSpec): boolean {
+  const rows = effectRowsOf(face);
+  return rows.length === 0 ? rowPrints(face, spec) : rows.some((row) => rowPrints(row, spec));
+}
+
 /**
  * Each spec's birth place on the face, aligned by index — `undefined` for a
  * token the face prints no icon for (the caller degrades THAT token by name:

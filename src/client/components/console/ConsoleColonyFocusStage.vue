@@ -34,7 +34,7 @@
             its cube is landing in the berth row right there — so the card
             takes the summary rail's column instead and both physical events
             stay visible at once. */
-         'con-colfocus--carding': cardlandVisible && intent !== 'build',
+         'con-colfocus--carding': cardlandVisible && !cardlandWaits && intent !== 'build',
          'con-colfocus--carding-rail': cardlandVisible && intent === 'build',
          /* THE ROSTER ACT (a tile replaced / added / removed): the build's or the
             pick's composition plus the roster's own reading. Before the dock the
@@ -471,6 +471,7 @@
                                   :landings="landings.by"
                                   :players="players"
                                   :leaving="cardlandReleased"
+                                  :waiting="cardlandWaits"
                                   :rail="intent === 'build'"
                                   :activeRole="cardlandActiveRole" />
 
@@ -896,7 +897,7 @@ import {
   buildNotices,
 } from '@/client/components/colonies/colonyTradePlan';
 import {
-  presentedColonyModel, colonyTradeState, colonyTrackAdvancing, colonyTrackWaveState, setColonyStageYielded,
+  presentedColonyModel, colonyPayoutPending, colonyTradeState, colonyTrackAdvancing, colonyTrackWaveState, setColonyStageYielded,
   colonyTradeReceiptBase, noteColonyTradeReceiptBase,
 } from '@/client/console/colonyTrade/consoleColonyTrade';
 import {TradeReceiptBase, tradeReceiptBaseOf} from '@/client/console/colonyTrade/colonyTradeReceipt';
@@ -1207,6 +1208,8 @@ const presentedTargets = ref<ReadonlyArray<ColonyTradePresentedTarget>>([]);
 /** The presented scene has finished (all chips landed + a read beat, or
  *  a card payout took the area over) and is receding. */
 const cardlandReleased = ref(false);
+/** The press promised the marker a STEP FORWARD before the reward (read at the boundary: past it the offer is spent). */
+const stepPromised = ref(false);
 /** The read beat's cancel (a timer of `flow`) — `undefined` when no dwell stands. */
 let cardlandDwell: (() => void) | undefined;
 /** The departure's own timer (its cancel) — the card is unmounted when it lands. */
@@ -1398,7 +1401,9 @@ const outcomeHandoffDue = computed((): boolean => {
   // the batch teleports into the zone, which is exactly mid-glide: the
   // reveal was mounting, veiled, while the interface evaporated under a
   // marker still in flight.)
-  if (colonyTrackAdvancing() && colonyTradeState.colonyName === props.colony.name) {
+  // …AND NOT BEFORE WHAT PAYS IT IS OVER: the reward's own tokens leave THIS area's cells (`colonyPayoutPending` — the
+  // fact the covers wait on, from the press to the last token).
+  if ((colonyTrackAdvancing() || colonyPayoutPending()) && colonyTradeState.colonyName === props.colony.name) {
     return false;
   }
   // THE CARDS ARE ON THE MOVE — the one fact every cover scene raises
@@ -2230,6 +2235,17 @@ const cardlandVisible = computed((): boolean => {
   return presentedTargets.value.length > 0 && !workingAreaYielded.value;
 });
 /**
+ * …BUT THE MARKER GOES FIRST. A trade that advances its track before it pays (the Unity action, Trading Colony) reads its
+ * reward at the cell the step ENDS on: from the press that promised the step until the marker stands there the working
+ * area is the track's, and the card that receives waits its turn unseen — it surfaces with the wave that pays it
+ * (`runColonyTradeRewards`). It used to take the area at the press, and the marker walked under it: no standing track, a
+ * marker at its new cell at once (E2E 2026-12-25, `scale:colony-track-glide`, on every attempt).
+ */
+const cardlandWaits = computed((): boolean => {
+  const t = colonyTradeState;
+  return t.active && t.colonyName === props.colony.name && (colonyTrackAdvancing() || t.phase === 'armed' && stepPromised.value);
+});
+/**
  * …and while it is ON STAGE AT ALL it BLOCKS the closing beat: the track is
  * drawn under it, and a marker gliding under a standing scene is the same
  * fault the payout pose already guards (`stageBusy`).
@@ -2250,7 +2266,10 @@ const cardlandHolds = computed((): boolean => {
  * through `setColonyStageYielded`, with the pose's own return dwell).
  */
 const stageBusy = computed((): boolean => {
-  return workingAreaYielded.value || cardlandHolds.value;
+  // (…OR THE STAGE ITSELF IS AWAY, receded under a full-stage step: the resolution's discard, the vote on a trade's
+  // delegates. The vote's answer is what commits the reset, so the marker set out for home under the vote's own cubes —
+  // over a track nobody could see.)
+  return workingAreaYielded.value || cardlandHolds.value || props.receded;
 });
 /**
  * The card-resource DESTINATIONS of this configuration — the picked
@@ -3452,6 +3471,7 @@ function releasePresentation(): void {
   syncUiMirror();
 }
 function holdPresentation(): void {
+  stepPromised.value = props.intent === 'trade' && effectivePosition.value > markerPosition.value;
   // The verdict's words at the press — its box outlives the commit with exactly these (no re-wrap, no shift).
   heldVerdict.value = liveVerdict.value;
   heldFleetLine.value = {text: visitorLine.value, color: props.colony.visitor};
@@ -3691,7 +3711,9 @@ watch(() => stageBusy.value, (busy: boolean) => {
   // PACING (the stage's own dwell): a stage that is gone lowers the flag itself, in `onBeforeUnmount`.
   stageBackTimer = flow.after(motionMs(WORKING_AREA_BACK_MS), 'the working area is back — its dwell', () => {
     stageBackTimer = undefined;
-    void workingAreaSettled(mainEl.value ?? undefined, motionCeilingMs(WORKING_AREA_BACK_CEILING_MS)).then(() => {
+    // (The area's own return — and the whole stage's, risen from under a step.)
+    const ceiling = motionCeilingMs(WORKING_AREA_BACK_CEILING_MS);
+    void Promise.all([workingAreaSettled(mainEl.value ?? undefined, ceiling), workingAreaSettled(rootEl.value ?? undefined, ceiling)]).then(() => {
       // Only THIS fall may release — a pose re-raised meanwhile (a second colony's payout) owns the stage again.
       if (back === stageBackToken.value && !stageBusy.value) {
         setColonyStageYielded(false);

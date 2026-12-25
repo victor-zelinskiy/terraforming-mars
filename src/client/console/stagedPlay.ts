@@ -54,13 +54,21 @@ import {
   beginPanelRewardHold,
   noteTransferTrail,
   releasePanelRewardHold,
-  runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {measureBoardHexRect} from '@/client/console/tilePlacement/consoleTilePlacement';
 import {ArmedPlayEffectModel} from '@/common/models/ArmedPlayEffectModel';
 import {releaseStagedArmedSpends} from '@/client/console/armedEffectFlight';
 import {claimVpShares, dropVpClaim, flyVpShares, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const STAGED_SEAL_STORY = declareStory('token:staged-seal', {
+  says: 'the card\'s gains leave the tile it has just placed for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /**
  * The score cell's ledger owner of the card-seal wave (TR55): a staged play's card is no longer on screen when its
@@ -428,6 +436,9 @@ export function runStagedSealWave(): Promise<void> {
   const specs = seal.specs.filter((spec) => seal.held.has(spec));
   const rect = measureBoardHexRect(seal.spaceId);
   if (rect === undefined) {
+    if (specs.length > 0) {
+      flightNotBegun(STAGED_SEAL_STORY, 'not-measured', `the sealed tile at ${seal.spaceId} could not be measured`, specs.length);
+    }
     for (const spec of specs) {
       releasePanelRewardHold(spec);
     }
@@ -436,7 +447,7 @@ export function runStagedSealWave(): Promise<void> {
     return Promise.resolve();
   }
   const centre = {x: rect.x + rect.w / 2, y: rect.y + rect.h / 2};
-  const gains = specs.length === 0 ? Promise.resolve() : runResourceTransfers({
+  const gains = specs.length === 0 ? Promise.resolve() : runToldTransfers(STAGED_SEAL_STORY, `at ${seal.spaceId}`, {
     specs,
     source: {point: centre},
     arrival: 'auto',

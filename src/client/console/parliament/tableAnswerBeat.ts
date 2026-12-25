@@ -63,7 +63,7 @@ import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {AndOptionsModel, PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {ResourceTransferSpec, cardResourceKey, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, runResourceTransfers, takeAnswersOver,
+  beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, takeAnswersOver,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cardReactionAnswerFlight, reserveCardReaction} from '@/client/console/cardReaction/cardReactionDirector';
 import {freshCardReactions} from '@/client/console/cardReaction/cardReactionModel';
@@ -85,6 +85,20 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {motionSpan} from '@/client/console/session/sessionWaits';
 import {consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const TABLE_ANSWER_STORY = declareStory('token:table-answer', {
+  says: 'a card answers the step of the Agenda on the table: tokens leave its printed icon for the cards it feeds',
+  witness: 'touchdown',
+  measured: true,
+});
+const TABLE_ANSWER_PAYOUT_STORY = declareStory('token:table-answer-payout', {
+  says: 'the player\'s layout is paid: tokens leave the asking card for the chosen ones',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** WHO plays the answer: the chairman quest's flow, the sitting's walk, or a card's walk (the hand / the start / a Parliament of its own). */
 export type TableAnswerHost = 'quest' | 'sitting' | 'walk';
@@ -480,7 +494,7 @@ export async function playTableAnswer(answer: TableAnswer, opts: {alive: () => b
         break;
       }
       const tokens = flight?.tokensOf?.(spec) ?? [spec];
-      await runResourceTransfers({
+      await runToldTransfers(TABLE_ANSWER_STORY, answer.asker, {
         specs: tokens,
         // Born on the ASKER's printed icon (the attached flight's birth row — `originOf`), else on its face.
         origins: tokens.map((token) => flight?.originOf?.(token)),
@@ -592,7 +606,7 @@ export async function runTableAnswerPayout(event: TableAnswerPayoutEvent): Promi
   const specs: Array<ResourceTransferSpec> = event.targets.map((t) => ({channel: 'card-resource', resource: t.resource, amount: t.amount, targetCard: t.card}));
   const face = askerFaceEl();
   const origins: Array<TransferPoint | undefined> = face === undefined ? specs.map(() => undefined) : resolveGainIconOrigins(resolveActionCommitAnchors(face, undefined), specs);
-  await runResourceTransfers({
+  await runToldTransfers(TABLE_ANSWER_PAYOUT_STORY, event.asker, {
     specs,
     origins,
     source: {selectors: ['.con-tans [data-tans-asker-face] .pcard', '.con-tans [data-tans-asker-face]', '.con-task-host .con-src .pcard']},

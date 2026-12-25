@@ -46,7 +46,7 @@ import {
 import {
   playOceanActivation, playOceanCoinMaterialize, playOceanCoinHandoff, killOceanTweens,
 } from '@/client/console/tilePlacement/tilePlacementDirector';
-import {noteTransferTrail, runResourceTransfers, transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {noteTransferTrail, transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {acceptSeatIntake, openSeatIntake, seatIntakeEnd} from '@/client/console/statusIntake';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {boardStoryProgress, boardStorySettling, waitConsoleQuiet} from '@/client/console/rewardPayoutQuiet';
@@ -64,6 +64,21 @@ import {motionSpan, span} from '@/client/console/session/sessionWaits';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {flowAnomaly} from '@/client/console/kernel/flowTrace';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const CITY_PAYOUT_STORY = declareStory('token:city-payout', {
+  says: 'the tiles pay a card: tokens rise from the cities (or the landed tile) and land on the card',
+  witness: 'touchdown',
+  measured: true,
+});
+const CITY_PAYOUT_ANSWER_STORY = declareStory('token:city-payout-answer', {
+  says: 'the table answers that payment: tokens leave the card\'s cell for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 export type CityPayoutPhase = 'idle' | 'waiting' | 'rising' | 'paying' | 'reading' | 'returning' | 'answering';
 
@@ -396,7 +411,7 @@ async function payTokens(
     return false;
   }
   playOceanCoinHandoff(els.tokens, {delays, uiScale: ui});
-  await runResourceTransfers({
+  await runToldTransfers(CITY_PAYOUT_STORY, `${geometry.tokens.length} token(s)`, {
     specs: geometry.tokens.map(specOf),
     origins: geometry.tokens.map((t) => t.at),
     source: {point: centre(tile)},
@@ -530,9 +545,14 @@ export async function runCityPayoutBeat(opts: OwnCityPayoutOpts): Promise<void> 
     }
     tell();
   };
+  let flown = false;
   const degrade = () => {
     cityPayoutState.degraded = true;
     verdict = 'degraded';
+    if (!flown) {
+      // (Once its tokens fly each ends the story itself; a card that never rose has none in the air.)
+      flightNotBegun(CITY_PAYOUT_STORY, 'not-measured', `${opts.payout.target}: the card did not rise to be paid`);
+    }
     end();
   };
   cityPayoutState.degraded = false;
@@ -624,6 +644,7 @@ export async function runCityPayoutBeat(opts: OwnCityPayoutOpts): Promise<void> 
       if (geometry === undefined) {
         return false;
       }
+      flown = true;
       cityPayoutState.phase = 'paying';
       // «СРАБАТЫВАНИЕ КАРТЫ» (CN, the board's family): the tokens are BORN on the HOLDER's printed icon of the resource
       // — the card that pays, standing on its plate — while the paying cities answer with their wakes (the cause,
@@ -708,7 +729,7 @@ export async function runCityPayoutBeat(opts: OwnCityPayoutOpts): Promise<void> 
   const home = auxCellRect(opts.payout.resource, opts.payout.target);
   if (reactions.length > 0 && home !== undefined) {
     cityPayoutState.phase = 'answering';
-    await runResourceTransfers({
+    await runToldTransfers(CITY_PAYOUT_ANSWER_STORY, `${opts.payout.target}: ${reactions.map(railRowKey).join(', ')}`, {
       specs: reactions,
       source: {point: centre(home)},
       arrival: 'auto',

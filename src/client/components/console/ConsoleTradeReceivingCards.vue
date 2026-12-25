@@ -2,6 +2,7 @@
   <section class="con-colfocus__cardland"
            :class="{
              'con-colfocus__cardland--leaving': leaving,
+             'con-colfocus__cardland--waiting': waiting,
              'con-colfocus__cardland--rail': rail,
            }"
            :data-cardland-count="targets.length"
@@ -99,6 +100,8 @@ const props = defineProps({
   players: {type: Array as PropType<ReadonlyArray<PublicPlayerModel>>, default: () => []},
   /** The departure has begun (a beat of its own — the stage owns its timing). */
   leaving: {type: Boolean, default: false},
+  /** The scene stands but its turn has not come (the marker's step goes first): unseen, then it surfaces. */
+  waiting: {type: Boolean, default: false},
   /** The rail variant (a build: the card stands in the summary column). */
   rail: {type: Boolean, default: false},
   /** The act whose wave is landing NOW ('' = none in the air) — the card it pays stands forward. */

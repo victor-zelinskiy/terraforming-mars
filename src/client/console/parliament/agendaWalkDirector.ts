@@ -49,12 +49,20 @@ import {motionSpan} from '@/client/console/session/sessionWaits';
 import {Color} from '@/common/Color';
 import {AgendaAdvanceStep} from '@/common/parliament/ParliamentTypes';
 import {markerTimings, reducedMarkerTimings} from '@/client/console/hydroMarker/hydroMarkerModel';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {consoleMotionMs, consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {agendaTrackOnScreen, armBoardCardBonus, boardCardBonusState, isAgendaReveal} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {onIntakeTouchdown} from '@/client/console/handDock/handDeliveryState';
 import {agendaCardOwed, markAgendaBonusLanded, markAgendaCardLifted, takeAgendaBonus} from './parliamentRewardBeat';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const AGENDA_WALK_STEP_STORY = declareStory('token:agenda-walk-step', {
+  says: 'a step of the Agenda pays: its token leaves the reached step for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /**
  * THE WALK'S MOTION STATE its holders read (the tier's glide hold, the
@@ -345,11 +353,12 @@ export function deliverAgendaStepReward(root: HTMLElement, generation: number | 
   const r = node?.getBoundingClientRect();
   if (r === undefined || r.width < 2) {
     // ITS OWN hold alone: the steps after it have rewards of their own to show.
+    flightNotBegun(AGENDA_WALK_STEP_STORY, 'not-measured', `step ${step}: the track shows no such step to be born on`);
     markAgendaBonusLanded(step);
     done();
     return;
   }
-  void runResourceTransfers({
+  void runToldTransfers(AGENDA_WALK_STEP_STORY, `step ${step}`, {
     specs: [bonus.spec],
     source: {point: {x: r.left + r.width / 2, y: r.top + r.height / 2}},
     arrival: 'auto',

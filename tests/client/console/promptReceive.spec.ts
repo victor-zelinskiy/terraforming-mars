@@ -4,8 +4,10 @@ import {Color} from '@/common/Color';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardAdjacencyPayoutModel} from '@/common/models/CardAdjacencyPayoutModel';
 import {
-  armPromptReceive, detectPromptReceive, disarmPromptReceive, promptReceiveArmed, promptReceiveFamily, promptReceiveState,
+  armPromptReceive, detectPromptReceive, disarmPromptReceive, promptReceiveArmed, promptReceiveFamily, promptReceiveState, runPromptReceive,
+  seedPromptReceiveTold,
 } from '@/client/console/cardReceive/promptReceive';
+import {takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetCityPayoutClaims} from '@/client/console/tilePlacement/cityDataPayoutModel';
 import {SpaceId} from '@/common/Types';
 
@@ -108,5 +110,38 @@ describe('promptReceive — the live pick\'s answer is a scene', () => {
       view(undefined, {[DECO]: 1}, [old, record({seq: 502, color: 'red' as Color}), record({seq: 503, target: TARDI})]));
     expect(event?.record).is.undefined;
     expect(event?.armed.family).eq('plate');
+  });
+
+  /*
+   * ONE UNIT, ONE TELLER (E2E 2026-12-25, TRP9 Medical Institute): the pick a card's own effect asked is paid on stage, and
+   * the server's record of the same effect comes with the commit. Unsaid, the reaction chain rose the card a second time to
+   * fly the same microbe, and found nothing to be born on. A scene that did not play says nothing: the chain tells it then.
+   */
+  it('the unit the scene paid is DECLARED in its reactor\'s name for the commit that follows — once, and only when it was paid', async () => {
+    const wf = pick({choiceContext: {source: {kind: 'card', card: CardName.PETS}}});
+    const before = view(wf, {[DECO]: 0});
+    const after = view(undefined, {[DECO]: 1});
+    takeDeclaredAnswers();
+    armPromptReceive(wf as never, DECO);
+    await runPromptReceive(detectPromptReceive(before, after)!);
+    expect(promptReceiveState.outcome, 'no slot on screen — nothing was paid here').eq('degraded');
+    seedPromptReceiveTold(before, after);
+    expect(takeDeclaredAnswers(), 'the chain tells it').to.deep.eq([]);
+    disarmPromptReceive();
+
+    const slot = document.createElement('div');
+    slot.innerHTML = `<div class="con-task-host"><div class="con-cards__slot" data-zoom-slot="${DECO}"><div class="pcard"></div></div></div>`;
+    slot.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      el.getBoundingClientRect = () => ({left: 10, top: 10, right: 210, bottom: 290, width: 200, height: 280, x: 10, y: 10, toJSON: () => ({})}) as DOMRect;
+    });
+    document.body.appendChild(slot);
+    armPromptReceive(wf as never, DECO);
+    await runPromptReceive(detectPromptReceive(before, after)!);
+    slot.remove();
+    expect(promptReceiveState.outcome).eq('done');
+    seedPromptReceiveTold(before, after);
+    expect(takeDeclaredAnswers()).to.deep.eq([{channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: DECO, answerOf: CardName.PETS}]);
+    seedPromptReceiveTold(before, after);
+    expect(takeDeclaredAnswers(), 'said once — the next commit\'s record is its own').to.deep.eq([]);
   });
 });

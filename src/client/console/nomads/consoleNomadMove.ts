@@ -77,7 +77,7 @@ import {boardCovered, boardCoverTerms} from '@/client/console/tilePlacement/cons
 import {BOARD_OFF_SCREEN_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 import {PlacementBonus, TileRect, findSpace} from '@/client/console/tilePlacement/tilePlacementModel';
 import {
-  runResourceTransfers, abortResourceTransfers, beginPanelRewardHold, releasePanelRewardHold, clearPanelRewardHold,
+  abortResourceTransfers, beginPanelRewardHold, releasePanelRewardHold, clearPanelRewardHold,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {armBoardCardBonus} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
@@ -88,6 +88,16 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const NOMAD_BONUS_STORY = declareStory('token:nomad-bonus', {
+  says: 'the camp collects the cell it moved to: its printed bonuses fly to the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** A remote hop's carry, once its board is back — far past this, something
  *  stalled and the committed truth must show. ONE PER HOP, never the queue
@@ -556,7 +566,7 @@ async function runPrintedBonusBeat(bonuses: ReadonlyArray<PlacementBonus>): Prom
   if (els !== undefined && bonusesHovering) {
     playBonusHandoff(els.bonusIcons, {count: bonuses.length});
   }
-  await runResourceTransfers({
+  await runToldTransfers(NOMAD_BONUS_STORY, bonuses.map((b) => railRowKey(b.spec)).join(', '), {
     specs: bonuses.map((b) => b.spec),
     origins,
     source: {point: destHexRect !== undefined ?

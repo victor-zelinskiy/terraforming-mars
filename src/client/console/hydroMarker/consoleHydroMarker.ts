@@ -47,7 +47,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {ResourceTransferSpec, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  runResourceTransfers, beginPanelRewardHold, releasePanelRewardHold,
+  beginPanelRewardHold, releasePanelRewardHold,
   clearPanelRewardHold, abortResourceTransfers, declareHeldAnswers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
@@ -56,6 +56,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import type {RowMoves} from '@/client/console/resourceTransfer/otherTellers';
 import {declareStory} from '@/client/console/story/storyBook';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 
 export type MarkerPhase = 'idle' | 'charge' | 'glide' | 'arrive' | 'lock' | 'pulse';
 
@@ -749,7 +750,7 @@ function runHydroRewardWave(stopPosition: number, rewards: ReadonlyArray<Resourc
     return;
   }
   hydroMarkerState.wavesActive++;
-  void runResourceTransfers({
+  void runToldTransfers(HYDRO_REWARD_STORY, `stage ${stopPosition}`, {
     specs: rewards,
     source: {selectors: [`[data-hydro-marker="${stopPosition}"]`]},
     arrival: 'auto',
@@ -1115,7 +1116,7 @@ function releaseProxy(): Promise<void> {
 function runLegRewardWave(stopPosition: number, rewards: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
   hydroMarkerState.rewardHoldOwed = false;
   hydroMarkerState.wavesActive++;
-  return runResourceTransfers({
+  return runToldTransfers(HYDRO_REWARD_STORY, `stage ${stopPosition}, on the way`, {
     specs: rewards,
     source: {selectors: [`[data-hydro-marker="${stopPosition}"]`]},
     arrival: 'auto',

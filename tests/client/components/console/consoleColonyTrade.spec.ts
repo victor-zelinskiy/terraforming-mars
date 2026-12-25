@@ -16,7 +16,7 @@ import {
 import {
   abortColonyTrade, armColonyTrade, colonyPayoutPending, colonyTrackAdvancing,
   colonyTradeClaimsReveal, colonyTradeHoldingSingleZoom, colonyTradeWillDressReveal,
-  colonyTradeState, colonyTradeTileStatusText, detectColonyTrade, finishColonyTrackReset,
+  colonyTradeState, colonyTradeTileStatusText, detectColonyTrade, finishColonyTrackAdvance, finishColonyTrackReset,
   isColonyTradeActive, isColonyTradeInputLocked, isColonyTradeRevealStaged, isPresentedTradeReveal,
   markColonyTradeZoomReady, noticeColonyTradeCommit, notifyColonyTradeTrackCommitted,
   presentedColonyModel, resetColonyTrade, runColonyTradeRewards, seedColonyTradeRewardHold,
@@ -460,11 +460,16 @@ describe('consoleColonyTrade', () => {
 
       // The claim owes an ADVANCE: the manifest reads the reward 3 cells on.
       detectColonyTrade(view(manifest({preTradeTrackPosition: 4, postTradeTrackPosition: 1})));
+      // …and it is OWED from that claim, before the glide begins: a stage that heard of it only as it began had handed its
+      // working area to the payout's cards already (E2E 2026-12-25 — the Unity trade's marker, on every attempt).
+      expect(colonyTradeState.phase).to.eq('armed');
+      expect(colonyTrackAdvancing(), 'the step is owed from the claim').to.eq(true);
       colonyTradeState.phase = 'advance';
       expect(colonyTrackAdvancing()).to.eq(true);
       expect(colonyPayoutPending()).to.eq(true);
       expect(isColonyTradeInputLocked(), 'the pad is inert while the marker travels').to.eq(true);
 
+      finishColonyTrackAdvance();
       colonyTradeState.phase = 'chips';
       expect(colonyTrackAdvancing()).to.eq(false);
       expect(colonyPayoutPending()).to.eq(true);

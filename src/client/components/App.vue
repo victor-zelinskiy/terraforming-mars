@@ -783,9 +783,12 @@ function update(path: typeof paths.PLAYER): void {
         // reaction reached the screen only through the viewer's OWN submit (the transport's `seedRewardHolds`). Only
         // records under ANOTHER seat's root are taken here: the viewer's own press is the transport's (its hosts
         // claim their answers in the submit's block — a WS frame that outran the answer must not tell it first).
+        // …AND WHAT NOBODY's PRESS CAUSED (a root with no player — the political phase's enactment): the last pass was
+        // another seat's, so no submit of the viewer will ever bring it. Left out, the record was told by no road: the
+        // Greens paid for the rating of a change of power with a number that changed (`token:ruling-table-answer`).
         const viewerColor = (model as PlayerViewModel).thisPlayer?.color;
         seedCardReactionHolds(prevView as PlayerViewModel | undefined, model as PlayerViewModel, railHeldBefore,
-          {only: (r) => r.root.player !== undefined && r.root.player !== viewerColor});
+          {only: (r) => r.root.player !== viewerColor});
         seedVpShares(prevView as PlayerViewModel | undefined, model as PlayerViewModel);
         auditRailTruth(prevView as PlayerViewModel | undefined, model as PlayerViewModel, railSidesBefore);
         playerView.value = nextViewSnapshot(playerView.value, model as PlayerViewModel);

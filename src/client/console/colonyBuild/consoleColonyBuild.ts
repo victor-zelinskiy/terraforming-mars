@@ -57,7 +57,7 @@ import {
   disposeCubeProxy, killColonyBuildTweens,
 } from '@/client/console/colonyBuild/colonyBuildDirector';
 import {
-  runResourceTransfers, abortResourceTransfers, settleResourceTransfers,
+  abortResourceTransfers, settleResourceTransfers,
   beginPanelRewardHold, releasePanelRewardHold, resetCardResourceLandings,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -66,6 +66,15 @@ import {createFlowRun} from '@/client/console/session/flowRun';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const COLONY_BUILD_BONUS_STORY = declareStory('token:colony-build-bonus', {
+  says: 'the slot pays its builder: its bonus leaves the slot for the rail or the chosen card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 export const colonyBuildState = reactive({
   /** TRUE from arm until finish/abort — the transaction lock. */
@@ -355,7 +364,7 @@ function startBonusExit(): void {
     // counter ticks on contact. A rail resource keeps the gated 'hold': it
     // RESTS on the panel until the commit credits it.
     const onCard = pendingSpecs.some((s) => s.channel === 'card-resource');
-    bonusFlight = runResourceTransfers({
+    bonusFlight = runToldTransfers(COLONY_BUILD_BONUS_STORY, colonyBuildState.colonyName, {
       specs: pendingSpecs,
       source: {point: from},
       arrival: onCard ? 'auto' : 'hold',

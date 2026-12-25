@@ -145,7 +145,7 @@ import {
   runResolutionPayout,
 } from '@/client/console/parliament/consoleResolutionPayout';
 import {
-  detectPromptReceive, disarmPromptReceive, endPromptReceive, runPromptReceive,
+  detectPromptReceive, disarmPromptReceive, endPromptReceive, runPromptReceive, seedPromptReceiveTold,
 } from '@/client/console/cardReceive/promptReceive';
 import {detectStdProjectCommit, runStdProjectCommit} from '@/client/console/consoleStdProjectCommit';
 import {detectCardDiscard, endCardDiscard, cardDiscardDeparted, runCardDiscard} from '@/client/console/cardDiscard/consoleCardDiscard';
@@ -977,6 +977,8 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // held on the capsules and DECLARED here, so the reaction seeder below attaches the record to the answer stage the
   // flow that walked the marker opens (the quest's, the sitting's, a card's walk); nobody standing → the chain's own.
   seedTableAnswers(currentView(), newView);
+  // …and a card's own pick the receive scene has just paid: its record is told, never flown again by the chain.
+  seedPromptReceiveTold(currentView(), newView);
   seedCardReactionHolds(currentView(), newView, railHeldBefore);
   // …every teller of the response has seeded: a suspected row nobody held after its check is told by NOBODY — its door.
   closeTellerBlock();

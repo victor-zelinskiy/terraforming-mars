@@ -155,7 +155,7 @@ import {
   setPlacementHiddenTiles, clearPlacementHiddenTiles,
 } from '@/client/components/board/placementRenderState';
 import {
-  abortGroveBeat, abortOceanBeat, oceanBonusFor, runGreeneryAdjacencyBeat, runOceanAdjacencyBeat,
+  abortGroveBeat, abortOceanBeat, oceanBonusFor, groveNotShown, runGreeneryAdjacencyBeat, runOceanAdjacencyBeat,
 } from '@/client/console/tilePlacement/adjacencyPayoutBeat';
 import {
   AresAdjacencyFlight, ARES_WAVE_LEAD_MS,
@@ -180,7 +180,7 @@ import {
   playTileSprout,
 } from '@/client/console/tilePlacement/tilePlacementDirector';
 import {
-  runResourceTransfers, abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, clearPanelRewardHold,
+  abortResourceTransfers, beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, clearPanelRewardHold,
   beginPanelVpHold, releasePanelVpHold,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {accumulatedVp} from '@/client/components/additionalResources/additionalResources';
@@ -209,6 +209,24 @@ import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 import {declareStory} from '@/client/console/story/storyBook';
 import type {RowMoves} from '@/client/console/resourceTransfer/otherTellers';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const TILE_MOVE_RATING_STORY = declareStory('token:tile-move-rating', {
+  says: 'a moved tile pays its rating: the token leaves the landed tile for the score cell',
+  witness: 'touchdown',
+  measured: true,
+});
+const TILE_BONUS_STORY = declareStory('token:tile-bonus', {
+  says: 'the cell pays its tile: the printed bonuses fly to the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const TILE_ADJACENCY_STORY = declareStory('token:tile-adjacency', {
+  says: 'the tiles beside the landing pay (or are paid): tokens leave them for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** THE TILE'S PRICE (PL-306): told by its DOOR only (FREEZE ZERO stage 8, slice 3) — a price the rows did not keep is said untold. */
 const TILE_PRICE_STORY = declareStory('token:tile-price', {
@@ -1071,7 +1089,7 @@ async function runPriceBeat(hex: TileRect, price: PlacementPrice): Promise<void>
   // The cell is an OBJECT end (T06 — re-measured on the approach and at the touchdown), never the point the press
   // cached: a board that moves while the token is in the air still receives it in the cell it was paid for.
   const cell = cellEndOf(tilePlacementState.spaceId);
-  await runResourceTransfers({
+  await runToldTransfers(TILE_PRICE_STORY, `${price.resource} −${price.amount}`, {
     specs: [spec],
     // A LOSS walks the geometry backwards: born on the row, absorbed at the run's source — the cell.
     source: cell !== undefined ? {end: cell} : {point: {x: hex.x + hex.w / 2, y: hex.y + hex.h / 2}},
@@ -1576,7 +1594,7 @@ async function runLawWave(wave: PlacementLawWave): Promise<void> {
   // card or a composer's law hero lifted IN ITS PLACE when one stands on screen, else the law's face risen at the
   // stage — reads it for a beat, and every beat below births its chips on the law's printed icons (`originOf`); the
   // neighbours still wake as the cause. No record attached (reduced motion, a reload) → the beats as they were.
-  const flight = cardReactionAnswerFlight({rows: [...new Set(lawWaveSpecsOf(wave).map((spec) => railRowKey(spec)))]});
+  const flight = cardReactionAnswerFlight({rows: [...new Set(lawWaveSpecsOf(wave).map((spec) => railRowKey(spec)))], repeatsTheHost: true});
   const originOf: ReactorOrigin | undefined = flight === undefined ? undefined : (spec) => flight.originOf(spec);
   try {
     await placementRun.sleep(motionMs(LAW_WAVE_BREATH_MS));
@@ -1651,10 +1669,11 @@ async function runMoveRewardBeat(reward: PendingMoveReward): Promise<void> {
   if (reward.rating !== undefined) {
     const tileRect = hexRect ?? measureBoardHexRect(tilePlacementState.spaceId);
     if (tileRect === undefined) {
+      flightNotBegun(TILE_MOVE_RATING_STORY, 'not-measured', `the landed tile at ${tilePlacementState.spaceId} could not be measured`);
       releasePanelRewardHold(reward.rating);
     } else {
       const centre = {x: tileRect.x + tileRect.w / 2, y: tileRect.y + tileRect.h / 2};
-      await runResourceTransfers({
+      await runToldTransfers(TILE_MOVE_RATING_STORY, `at ${tilePlacementState.spaceId}`, {
         specs: [reward.rating],
         source: {point: centre},
         arrival: 'auto',
@@ -1755,6 +1774,7 @@ async function runGroveBonusBeat(bonus: GreeneryAdjacencyBonusModel, originOf?: 
   };
   const tileRect = hexRect ?? measureBoardHexRect(tilePlacementState.spaceId);
   if (tileRect === undefined) {
+    groveNotShown(`the landed tile at ${tilePlacementState.spaceId} could not be measured`);
     releaseAll();
     return;
   }
@@ -1831,7 +1851,7 @@ async function runPrintedBonusBeat(bonuses: ReadonlyArray<PlacementBonus>, pass:
   // the law's printed icons, or the beat as it was (the icons' hover points over the tile).
   const reactorEnds = originOf === undefined ? undefined : bonuses.map((b) => originOf(b.spec));
   const fromReactor = reactorEnds !== undefined && reactorEnds.every((e) => e !== undefined);
-  await runResourceTransfers({
+  await runToldTransfers(TILE_BONUS_STORY, `${bonuses.map((b) => railRowKey(b.spec)).join(', ')} at ${tilePlacementState.spaceId}`, {
     specs: bonuses.map((b) => b.spec),
     origins: fromReactor ? reactorEnds : origins,
     source: fromReactor ? {} : {point: hexRect !== undefined ?
@@ -1893,7 +1913,10 @@ async function runAresAdjacencyBeat(flights: ReadonlyArray<AresAdjacencyFlight>,
   const releaseAll = () => flights.forEach((f) => releasePanelRewardHold(f.spec));
   const ui = conUiScale();
   const tileRect = hexRect ?? measureBoardHexRect(tilePlacementState.spaceId);
+  const notShown = (reason: 'not-measured' | 'host-gone', what: string) =>
+    flightNotBegun(TILE_ADJACENCY_STORY, reason, `${flights.map((f) => railRowKey(f.spec)).join(', ')} at ${tilePlacementState.spaceId} — ${what}`, flights.length);
   if (tileRect === undefined || typeof document === 'undefined') {
+    notShown('not-measured', 'the landed tile could not be measured');
     releaseAll();
     return;
   }
@@ -1925,6 +1948,7 @@ async function runAresAdjacencyBeat(flights: ReadonlyArray<AresAdjacencyFlight>,
   // One calm breath after the previous beat, then the neighbourhood answers (a member of the ONE wave: its stagger).
   await placementRun.sleep(motionMs(breathMs ?? OCEAN_BEAT_BREATH_MS));
   if (!tilePlacementState.active) {
+    notShown('host-gone', 'the landing was over before its neighbours answered');
     releaseAll();
     return;
   }
@@ -1941,11 +1965,12 @@ async function runAresAdjacencyBeat(flights: ReadonlyArray<AresAdjacencyFlight>,
     await placementRun.sleep(Math.round(motionMs(ARES_WAVE_LEAD_MS) * pace));
     if (!tilePlacementState.active) {
       tilePlacementState.aresSources = [];
+      notShown('host-gone', 'the landing was over before its neighbours answered');
       releaseAll();
       return;
     }
   }
-  await runResourceTransfers({
+  await runToldTransfers(TILE_ADJACENCY_STORY, `${flights.map((f) => railRowKey(f.spec)).join(', ')} at ${tilePlacementState.spaceId}`, {
     specs: flights.map((f) => f.spec),
     origins,
     source: {point: {x: tileRect.x + tileRect.w / 2, y: tileRect.y + tileRect.h / 2}},
