@@ -883,10 +883,10 @@ const CORP_INFO: Readonly<Record<MarsBotCorpId, MarsBotCorpInfo>> = {
     columnLegend: 'Reaching this column: once the space has resolved, the track takes one more space',
     sections: [
       {kind: 'setup', lines: [
-        {icon: 'cube-black', text: 'A black cube marks the ${0} columns of the mat — a reminder of the effect below', params: ['#5 and #12'], muted: true},
+        {icon: 'cube-black', text: 'A black cube marks the ${0} columns of the mat — a reminder of the effect below', params: ['#5, #12'], muted: true},
       ]},
       {kind: 'effect', lines: [
-        {icon: 'cards', text: 'Any track — the Venus track included — that reaches space ${0} advances one further space once that space has resolved, and the new space resolves as well', params: ['#5 or #12']},
+        {icon: 'cards', text: 'Any track — the Venus track included — that reaches space ${0} advances one further space once that space has resolved, and the new space resolves as well', params: ['#5 / #12']},
       ]},
     ],
   },
@@ -933,7 +933,7 @@ const CORP_INFO: Readonly<Record<MarsBotCorpId, MarsBotCorpInfo>> = {
       {kind: 'setup', lines: [
         {icon: 'cards', text: 'Use this corporation only when playing with Colonies', muted: true},
         {icon: 'cube-white', text: 'A white cube on the building, space, science and power tracks space ${0}, and on the Jovian track space ${1}', params: ['#3', '#6']},
-        {icon: 'cube-black', text: 'A black cube on the Earth track space ${0}, the city track space ${1}, and the plant track spaces ${2}', params: ['#3', '#6', '#3 and #6']},
+        {icon: 'cube-black', text: 'A black cube on the Earth track space ${0}, the city track space ${1}, and the plant track spaces ${2}', params: ['#3', '#6', '#3, #6']},
         {icon: 'colony', text: 'One more colony tile joins the game'},
       ]},
       {kind: 'effect', lines: [
