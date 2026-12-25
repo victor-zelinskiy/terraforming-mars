@@ -7,6 +7,7 @@ import {
 } from '../../../../src/client/components/mainMenu/lobbyState';
 import {resetLanStateForTesting} from '../../../../src/client/components/mainMenu/lanState';
 import {resetLobbyChannelsForTesting} from '../../../../src/client/components/mainMenu/lobbyChannel';
+import {createManualClock, setFlowClock} from '../../../../src/client/console/kernel/flowClock';
 
 /** A summary shaped like the route's, with only the fields this model reads. */
 function game(id: string, extra: Partial<JoinableGameSummary> = {}): JoinableGameSummary {
@@ -124,6 +125,37 @@ describe('client/mainMenu/lobbyState', () => {
     expect(lobbyUnreachable()).to.be.true;
     // The one thing it may never say: «you have no games».
     expect(lobbyKnownEmpty()).to.be.false;
+  });
+
+  it('a local server that takes the request and never answers is given up at its bound — and the next ask is a new one', async () => {
+    const clock = createManualClock();
+    const previous = setFlowClock(clock);
+    try {
+      startLobbyWatch('Victor');
+      await settle();
+      const answering = global.fetch;
+      let asked = 0;
+      global.fetch = ((_url: string, init?: Parameters<typeof fetch>[1]) => {
+        asked++;
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+        });
+      }) as typeof fetch;
+      void refreshLobby();
+      await Promise.resolve();
+      expect(lobbyState.refreshing).to.be.true;
+      expect(asked).to.eq(1);
+      await clock.advance(12_000);
+      await settle();
+      expect(localLobbySource()?.status, 'said as a failed answer, never as «no games»').to.eq('unreachable');
+      global.fetch = answering;
+      answer = {games: [game('back')]};
+      void refreshLobby();
+      await settle();
+      expect(lobbyRows().map((r) => r.game.id)).to.deep.eq(['back']);
+    } finally {
+      setFlowClock(previous);
+    }
   });
 
   it('a failed refresh KEEPS the rows it had (nothing disappears silently)', async () => {

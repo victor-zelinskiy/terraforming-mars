@@ -438,9 +438,12 @@ describe('press unwind — what was armed for a press that did not land', functi
     const from = transport.indexOf('function abortAllConsoleTransactions(press: UnlandedPress): void {');
     const body = transport.slice(from, transport.indexOf('\n}\n', from)).split('\n').slice(1).map((line) => line.trim()).filter((line) => line !== '');
     expect(from, 'the function is found').to.be.greaterThan(0);
-    expect(body.length, 'the body is read').to.be.greaterThan(5);
-    expect(body.filter((line) => !/^transportHolds\.\w+ = false;$/.test(line)), 'a module that arms for a press declares its unwind beside the arm ' +
-      '(`onPressUnlanded(label, unwind, at)`) — never a call here').to.deep.equal(['unwindUnlandedPress(press);']);
+    expect(body, 'a module that arms for a press declares its unwind beside the arm (`onPressUnlanded(label, unwind, at)`) — never a call here')
+      .to.deep.equal(['lowerTransportHolds();', 'unwindUnlandedPress(press);']);
+    // …AND NO LIST OF HOLDS EITHER (2026-12-25): fourteen of nineteen were named by hand here, and an answer that threw left
+    // one of the other five up — the board with no binder. One pass over all of them, whoever is added next.
+    expect(transport).to.match(/function lowerTransportHolds\(\): void \{\n {2}for \(const key of Object\.keys\(transportHolds\)/);
+    expect([...transport.matchAll(/^ {2}scope\.defer\(\(\) => \{\n {4}lowerTransportHolds\(\);/gm)], 'and with the submit\'s own end, whichever way it came').to.have.length(1);
     expect([...transport.matchAll(/abortAllConsoleTransactions\((\{[^)]*\})\)/g)].map((m) => m[1]), 'each call names the submit that did not land')
       .to.deep.equal(['{submit: scope.id, answered: false}', '{submit: scope.id, answered}']);
   });

@@ -1515,6 +1515,9 @@ function teardown(): void {
   putOutLight();
   commitCall.value?.();
   commitCall.value = undefined;
+  // (The beat cancelled takes its flag with it: a replay of the scoring pressed inside those 140 ms left «Обзор партии»
+  // refusing every press until the final screen was left.)
+  overviewCommitFx.value = false;
   for (const b of bursts.value.splice(0)) {
     b.stop();
   }

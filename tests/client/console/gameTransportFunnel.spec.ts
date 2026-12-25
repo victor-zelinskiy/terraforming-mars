@@ -159,6 +159,22 @@ describe('the submit funnel', () => {
     expect(transportRequestInProgress()).to.eq(false);
   });
 
+  it('AN ANSWER THAT THROWS BEFORE ITS COMMIT LEAVES NO HOLD UP — every one of them, whichever was kept for the commit', async () => {
+    // (The gates that KEEP their hold to the commit are the ones a throw between the two stranded: the board's binder stayed
+    // unmounted under a conversion that was over, and the next placement had no grid.)
+    for (const hold of Object.keys(transportHolds) as Array<keyof typeof transportHolds>) {
+      __setTransportPresenterForTesting(async (_view, gateOf) => {
+        await gateOf(hold, () => undefined, {keep: true});
+        expect(transportHolds[hold], `${hold} stands between its gate and the commit`).to.eq(true);
+        throw new Error('the presenter threw while applying it');
+      });
+      const ticket = submitInput({type: 'option'});
+      fetches[fetches.length - 1].resolve(ok());
+      await ticket.settled;
+      expect(transportHolds[hold], `${hold} fell with its submit`).to.eq(false);
+    }
+  });
+
   it('…and the settle says WHY the server refused — its own error id, `no-id` when it named none, the status when it was no refusal at all', async () => {
     const stale = submitInput({type: 'option'});
     fetches[fetches.length - 1].resolve({ok: false, status: 400, json: () => Promise.resolve({id: '#stale-prompt', message: 'The game moved on'})});
