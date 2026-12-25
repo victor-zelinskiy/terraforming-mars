@@ -51,7 +51,13 @@
     --con-pay-w-used: 4rem;
     --con-pay-w-stock: 5.8rem;
     --con-pay-w-worth: 4rem;
-    --con-pay-w-tail: 6.4rem;
+    --con-pay-w-tail: 8.2rem; /* (both pills and their gap: at 7.6 «LB −1» stood on the contribution's coin) */
+    /* …and what each still needs in a panel narrower than the sum: three digits and the caption's own word. The columns give between the
+       two BY THE PANEL'S WIDTH alone (never by what is written in them), so every row of one panel keeps one set of columns. */
+    --con-pay-min-name: 4.2rem;
+    --con-pay-min-used: 3.2rem;
+    --con-pay-min-stock: 4.4rem;
+    --con-pay-min-worth: 2.8rem;
 
     display: flex;
     flex-direction: column;
@@ -263,10 +269,10 @@
     display: grid;
     grid-template-columns:
         var(--con-pay-icon)
-        minmax(3rem, 1fr)
-        var(--con-pay-w-used)
-        var(--con-pay-w-stock)
-        var(--con-pay-w-worth)
+        minmax(var(--con-pay-min-name), 1fr)
+        minmax(min(var(--con-pay-min-used), var(--con-pay-w-used)), var(--con-pay-w-used))
+        minmax(min(var(--con-pay-min-stock), var(--con-pay-w-stock)), var(--con-pay-w-stock))
+        minmax(min(var(--con-pay-min-worth), var(--con-pay-w-worth)), var(--con-pay-w-worth))
         var(--con-pay-w-tail);
     align-items: center;
     column-gap: .5rem;
@@ -616,7 +622,10 @@ html.con-profile-tv .con-pay {
     --con-pay-w-used: 5.7rem;
     --con-pay-w-stock: 7.2rem;
     --con-pay-w-worth: 5rem;
-    --con-pay-w-tail: 7.6rem;
+    --con-pay-min-name: 5.4rem;
+    --con-pay-min-used: 4.4rem;
+    --con-pay-min-stock: 5.2rem;
+    --con-pay-min-worth: 3.4rem;
 
     .con-pay__title { font-size: .85rem; }
     .con-pay__price-label { font-size: .78rem; }
@@ -659,7 +668,11 @@ html.con-profile-handheld .con-pay {
     --con-pay-w-used: 3.4rem;
     --con-pay-w-stock: 4.9rem;
     --con-pay-w-worth: 3.4rem;
-    --con-pay-w-tail: 5.4rem;
+    --con-pay-w-tail: 6.5rem;
+    --con-pay-min-name: 3rem;
+    --con-pay-min-used: 2.8rem;
+    --con-pay-min-stock: 3.8rem;
+    --con-pay-min-worth: 2.4rem;
 
     padding: .45rem .55rem .4rem;
     .con-pay__title { font-size: .62rem; }
