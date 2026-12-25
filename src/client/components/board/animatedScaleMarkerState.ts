@@ -7,6 +7,9 @@
 
 export type AccentName = 'temperature' | 'oxygen' | 'venus' | 'oceans';
 
+/** A printed value of a dial and the centre it is drawn at, in the dial container's own coordinates (`ArcScale`). */
+export type DialDigit = {value: number, x: number, y: number};
+
 /**
  * Per-accent baseline that SURVIVES the `<player-home :key="playerkey">`
  * remount that App.vue forces on every server poll. Without this the
@@ -15,7 +18,7 @@ export type AccentName = 'temperature' | 'oxygen' | 'venus' | 'oceans';
  *
  * On mount the component reads the stored `lastValue`, snaps the marker
  * to that previous position, then animates to its current `value` prop
- * over the freshly-snapshotted anchors. Mirrors the contract of
+ * along the dial's own digits. Mirrors the contract of
  * `changeFeedbackManager` (src/client/components/feedback/).
  *
  * Single store across all sessions is fine for global parameters —

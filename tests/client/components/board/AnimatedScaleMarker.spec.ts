@@ -3,7 +3,7 @@ import {defineComponent, h, nextTick, PropType} from 'vue';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import AnimatedScaleMarker from '@/client/components/board/AnimatedScaleMarker.vue';
-import {accentBaseline, AccentName} from '@/client/components/board/animatedScaleMarkerState';
+import {accentBaseline, AccentName, DialDigit} from '@/client/components/board/animatedScaleMarkerState';
 import ArcScale from '@/client/components/board/ArcScale.vue';
 import {ARC_SCALE_THEMES} from '@/client/components/board/arcScaleTheme';
 import {OCEAN_ARC, OXYGEN_ARC} from '@/client/components/board/arcScaleConfigs';
@@ -12,18 +12,19 @@ import {scaleMarkerArrived, scaleMarkerPoses, scaleMarkerRestsOn} from '@/client
 /**
  * THE CURSOR MAY NEVER LAG THE DIAL IT SITS ON.
  *
- * `AnimatedScaleMarker` is mounted through its real host (`ArcScale`), so
- * the `.global-numbers-value.val-*` anchors it reads are the ones the
- * product renders — and the assertions below are all on RENDERED state
- * (the readiness class, the inline transform), never on internals.
+ * `AnimatedScaleMarker` is mounted through its real host (`ArcScale`), and
+ * the assertions below are all on RENDERED state (the readiness class, the
+ * inline transform), never on internals.
  *
  * jsdom has no layout: `offsetLeft` / `offsetTop` are 0 for everything and
- * `offsetParent` is null. The first is fixed here by resolving those two
- * off the inline `left` / `top` ArcScale itself writes (restored in
- * `after`, since module/prototype state is bundle-shared); the second is
- * left alone on purpose — a null offsetParent is "not being rendered", so
- * the marker takes its SNAP path and no WAAPI is involved. Where the glide
- * actually lands is measured on a real board in
+ * `offsetParent` is null — EXACTLY A BOARD THAT IS HIDDEN, and nothing here
+ * papers over it. The page may open on a question asked from the hand, the
+ * board mounts under it, and the cursor used to measure its path off boxes
+ * that were not there: every digit at (0, 0), every ring in the corner under
+ * the top bar for the rest of the game (E2E `console-effect-decision`,
+ * 2026-12-25). Its path is the dial's own geometry now. A null offsetParent
+ * is also why the marker takes its SNAP path here and no WAAPI is involved:
+ * where the glide actually lands is measured on a real board in
  * `tests/e2e/console-scale-marker.spec.ts`.
  *
  * The regression this pins: the ocean dial's digits run 1..9 while the
@@ -42,20 +43,6 @@ import {scaleMarkerArrived, scaleMarkerPoses, scaleMarkerRestsOn} from '@/client
  * (`animatedScaleMarkerState.ts`): a statement of the script itself would be
  * one per instance, and no cursor would ever have a previous value.
  */
-
-type Offsets = {get(this: HTMLElement): number};
-
-let savedLeft: PropertyDescriptor | undefined;
-let savedTop: PropertyDescriptor | undefined;
-
-/** Resolve a digit's offset from the inline coordinate ArcScale wrote. */
-function inlineOffset(prop: 'left' | 'top'): Offsets {
-  return {
-    get(this: HTMLElement): number {
-      return parseFloat(this.style?.getPropertyValue(prop) ?? '') || 0;
-    },
-  };
-}
 
 /** Mount and let the marker's own `onMounted` placement reach the DOM. */
 async function mountScale(theme: 'oceans' | 'oxygen', value: number): Promise<VueWrapper> {
@@ -76,10 +63,10 @@ function cursorTransform(wrapper: VueWrapper): string {
   return (wrapper.find('.scale-marker').element as HTMLElement).style.transform;
 }
 
-/** Where the dial's `value` cell actually sits (the anchor the cursor owes). */
+/** Where the dial's `value` cell is DRAWN (the anchor the cursor owes): its inline corner plus half its 19 px box. */
 function cellCentre(wrapper: VueWrapper, value: number): string {
-  const cell = wrapper.find(`.arc-scale__digit.val-${value}`).element as HTMLElement;
-  return `translate(${cell.offsetLeft}px, ${cell.offsetTop}px)`;
+  const {left, top} = (wrapper.find(`.arc-scale__digit.val-${value}`).element as HTMLElement).style;
+  return `translate(${parseFloat(left) + 9.5}px, ${parseFloat(top) + 9.5}px)`;
 }
 
 function onDial(wrapper: VueWrapper): boolean {
@@ -87,43 +74,26 @@ function onDial(wrapper: VueWrapper): boolean {
 }
 
 /** The values a bare dial prints, 20 px apart on one line: 0 at x 10, 2 at 30, 4 at 50, 6 at 70 — all at y 50. */
-const DIAL_VALUES = [0, 2, 4, 6];
+const DIAL_DIGITS: ReadonlyArray<DialDigit> = [0, 2, 4, 6].map((value, i) => ({value, x: 10 + 20 * i, y: 50}));
 const ACCENTS: ReadonlyArray<AccentName> = ['temperature', 'oxygen', 'venus', 'oceans'];
 
 /**
- * The marker as the product stands it: a sibling of the `.global-numbers-value.val-N` digits inside one box, under a
- * host that holds a ref on it. (A render function, not a template string: the runtime compiler is not in this build.)
+ * The marker as the product stands it: handed where each printed value is drawn, under a host that holds a ref on it. (A render function, not a template string: the runtime compiler is not in this build.)
  */
 const Dial = defineComponent({
   props: {
     value: {type: Number, required: true},
     accent: {type: String as PropType<AccentName>, default: 'venus'},
+    digits: {type: Array as PropType<ReadonlyArray<DialDigit>>, default: () => DIAL_DIGITS},
   },
   render() {
     return h('div', {class: 'dial'}, [
-      ...DIAL_VALUES.map((value, i) => h('div', {class: `global-numbers-value val-${value}`, style: {left: `${10 + 20 * i}px`, top: '50px'}})),
-      h(AnimatedScaleMarker, {ref: 'marker', value: this.value, accent: this.accent}),
+      h(AnimatedScaleMarker, {ref: 'marker', value: this.value, accent: this.accent, digits: this.digits}),
     ]);
   },
 });
 
 describe('AnimatedScaleMarker', () => {
-  before(() => {
-    savedLeft = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft');
-    savedTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
-    Object.defineProperty(HTMLElement.prototype, 'offsetLeft', {...inlineOffset('left'), configurable: true});
-    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {...inlineOffset('top'), configurable: true});
-  });
-  after(() => {
-    // Module state (and prototypes) are BUNDLE-SHARED in mochapack.
-    if (savedLeft !== undefined) {
-      Object.defineProperty(HTMLElement.prototype, 'offsetLeft', savedLeft);
-    }
-    if (savedTop !== undefined) {
-      Object.defineProperty(HTMLElement.prototype, 'offsetTop', savedTop);
-    }
-  });
-
   it('is off the dial while the value has no printed cell', async () => {
     const wrapper = await mountScale('oceans', 0);
     expect(onDial(wrapper), '0 oceans has no cell on a 1..9 dial').to.be.false;
@@ -196,7 +166,7 @@ describe('AnimatedScaleMarker', () => {
       expect(wrapper.attributes('data-from-host')).to.eq('yes');
       expect(wrapper.attributes('data-scale-marker')).to.eq('temperature');
       expect(wrapper.attributes('aria-hidden')).to.eq('true');
-      // No digit stands beside it: nothing to point at, so it waits off the dial.
+      // No digit handed to it: nothing to point at, so it waits off the dial.
       expect(wrapper.classes()).to.deep.eq(['scale-marker', 'scale-marker--temperature', 'scale-marker--pending']);
       expect(Array.from(wrapper.element.children).map((part) => (part as Element).className)).to.deep.eq([
         'scale-marker__glass',
@@ -237,6 +207,15 @@ describe('AnimatedScaleMarker', () => {
 
       host.unmount();
       expect(scaleMarkerPoses.venus, 'a cursor that is gone rests nowhere').to.deep.eq({value: undefined, moving: false, target: undefined});
+    });
+
+    it('another ring under the same value: the cursor stands on its digit at the new place', async () => {
+      const host = mount(Dial, {...globalConfig, props: {value: 2}});
+      const transform = () => (host.find('.scale-marker').element as HTMLElement).style.transform;
+      expect(transform()).to.contain('translate(30px, 50px)');
+      await host.setProps({digits: DIAL_DIGITS.map((d) => ({...d, y: 90}))});
+      expect(transform()).to.contain('translate(30px, 90px)');
+      expect(scaleMarkerRestsOn('venus', 2)).to.be.true;
     });
 
     it('after a remount the cursor starts where its scale STOOD and moves to where it stands — the baseline is the module\'s, one per scale, never the instance\'s', async () => {
