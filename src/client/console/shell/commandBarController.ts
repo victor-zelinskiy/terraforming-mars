@@ -1612,7 +1612,7 @@ export function createCommandBarController(shell: CommandBarPort) {
           // («К строительству» over a colony that refuses the build read as
           // a commitment). «Осмотреть» (X) is a DIFFERENT verb: it opens the
           // read-only dossier, never the act.
-          {control: 'confirm', label: 'Select'},
+          {control: 'confirm', label: 'Select', ...(shell.colonyPressRefusal === undefined ? {} : {enabled: false})},
           // X = «Осмотреть» — the DOSSIER (ConsoleColonyInspect): a read of
           // the colony, for ANY colony, whether or not the pick accepts it.
           // It is not a second name for A: A enters the act, X reads.

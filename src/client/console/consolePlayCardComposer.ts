@@ -852,6 +852,8 @@ export function playPrimaryVerb(ctx: {
    * (the bottle's game 251040, `unanswered-intent/configure-payment:or`).
    */
   paymentEditor?: boolean,
+  /** «Next» on a stepper's row moves the cursor (the one rule's landing is another row). */
+  nextLeads?: boolean,
 }): {label: string, enabled: boolean} {
   if (ctx.focused === 'cta') {
     switch (ctx.primary.kind) {
@@ -879,8 +881,9 @@ export function playPrimaryVerb(ctx: {
     // second one (a repeat, a held button) reached the commit rail.
     return {label: 'Select', enabled: true};
   }
-  // An amount / spend-heat row: A proceeds toward the play CTA.
-  return {label: 'Next', enabled: true};
+  // An amount / spend-heat row: A proceeds toward the play CTA — where the cursor has a row to go on to. With no row under it,
+  // or nowhere to go, the press is taken for nothing, and the bar says so first (`unanswered-intent/next`, #430).
+  return {label: 'Next', enabled: ctx.focused === 'other' && ctx.nextLeads !== false};
 }
 
 // ── A state-version refresh of an OPEN composer's preview ───────────────────

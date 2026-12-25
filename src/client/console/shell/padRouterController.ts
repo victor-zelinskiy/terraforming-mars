@@ -79,7 +79,7 @@ import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {cardReactionPending, hurryCardReactions} from '@/client/console/cardReaction/cardReactionDirector';
 import {tilePlacementHolding} from '@/client/console/tilePlacement/consoleTilePlacement';
-import {lockPlacementCell, placementCommitReady, placementFlowState, placementPressAllowed, unlockPlacementCell} from '@/client/console/tilePlacement/placementFlow';
+import {LOCK_SETTLE_ABSORBER, lockPlacementCell, placementCommitReady, placementFlowState, placementPressAllowed, unlockPlacementCell} from '@/client/console/tilePlacement/placementFlow';
 import {pickUpMoveSource, putDownMoveSource} from '@/client/console/tilePlacement/placementMove';
 import {nomadMoveHolding} from '@/client/console/nomads/consoleNomadMove';
 import ConsoleJournalPanel from '@/client/components/console/ConsoleJournalPanel.vue';
@@ -2315,6 +2315,10 @@ export function createPadRouterController(shell: PadRouterPort) {
         if (!placementPressAllowed()) {
           return;
         }
+        // (THE LOCK IS THE CHOICE: whatever moved the board's cursor since, «Confirm placement» speaks of the locked cell.)
+        if (flow.phase === 'locked' && flow.lockedSpaceId !== undefined) {
+          consoleState.boardSpaceId = flow.lockedSpaceId;
+        }
         const targetId = consoleState.boardSpaceId;
         if (targetId === undefined) {
           return;
@@ -2342,8 +2346,9 @@ export function createPadRouterController(shell: PadRouterPort) {
         if (flow.twoStep && flow.phase === 'locked') {
           // The gate: the locking press must have been RELEASED and the
           // lock must have stood its minimum dwell — a held button, a
-          // bounce or a reflex double-tap all land here and do nothing.
-          if (flow.lockedSpaceId !== targetId || !placementCommitReady()) {
+          // bounce or a reflex double-tap all land here and do nothing — by name.
+          if (!placementCommitReady()) {
+            noteInputAbsorbed(LOCK_SETTLE_ABSORBER);
             return;
           }
         }

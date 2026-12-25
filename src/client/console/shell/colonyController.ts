@@ -1633,12 +1633,14 @@ export function createColonyController(shell: ColonyPort) {
   /**
    * WHY A ON THE GRID OPENS NO STAGE RIGHT NOW (`undefined` — it opens). One reading for the press and for the bar, whose
    * «Выбрать» is dim while there is one: a press refused under a lit verb reads as a screen that does not answer.
-   *  · a trade still in flight owns the moment ('' — nothing to say, the scene is the reason);
+   *  · the scene owns the moment — a trade or a build in flight, a stage already open, a grid with no tile yet ('' — nothing to
+   *    say, the scene is the reason). A PICK asks this too: its «Выбрать» stood lit while three presses were taken for nothing
+   *    (#461 — a colony standard project, `unanswered-intent/select:colony`);
    *  · another decision is owed: its words, said by the press. A server's own colony pick IS the decision owed and is
    *    never refused by it; a finished game's stage is the read-only dossier.
    */
   const colonyPressRefusal = computed((): string | undefined => {
-    if (isTradeFleetActive() || colonyTradeState.active) {
+    if (isTradeFleetActive() || colonyTradeState.active || isColonyBuildActive() || colonyFocusState.open || coloniesForRail.value.length === 0) {
       return '';
     }
     const dock = colonyDockCursor.active && colonyDocks.value.length > 0;
@@ -1681,8 +1683,8 @@ export function createColonyController(shell: ColonyPort) {
     // grant and the consequences are on screen before the confirm.
     const pick = colonyPick.value;
     if (pick !== undefined) {
-      if (isColonyBuildActive()) {
-        return; // a build hero is already flying — never re-enter
+      if (pressRefused()) {
+        return; // (the bar's «Выбрать» is dim by the same reading)
       }
       // A REPLACEMENT's FIRST level — «which tile leaves»: A CHOOSES it (nothing is sent, nothing is auto-picked:
       // a single candidate is still pressed) and the grid walks one level deeper, onto the reserve. A tile that

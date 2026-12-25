@@ -934,8 +934,9 @@ describe('playPrimaryVerb — one button, one promise', () => {
   });
 
   it('advances toward the play on a stepper', () => {
-    expect(playPrimaryVerb({focused: 'other', primary: READY}).label).to.eq('Next');
-    expect(playPrimaryVerb({focused: 'none', primary: READY}).label).to.eq('Next');
+    expect(playPrimaryVerb({focused: 'other', primary: READY})).to.deep.eq({label: 'Next', enabled: true});
+    expect(playPrimaryVerb({focused: 'other', primary: READY, nextLeads: false}), 'nowhere to go on to').to.deep.eq({label: 'Next', enabled: false});
+    expect(playPrimaryVerb({focused: 'none', primary: READY}), 'no row under the cursor').to.deep.eq({label: 'Next', enabled: false});
   });
 
   /** A on a VARIANT does one thing and says one thing: it SELECTS. «Далее» was

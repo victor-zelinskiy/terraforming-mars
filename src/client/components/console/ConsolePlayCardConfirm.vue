@@ -2659,6 +2659,8 @@ const primaryFooter = computed((): {label: string, enabled: boolean} => {
     doorVerb: playCommitVerb(playDoor.value, playPasses.value),
     // …and the shortfall's verb by the press's own condition (`primaryAction`).
     paymentEditor: payEditorAvailable.value,
+    // …and «Next» by where the press would land the cursor (`landCursor`).
+    nextLeads: focused !== 'other' || firstActionableIndex() !== focusIdx.value,
   });
 });
 /** The focused row opens a sub-picker on A (card/player/or step or tabbed) —
