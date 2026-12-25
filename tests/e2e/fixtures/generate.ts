@@ -1455,7 +1455,7 @@ finaleRichFixture('finale-rich-2p', 2);
 }
 
 // ── supercapacitors / supercapacitors-one: a solo turn one PASS from the production phase, «Supercapacitors» on the table — the phase
-//    asks how much of the energy turns to heat. Five units are a dial, one is two plates. For console-supercapacitors.spec.ts (no
+//    asks how much of the energy turns to heat. Five units are a dial, one is two plates. For console-energy-conversion-prompt.spec.ts (no
 //    4K screen had ever shown either, 2026-12-25). ──
 for (const [name, energy] of [['supercapacitors', 5], ['supercapacitors-one', 1]] as const) {
   const {game, player} = soloActionPhase();
