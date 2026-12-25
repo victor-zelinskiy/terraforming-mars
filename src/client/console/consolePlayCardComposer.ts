@@ -32,7 +32,7 @@ import {CountedWhy, countedWhyRow} from './countedPlay';
 import {CardName} from '@/common/cards/CardName';
 import {Payment} from '@/common/inputs/Payment';
 import {PreselectAddress, addressed} from '@/common/inputs/preselectAddress';
-import {ActionEffect, ActionPreviewBranch, AgendaWalkModel, StagedColonyModel, StagedPlacementModel, StagedVoteModel} from '@/common/models/ActionPreviewModel';
+import {ActionPreviewStep, ActionEffect, ActionPreviewBranch, AgendaWalkModel, StagedColonyModel, StagedPlacementModel, StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import type {SelectCardModel} from '@/common/models/PlayerInputModel';
 import type {Units} from '@/common/Units';
 import type {ComposerChoice, RepeatComposed} from '@/client/console/consoleActionComposer';
@@ -151,6 +151,29 @@ export function sharedLeadingEffects(branches: ReadonlyArray<ActionPreviewBranch
     k = i;
   }
   return head.slice(0, k);
+}
+
+/**
+ * THE CANDIDATES OF A STEP THAT FOLLOWS ANOTHER — what the earlier picks leave of its list. A card an earlier step already
+ * holds is not chosen twice (`dedupeFromSteps`), and one the server says cannot follow the pick made there is no
+ * candidate either (`candidatesAfter` — Cyberia Systems: the first box takes the energy the second needs). An earlier step
+ * not answered yet rules nothing out. PURE: the picker, a sole candidate's seed and an answered row's liveness read it.
+ */
+export function stepCandidatesAfterPicks<T extends {name: CardName}>(
+  cards: ReadonlyArray<T>,
+  step: ActionPreviewStep | undefined,
+  chosenAt: (stepIndex: number) => CardName | undefined,
+): ReadonlyArray<T> {
+  if (step === undefined || step.kind !== 'input') {
+    return cards;
+  }
+  const taken = new Set((step.dedupeFromSteps ?? []).map(chosenAt).filter((name) => name !== undefined));
+  const first = step.candidatesAfter === undefined ? undefined : chosenAt(step.candidatesAfter.step);
+  const allowed = first === undefined ? undefined : new Set(step.candidatesAfter?.byCard[first] ?? []);
+  if (taken.size === 0 && allowed === undefined) {
+    return cards;
+  }
+  return cards.filter((card) => !taken.has(card.name) && (allowed === undefined || allowed.has(card.name)));
 }
 
 // ── Choice classification (which surface hosts a pre-select choice) ──────────

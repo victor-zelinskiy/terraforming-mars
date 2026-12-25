@@ -363,6 +363,13 @@ function capture(preview: ActionPreview, branch: ActionPreviewBranch, defer = fa
       continue;
     }
     const exclude = new Set<string>((step.dedupeFromSteps ?? []).flatMap((j) => chosen.get(j) ?? []));
+    // …nor one the earlier pick rules out (Cyberia Systems — the composer's `stepCandidatesAfterPicks`).
+    const after = step.candidatesAfter;
+    const first = after === undefined ? undefined : chosen.get(after.step)?.[0];
+    if (after !== undefined && first !== undefined && step.input.type === 'card') {
+      const allowed = new Set<string>(after.byCard[first as CardName] ?? []);
+      (step.input as {cards: ReadonlyArray<{name: string}>}).cards.filter((c) => !allowed.has(c.name)).forEach((c) => exclude.add(c.name));
+    }
     // The card's OWN discard never takes a card a table question already discards (Sponsored Academies under Mars
     // University — the composer's album refuses it, «Already chosen for another discard»).
     if ((step.input as {discardPrompt?: unknown}).discardPrompt !== undefined) {

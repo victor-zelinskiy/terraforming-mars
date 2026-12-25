@@ -230,6 +230,48 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
     expect(wrapper.find('.con-composer__cta--ready').exists(), 'the logic is untouched').to.eq(true);
   });
 
+  /*
+   * TWO LINKED CARD PICKS (Cyberia Systems — #464 · #465, the autopilot's game 276004): the second card was chosen, then the
+   * FIRST pick was changed to that very card. The second row kept it, the batch sent one card twice, the server refused the
+   * second answer and asked again after the press. A later pick the change rules out is let go: its row opens again and
+   * holds the commit.
+   */
+  it('two linked picks: the first one changed to the card the second holds lets the second go — the play is held until it is chosen again', async () => {
+    const pick = (title: string, extra: Record<string, unknown> = {}) => ({
+      kind: 'input', input: {type: 'card', title, buttonLabel: 'Copy', min: 1, max: 1, cards: [{name: CardName.MINE}, {name: CardName.NOCTIS_FARMING}]}, ...extra,
+    });
+    const preview = {...PREVIEW, branches: [{...PREVIEW.branches[0], steps: [
+      pick('Select first builder card to copy'), pick('Select second card to copy', {dedupeFromSteps: [0]}),
+    ]}]} as unknown as ActionPreview;
+    const thisPlayer = fakePublicPlayerModel({megacredits: WALLET, tableau: [{name: CardName.MINE}, {name: CardName.NOCTIS_FARMING}]});
+    const playerView = fakePlayerViewModel({thisPlayer, players: [thisPlayer], cardsInHand: [{name: CARD, calculatedCost: COST}]});
+    storeHandPlayPreview(playerView, CARD, preview);
+    const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView, cardName: CARD, input: INPUT}});
+    await nextTick();
+    type Choice = {id: string, index: number, scope: string};
+    const vm = wrapper.vm as unknown as {allChoices: Array<Choice>, captured: Record<number, {cards: Array<CardName>} | undefined>, canConfirm: boolean, captureFor(c: Choice, r: unknown): void};
+    const [first, second] = vm.allChoices.filter((c) => c.scope === 'step');
+    const choose = (c: Choice, name: CardName) => vm.captureFor(c, {type: 'card', cards: [name]});
+    choose(first, CardName.MINE);
+    choose(second, CardName.NOCTIS_FARMING);
+    await nextTick();
+    expect(vm.canConfirm, 'two different cards').to.eq(true);
+
+    choose(first, CardName.NOCTIS_FARMING);
+    await nextTick();
+    expect(vm.captured[first.index]?.cards).to.deep.eq([CardName.NOCTIS_FARMING]);
+    expect(vm.captured[second.index], 'the second pick is open again').to.eq(undefined);
+    expect(vm.canConfirm, 'and holds the play').to.eq(false);
+
+    choose(second, CardName.MINE);
+    await nextTick();
+    expect(vm.canConfirm).to.eq(true);
+    // …and a change that rules nothing out touches nothing.
+    choose(first, CardName.NOCTIS_FARMING);
+    expect(vm.captured[second.index]?.cards).to.deep.eq([CardName.MINE]);
+    wrapper.unmount();
+  });
+
   describe('a prewarm MISS', () => {
     const realFetch = globalThis.fetch;
     let answer: (preview: ActionPreview) => void = () => undefined;

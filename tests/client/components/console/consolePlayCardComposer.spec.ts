@@ -3,6 +3,7 @@ import {
   buildPlayCardBatch, playComposerFootHints, FootHint, PlayFootContext,
   computePrimaryAction, buildPaymentView, playChoiceMode, foldCopiedProductionEffects,
   playPrimaryVerb, initialVariantSelection, samePreviewShape, variantGroupNav, keepPlayAnswers, delegateGrantFollowUpRow,
+  stepCandidatesAfterPicks,
 } from '@/client/console/consolePlayCardComposer';
 import {
   computeCommitGate, commitAllowed, commitAcceptsCursor, commitRedirectTarget,
@@ -974,5 +975,27 @@ describe('delegateGrantFollowUpRow § separate — a SERIES of grants (P70 Colon
   it('a grant of N to ONE resolution keeps its words; a series of one is a lone grant', () => {
     expect(delegateGrantFollowUpRow({count: 3})).deep.eq({key: '${0} delegates to one resolution, after the play — chosen in the Parliament', params: ['3']});
     expect(delegateGrantFollowUpRow({count: 1, separate: true})).deep.eq({key: '1 delegate to a resolution, after the play — chosen in the Parliament'});
+  });
+});
+
+describe('stepCandidatesAfterPicks — what the earlier picks leave of a step\'s list (#464 · #465)', () => {
+  const cards = [{name: CardName.MINE}, {name: CardName.URBANIZED_AREA}, {name: CardName.DOMED_CRATER}];
+  const step = {
+    kind: 'input', input: {type: 'card'}, dedupeFromSteps: [0],
+    candidatesAfter: {step: 0, byCard: {
+      [CardName.MINE]: [CardName.URBANIZED_AREA, CardName.DOMED_CRATER], [CardName.URBANIZED_AREA]: [CardName.MINE],
+    }},
+  } as unknown as Parameters<typeof stepCandidatesAfterPicks>[1];
+  const after = (chosen: CardName | undefined): Array<CardName> => stepCandidatesAfterPicks(cards, step, () => chosen).map((c) => c.name);
+
+  it('nothing is ruled out while the earlier step is not answered', () => {
+    expect(after(undefined)).to.deep.eq(cards.map((c) => c.name));
+  });
+  it('the card held there is not chosen twice, and a card the server rules out after it is no candidate', () => {
+    expect(after(CardName.MINE)).to.deep.eq([CardName.URBANIZED_AREA, CardName.DOMED_CRATER]);
+    expect(after(CardName.URBANIZED_AREA)).to.deep.eq([CardName.MINE]);
+  });
+  it('a first pick the server names nothing after leaves nothing — never the whole list', () => {
+    expect(after(CardName.DOMED_CRATER)).to.deep.eq([]);
   });
 });

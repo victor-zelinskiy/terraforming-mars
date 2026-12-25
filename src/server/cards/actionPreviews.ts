@@ -1240,6 +1240,8 @@ export function selectCardStep(
     disabled?: ReadonlyArray<{card: ICard, reason: string | Message}>,
     amount?: number,
     dedupeFromSteps?: ReadonlyArray<number>,
+    /** What may still be chosen once an earlier step is answered (`ActionPreviewStep.candidatesAfter`). */
+    candidatesAfter?: {step: number, byCard: Partial<Record<CardName, ReadonlyArray<CardName>>>},
     copyProductionBox?: boolean,
     /** Selection bounds (default 1/1). `max > 1` + `multiSelect` → a multi-select
      *  pick hosted in the КАРТЫ В РУКЕ overlay's multi mode (Public Plans). */
@@ -1296,6 +1298,7 @@ export function selectCardStep(
     }),
     amount: opts?.amount,
     dedupeFromSteps: opts?.dedupeFromSteps,
+    ...(opts?.candidatesAfter !== undefined ? {candidatesAfter: opts.candidatesAfter} : {}),
     copyProductionBox,
     // AUTOMATIC, never opt-in: a step that moves a card resource ALWAYS knows
     // what that does to the card's victory points, so every card in this family

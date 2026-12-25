@@ -943,7 +943,7 @@ import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import {ActionPreviewStep, TabbedTargetsStep} from '@/common/models/ActionPreviewModel';
 import {CardResource} from '@/common/CardResource';
 import {isGeneralBranch, sharedLeadingEffects,
-  playComposerFootHints, FootHint, PlayFocusKind,
+  playComposerFootHints, FootHint, PlayFocusKind, stepCandidatesAfterPicks,
   computePrimaryAction, PrimaryActionState, initialVariantSelection,
   playPrimaryVerb, PlayFocusTarget, PlayDoor, playDoorOf, playCommitVerb, playDoorNextStepKey, heroRewardEffectsOf, agendaWalkNextRows, delegateGrantFollowUpRow, nextRowText, playWarmsParliamentArt, RowTranslator, branchHostsParliamentStep, agendaWalkWhy, AgendaWalkWhy,
   playChoiceMode, PlayChoiceMode, foldCopiedProductionEffects, samePreviewShape,
@@ -3622,6 +3622,33 @@ function captureFor(c: ComposerChoice, response: unknown | undefined): void {
   } else {
     captured.value[c.index] = response;
   }
+  if (c.scope === 'step') {
+    voidRuledOutPicks(c.index);
+  }
+}
+/**
+ * AN ANSWER THAT LOST ITS CANDIDATE IS NO ANSWER (#464 · #465 — the autopilot's game 276004): Cyberia Systems' second
+ * card was chosen, then the player went back and put that same card into the FIRST slot. Its own row took the change; the
+ * row that follows it kept the card it could no longer hold, the batch sent one card twice, and the server asked the
+ * second copy again after the press. Written where every answer is written: whatever the step at `index` now holds, a
+ * later pick it rules out (`stepCandidatesAfterPicks`) is let go, its row opens again and holds the commit.
+ */
+function voidRuledOutPicks(index: number): void {
+  for (const other of allChoices.value) {
+    const step = other.scope === 'step' ? selectedBranch.value?.steps[other.index] : undefined;
+    const name = step === undefined ? undefined : capturedCardNameAt(other.index);
+    if (step?.kind !== 'input' || name === undefined || !(step.dedupeFromSteps?.includes(index) === true || step.candidatesAfter?.step === index) ||
+        stepCandidatesAfterPicks([{name}], step, capturedCardNameAt).length > 0) {
+      continue;
+    }
+    const {[other.id]: _pick, [nestedPickKey(other.id)]: _nested, ...picksNow} = picks.value;
+    const {[other.id]: _result, ...results} = playedTargetResults.value;
+    const {[other.id]: _seed, ...seededNow} = seeded.value;
+    picks.value = picksNow;
+    playedTargetResults.value = results;
+    seeded.value = seededNow;
+    captureFor(other, undefined);
+  }
 }
 function stepMissing(c: ComposerChoice): boolean {
   // A table question that WAITS (for the answer above it, or — deferrable — for a draw) holds nothing up.
@@ -5091,17 +5118,11 @@ function playedTargetModelFor(choice: ComposerChoice, seedItem?: ConsoleOrItem):
   // step already holds is not a candidate here. The rule lived only in the
   // old tableau-pick branch; it moves with the flow rather than being left
   // behind — the step's contract is «only selectable candidates», and a
-  // card that cannot be chosen twice is not selectable a second time.
-  const taken = new Set<string>();
+  // card that cannot be chosen twice is not selectable a second time. Nor is
+  // one the first copy leaves no production for (`candidatesAfter`).
   const step = choice.scope === 'step' ? selectedBranch.value?.steps[choice.index] : undefined;
-  for (const si of (step !== undefined && step.kind === 'input' ? step.dedupeFromSteps ?? [] : [])) {
-    const name = capturedCardNameAt(si);
-    if (name !== undefined) {
-      taken.add(name);
-    }
-  }
   return buildPlayedTargetModel({
-    candidates: taken.size === 0 ? model.cards : model.cards.filter((c) => !taken.has(c.name)),
+    candidates: stepCandidatesAfterPicks(model.cards, step, capturedCardNameAt),
     ...(bot !== undefined ? {stands: bot} : {}),
     players: props.playerView.players,
     viewerColor: thisPlayer.value.color,
