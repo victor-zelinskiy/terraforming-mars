@@ -296,6 +296,8 @@ const DECISION_WAIT_MAX_MS = 6000;
  */
 const PLACE_ARRIVAL_WAIT_MS = 2400;
 const PLACE_ARRIVAL_CEILING_MS = 8000;
+/** How often a reaction with nowhere to land yet looks for its place (`waitPlaceToLand`) — it may stand for as long as the player reads. */
+const PLACE_LOOK_MS = 200;
 const DECISION_SURFACES = '.con-reveal, .con-deckpick';
 /** A handheld's opening holds two slots; every other profile up to the model's cap. */
 const HANDHELD_MAX_SLOTS = 2;
@@ -1323,15 +1325,20 @@ function runStandalone(): void {
       yield* waitBlockingQuiet(run);
       yield* waitRatingStoryQuiet(run);
       yield* waitHydroStoryQuiet(run);
-      yield* waitDecisionClear(run, forSitting);
+      yield* waitDecisionClear(run);
+      yield* waitPlaceToLand(run, forSitting);
       yield* waitAttachedQuiet(run);
       cardReactionState.waitingOnOther = false;
       cardReactionState.waitingOnPlayer = '';
       // (The queue is taken in a turn this run stands in — a dead body that came back between two of its waits once took
       // the queue of a reaction seeded in the cut's own turn, and its rows went with it, held for good.)
       // (Only this run's kind is taken — the other kind's records stay queued for their own run.)
-      const kept = standaloneQueue.filter((entry) => sittingCaused(entry) !== forSitting);
-      batch = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting);
+      // (…and one that has nowhere to land yet stays behind the ones that have — for a run that waits for its place.)
+      const mine = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting);
+      const seen = mine.filter((entry) => !landsNowhere(entry));
+      batch = seen.length > 0 ? seen : mine;
+      const taken = new Set(batch);
+      const kept = standaloneQueue.filter((entry) => !taken.has(entry));
       standaloneQueue.splice(0, standaloneQueue.length, ...kept);
       running = batch;
       // (Something of this run's kind is taken — the yields' count starts again.)
@@ -2020,17 +2027,8 @@ export async function awaitArrivingFace<T>(spec: ArrivingFaceWait<T>): Promise<{
  * stands for its take): the chain waits for the decision, bounded — past the bound it plays (the take's press
  * hurries it).
  */
-function* waitDecisionClear(run: ReactionRun, forSitting: boolean): RunBody<void> {
+function* waitDecisionClear(run: ReactionRun): RunBody<void> {
   const started = typeof performance === 'undefined' ? 0 : performance.now();
-  // …UNLESS IT WOULD PLAY TO NOBODY: a unit laid ON A CARD whose capsule and whose satellite are both under the decision's
-  // own surface has nowhere to land. Medical Institute's two microbes for Research (E2E 2026-12-25): the two drawn cards
-  // stood at the centre, six seconds passed, the Institute rose and its tokens ticked with nowhere to go. No number of the
-  // rail waits with them, so the chain waits for the player as long as they read — and then, bounded, for the place to show.
-  const placeless = (): boolean => {
-    const specs = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting).flatMap((entry) => entry.held);
-    return specs.length > 0 && specs.every((spec) => spec.channel === 'card-resource') && specs.some((spec) => !transferHomePainted(spec));
-  };
-  let hidden = false;
   let wait: CeilingWait | undefined;
   try {
     while (decisionStands()) {
@@ -2038,14 +2036,9 @@ function* waitDecisionClear(run: ReactionRun, forSitting: boolean): RunBody<void
         // PAST THE BOUND THE CHAIN PLAYS BESIDE THE DECISION — the design's own step, never a net that caught something
         // (CI's autopilot on `4d74b4f9a0`, game 581: the player read the drawn cards at the centre for six seconds and the
         // wait «ended on its ceiling (planned: …)» — a line for a rule working as written). The wait ends in silence.
+        cardReactionState.waitingOnPlayer = '';
         wait?.end();
-        hidden = placeless();
-        if (!hidden) {
-          cardReactionState.waitingOnPlayer = '';
-          return;
-        }
-        yield* run.step(nextPaintedFrame());
-        continue;
+        return;
       }
       cardReactionState.waitingOnOther = true;
       cardReactionState.waitingOnPlayer = 'the decision at the centre';
@@ -2059,11 +2052,64 @@ function* waitDecisionClear(run: ReactionRun, forSitting: boolean): RunBody<void
       yield* run.step(nextPaintedFrame());
     }
     cardReactionState.waitingOnPlayer = '';
-    for (const left = typeof performance === 'undefined' ? 0 : performance.now();
-      hidden && placeless() && typeof performance !== 'undefined' && performance.now() - left < motionCeilingMs(PLACE_ARRIVAL_WAIT_MS);) {
-      yield* run.step(nextPaintedFrame()); // (the surface is leaving: the card or its satellite comes back with the board)
+  } finally {
+    closeReactionWait(wait, run);
+  }
+}
+
+/**
+ * A REACTION PAID ONTO A CARD THAT CANNOT BE SEEN: every token it bears lands on a card, and neither that card's capsule nor
+ * its satellite is painted — the satellite stands with the board alone, so any workspace takes it away.
+ */
+function landsNowhere(entry: Standalone): boolean {
+  return entry.held.length > 0 && entry.held.every((spec) => spec.channel === 'card-resource') && entry.held.some((spec) => !transferHomePainted(spec));
+}
+
+/**
+ * …IT WAITS FOR THE PLACE, NEVER PLAYS TO NOBODY. Medical Institute answered Research's two Science tags under the two drawn
+ * cards: six seconds beside the decision, then the Institute rose and its microbes ticked with nowhere to land; and a wait
+ * counted from the take ended before the hand workspace had let the board back (E2E 2026-12-25, both times). The wait is
+ * bound to its event — the place painted. No number of the rail waits with it (such an entry holds none: a record that pays
+ * the rail is played at once, and this one stays queued for a run of its own). What the player keeps over the board is their
+ * time; what is the game's own is bounded, and then the chain plays and says what was not seen. Meanwhile the chain says it
+ * waits for the BOARD (`cardReactionWaitsForTheBoard`): no workspace owes its leave to it, or each would wait for the other.
+ */
+function* waitPlaceToLand(run: ReactionRun, forSitting: boolean): RunBody<void> {
+  const clock = (): number => (typeof performance === 'undefined' ? 0 : performance.now());
+  const placeless = (): boolean => {
+    const mine = standaloneQueue.filter((entry) => sittingCaused(entry) === forSitting);
+    return mine.length > 0 && mine.every(landsNowhere);
+  };
+  let wait: CeilingWait | undefined;
+  let last = clock();
+  let ownMs = 0;
+  try {
+    while (placeless()) {
+      const players = decisionStands() ? 'the decision at the centre' : boardStoryHeldByPlayer();
+      const now = clock();
+      ownMs = players === undefined ? ownMs + (now - last) : 0;
+      last = now;
+      if (ownMs > motionCeilingMs(BLOCKING_QUIET_MAX_MS)) {
+        wait?.ceiling();
+        return;
+      }
+      cardReactionState.waitsForBoard = true;
+      cardReactionState.waitingOnOther = true;
+      cardReactionState.waitingOnPlayer = players ?? '';
+      wait ??= beginCeilingWait({
+        id: 'card-reaction:place-to-land', owner: 'cardReactionDirector', what: 'the card its tokens land on, or its satellite, on screen',
+        maxMs: motionCeilingMs(BLOCKING_QUIET_MAX_MS),
+      });
+      wait.heldByPlayer(players);
+      yield* pacedWait(run, PLACE_LOOK_MS); // (five looks a second, never one a frame of a long read)
     }
   } finally {
+    // (A run the cut ended writes nothing — the cut lowered them.)
+    if (run.stands()) {
+      cardReactionState.waitsForBoard = false;
+      cardReactionState.waitingOnOther = false;
+      cardReactionState.waitingOnPlayer = '';
+    }
     closeReactionWait(wait, run);
   }
 }
