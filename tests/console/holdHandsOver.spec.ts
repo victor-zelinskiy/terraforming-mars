@@ -50,7 +50,9 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
     // nobody's motion: the score's shares, the scales' rating, the chain — one law).
     expect(director).to.match(/function cardReactionWaitsOnPlayer\(\): string \| undefined \{\s*return cardReactionState\.phase === 'waiting' && cardReactionState\.waitingOnPlayer !== ''/);
     expect(director).to.contain('heldForPlayer: cardReactionWaitsOnPlayer,');
-    expect(director).to.contain("registerAnimationHoldSupplier('card-reaction', () => cardReactionState.phase !== 'idle' && cardReactionWaitsOnPlayer() === undefined, {");
+    // (…nor through its wait for a PLACE its tokens can be seen to land on: nothing of it plays, and the hold kept shut the very door
+    // that place stood behind — the bottle's game 300018, 2026-12-25.)
+    expect(director).to.contain("registerAnimationHoldSupplier('card-reaction', () => cardReactionState.phase !== 'idle' && !cardReactionState.waitsForPlace && cardReactionWaitsOnPlayer() === undefined, {");
     expect(director).to.contain('cardReactionState.waitingOnPlayer = covered ? ');
     expect(director).to.contain('cardReactionState.waitingOnPlayer = \'the decision at the centre\';');
   });
