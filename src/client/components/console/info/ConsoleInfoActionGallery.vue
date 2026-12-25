@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.zoom > 1}" :data-dossier-gallery="groups.length"
+  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.zoom > 1, 'con-roomy': roomy}" :data-dossier-gallery="groups.length"
        :style="{'--dgal-cols': sparse.cols, '--dgal-rows': rows, '--dgal-zoom': sparse.zoom}">
     <div v-if="groups.length > 0" class="con-dgal__page" :key="page">
       <div v-for="at in pageIndices" :key="groups[at].key" class="con-dgal__tile"
@@ -54,12 +54,13 @@ import {dossierPoliticalActions, parliamentActionSources} from '@/client/console
 import {partyEffectZoomEntry, resolutionZoomEntry, ZoomCard} from '@/client/components/card/cardZoomTypes';
 import {cardHasAction} from '@/client/components/actions/actionExtraction';
 import {fitActionCanvases} from '@/client/console/consoleActionCanvasFit';
-import {fitDescTiers} from '@/client/console/descTier';
+import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {infoActionsUi} from '@/client/console/infoActionsUi';
+import {slotRuleText} from '@/client/console/actionTileView';
 import ConsoleActionGroupView from '@/client/components/console/ConsoleActionGroupView.vue';
 
 const MARK: Readonly<Record<DossierActionState, string>> = {ready: '▶', blocked: '✕', used: '✓', idle: '○'};
@@ -182,6 +183,16 @@ const sparse = computed((): {cols: number, zoom: number} => {
     return {cols, zoom: 1.18};
   }
   return {cols, zoom: 1};
+});
+/**
+ * …AND ONE OR TWO ROWS WITH A LONG RULE TAKE THE HEIGHT THAT STOOD EMPTY (`descTier.roomyCaptions`, the acting workspace's own
+ * law): «Перед торговлей можно продвину…» ended there on an empty screen, and this page has no column beside it that would say
+ * the rest (the census, 4K). (The rows are the grid's own: two wide cards never share one.)
+ */
+const roomy = computed((): boolean => {
+  const cells = groups.value.reduce((sum, g) => sum + (g.tiles.length > 1 ? Math.min(2, columns.value) : 1), 0);
+  const lines = Math.max(Math.ceil(cells / columns.value), groups.value.filter((g) => g.tiles.length > 1).length);
+  return sparse.value.zoom > 1 && lines <= 2 && roomyCaptions(lines, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
 });
 const cursor = computed((): number => {
   return Math.min(ui.cursor, Math.max(0, groups.value.length - 1));

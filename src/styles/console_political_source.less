@@ -8,11 +8,10 @@
     &__plate-emblem { width: 1.3rem; height: 1.3rem; object-fit: contain; flex-shrink: 0; }
     /* THE NAME IS THE SUBJECT — THE KICKER YIELDS FIRST (the 4K census, 2026-12-10: «⚙ ДЕЙСТВИЕ ПАРТИИ Индустри… · 1 из 1
        в этом поколении», «Живые…» — the party's or the law's name, the plate's brightest voice, was cut while its
-       tracked-caps kind stood whole). The kicker claims no room of its own (`flex-basis: 0`) and takes the plate's free
-       room first, up to its words; on a short plate it is the one that goes — whole, or not drawn (`.con-whole-or-none()`),
-       never «ДЕЙСТВ…». (A grow weight, never a shrink weight: the order is strict.) */
+       tracked-caps kind stood whole). On a short plate the kicker is the one that goes — whole, or not drawn, never «ДЕЙСТВ…» —
+       and the name takes its place beside the emblem (`.con-kind-and-name()`). */
+    &__plate-title { .con-kind-and-name(1.3rem, .45rem); }
     &__plate-kicker {
-        .con-whole-or-none(1.1rem, 1000);
         font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; opacity: .6;
     }
     &__plate-chip--uses { b { font-size: .66rem; } }

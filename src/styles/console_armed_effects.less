@@ -39,6 +39,24 @@
     > * { flex: 0 0 auto; white-space: nowrap; }
 }
 
+/* A KIND BEFORE A NAME, OR THE NAME ALONE — the same law for a pair whose SECOND word is the subject. Two members of a line, the
+   kicker claiming its room by a grow weight: with the kicker not drawn its room stood empty BEFORE the name, and «Перенаправленные
+   исследования» hung at the far end of its plate from its own emblem (the census, 4K). Here the pair is one box that wraps UPWARD:
+   the name that finds no room beside the kicker takes the line above, the box shows the upper line — the name at its start.
+   The host says `data-whole-or-none`, the children are the kicker and the name, in that order. */
+.con-kind-and-name(@line, @gap) {
+    flex: 0 1 auto;
+    min-width: 0;
+    height: @line;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-content: flex-end;
+    column-gap: @gap;
+    overflow: hidden;
+
+    > * { line-height: @line; white-space: nowrap; }
+}
+
 /* The plate's material — the strip's own plate and the dock's chip. */
 .con-armed-material() {
     overflow: hidden;
