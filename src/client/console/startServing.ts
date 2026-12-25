@@ -29,7 +29,8 @@ import type {AdmissionBlock} from '@/client/console/consolePromptAdmission';
  *  - `wizard`   — the setup wizard's panes (picks, the summary) or the wait for the other seats;
  *  - `step`     — a step it HOSTS stands in it (the sponsor's hand, a prelude's colony grid, a Parliament scene step);
  *  - `beat`     — something moves on it: the materialization, a hero landing, a queue arrival, a seat flight, a deal,
- *                 a hand delivery, a stage's own entry / leave — a bounded beat, never a strand by itself;
+ *                 a hand delivery, a stage's own entry / leave — a bounded beat, never a strand by itself; and the TAIL
+ *                 of its own story, when nothing else is left on it (`ownStory`);
  *  - `outcome`  — an embedded outcome (a reveal, a deck pick) presents in its zone;
  *  - `stage`    — the first-action / bonus-action panel stands;
  *  - `risk`     — the prelude-risk stage stands;
@@ -58,6 +59,17 @@ export type StartServingSignals = {
   risk: boolean,
   /** How many queue items offer a press. */
   focusables: number,
+  /**
+   * THE START STANDS FOR ITS OWN STORY's TAIL: «Head Start»'s gain owed or in the air (`startBonusGain.bonusGainStands`).
+   * The deployment may not settle under it (the tokens come out of the scene's own shelf), so with nothing left to press
+   * the scene is on a beat, bounded by the gain's own due.
+   *
+   * SAID BY THE SCENE, once, for every reader (#119, the bottle's game 268002). The director (#324) and the strand's
+   * judge each knew the tail by a term of their own, the scene went on answering `none`, and the readers of its answer
+   * itself (the leak detector's witness, through it the foreground watchdog) found the shell claiming the foreground for
+   * a start that serves nothing: three passes, and every claim and animation hold of the screen was expired under it.
+   */
+  ownStory: boolean,
 };
 
 /** WHAT THE SCENE SERVES — the first truthful answer, in the order the screen would show it. PURE. */
@@ -83,7 +95,10 @@ export function startServesOf(s: StartServingSignals): StartServes {
   if (s.flowBeat || s.motion || s.stageTransit) {
     return 'beat';
   }
-  return s.focusables > 0 ? 'queue' : 'none';
+  if (s.focusables > 0) {
+    return 'queue';
+  }
+  return s.ownStory ? 'beat' : 'none';
 }
 
 /** Does this answer name a surface the PLAYER can act on / watch (the leak detector's «served»)? */

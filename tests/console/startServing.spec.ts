@@ -9,7 +9,7 @@ import {hostedStepServes, START_YIELDS_FOR_PLACEMENT_BLOCKS, StartServes, StartS
  */
 const rest: StartServingSignals = {
   mode: 'ceremony', yielded: false, nestedStep: false, flowBeat: false, motion: false, outcomePresenting: false,
-  stagePanel: false, stageTransit: false, risk: false, focusables: 0,
+  stagePanel: false, stageTransit: false, risk: false, focusables: 0, ownStory: false,
 };
 
 describe('startServing — what the start serves right now', () => {
@@ -34,6 +34,24 @@ describe('startServing — what the start serves right now', () => {
     expect(startServesOf({...rest, motion: true})).eq('beat');
     expect(startServesOf({...rest, flowBeat: true})).eq('beat');
     expect(startServesOf({...rest, stageTransit: true})).eq('beat');
+  });
+
+  /*
+   * #119 — the bottle's game 268002: Head Start, then a second prelude played last. The game's menu was asked, the start stood for the
+   * gain it owes out of its own shelf and answered `none`: the shell claimed the foreground for it, the witness read the
+   * same answer as «nothing rendered», and on the third pass every claim and animation hold was expired.
+   */
+  it('THE TAIL OF ITS OWN STORY is a beat the scene says ITSELF, one answer for the claim, the witness, the strand and the director', () => {
+    const tail = startServesOf({...rest, ownStory: true});
+    expect(tail).eq('beat');
+    expect(startServesSomething(tail), 'the witness of the foreground\'s claim').is.true;
+    expect(startPresents(tail, true), 'the claim').is.true;
+    expect(startStranded({serves: tail, promptLive: true, servedElsewhere: false}), 'the strand').is.false;
+    // …and it never masks what the scene serves: a press on offer is the queue's, a panel is the stage's.
+    expect(startServesOf({...rest, ownStory: true, focusables: 1})).eq('queue');
+    expect(startServesOf({...rest, ownStory: true, stagePanel: true})).eq('stage');
+    expect(startServesOf({...rest, ownStory: true, yielded: true}), 'the scene does not paint').eq('yielded');
+    expect(startServesOf(rest), 'the gain landed: a start that still stands serves nothing').eq('none');
   });
 
   it('a YIELDED scene serves nothing ITSELF — whoever it yielded to must (the detector does not count it)', () => {
