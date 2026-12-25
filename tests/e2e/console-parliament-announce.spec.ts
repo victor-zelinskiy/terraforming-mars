@@ -49,10 +49,11 @@ async function measure(page: Page) {
           text: Array.from(el.children).map((c) => (c.textContent ?? '').trim()).filter((t) => t !== '').join(' '),
           name: name?.textContent?.trim() ?? '',
           inside: b.left >= pb.left - 0.5 && b.right <= pb.right + 0.5,
-          // …and never under the plate's verb: the facts end before «A Открыть» begins (a painted overlap shipped once).
+          // …and never under the plate's verb: a fact ends before «A Открыть» begins, or stands whole BELOW it — the couch's plate gives the facts
+          // its full width under the head's line (a painted overlap shipped once).
           clearOfOpen: (() => {
             const open = plate!.querySelector('.con-mandatory__open')?.getBoundingClientRect();
-            return open === undefined || b.right <= open.left + 0.5;
+            return open === undefined || b.right <= open.left + 0.5 || b.top >= open.bottom - 0.5;
           })(),
           nameCut: name === null ? false : name.scrollWidth > name.clientWidth + 1,
           nameEllipsis: name === null ? '' : getComputedStyle(name).textOverflow,
@@ -115,7 +116,7 @@ for (const preset of PARLIAMENT_PRESETS) {
       for (const f of m.facts) {
         expect(f.name.length, `${f.kind}: the fact names its object`).toBeGreaterThan(0);
         expect(f.inside, `${preset.id}: the ${f.kind} fact stands inside the plate`).toBe(true);
-        expect(f.clearOfOpen, `${preset.id}: the ${f.kind} fact ends before the plate's verb`).toBe(true);
+        expect(f.clearOfOpen, `${preset.id}: the ${f.kind} fact stands clear of the plate's verb — before it or below it`).toBe(true);
         expect(f.text, 'a fact never repeats the kicker\'s noun or the HUD\'s generation').not.toMatch(/Парламент|поколение/i);
         if (f.nameCut) {
           expect(f.nameEllipsis, `${preset.id}: a cut name is an ellipsis in its own box`).toBe('ellipsis');

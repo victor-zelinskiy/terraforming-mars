@@ -2176,7 +2176,15 @@ html.con-profile-tv {
         column-gap: .6rem;
         row-gap: .1rem;
         .con-mandatory__body { display: contents; }
-        .con-mandatory__open { grid-column: 3; grid-row: 1; }
+        /* (LOW: at its own size it was twice the head's line, and the plate grew 20 px over the first row of the board — the plate's own spec,
+           `console-parliament-announce`, holds it off every space.) */
+        .con-mandatory__open {
+            grid-column: 3;
+            grid-row: 1;
+            padding: .05rem .6rem;
+            font-size: .85rem;
+            .gp-glyph { min-width: 1.3rem; height: 1.3rem; font-size: .8rem; }
+        }
         .con-mandatory__pulse, .con-mandatory__glyph { display: none; }
         .con-mandatory__fact-kicker { letter-spacing: 0; }
     }
