@@ -3008,7 +3008,8 @@ const ceremonyStatusText = computed((): string => {
   }
   switch (f.kind) {
   case 'corp':
-    return translateText('Ready to play');
+    // (A merger is not a play: its press says «Слить», the stage «Слияние», and the line said «Можно разыграть».)
+    return translateText(corpMergePrompt.value !== undefined ? 'Merge the new corporation' : 'Ready to play');
   case 'candidate':
     return translateText('Select one');
   default: {
