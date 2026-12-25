@@ -31,6 +31,7 @@
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import type {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import type {Color} from '@/common/Color';
+import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 
 export type FinalGreeneryViewModel = {
   /** Plants in stock right now. */
@@ -307,7 +308,7 @@ export type FinaleSeat = {color: Color, name: string, state: FinaleSeatState, vi
  * placement triggered is asked of this seat — «ЖДЁМ ОТВЕТА: player2» stood over a row that said player2 waits), waiting for its turn.
  */
 export function finaleQueue(
-  players: ReadonlyArray<{color: Color, name: string, isWaitingForInput?: boolean, waitingForKind?: string}>,
+  players: ReadonlyArray<{color: Color, name: string, isMarsBot?: boolean, isWaitingForInput?: boolean, waitingForKind?: string}>,
   done: ReadonlyArray<Color>,
   viewerColor: Color,
   /** The viewer's own finale is IN PROGRESS (the session stands): their row reads «placing» even while another seat's triggered pick holds the prompt. */
@@ -318,7 +319,7 @@ export function finaleQueue(
     const asked = p.isWaitingForInput === true && p.waitingForKind === 'finalgreenery';
     return {
       color: p.color,
-      name: p.name,
+      name: participantDisplayName(p),
       state: done.includes(p.color) ? 'done' : (asked || (viewer && viewerInFinale)) ? 'placing' : p.isWaitingForInput === true ? 'answering' : 'waiting',
       viewer,
     };
