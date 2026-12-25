@@ -129,9 +129,9 @@ export class ImmigrantCity extends Card implements IProjectCard {
 
   /**
    * The card's OWN follow-up (`bespokePlay`'s `.andThen`): the tile lands first,
-   * then energy production drops 1 step and M€ production drops 2. Surfaced here
-   * so the placement panel states the real net cost — the trigger above adds
-   * exactly 1 M€ production back for this very city.
+   * then energy production drops 1 step and M€ production drops 2. The 1 M€
+   * production the trigger above gives back for this very city is a line of its
+   * own beside them (`tilePlacedPreview` — the engine asks the card being played too).
    */
   public placementPreview(player: IPlayer): ReadonlyArray<BoardFact> {
     return [
@@ -140,7 +140,7 @@ export class ImmigrantCity extends Card implements IProjectCard {
         {description: 'Applied right after the tile is placed.'}),
       placementPreviews.productionChange(player, this, Resource.MEGACREDITS, -2,
         'M€ production paid for this city',
-        {description: 'Applied right after the tile is placed; this card\'s own trigger adds 1 M€ production back.'}),
+        {description: 'Applied right after the tile is placed.'}),
     ];
   }
 

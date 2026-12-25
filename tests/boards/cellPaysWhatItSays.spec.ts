@@ -25,7 +25,7 @@ import {MarsBotCorpId} from '../../src/common/automa/AutomaTypes';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
 import {MiningArea} from '../../src/server/cards/base/MiningArea';
-import {Pets} from '../../src/server/cards/base/Pets';
+import {Fish} from '../../src/server/cards/base/Fish';
 import {ArcadianCommunities} from '../../src/server/cards/promo/ArcadianCommunities';
 import {MiningGuild} from '../../src/server/cards/corporation/MiningGuild';
 import {TharsisRepublic} from '../../src/server/cards/corporation/TharsisRepublic';
@@ -237,12 +237,13 @@ describe('the cell pays what its dossier says', () => {
       const without = boardCellPreview(player, cell, 'city', {tileType: TileType.CITY});
       expect(told(without, 'animal')).eq(0);
       expect([...without.immediateFacts, ...without.ruleFacts].some((fact) => fact.id.endsWith('-skipped')), 'said by name').is.true;
-      const pets = new Pets();
-      player.cardsInHand.push(pets);
-      expect(told(boardCellPreview(player, cell, 'city', {tileType: TileType.CITY, sourceCard: CardName.PETS}), 'animal'),
+      // (A holder that answers no city: the card being played answers its own tile like every card on the table — Pets would hold two.)
+      const fish = new Fish();
+      player.cardsInHand.push(fish);
+      expect(told(boardCellPreview(player, cell, 'city', {tileType: TileType.CITY, sourceCard: CardName.FISH}), 'animal'),
         'the card that lays this tile holds it, though it is still in hand').eq(1);
       player.cardsInHand.pop();
-      player.playedCards.push(pets);
+      player.playedCards.push(fish);
       expect(told(boardCellPreview(player, cell, 'greenery', {tileType: TileType.GREENERY}), 'animal')).eq(1);
     });
 

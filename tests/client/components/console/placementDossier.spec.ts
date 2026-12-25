@@ -723,6 +723,19 @@ describe('placementDossier', () => {
       expect(rowOf(sections, 'reactions')?.delta).to.deep.include({current: 446, resulting: 449});
     });
 
+    it('AN INCOME GOES ON THE SAME WAY: Immigrant City takes two and gives one back for its own city — «5 → 3», then «3 → 4», never «5 → 6»', () => {
+      const income = (id: string, amount: number, o: Partial<BoardFact> = {}) => fact({id, title: id, delta: {
+        icon: 'megacredits', amount: Math.abs(amount), direction: amount < 0 ? 'cost' : 'gain', current: 5, resulting: 5 + amount, production: true}, ...o});
+      const sections = dossierSections(preview({immediateFacts: [income('price', -2), income('own', 1, {tableAnswer: true})]}), 'blue');
+      expect(rowOf(sections, 'spent')?.delta).to.deep.include({current: 5, resulting: 3});
+      expect(rowOf(sections, 'reactions')?.delta).to.deep.include({current: 3, resulting: 4, chained: true, production: true});
+      // (An income of M€ goes below zero; the M€ in stock is another row and never moves with it.)
+      const low = (id: string, amount: number, o: Partial<BoardFact> = {}) => ({...income(id, amount, o), delta: {
+        icon: 'megacredits', amount: Math.abs(amount), direction: amount < 0 ? 'cost' as const : 'gain' as const, current: -3, resulting: -3 + amount, production: true}});
+      const below = dossierSections(preview({immediateFacts: [low('price', -2), low('own', 1, {tableAnswer: true}), mc('stock', 3, {tableAnswer: true})]}), 'blue');
+      expect(below.find((s) => s.key === 'reactions')?.rows.map((r) => [r.delta?.current, r.delta?.resulting])).to.deep.eq([[-5, -4], [458, 461]]);
+    });
+
     it('nothing paid, nothing moved: the figures are the server\'s, untouched — and a production, a scale, a shortfall never count', () => {
       const production = fact({id: 'prod', title: 'M€', delta: {icon: 'megacredits', amount: 1, direction: 'gain', current: 0, resulting: 1, production: true}});
       const shortfall = fact({id: 'cost-deficit', timing: 'warning', category: 'placement-cost', title: 'Cannot afford the placement cost', severity: 'danger',

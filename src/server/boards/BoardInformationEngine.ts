@@ -390,7 +390,7 @@ function boardCellPreviewOf(
   // player's tile-placement triggers pay out — the two things the cell alone
   // can never say. Both are co-located, read-only card hooks.
   facts.push(...sourceCardFacts(player, space, options?.sourceCard, ctx));
-  facts.push(...tileTriggerFacts(player, space, ctx));
+  facts.push(...tileTriggerFacts(player, space, ctx, options?.sourceCard));
   facts.push(...markedAreaFacts(player, space, covering, ctx));
   // …and what answers THOSE gains on each seat's table, read under the row it answers.
   facts.push(...gainReactionLines(player, facts, options?.sourceCard));
@@ -1958,8 +1958,11 @@ function placedTileAdjacencyFacts(player: IPlayer, card: ICard): Array<BoardFact
  * off your ocean, their Tharsis Republic takes M€ production off your city.
  *
  * Facts addressed to another player are classified into "Other players receive".
+ *
+ * …AND THE CARD BEING PLAYED IS ON THE TABLE BEFORE ITS TILE IS (`Player.playCard`): at a cell chosen before the play is sent it still lies in the
+ * hand, and it answers its own tile like every other — Immigrant City's «including this».
  */
-function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewContext): Array<BoardFact> {
+function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewContext, sourceCard?: CardName): Array<BoardFact> {
   // A pure marker never runs the `onTilePlaced` fan-out (Land Claim / an
   // Arcadian marker / the nomads' first landing commit without it), so no
   // trigger may be promised — a survey card's «extra resource from the
@@ -1968,8 +1971,9 @@ function tileTriggerFacts(player: IPlayer, space: Space, ctx: PlacementPreviewCo
     return [];
   }
   const out: Array<BoardFact> = [];
+  const played = [...player.cardsInHand, ...player.preludeCardsInHand].find((card) => card.name === sourceCard);
   for (const owner of player.game.playersInGenerationOrder) {
-    for (const card of owner.tableau) {
+    for (const card of owner === player && played !== undefined ? [...owner.tableau, played] : owner.tableau) {
       // (A tile the World Government lays answers no marker: `Game.addTile` asks the marked area outside the solar phase alone.)
       const facts = card.tilePlacedPreview?.(owner, player, space, ctx)?.filter((fact) => !governmentActs(player.game) || !fact.id.startsWith('marked-area'));
       if (facts !== undefined) {
@@ -2468,7 +2472,7 @@ function moveDestinationPreview(
     // Capital is never promised its own bonus for landing beside itself.
     out.push(...aresAdjacencyFacts(player, to));
     out.push(...sourceCardFacts(player, to, options?.sourceCard, ctx));
-    out.push(...tileTriggerFacts(player, to, ctx));
+    out.push(...tileTriggerFacts(player, to, ctx, options?.sourceCard));
     out.push(...markedAreaFacts(player, to, covering, ctx));
     if (kind === 'ocean-move') {
       // THE MOVE'S OWN TR (TR39's bracket: «you gain TR for this») — stated

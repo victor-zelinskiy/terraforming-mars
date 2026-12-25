@@ -17,6 +17,7 @@ import {MiningRights} from '../../src/server/cards/base/MiningRights';
 import {ArcticAlgae} from '../../src/server/cards/base/ArcticAlgae';
 import {TharsisRepublic} from '../../src/server/cards/corporation/TharsisRepublic';
 import {MiningGuild} from '../../src/server/cards/corporation/MiningGuild';
+import {ImmigrantCity} from '../../src/server/cards/base/ImmigrantCity';
 
 /**
  * The CARD-AWARE half of the placement preview: what the card driving the
@@ -362,6 +363,38 @@ describe('placement preview: card-driven facts', () => {
       const fact = preview.futureScoringFacts.find((f) => f.id === 'place-capital');
       expect(fact, 'Capital ocean VP at the moment of choosing').to.not.be.undefined;
       expect(fact!.vp).to.deep.eq({from: 0, to: 1});
+    });
+  });
+
+  /*
+   * THE CARD BEING PLAYED ANSWERS ITS OWN TILE — it lies on the table before its tile does (`Player.playCard`), and at a cell chosen before the
+   * play is sent it is still in the hand. The walk of the reactors read the table alone: Immigrant City at a staged cell took two of the M€
+   * production and never said the one it gives back for this very city — «5 → 3», and the income came to 4 (a whole game, 2026-12-25,
+   * `truth/promise/production/megacredits`).
+   */
+  describe('a cell chosen BEFORE the play is sent says what the same cell says after it', () => {
+    const cell = () => emptyLandWith(game, (s) => s.bonus.length === 0);
+    const own = (preview: BoardPlacementPreview) => factsFrom(preview, CardName.IMMIGRANT_CITY).filter((f) => f.delta?.production === true)
+      .map((f) => `${f.delta?.icon} ${f.delta?.direction === 'cost' ? '-' : '+'}${f.delta?.amount}`).sort();
+
+    it('Immigrant City: its own +1 for this city stands beside the price, from the hand as from the table', () => {
+      const card = new ImmigrantCity();
+      player.production.override({energy: 1, megacredits: 5});
+      player.cardsInHand = [card];
+      const options = {tileType: TileType.CITY, sourceCard: CardName.IMMIGRANT_CITY};
+      const staged = own(boardCellPreview(player, cell(), 'city', options));
+      expect(staged).to.deep.eq(['energy -1', 'megacredits +1', 'megacredits -2']);
+      player.cardsInHand = [];
+      player.playedCards.push(card);
+      expect(own(boardCellPreview(player, cell(), 'city', options)), 'the live question says the same').to.deep.eq(staged);
+    });
+
+    it('…once: a second city of the same table answers by itself, and a cell nobody plays a card at gains no line', () => {
+      player.playedCards.push(new ImmigrantCity());
+      expect(own(boardCellPreview(player, cell(), 'city', {tileType: TileType.CITY}))).to.deep.eq(['megacredits +1']);
+      player.playedCards.remove(player.playedCards.get(CardName.IMMIGRANT_CITY)!);
+      player.cardsInHand = [new ImmigrantCity()];
+      expect(own(boardCellPreview(player, cell(), 'city', {tileType: TileType.CITY})), 'a card in the hand is not on the table').to.deep.eq([]);
     });
   });
 });
