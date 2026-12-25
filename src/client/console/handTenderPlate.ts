@@ -54,7 +54,7 @@ export function handTenderItems(card: CardModel, player: PublicPlayerModel): Rea
     lunaTradeFederationTitanium: player.canUseTitaniumAsMegacredits === true,
     plants: player.canUsePlantsAsMegacredits === true,
   };
-  const prompt = projectCardPaymentPrompt(cost, tags, grants, player.lastCardPlayed, card.reserveUnits);
+  const prompt = projectCardPaymentPrompt(cost, tags, grants, player.lastCardPlayed, card);
   // (What the play keeps back for after its price is no M€ this mix has.)
   const mc = payableMegacredits(prompt, player);
   if (mc >= cost) {

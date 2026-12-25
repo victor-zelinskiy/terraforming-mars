@@ -272,6 +272,54 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
     wrapper.unmount();
   });
 
+  /*
+   * A PICK AND A PAYMENT OFF ONE CARD (#484 — the Autopilot's player game 278005): Stratospheric Birds takes a floater off a card
+   * and is paid for with Dirigibles' floaters. Dialled to the last one, the payment leaves Dirigibles nothing to give, and
+   * the server would refuse the pick after the press.
+   */
+  it('a payment dialled to the last floater of the picked card lets the pick go; dialled back, the card is a candidate again', async () => {
+    const BIRDS = CardName.STRATOSPHERIC_BIRDS;
+    const holders = [{name: CardName.DIRIGIBLES, resources: 2}, {name: CardName.EXTRACTOR_BALLOONS, resources: 3}];
+    const preview = {...PREVIEW, cardName: BIRDS, branches: [{...PREVIEW.branches[0], steps: [{
+      kind: 'input', amount: -1, input: {type: 'card', title: 'Select card to spend 1 floater from', buttonLabel: 'Spend', min: 1, max: 1, cards: holders},
+    }]}]} as unknown as ActionPreview;
+    const thisPlayer = fakePublicPlayerModel({megacredits: WALLET, tableau: holders});
+    const playerView = fakePlayerViewModel({thisPlayer, players: [thisPlayer], cardsInHand: [{name: BIRDS, calculatedCost: 12}]});
+    storeHandPlayPreview(playerView, BIRDS, preview);
+    const input = {...INPUT, cards: [{name: BIRDS, calculatedCost: 12}]} as unknown as SelectProjectCardToPlayModel;
+    const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView, cardName: BIRDS, input}});
+    await nextTick();
+    type Choice = {id: string, index: number, scope: string};
+    const vm = wrapper.vm as unknown as {
+      allChoices: Array<Choice>, captured: Record<number, {cards: Array<CardName>} | undefined>, payCounts: Record<string, number>, canConfirm: boolean,
+      captureFor(c: Choice, r: unknown): void, playedTargetModelFor(c: Choice): {groups: unknown} | undefined,
+    };
+    const step = vm.allChoices.find((c) => c.scope === 'step')!;
+    const choose = (name: CardName) => vm.captureFor(step, {type: 'card', cards: [name]});
+    const offered = (): string => JSON.stringify(vm.playedTargetModelFor(step));
+
+    vm.payCounts = {floaters: 1};
+    choose(CardName.DIRIGIBLES);
+    await nextTick();
+    expect(vm.captured[step.index]?.cards, 'one floater is left for the play').to.deep.eq([CardName.DIRIGIBLES]);
+    expect(vm.canConfirm).to.eq(true);
+
+    vm.payCounts = {floaters: 2};
+    await nextTick();
+    expect(vm.captured[step.index], 'the last one paid: the pick is open again').to.eq(undefined);
+    expect(vm.canConfirm, 'and holds the play').to.eq(false);
+    expect(offered()).to.contain(CardName.EXTRACTOR_BALLOONS).and.not.contain(CardName.DIRIGIBLES);
+
+    vm.payCounts = {floaters: 0};
+    await nextTick();
+    expect(offered(), 'dialled back, it can give one').to.contain(CardName.DIRIGIBLES);
+    choose(CardName.EXTRACTOR_BALLOONS);
+    vm.payCounts = {floaters: 2};
+    await nextTick();
+    expect(vm.captured[step.index]?.cards, 'another holder is not the payment\'s').to.deep.eq([CardName.EXTRACTOR_BALLOONS]);
+    wrapper.unmount();
+  });
+
   describe('a prewarm MISS', () => {
     const realFetch = globalThis.fetch;
     let answer: (preview: ActionPreview) => void = () => undefined;

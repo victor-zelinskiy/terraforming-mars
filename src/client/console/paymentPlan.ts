@@ -20,7 +20,7 @@
  */
 
 import {DEFAULT_PAYMENT_VALUES, Payment, PaymentOptions} from '@/common/inputs/Payment';
-import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SpendableCardResource, SpendableResource} from '@/common/inputs/Spendable';
+import {CARD_FOR_SPENDABLE_RESOURCE, KeptOnCards, SPENDABLE_CARD_RESOURCES, SpendableCardResource, SpendableResource} from '@/common/inputs/Spendable';
 import {Units} from '@/common/Units';
 import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
@@ -46,6 +46,8 @@ export type PaymentPromptLike = {
    * subtracted from the wallet the panel shows (`PaymentKeep`).
    */
   reserveUnits?: Readonly<Units>,
+  /** …and what must stay on the seat's own cards: the play takes it itself, after the price (`CardModel.keptOnCards`). */
+  keptOnCards?: KeptOnCards,
 };
 
 export type PaymentLane = {
@@ -99,10 +101,9 @@ export function paymentLanes(prompt: PaymentPromptLike, player: PublicPlayerMode
       continue;
     }
     let amount = available[unit] ?? 0;
-    const reservedHere = reserve !== undefined && isStandardUnit(unit) && reserve[unit] > 0;
-    if (reservedHere && reserve !== undefined && isStandardUnit(unit)) {
-      amount = Math.max(amount - reserve[unit], 0);
-    }
+    const kept = isStandardUnit(unit) ? reserve?.[unit] ?? 0 : prompt.keptOnCards?.[unit as SpendableCardResource] ?? 0;
+    const reservedHere = kept > 0;
+    amount = Math.max(amount - kept, 0);
     if (amount <= 0) {
       continue;
     }
@@ -200,12 +201,14 @@ export function projectCardPaymentPrompt(
   tags: ReadonlyArray<Tag>,
   inputOptions: Partial<PaymentOptions>,
   lastCardPlayed: CardName | undefined,
-  reserveUnits: Readonly<Units> | undefined,
+  /** The card's own word on what a payment may not take — whole, so that no caller hands over half of it. */
+  card: Pick<CardModel, 'reserveUnits' | 'keptOnCards'> | undefined,
 ): PaymentPromptLike {
   return {
     amount: cost,
     paymentOptions: projectCardPaymentOptions(tags, inputOptions, lastCardPlayed),
-    reserveUnits,
+    reserveUnits: card?.reserveUnits,
+    keptOnCards: card?.keptOnCards,
   };
 }
 

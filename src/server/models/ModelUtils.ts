@@ -142,6 +142,10 @@ export function cardsToModel(
     if (reserveUnits !== undefined) {
       model.reserveUnits = reserveUnits;
     }
+    const keptOnCards = playCardMetadata?.keptOnCards;
+    if (keptOnCards !== undefined && Object.keys(keptOnCards).length > 0) {
+      model.keptOnCards = keptOnCards;
+    }
     const isSelfReplicatingRobotsCard = isIProjectCard(card) && player.getSelfReplicatingRobotsTargetCards().includes(card);
     if (isSelfReplicatingRobotsCard) {
       model.resources = card.resourceCount;

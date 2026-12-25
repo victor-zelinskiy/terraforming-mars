@@ -50,6 +50,9 @@ export class StratosphericBirds extends ActionCard implements IActionCard {
       },
     });
   }
+  /** «Spend 1 floater from any card» — what `bespokePlay` takes, said to whoever prices the play. */
+  public readonly takesOffACard = {resource: CardResource.FLOATER, count: 1, from: 'self'} as const;
+
   public override bespokeCanPlay(player: IPlayer): boolean {
     const cardsWithFloater = player.getCardsWithResources(CardResource.FLOATER);
     if (cardsWithFloater.length === 0) {

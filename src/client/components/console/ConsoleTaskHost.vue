@@ -2253,7 +2253,7 @@ const pcPrompt = computed((): PaymentPromptLike | undefined => {
   const tags = getCard(card.name)?.tags ?? [];
   return projectCardPaymentPrompt(
     pcCost.value, tags, model.paymentOptions ?? {},
-    props.playerView.thisPlayer.lastCardPlayed, card.reserveUnits);
+    props.playerView.thisPlayer.lastCardPlayed, card);
 });
 const pcLanes = computed((): Array<PaymentLane> => {
   return pcPrompt.value === undefined ? [] : paymentLanes(pcPrompt.value, props.playerView.thisPlayer);

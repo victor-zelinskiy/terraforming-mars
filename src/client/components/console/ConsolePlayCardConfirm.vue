@@ -943,7 +943,7 @@ import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import {ActionPreviewStep, TabbedTargetsStep} from '@/common/models/ActionPreviewModel';
 import {CardResource} from '@/common/CardResource';
 import {isGeneralBranch, sharedLeadingEffects,
-  playComposerFootHints, FootHint, PlayFocusKind, stepCandidatesAfterPicks,
+  playComposerFootHints, FootHint, PlayFocusKind, stepCandidatesAfterPayment, stepCandidatesAfterPicks,
   computePrimaryAction, PrimaryActionState, initialVariantSelection,
   playPrimaryVerb, PlayFocusTarget, PlayDoor, playDoorOf, playCommitVerb, playDoorNextStepKey, heroRewardEffectsOf, agendaWalkNextRows, delegateGrantFollowUpRow, nextRowText, playWarmsParliamentArt, RowTranslator, branchHostsParliamentStep, agendaWalkWhy, AgendaWalkWhy,
   playChoiceMode, PlayChoiceMode, foldCopiedProductionEffects, samePreviewShape,
@@ -956,6 +956,7 @@ import {
   initialCounts, dialLaneCount, payableMegacredits, playKeep,
   paymentCovers, paymentFromCounts, PaymentLane, paymentLanes, projectCardPaymentPrompt,
 } from '@/client/console/paymentPlan';
+import {getSpendablePaymentAmounts} from '@/client/components/payment/paymentModelUtils';
 import {consolePlayCardUi, setConsolePlayCardCommands, resetConsolePlayCardUi, setPlayComposerHostedStep, takePlayComposerStagedDraft} from '@/client/console/consolePlayCardUi';
 import type {PlayComposerDraft} from '@/client/console/stagedPlay';
 import {setWorkspaceFrameStage} from '@/client/console/consoleWorkspaceStack';
@@ -1429,7 +1430,7 @@ const paymentPrompt = computed(() => {
   } catch (err) {
     tags = [];
   }
-  return projectCardPaymentPrompt(cost.value, tags, props.input.paymentOptions ?? {}, thisPlayer.value.lastCardPlayed, card.value?.reserveUnits);
+  return projectCardPaymentPrompt(cost.value, tags, props.input.paymentOptions ?? {}, thisPlayer.value.lastCardPlayed, card.value);
 });
 const payLanes = computed((): Array<PaymentLane> => {
   return paymentLanes(paymentPrompt.value, thisPlayer.value);
@@ -3634,11 +3635,18 @@ function captureFor(c: ComposerChoice, response: unknown | undefined): void {
  * later pick it rules out (`stepCandidatesAfterPicks`) is let go, its row opens again and holds the commit.
  */
 function voidRuledOutPicks(index: number): void {
+  voidPicksRuledOut((step) => step.dedupeFromSteps?.includes(index) === true || step.candidatesAfter?.step === index);
+}
+/** What the earlier picks and the dialled payment leave of a step's candidates — the picker's list and an answer's liveness. */
+function stepCandidatesNow<T extends {name: CardName}>(cards: ReadonlyArray<T>, step: ActionPreviewStep | undefined): ReadonlyArray<T> {
+  return stepCandidatesAfterPayment(stepCandidatesAfterPicks(cards, step, capturedCardNameAt), step,
+    payFree.value ? {} : payCounts.value, (unit) => getSpendablePaymentAmounts(thisPlayer.value)[unit] ?? 0);
+}
+function voidPicksRuledOut(moved: (step: Extract<ActionPreviewStep, {kind: 'input'}>) => boolean): void {
   for (const other of allChoices.value) {
     const step = other.scope === 'step' ? selectedBranch.value?.steps[other.index] : undefined;
     const name = step === undefined ? undefined : capturedCardNameAt(other.index);
-    if (step?.kind !== 'input' || name === undefined || !(step.dedupeFromSteps?.includes(index) === true || step.candidatesAfter?.step === index) ||
-        stepCandidatesAfterPicks([{name}], step, capturedCardNameAt).length > 0) {
+    if (step?.kind !== 'input' || name === undefined || !moved(step) || stepCandidatesNow([{name}], step).length > 0) {
       continue;
     }
     const {[other.id]: _pick, [nestedPickKey(other.id)]: _nested, ...picksNow} = picks.value;
@@ -5122,7 +5130,7 @@ function playedTargetModelFor(choice: ComposerChoice, seedItem?: ConsoleOrItem):
   // one the first copy leaves no production for (`candidatesAfter`).
   const step = choice.scope === 'step' ? selectedBranch.value?.steps[choice.index] : undefined;
   return buildPlayedTargetModel({
-    candidates: stepCandidatesAfterPicks(model.cards, step, capturedCardNameAt),
+    candidates: stepCandidatesNow(model.cards, step),
     ...(bot !== undefined ? {stands: bot} : {}),
     players: props.playerView.players,
     viewerColor: thisPlayer.value.color,
@@ -6084,6 +6092,8 @@ watch(() => espionageProjectionRaw.value, (proj: DeltaEspionageProjectionModel |
     captureFor(c, deltaEspionageStepResponse(proj, undefined, espionageOwnerAnswer.value));
   }
 }, {immediate: true});
+// THE DIAL RULES A PICK OUT TOO (#484): the payment took the last floater off the card the step was to take it from.
+watch(() => payCounts.value, () => voidPicksRuledOut((step) => (step.amount ?? 0) < 0));
 watch(() => props.cardName, () => {
   // A card change folds the R3 «Эффекты» layer instantly (the surface
   // underneath is being replaced — no fold plays).

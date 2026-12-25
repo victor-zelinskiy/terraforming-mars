@@ -99,6 +99,9 @@ export class ScientificBreakthrough extends Card implements IProjectCard {
     });
   }
 
+  /** «Remove 2 data from ANY player's card (mandatory)» — what the removal takes, said to whoever prices the play. */
+  public readonly takesOffACard = {resource: CardResource.DATA, count: DATA_REMOVED, from: 'all'} as const;
+
   /** THE removal (rules 2–4, 7) — the ONE construction the gate, the preview and the play all ask. */
   private removal(player: IPlayer): RemoveResourcesFromCard {
     return new RemoveResourcesFromCard(player, CardResource.DATA, DATA_REMOVED, {
