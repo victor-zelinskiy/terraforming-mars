@@ -57,7 +57,7 @@ describe('the screen census workflow', () => {
     const at = workflow.indexOf('if [ "$TM_E2E_GALLERY_WALK" = \'questions\' ]; then');
     const walk = workflow.slice(at, workflow.indexOf('\n          fi\n', at));
     expect(at, 'the walk').to.be.greaterThan(0);
-    expect(walk).to.contain('npx tsx tests/fuzz/atlasServer.ts --games 300 --notices 80 --from "$((5000000 + 1000 * RUN))"').and.to.contain('TM_E2E_SHARED_SERVER=1');
+    expect(walk).to.contain('npx tsx tests/fuzz/atlasServer.ts --games 900 --notices 80 --from "$((5000000 + 1000 * RUN))"').and.to.contain('TM_E2E_SHARED_SERVER=1');
     expect(walk, 'every part').to.contain('TM_E2E_GALLERY_PART="$PART/6"');
     // (Playwright empties `test-results` as it starts: what it is to read stands elsewhere.)
     expect(walk, 'the atlas stands outside the results').to.contain('TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json"');
