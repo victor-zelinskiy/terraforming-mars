@@ -15,7 +15,7 @@
          beside a short «choose» and above a long chosen graphic: the row
          re-composed itself on every state (and focus) change. -->
     <span class="con-hydro__section-label">
-      {{ $t(labelKey) }}<template v-if="stageLabel !== ''"> · {{ stageLabel }}</template>
+      {{ $t(labelKey) }}<template v-if="stageLabel !== ''">{{ ' ' }}<span class="con-hydro__section-stage">· {{ stageLabel }}</span></template>
     </span>
     <span class="con-hydro__pickrow-body">
       <!-- THE GLYPH SLOT IS PERMANENT; the badge's VISIBILITY follows the
