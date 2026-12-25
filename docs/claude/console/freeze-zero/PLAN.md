@@ -2901,6 +2901,16 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   - **An answer behind the merge's fee** (#414, player game 279005): the server takes the fee, asks its next question, and only then
     pays what the merged corporation's own tag wakes. The fee hid that nothing of it had been paid yet; the rest is a debt
     now, judged when it is paid.
+- **A refusal of the rules is a defect of the page, and the page says so itself** (`transport/answer-refused`). The five refusals of
+  #484 were seen by the player's zero bar alone: the game showed an alert, its journal held nothing, and the walk was filed
+  clean. A refusal with a name (the question moved on, another run, a question with no answer) is a recovery of its own;
+  one with none means that the screen offered an answer that was never possible. It is a defect by the server's own words
+  now, for the pilots, the gates and the field alike.
+- **THE STATE SPACE, OVER THE THREE WORLDS TOGETHER** (79 passes, `autopilotRecord.json`): of the kernel's 369 keys 326 are walked by
+  some world and the other 43 are declared with a reason: test switches, pages that are no game, pointer-only layers, the
+  failure paths of a watchdog. All 20 input types are answered on the screen, and 671 of the 672 cards of the scope are
+  played by a pilot's own hands on the record. What each world alone still lacks (12 · 2 · 4) another one has walked, but for
+  `submit presenting → staged`, which only the bottle has.
 - **A replay under the same number may walk another way.** Game 271021 was clean because the pilot merged Aphrodite, not Viron.
   A clean replay is a proof only where the walk met the moment again: the cards played and the presses are read before
   the word «cured».
