@@ -29,11 +29,11 @@
 
     "Pharmacy Union": "",
     "You start with 54 M€. Draw a Science card.": "Вы начинаете с 54М€. доберите карту с меткой Науки.",
-    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€ or as much as possible. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you MAY put this card face down in your EVENTS PILE to gain 3 TR.": "Эффект: Когда разыгрывается любая метка Микроб, добавьте сюда болезнь. Когда вы разыгрываете метку Науки удалите болезнь отсюда и получите 1 РТ ИЛИ если на этой карте нет болезней можете однократно получить 3 РТ",
+    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€ or as much as possible. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you MAY put this card face down in your EVENTS PILE to gain 3 TR.": "Эффект: Когда разыгрывается любая метка бактерии, добавьте сюда болезнь и потеряйте 4 M€ или сколько возможно. Когда вы разыгрываете метку науки, удалите отсюда болезнь и получите 1 РТ ИЛИ, если болезней здесь нет, можете перевернуть эту карту, чтобы получить 3 РТ",
     "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€ or as much as possible.": "Эффект: Когда разыгрывается любая метка бактерии, добавьте сюда болезнь и потеряйте 4 M€ или сколько возможно.",
     "Effect: When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you MAY put this card face down in your EVENTS PILE to gain 3 TR.": "Эффект: Когда вы разыгрываете метку Науки, удалите отсюда болезнь и получите 1 РТ ИЛИ, если болезней здесь нет, можете положить эту карту рубашкой вверх в стопку событий, чтобы получить 3 РТ.",
     "You start with 54 M€ . When this corporation is revealed, draw a Science card.": "Вы начинаете с 54М€. Когда корпорация входит в игру доберите карту с меткой Науки",
-    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you may turn this card face down to gain 3 TR": "Эффект: Когда разыгрывается любая метка Микроб, добавьте сюда болезнь. Когда вы разыгрываете метку Науки удалите болезнь отсюда и получите 1 РТ ИЛИ если на этой карте нет болезней можете однократно получить 3 РТ",
+    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you may turn this card face down to gain 3 TR": "Эффект: Когда разыгрывается любая метка бактерии, добавьте сюда болезнь и потеряйте 4 M€. Когда вы разыгрываете метку науки, удалите отсюда болезнь и получите 1 РТ ИЛИ, если болезней здесь нет, можете перевернуть эту карту, чтобы получить 3 РТ",
 
     "Comet Aiming": "Обстрел кометами",
     "Action: Spend 1 titanium to add 1 asteroid resource to ANY CARD.": "Действие: Потратьте 1 титан, чтобы добавить астероид на любую карту",
@@ -138,10 +138,10 @@
     "Action: Reveal and place a building or space card from hand here, and place 2 resources on it.": "Действие: Откройте и положите сюда карту с меткой здания или космоса с руки, поместите на неё 2 ресурса.",
 
     "Dusk Laser Mining": "Бурение в сумерках",
-    "Requires 2 science tags. Decrease your energy production 1 step, and increase your titanium production 1 step. Gain 4 titanium.": "Требует 2 метки Науки. Уменьшите своё производство эненргии на 1 и увеличьте своё производство титана на 1. Получите 4 титана",
+    "Requires 2 science tags. Decrease your energy production 1 step, and increase your titanium production 1 step. Gain 4 titanium.": "Требует 2 метки Науки. Уменьшите своё производство энергии на 1 и увеличьте своё производство титана на 1. Получите 4 титана",
 
     "Hi-Tech Lab": "Передовая лаборатория",
-    "Action: Spend any amount of energy to draw the same number of cards. TAKE 1 INTO HAND AND DISCARD THE REST.": "Потратьте любое количество эненргии, чтобы взять столько же карт из колоды. Оставьте себе только одну из них, а остальные сбросьте",
+    "Action: Spend any amount of energy to draw the same number of cards. TAKE 1 INTO HAND AND DISCARD THE REST.": "Потратьте любое количество энергии, чтобы взять столько же карт из колоды. Оставьте себе только одну из них, а остальные сбросьте",
 
     "Mercurian Alloys": "Сплавы меркурия",
     "Effect: Your titanium resources are worth 1 M€ extra.": "Эффект: Ваш титан стоит на 1 М€ дороже",
@@ -162,7 +162,7 @@
     "Effect: You ALSO gain 2 M€ — so your own microbe tag gives you 4 M€ (or 2 M€ and a microbe).": "Эффект: Вы ТАКЖЕ получаете 2 M€ — поэтому за свою метку бактерии вы получаете 4 M€ (или 2 M€ и бактерию).",
 
     "Recyclon": "",
-    "You start with 38 M€ and 1 steel production.": "Вы начинаете c 36 М€ и 1 дополнительным уровнем производства стали",
+    "You start with 38 M€ and 1 steel production.": "Вы начинаете с 38 M€ и производством стали 1",
     "Effect: When you play a building tag, including this, gain 1 microbe to this card, or remove 2 microbes here and raise your plant production 1 step.": "Когда вы разыгрываете метку строителя, включая эту, добавьте сюда 1 бактерию, или удалите отсюда 2 бактерии, чтобы повысить ваше производство растений на 1",
 
     "Philares": "",
@@ -180,7 +180,7 @@
     "Only available when you have no energy": "Доступно, только если у вас нет энергии",
 
     "Arcadian Communities": "",
-    "You start with 40 M€ and 10 steel. AS YOUR FIRST ACTION, PLACE A COMMUNITY [PLAYER MARKER] ON A NON-RESERVED AREA.": "Вы начинаете c 37 М€ и 10 стали. Первым действием разместите СООБЩЕСТВО [свой кубик] на незарезервированном месте на карте",
+    "You start with 40 M€ and 10 steel. AS YOUR FIRST ACTION, PLACE A COMMUNITY [PLAYER MARKER] ON A NON-RESERVED AREA.": "Вы начинаете с 40 M€ и 10 стали. Первым действием разместите СООБЩЕСТВО [свой кубик] на незарезервированном месте на карте",
     "ACTION: PLACE A COMMUNITY (PLAYER MARKER) ON A NON-RESERVED AREA ADJACENT TO ONE OF YOUR TILES OR MARKED AREAS.": "Действие: Разместите СООБЩЕСТВО [свой кубик] на незарезервированном месте по соседству c другим вашим тайлом или СООБЩЕСТОВОМ",
     "EFFECT: MARKED AREAS ARE RESERVED FOR YOU. WHEN YOU PLACE A TILE THERE, GAIN 3 M€.": "Эффект: Никто кроме вас не может размещать тайлы на места с вашими СООБЩЕСВАМИ. Когда вы размещаете тайл в таком месте получайте 3 M€",
 
