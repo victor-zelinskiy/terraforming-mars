@@ -64,6 +64,9 @@ type TruthWindow = {
   __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number, carried?: boolean, project?: boolean},
   /** The last look at the lines of the cell under a standing placement, and the view they stood on. */
   __tmTruthCell?: {chips: ReadonlyArray<ChipRead>, n: number},
+  /** A play stands on its LAST reversible step — its cell on the board, its colony, its resolution — and the press there sends the
+   *  whole of it: the sheet's own lines are half of the promise. */
+  __tmTruthStaged?: () => boolean,
   /** The play sheet a press has left from, while it still stands: its chips are the last press's, not the next one's. */
   __tmTruthSpent?: Element,
   __tmTruthWhere?: () => string,
@@ -182,6 +185,10 @@ export function plantViewWitness(): void {
       }
     }
   };
+  // (The colony and the resolution stand INSIDE the workspace the card is played from; a question of a play already sent stands
+  //  there too, and its sheet is of an older view: it is judged by nothing. «Minority Refuge» of game 311003: the colony said
+  //  «+1», the card «−2» a step before it, and the «−1» they make was called a broken promise.)
+  w.__tmTruthStaged = () => document.querySelector('[data-staged-plate], [data-embed-slot] .con-colfocus, [data-embed-slot] .con-parl') !== null;
   const own = w.fetch.bind(window);
   w.fetch = (async (...args: Parameters<typeof fetch>) => {
     const first = args[0];
@@ -192,7 +199,7 @@ export function plantViewWitness(): void {
     const answering = /\/player\/input(-batch)?$/.test(url);
     const kept = w.__tmTruthSheet;
     const project = document.querySelector('[data-due-price]') !== null;
-    const staged = document.querySelector('[data-staged-plate]') !== null ||
+    const staged = w.__tmTruthStaged!() ||
       (kept?.carried === true && document.querySelector('[data-placement-phase="committing"]') !== null);
     const sheet = staged || project ? kept : undefined;
     const onView = w.__tmTruthView?.n ?? -1;
@@ -360,7 +367,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   if (playSheet === null) {
     w.__tmTruthSpent = undefined;
   }
-  if (document.querySelector('[data-staged-plate]') !== null) {
+  if (w.__tmTruthStaged?.() === true) {
     if (w.__tmTruthSheet?.n === truth.n) {
       w.__tmTruthSheet.carried = true;
     }
