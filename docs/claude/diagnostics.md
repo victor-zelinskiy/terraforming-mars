@@ -149,6 +149,10 @@ instead are CLOSED lists (`UNTOLD_REASONS`, `STORY_INSTEADS`).
   ended in one call. A door stands only where its mismatch means NOBODY shows the unit; a check whose row carries other
   tellers' units of the same response (a reaction stage, a party, a bot's turn) waits for the one-teller ledger
   (stage 8 slice 3) — the worklist is `tests/console/buildFlagPrintBaseline.json`, a reason per row.
+- A host that LETS GO of what it held for a token says whose doing it is, and the type asks for it: the player's cut, or
+  untold with the book's reason and the host's words (`story/storyRelease.ts`; the rail's owners — `railReward.ts`
+  `RAIL_RELEASES`). A flight's units are ended by the engine's own word of it (`story/waveUnits.ts`), with the subject whose
+  tokens they were. What the session's own pass takes down is `cut left`, whatever its teller says.
 - A class is declared ONCE, at module scope, beside its teller, under `<family>:<kebab-name>`
   (`tests/console/storyBookGuard.spec.ts`: a bad id, an id twice, a class nothing tells, a `design(` outside the
   player's setting are red). An e2e test fails on an undeclared untold story on a painted page
