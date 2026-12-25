@@ -6,7 +6,7 @@ import * as path from 'path';
  * A QUESTION'S WORDS HAVE A RUSSIAN LINE. The engine writes a prompt's title, its button and its options in English, and the dictionary answers —
  * or the player reads «Distribute 3 Microbe» in the middle of a Russian game: that title and three more stood without a line, found by
  * accident while another was being read (2026-12-25). The guard reads the words where the engine writes them; a line that no module of the
- * game raises is named below with whose it is.
+ * game raises is named below with whose it is. The JOURNAL's lines are read the same way: five of them had none.
  */
 const ROOT = path.resolve(__dirname, '..', '..');
 const SERVER = path.join(ROOT, 'src', 'server');
@@ -14,7 +14,7 @@ const SERVER = path.join(ROOT, 'src', 'server');
 /** The modules nobody plays here. */
 const NOT_PLAYED = [
   'cards/moon', 'cards/pathfinders', 'cards/ceos', 'cards/starwars', 'cards/underworld', 'cards/community', 'moon', 'pathfinders', 'underworld', 'turmoil',
-  'automa', 'routes', 'database', 'tools',
+  'routes', 'database', 'tools',
 ];
 /** Words of the shared engine that only those modules raise. */
 const THEIRS: Readonly<Record<string, string>> = {
@@ -41,6 +41,7 @@ const TEXT = `(?:'((?:[^'\\\\\\n]|\\\\.)*)'|"((?:[^"\\\\\\n]|\\\\.)*)")`;
 const PLACES = [
   String.raw`\bmessage\(\s*`, String.raw`\bnew Select\w+\(\s*`, String.raw`\bnew Select\w+\(\s*[^,()'"]+,\s*`, String.raw`\bsetTitle\(\s*`,
   String.raw`\btitle:\s*`, String.raw`\btradeoff:\s*`, String.raw`\bbuttonLabel:\s*`,
+  String.raw`\b(?:game|player|this|owner|bot|marsBot)\.log\(\s*`,
 ];
 
 /** The words of one source, comments aside. A piece of a sentence built at run time («'Claim - ' + name») ends with a space: its whole is the key. */
@@ -64,7 +65,7 @@ function keysOf(value: unknown): Array<string> {
   return typeof value !== 'object' || value === null ? [] : Object.entries(value).flatMap(([key, inner]) => [key, ...keysOf(inner)]);
 }
 
-describe('a question\'s words have a Russian line', () => {
+describe('a question\'s words and the journal\'s have a Russian line', () => {
   const locale = path.join(ROOT, 'src', 'locales', 'ru');
   const known = new Set(fs.readdirSync(locale).filter((f) => f.endsWith('.json')).flatMap((f) => keysOf(JSON.parse(fs.readFileSync(path.join(locale, f), 'utf8')))));
   const said = new Map<string, string>();
@@ -74,7 +75,7 @@ describe('a question\'s words have a Russian line', () => {
     }
   }
 
-  it('every title, button and option the engine writes', () => {
+  it('every title, button, option and line of the journal the engine writes', () => {
     expect(said.size, 'the words are read').to.be.greaterThan(300);
     expect([...said].filter(([words]) => !known.has(words) && THEIRS[words] === undefined).map(([words, file]) => `${file}: «${words}»`)).to.deep.equal([]);
   });
@@ -83,13 +84,14 @@ describe('a question\'s words have a Russian line', () => {
     expect(Object.keys(THEIRS).filter((words) => !said.has(words) || known.has(words))).to.deep.equal([]);
   });
 
-  it('CONTROL — the four that stood without a line are read from their own form', () => {
+  it('CONTROL — what stood without a line is read in its own form', () => {
     expect(questionWords(`
       .setTitle(this.options.distributeTitle ?? message('Distribute \${0} \${1}', (b) => b.number(1)))
       new SelectPlayer(playersWithCards, 'Select player to discard a card', 'Select')
       new SelectColony('Select colony to gain trade income from', 'Select', open)
       // message('a comment says nothing')
       new SelectOption('Claim - ' + milestone.name)
-    `)).to.have.members(['Distribute ${0} ${1}', 'Select player to discard a card', 'Select colony to gain trade income from']);
+      this.log('\${0} instantly wins', (b) => b.player(bot))
+    `)).to.have.members(['${0} instantly wins', 'Distribute ${0} ${1}', 'Select player to discard a card', 'Select colony to gain trade income from']);
   });
 });
