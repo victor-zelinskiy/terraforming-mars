@@ -115,7 +115,7 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     const roomy = (names: ReadonlyArray<CardName>) => {
       const {wrapper} = mountUnderHost(seat(names));
       const root = wrapper.find('.con-dgal');
-      const said = {roomy: root.classes().includes('con-roomy'), rules: wrapper.findAllComponents(GroupStub).flatMap((g) => g.props('group').tiles.map((tile: ConsoleActionTile) => slotRuleText(tile).length))};
+      const said = {roomy: root.classes().includes('con-roomy'), page: root.classes().includes('con-roomy-page'), rules: wrapper.findAllComponents(GroupStub).flatMap((g) => g.props('group').tiles.map((tile: ConsoleActionTile) => slotRuleText(tile).length))};
       wrapper.unmount();
       return said;
     };
@@ -125,8 +125,12 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     expect(roomy([CardName.BIRDS]).roomy, 'nothing to make room for').to.eq(false);
     const full = roomy([CardName.SEARCH_FOR_LIFE, CardName.BIRDS, CardName.AI_CENTRAL, CardName.DEVELOPMENT_CENTER, CardName.FISH, CardName.LIVESTOCK, CardName.PETS, CardName.PREDATORS, CardName.ANTS]);
     expect(full.roomy, 'a full page').to.eq(false);
+    expect(full.page, 'the full page has its own, smaller room').to.eq(true);
+    expect(long.page, 'never both').to.eq(false);
+    expect(roomy([CardName.BIRDS, CardName.FISH, CardName.LIVESTOCK, CardName.PETS, CardName.PREDATORS, CardName.ANTS, CardName.TARDIGRADES]).page, 'a full page of short rules').to.eq(false);
     consoleLayoutState.profile = 'handheld';
-    expect(roomy([CardName.SEARCH_FOR_LIFE]).roomy, 'the handheld keeps its own page').to.eq(false);
+    const small = roomy([CardName.SEARCH_FOR_LIFE]);
+    expect([small.roomy, small.page], 'the handheld keeps its own page').to.deep.eq([false, false]);
   });
 
   it('no action cards: a composed empty state and one line — no page, no legend, no «Inspect» on the bar', () => {

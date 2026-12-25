@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.zoom > 1, 'con-roomy': roomy}" :data-dossier-gallery="groups.length"
+  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.zoom > 1, 'con-roomy': roomy, 'con-roomy-page': roomyPage}" :data-dossier-gallery="groups.length"
        :style="{'--dgal-cols': sparse.cols, '--dgal-rows': rows, '--dgal-zoom': sparse.zoom}">
     <div v-if="groups.length > 0" class="con-dgal__page" :key="page">
       <div v-for="at in pageIndices" :key="groups[at].key" class="con-dgal__tile"
@@ -193,6 +193,16 @@ const roomy = computed((): boolean => {
   const cells = groups.value.reduce((sum, g) => sum + (g.tiles.length > 1 ? Math.min(2, columns.value) : 1), 0);
   const lines = Math.max(Math.ceil(cells / columns.value), groups.value.filter((g) => g.tiles.length > 1).length);
   return sparse.value.zoom > 1 && lines <= 2 && roomyCaptions(lines, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
+});
+/**
+ * …AND A FULL PAGE HAS ROOM TOO, a smaller one: three rows of the ordinary tile leave a quarter of the couch's page empty under
+ * them, and «Понизьте одно своё производство на 1 и повысьте произво…» ended over it (the stand's picture, 4K). A page with a
+ * long rule takes a tile of five lines — three such rows are what the page holds. (Every page of the seat alike: the tiles keep
+ * their height when the page turns.)
+ */
+const roomyPage = computed((): boolean => {
+  return sparse.value.zoom === 1 && consoleLayoutState.profile !== 'handheld' &&
+    roomyCaptions(rows.value, groups.value.flatMap((g) => g.tiles.map(slotRuleText)));
 });
 const cursor = computed((): number => {
   return Math.min(ui.cursor, Math.max(0, groups.value.length - 1));
