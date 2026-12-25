@@ -60,6 +60,9 @@ describe('the law of the fold — source guard', () => {
       ENGINE,
       'src/client/console/resourceTransfer/railReward.ts',
       'src/client/console/resourceTransfer/resourceTransferDirector.ts',
+      // A told flight (`runToldTransfers`) hears the departure to say its telling began, and hands the caller's `onLeft` on: it
+      // owns no surface — whoever folds one passed that `onLeft`, and is read here by its own line.
+      'src/client/console/resourceTransfer/toldTransfers.ts',
       // The card-reaction director COMPOSES two `RailAnswerFlight`s (their `onLeft` chained) and folds no surface itself —
       // the host that takes the composed flight (the hero, the action rail) is the one that asks `surfaceClear`.
       'src/client/console/cardReaction/cardReactionDirector.ts',
