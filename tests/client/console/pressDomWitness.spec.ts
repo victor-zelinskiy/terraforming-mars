@@ -143,12 +143,61 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
       await answer();
       dispatchConsoleIntent(A);
       await answer();
-      expect(inputEchoSnapshot().confirmByVerb, 'each press under its own A; the disabled one under none').to.deep.equal({
+      expect(inputEchoSnapshot().takenByVerb, 'each press under its own A; the disabled one under none').to.deep.equal({
         Open: {unmoved: 1, moved: 0}, Fund: {unmoved: 1, moved: 0},
       });
     } finally {
       off();
       bar.remove();
+    }
+  });
+
+  it('every OTHER button the bar offers is a promise too — judged from its press to its RELEASE; an unoffered one, a bumper, a dropped press under none', async () => {
+    const offer = (button: string, label: string): HTMLElement => {
+      const cmd = document.createElement('div');
+      cmd.className = 'con-cmdbar__cmd';
+      cmd.setAttribute('data-cmd', button);
+      cmd.setAttribute('data-cmd-label', label);
+      document.body.appendChild(cmd);
+      return cmd;
+    };
+    const cmds = [offer('secondary', 'Inspect'), offer('triggerR', 'Actions'), offer('bumperL', 'Tab')];
+    const page = document.createElement('div');
+    document.body.appendChild(page);
+    let act: 'nothing' | 'on release' = 'nothing';
+    let taken = true;
+    const off = registerConsoleIntentHandler((intent) => {
+      if (act === 'on release' && intent.kind === 'release') {
+        page.classList.toggle('opened'); // (a tap told from a hold: its act is the release's)
+      }
+      return taken;
+    });
+    const tap = async (button: 'secondary' | 'inspect' | 'triggerR' | 'bumperL'): Promise<void> => {
+      dispatchConsoleIntent({kind: 'press', button});
+      await answer(); // (the thumb takes longer than two frames)
+      dispatchConsoleIntent({kind: 'release', button});
+      await answer();
+    };
+    try {
+      await tap('secondary');
+      expect(inputEchoSnapshot().takenByVerb).to.deep.equal({'secondary|Inspect': {unmoved: 1, moved: 0}});
+      act = 'on release';
+      await tap('secondary');
+      expect(inputEchoSnapshot().takenByVerb, 'what the release does is the press\'s').to.deep.equal({'secondary|Inspect': {unmoved: 1, moved: 1}});
+      act = 'nothing';
+      await tap('inspect'); // not offered
+      await tap('bumperL'); // a ring's wall is an honest no-op
+      taken = false;
+      await tap('triggerR'); // nobody took it
+      taken = true;
+      cmds[1].classList.add('con-cmdbar__cmd--disabled');
+      await answer();
+      await tap('triggerR'); // blocked, with its reason
+      expect(inputEchoSnapshot().takenByVerb).to.deep.equal({'secondary|Inspect': {unmoved: 1, moved: 1}});
+    } finally {
+      off();
+      cmds.forEach((cmd) => cmd.remove());
+      page.remove();
     }
   });
 
@@ -173,7 +222,7 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
       dispatchConsoleIntent(A);
       dispatchConsoleIntent(A);
       await answer();
-      expect(inputEchoSnapshot().confirmByVerb, 'a viewer with no A of its own: the press promised nothing').to.deep.equal({});
+      expect(inputEchoSnapshot().takenByVerb, 'a viewer with no A of its own: the press promised nothing').to.deep.equal({});
       // …and a viewer that DOES offer an A (the play-from-hand parity, the receive bridge): the press is its.
       const own = document.createElement('button');
       own.className = 'con-zoom__btn con-zoom__btn--play';
@@ -183,19 +232,19 @@ describe('a taken A is judged by the page it changed (contract 2\'s witness)', (
       await answer();
       dispatchConsoleIntent(A);
       await answer();
-      expect(inputEchoSnapshot().confirmByVerb, 'booked under the viewer\'s own A').to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
+      expect(inputEchoSnapshot().takenByVerb, 'booked under the viewer\'s own A').to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
       // (A blocked verb of the viewer — the vote that cannot be sent — carries its reason and promises nothing.)
       own.setAttribute('aria-disabled', 'true');
       await answer();
       dispatchConsoleIntent(A);
       await answer();
-      expect(inputEchoSnapshot().confirmByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
+      expect(inputEchoSnapshot().takenByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}});
       // The viewer closed: the bar is the offer again.
       viewer.remove();
       await answer();
       dispatchConsoleIntent(A);
       await answer();
-      expect(inputEchoSnapshot().confirmByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}, 'Perform': {unmoved: 1, moved: 0}});
+      expect(inputEchoSnapshot().takenByVerb).to.deep.equal({'Play card': {unmoved: 1, moved: 0}, 'Perform': {unmoved: 1, moved: 0}});
     } finally {
       off();
       viewer.remove();

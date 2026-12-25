@@ -692,6 +692,29 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(bottle.rebuildsAsked(), 'asked once').to.equal(1);
   });
 
+  it('15b · A CURSOR THAT WAS THERE AND IS NOT is named by the shadow — once, on the screen it stood on; a screen left alone is silent', async () => {
+    const table = await bottleServer().bootFixture(FIXTURE);
+    bottle = await bootBottle(table);
+    await bottle.advance(6_000);
+    const cursors = () => (bottle as ConsoleBottle).journal().filter((entry) => (entry.cause?.cls ?? '').startsWith('cursor/'));
+    await bottle.press('KeyQ');
+    await bottle.advance(8_000);
+    expect(bottle.frames().at(-1), 'the milestones stand').to.match(/^milestones:/);
+    const carriers = () => [...document.querySelectorAll('.con-ma [class*="--focused"]')];
+    expect(carriers().length, 'the premise: a cursor stands in them').to.be.greaterThan(0);
+    expect(cursors(), 'a screen with its cursor is silent').to.deep.equal([]);
+    // THE PLANT: the class goes, and nothing else — the surface has no reason to paint it again.
+    for (const el of carriers()) {
+      el.className = el.className.split(/\s+/).filter((name) => !name.endsWith('--focused')).join(' ');
+    }
+    await bottle.advance(12_000);
+    const named = cursors();
+    say(`the cursor: ${named.map((entry) => entry.text.slice(0, 160)).join(' | ')}`);
+    expect(named.length, 'named ONCE for the screen').to.equal(1);
+    expect(named[0].cause?.cls).to.equal('cursor/lost/gone/milestones:browse');
+    expect(named[0].cause?.tier, 'a shadow').to.equal('info');
+  });
+
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {
     const table = await bottleServer().bootFixture(FIXTURE);
     bottle = await bootBottle(table);

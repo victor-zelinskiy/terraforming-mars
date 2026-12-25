@@ -70,5 +70,6 @@ describe('a screen\'s offered A is answered — or said unanswered (#294; a book
   it('the class is structural words only — never an amount', () => {
     expect(unansweredIntentClass('Buy ${0}', 'card')).to.equal('buy-n:card');
     expect(unansweredIntentClass('Place a greenery', 'or')).to.equal('place-a-greenery:or');
+    expect(unansweredIntentClass('secondary|Inspect', 'card'), 'another button\'s verb names its button').to.equal('secondary-inspect:card');
   });
 });
