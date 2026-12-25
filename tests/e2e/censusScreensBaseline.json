@@ -762,6 +762,9 @@
     },
     "text/echo/span.journal-player__name/span.con-journal__filterpop-label": {
       "accepted": "the journal's filter lists the seats it can keep, over the rows that name the same seats — a choice beside its subject, never one fact told twice"
+    },
+    "text/overlap/span.journal-text/span.con-journal__filterpop-label": {
+      "accepted": "the journal's filter is an opaque window over the rows it filters: the row goes on under it, and nothing of it reads through (two pictures judged by eye)"
     }
   }
 }

@@ -272,6 +272,8 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
         if (door === 'games' || door === 'campaigns') {
           await menuPress(page, 'KeyC', 900); // (L3: the finished ones)
           await note(`«${door}», the finished`);
+        } else if (door === 'playground') {
+          // (The developer's stands behind it are no screens of the game.)
         } else if (door === 'options') {
           // (A on a row CHANGES it — the display's own profile first: the settings are looked at, a tab at a time.)
           for (let i = 1; i < await page.locator('.con-set__tab').count(); i++) {
@@ -475,9 +477,16 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       await note('the results, on their way');
       // (A card still owed stands over the results of a game opened after its end, and takes every press first.)
       const owed = page.locator('.con-reveal');
-      for (let i = 0; i < 12 && await owed.count() > 0; i++) {
-        await note(`a card over the results, press ${i + 1}`);
-        await press(page, 'Enter', 1500);
+      // (A batch rises when the one before it has flown: between the two nothing stands, and the results are not the player's yet.)
+      for (let i = 0, quiet = 0; i < 24 && quiet < 3; i++) {
+        if (await owed.count() > 0) {
+          quiet = 0;
+          await note(`a card over the results, press ${i + 1}`);
+          await press(page, 'Enter', 1500);
+        } else {
+          quiet++;
+          await settle(page, {timeoutMs: 10_000});
+        }
       }
       await press(page, 'KeyX', 900);
       await expect(page.locator('.con-eg__actions'), 'the results are settled').toHaveCount(1, {timeout: 60_000});
