@@ -171,6 +171,14 @@ describe('ConsoleMaScreen — the claimable milestone reads at a glance', () => 
     expect(none.find('.con-ma').classes()).not.contains('con-ma--offer');
   });
 
+  it('an award nobody can sponsor any more has no count from the server: «—» on your plate, never a zero', () => {
+    const w = mountScreen('awards', 0, AWARDS.map((it, i) => i === 3 ? {...it, scores: [], myScore: 0, raceTone: 'empty', slotsExhausted: true} : it));
+    const plates = w.findAll('.con-ma__race-value').map((plate) => plate.text());
+    expect(plates[3]).to.eq('—');
+    expect(plates.filter((text) => text === '1').length, 'the others keep their number').to.eq(AWARDS.length - 1);
+    expect(w.find('[data-ma-score="award/Thermalist/red"]').exists(), 'nothing claims to be the server\'s number').is.false;
+  });
+
   it('an AWARD is never an offered tile (P29 — its accent is the header tray\'s next slot)', () => {
     const w = mountScreen('awards', 0, AWARDS.map((it) => ({...it, available: true})));
     expect(w.find('[data-ma-claimbar]').exists()).is.false;
