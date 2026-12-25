@@ -158,7 +158,8 @@
    carousel's bigger, transition-less kick (a 1.1 snap on this one slot made
    its cover land on a different line and size from its income neighbours). */
 .con-cards__strip .con-reveal__bonus-zone > .con-cards__slot {
-    zoom: var(--con-cards-zoom, 1);
+    --con-slot-z: var(--con-cards-zoom, 1);
+    zoom: var(--con-slot-z);
     transition:
         transform calc(260ms * var(--motion-scale, 1)) @con-ease-standard,
         box-shadow calc(260ms * var(--motion-scale, 1)) @con-ease-standard;

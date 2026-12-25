@@ -3717,7 +3717,8 @@ html.con-reduced-motion {
         padding: 1.8rem 1.5rem 2rem;
 
         > .con-cards__slot {
-            zoom: var(--con-cards-zoom, 1);
+            --con-slot-z: var(--con-cards-zoom, 1);
+            zoom: var(--con-slot-z);
             margin: 0;
         }
     }
@@ -25400,7 +25401,7 @@ html.con-scale-focus-oceans .global-numbers-oceans {
             column-gap: .9rem;
             padding: 1.4rem .8rem .6rem;
 
-            > .con-cards__slot { zoom: var(--con-cards-grid-zoom, 0.8); }
+            > .con-cards__slot { --con-slot-z: var(--con-cards-grid-zoom, 0.8); zoom: var(--con-slot-z); }
             /* Scale-ONLY focus emphasis in the grid: the translateY lift
                climbed row 1 into the header/pick counter once the premium
                face grew the rows — the glow ring + the gliding focus frame
@@ -25472,17 +25473,20 @@ html.con-scale-focus-oceans .global-numbers-oceans {
             /* The pose scales by the ARRIVAL GATE (TR58 — `--con-cursor-gate`, 0 under a root whose cards are still
                dealing in): the ring and the lift come in on this slot's own transition once the root lets go. */
             transform: translateY(calc(-.3rem * var(--con-cursor-gate, 1))) scale(calc(1 + .08 * var(--con-cursor-gate, 1)));
+            /* (THE RING IS ONE WIDTH ON EVERY CARD: the slot is zoomed by the fit and by the couch's scale, and a rem inside it
+               is counted with both — one big card of the start's draw wore a ring of 19 px of a 4K screen beside the 5 of a row
+               of three. Divided back out, as the lift is: `--con-slot-z`, said by whoever zooms the slot.) */
             box-shadow:
-                0 0 0 calc(var(--con-focus-ring) * var(--con-cursor-gate, 1)) rgba(red(@con-cyan), green(@con-cyan), blue(@con-cyan), calc(.85 * var(--con-cursor-gate, 1))),
+                0 0 0 calc(var(--con-focus-ring) / var(--con-slot-z, 1) * var(--con-cursor-gate, 1)) rgba(red(@con-cyan), green(@con-cyan), blue(@con-cyan), calc(.85 * var(--con-cursor-gate, 1))),
                 0 0 1.5rem rgba(red(@con-cyan), green(@con-cyan), blue(@con-cyan), calc(.28 * var(--con-cursor-gate, 1)));
             z-index: 3;
             --con-cursor-zdelay: 0s;
         }
         &--picked {
-            box-shadow: 0 0 0 .1rem fade(@con-mint, 85%);
+            box-shadow: 0 0 0 calc(.1rem / var(--con-slot-z, 1)) fade(@con-mint, 85%);
         }
         &--focused&--picked {
-            box-shadow: 0 0 0 .1rem fade(@con-mint, 90%), 0 0 0 .2rem fade(@con-cyan, 55%), 0 0 1.5rem fade(@con-mint, 28%);
+            box-shadow: 0 0 0 calc(.1rem / var(--con-slot-z, 1)) fade(@con-mint, 90%), 0 0 0 calc(.2rem / var(--con-slot-z, 1)) fade(@con-cyan, 55%), 0 0 1.5rem fade(@con-mint, 28%);
         }
         &--disabled > :is(.card-container, .pcard) {
             opacity: 0.55;
@@ -25495,7 +25499,8 @@ html.con-scale-focus-oceans .global-numbers-oceans {
        no per-focus smooth-scroll churn (Steam Deck perf). Set ONCE per prompt /
        resize, never per focus move. Grid mode keeps its own wrapping zoom. */
     &__strip:not(.con-cards__strip--grid) > .con-cards__slot {
-        zoom: var(--con-cards-zoom, 1);
+        --con-slot-z: var(--con-cards-zoom, 1);
+        zoom: var(--con-slot-z);
     }
     /* P15: the per-card cost overlay is GONE (it sat over the card's own
        printed cost) - the purchase math lives in the pickline / economy
@@ -39780,9 +39785,9 @@ html.con-profile-handheld {
            fullscreen is the detailed read. Both zooms are fit-computed on
            the start scene (fallbacks = the pre-fit static values); the
            grid's scale-only focus needs less headroom than the row's lift. */
-        &__strip:not(.con-cards__strip--grid) > .con-cards__slot { zoom: var(--con-cards-zoom, 0.88); }
+        &__strip:not(.con-cards__strip--grid) > .con-cards__slot { --con-slot-z: var(--con-cards-zoom, 0.88); zoom: var(--con-slot-z); }
         &__strip--grid { row-gap: 1.3rem; column-gap: .6rem; padding: 1.1rem .6rem .4rem; }
-        &__strip--grid > .con-cards__slot { zoom: var(--con-cards-grid-zoom, 0.62); }
+        &__strip--grid > .con-cards__slot { --con-slot-z: var(--con-cards-grid-zoom, 0.62); zoom: var(--con-slot-z); }
         &__pickband { font-size: .575rem; padding: .1rem .5rem; top: -.5rem; }
         &__reason { font-size: .6rem; }
     }
