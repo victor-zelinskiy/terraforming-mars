@@ -770,6 +770,12 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *  · 2081000950 (#480) — a data Diverted Research laid down before the tile, paid behind it.
    *  · 2082001007 — MarsBot's Lakefront Resorts answered the ocean with one of its own, and the storms' rating was the bot's;
    *  · 2082030288 — the World Government's ocean on a cell Arcadian Communities had marked: the cell said the area's three M€.
+   * …and THE NIGHT OF 2026-12-25 (two keys seen again behind their cures — a second root under each):
+   *  · 2081210050 (#428) — the North Pole under Development Craze again, by the greenery's standard project: its 23 M€ are taken by
+   *    the press on the cell, and the dossier counted them as free for the second bill. The standing prompt's own plan is read now;
+   *  · 2081220855 (#454) — no defect of the game: Lava Flows on Hellas, and the ocean its cell prints opened the judge's count again
+   *    behind the card's own tile. The cut stays where the rule puts it;
+   *  · 2081221057 (#460) — Special Permit's four plants over a MarsBot corporation card that held fewer, held by a game too.
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -781,7 +787,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
   }
   for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
     2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950,
-    2082001007, 2082030288]) {
+    2082001007, 2082030288, 2081210050, 2081220855, 2081221057]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');
