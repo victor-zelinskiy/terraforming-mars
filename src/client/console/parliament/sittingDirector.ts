@@ -115,7 +115,9 @@ import {externalDrawState, isExternalDrawBusy} from '@/client/console/externalDr
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {letRulingChangeParkGo} from '@/client/console/parliament/rulingChangeDraw';
-import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {FlightStage, flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {workspaceFrameParked} from '@/client/console/consoleWorkspaceStack';
 import {declareStory} from '@/client/console/story/storyBook';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
@@ -1027,6 +1029,12 @@ function iconOriginsOn(el: HTMLElement, specs: ReadonlyArray<ResourceTransferSpe
   return resolveGainIconOrigins(resolveActionCommitAnchors(el, undefined), specs);
 }
 
+/** The sitting's own stage: the player's look over it, and the player's «свернуть» under a wave about to leave (#503). */
+const SITTING_WAVE_STAGE: FlightStage = {
+  coveredByPlayer: playersOwnScreen,
+  takenDown: () => (workspaceFrameParked('parliament') ? 'collapse' : undefined),
+};
+
 /** One wave: `rewards`' chips from their origins on `sourceEl` to their rail rows; each touchdown releases its own hold. */
 function launchWave(runState: StageRun, rewards: ReadonlyArray<OwedReward>, sourceEl: HTMLElement, sourceSelector: string): Promise<void> {
   const specs = rewards.map((r) => r.spec);
@@ -1042,7 +1050,7 @@ function launchWave(runState: StageRun, rewards: ReadonlyArray<OwedReward>, sour
         markRewardLanded(reward);
       }
     },
-  });
+  }, SITTING_WAVE_STAGE);
   trackWave(runState, wave);
   return wave;
 }
