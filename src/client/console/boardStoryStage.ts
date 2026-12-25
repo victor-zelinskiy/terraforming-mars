@@ -19,7 +19,10 @@
  *     A PLAYER WHO IS ASKED DOES NOT WAIT FOR IT AT ALL (`playerIsAsked`): the rail is what they choose by. A question on a
  *     screen that keeps the board out of view lets the rows go in `ASKED_DUE_MS` — the story cannot be told under it, and
  *     its due, half a minute, was as long as the choice: the delegates' vote of a Venus trade stood over a rating of 14
- *     and 113 M€ where the player had 15 and 115 (the 4K census, 2026-12-13). Answered sooner, the story waits on. It is an
+ *     and 113 M€ where the player had 15 and 115 (the 4K census, 2026-12-13). THE SAME QUESTION OVER THE STORY'S OWN END
+ *     (`endCovered`): the board is in view and the plate stands on the marker the token leaves — the Venus bonus asked by the
+ *     very step whose rating waits; thirty-two seconds of a choice made over a rating one short, then a defect's line (#490,
+ *     #491, the browser's game 298020). Answered sooner, the story waits on. It is an
  *     end by design, not a bound reached: the trail notes it, no line is said.
  *  4. ONE BUDGET PER ENTRY: a wait taken up again (a cover that came inside the marker's breath) owes, bounds and names
  *     what is LEFT (`BoardStageBudget`).
@@ -81,6 +84,8 @@ export type BoardStageSpec<V extends string> = {
   redrive: () => void,
   /** The story has begun beside the park's drain (the marker already on its way). */
   telling?: () => boolean,
+  /** The board is in view and a surface over it covers the very END the story is told from (a DOM read — looked at by the wait's own tick). */
+  endCovered?: () => boolean,
   diagnose: () => unknown,
   /** What the stage stands on right now — for the ceiling's line. */
   standing: () => string,
@@ -140,12 +145,20 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   spec.debt.current = mine;
   const node = beginCeilingWait({id: spec.wait, owner: spec.owner, what: spec.what, maxMs: dueMs + STORY_TELLING_GRACE_MS, detail: spec.standing()});
   const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer(), (why) => node.heldByPlayer(why), {immediate: true});
-  // The question over a board out of view (law 3): its own short due, taken back when it is answered or the board returns.
+  // (The end's cover is read off the DOM, which no watcher hears: a look of the beat's run writes it down.)
+  const endUnderCover = shallowRef(spec.endCovered?.() === true);
+  const endCovered = spec.endCovered;
+  const stopLooking = endCovered === undefined ? undefined : spec.run.every(LEDGER_TICK_MS, `${spec.what} — is its end covered`, () => {
+    endUnderCover.value = endCovered();
+    return true;
+  });
+  // The question over a board out of view, or over the story's own end (law 3): its own short due, taken back when it is
+  // answered or the stage returns.
   let takeAskedBack: (() => void) | undefined;
   let askedOut = false;
-  const offAsked: WatchStopHandle = watch(() => playerIsAsked() && boardOutOfViewForStory() !== undefined, (asked) => {
+  const offAsked: WatchStopHandle = watch(() => playerIsAsked() && (boardOutOfViewForStory() !== undefined || endUnderCover.value), (asked) => {
     takeAskedBack?.();
-    takeAskedBack = !asked ? undefined : spec.run.after(ASKED_DUE_MS, `${spec.what} — the player chooses over a board out of view`, () => {
+    takeAskedBack = !asked ? undefined : spec.run.after(ASKED_DUE_MS, `${spec.what} — the player chooses over it`, () => {
       askedOut = true;
       due.value = true;
       spec.onDue?.();
@@ -175,6 +188,7 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   }
   offPlayer();
   offAsked();
+  stopLooking?.();
   takeAskedBack?.();
   budget.owedMs += mine.owedMs() ?? clock.now() - openedAt;
   budget.closedAt = clock.now();

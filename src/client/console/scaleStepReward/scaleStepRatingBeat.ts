@@ -599,6 +599,7 @@ async function waitForStage(e: Entry, budget: BoardStageBudget, owner: FlowScope
     redrive: () => {
       scaleStepRatingState.nudge++;
     },
+    endCovered: scaleStepRatingMarkerCovered,
     // (The park let the value go and the marker is on its way to it: the rating's own first beat.)
     telling: () => e.plan.moves.some((move) => scaleMarkerPoses[move.accent].moving),
     onDue: () => {
