@@ -447,7 +447,7 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(run(10_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['chip-now/production/plants', '3', '1']]);
     });
     it('A FALL AFTER A RAISE starts at the peak: «THEN 7 → 6» over five oceans is no stale forecast, and the way up to it breaks nothing', async () => {
-      const fall = '<span data-phase="THEN"></span><i data-chip-pool="global/oceans" data-chip-now="7" data-chip-then="6"></i>';
+      const fall = '<span data-phase="Then"></span><i data-chip-pool="global/oceans" data-chip-now="7" data-chip-then="6"></i>';
       const five = view({}, {oceans: 5});
       const sheet = (html: string): void => {
         document.body.innerHTML = `<div class="con-composer--play">${html}</div>`;
