@@ -72,7 +72,7 @@ import {
 } from '@/client/console/played/playedCardReturn';
 import {PlayReaction, splitPlayRewards, cardTargetGroups, receiveSteps, ReceiveStep} from '@/client/console/played/receivingStageModel';
 import {abortCardReceive, cardReceiveActive, cardReceiveState, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
-import {RailAnswerCause, RailAnswerFlight, RailReward, flyRailReward, railRewardPending, releaseRailReward, seedRailReward, verifyRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailAnswerCause, RailAnswerFlight, RailReward, flyRailReward, railRewardPending, RailRelease, releaseRailReward, seedRailReward, verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {ReactorEmergence, cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
 import {TOUCHDOWN_TICK_GAP_MS, TransferEnd, TransferEndLike, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -584,7 +584,7 @@ function playedHeroRailKey(card: CardName): string {
 }
 
 /** Let go of this scene's rail half (an ending that did not fly it): the rows tick now, honestly late. */
-function releaseHeroRail(why: string): void {
+function releaseHeroRail(why: RailRelease): void {
   const key = heldRailKey;
   heldRailKey = undefined;
   pendingRail = undefined;
@@ -1105,7 +1105,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   heldRailAnswerTags = undefined;
   // THE SCORE CELL (TR55): the card's own share and the shares of the cards this play feeds or wakes are this scene's
   // to show — claimed at the press, held by the ledger in the apply block, flown / released by the reward beat.
-  releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 're-armed'});
+  releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'superseded', what: 'the next play was armed over it'}});
   claimVpShares(PLAYED_HERO_VP_OWNER, cardShareOf(new Set<string>([
     card,
     ...pendingRewards.flatMap((spec) => (spec.channel === 'card-resource' && spec.targetCard !== undefined ? [spec.targetCard] : [])),
@@ -2293,7 +2293,7 @@ export async function endPlayedHero(): Promise<void> {
     // the committed truth now (its chip fires marginally late, never lost).
     releaseHeroRewards();
     // …and a fed card's points whose token never reached it tick now, NAMED beside the score cell (TR55).
-    releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 'a fed card was not reached by its token'});
+    releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'no-destination', what: 'the fed card was not reached by its resource\'s token'}});
     if (!mine()) {
       return;
     }
@@ -2544,7 +2544,7 @@ async function payBackFromStandingCard(mine: () => boolean): Promise<void> {
   await flyHeroReactions(source, release, undefined);
   await answerHeroAfterWave();
   releaseHeroRewards();
-  releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 'a fed card was not reached by its token'});
+  releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'no-destination', what: 'the fed card was not reached by its resource\'s token'}});
   if (!mine()) {
     return;
   }
@@ -2663,7 +2663,7 @@ export function abortPlayedHero(): void {
   releaseHeroRewards();
   releaseHeroRail('aborted');
   // The score cell's shares this scene held tick now, named (a play that landed and was not shown still scored).
-  releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 'the scene aborted'});
+  releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'host-gone', what: 'the play\'s scene was aborted'}});
   dropVpClaim(PLAYED_HERO_VP_OWNER);
   releaseArmedEffectHolds();
   // An aborted ritual puts the card back in its composer — what it was drawing out of the dock is armed again.
@@ -2722,7 +2722,7 @@ function finish(): void {
   heldReactions = [];
   releaseHeroRail('finished'); // safety — the reward beat flies it; an ending that skipped the beat lets go
   // …and the score cell's shares (TR55): the beat flies / releases them; an ending that skipped it names them.
-  releaseVpShares(PLAYED_HERO_VP_OWNER, {why: 'the scene ended before its beat'});
+  releaseVpShares(PLAYED_HERO_VP_OWNER, {untold: {reason: 'interrupted', what: 'the play\'s scene ended before its score beat'}});
   dropVpClaim(PLAYED_HERO_VP_OWNER);
   releaseDepartures(); // safety — the commit's block released them; an ending that skipped the commit lets go
   settleArmedEffectHolds(); // safety — the commit settled them; an ending that skipped the commit lets go (TR49 class)

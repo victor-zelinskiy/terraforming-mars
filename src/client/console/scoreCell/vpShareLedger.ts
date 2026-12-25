@@ -28,12 +28,20 @@
  *            it); a share that waits past `VP_SHARE_CEILING_MS` is released by
  *            the ledger itself, named — a hold is never unbounded.
  *
+ * A STORY (FREEZE ZERO, stage 8 — `token:vp-share`): a share held for a host's
+ * token is a promise of the story book, opened at the seed and ended once —
+ * TOLD by its token's own touchdown, UNTOLD with the host's reason (every
+ * release says one: the type asks for it), `planned` only where the player's
+ * own screen kept it. A share that a card RESOURCE brings with it
+ * (`releaseOnLanding`) is promised no token of its own — that story is the
+ * resource's — so the book opens none for it.
+ *
  * MASKS: the private score (`shouldMaskOwnPassiveVp`) seeds NOTHING — no
  * hold, no token, no named cause — a flight to a masked cell would tell the
  * number it hides; the mask's own lift mounts the cell quietly as before.
  * Reduced motion holds nothing and flies nothing: every share is named.
  */
-import {reactive} from 'vue';
+import {markRaw, reactive} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {Phase} from '@/common/Phase';
 import {VpShare, VpSource, vpAttribution, vpCardReadsBoard, vpSourceKey} from '@/common/game/vpAttribution';
@@ -45,8 +53,18 @@ import {shouldMaskOwnPassiveVp} from '@/client/components/overview/privateScoreS
 import {ResourceTransferSpec, TransferEndLike, vpTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {
-  beginPanelRewardHold, onCardResourceLanded, registerPanelVpKeeper, releasePanelRewardHold, runResourceTransfers,
+  beginPanelRewardHold, noteTransferTrail, onCardResourceLanded, registerPanelVpKeeper, releasePanelRewardHold, runResourceTransfers,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook';
+import {endReleased, UntoldRelease} from '@/client/console/story/storyRelease';
+import {ownersWord} from '@/client/console/story/storyWitness';
+import {waveUnits} from '@/client/console/story/waveUnits';
+
+const VP_SHARE_STORY = declareStory('token:vp-share', {
+  says: 'a point of the score leaves the thing that earned it and lands on the score cell',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The longest a share may wait for its host's flight — past it the ledger releases it, named. */
 export const VP_SHARE_CEILING_MS = 20000;
@@ -63,6 +81,8 @@ export type VpClaim = {
   onSeeded?: () => void,
   /** WHY the host's flight waits on the PLAYER right now (a board they keep covered) — `undefined` = it does not. */
   heldForPlayer?: () => string | undefined,
+  /** WHAT OF THE GAME'S OWN goes before the host's flight right now (the tile it answers is still to land). */
+  waitsOn?: () => string | undefined,
 };
 
 /** Is this share the host's to show? `after` is the server's breakdown the share was read from (its mechanics). */
@@ -72,6 +92,8 @@ export type HeldVpShare = {
   id: number, owner: string, share: VpShare, spec: ResourceTransferSpec, since: number, flying: boolean,
   /** A CARD share released on the touchdown of a card-resource token onto that card (the token brings the points). */
   releaseOnLanding: boolean,
+  /** The promise of its token (`undefined` — `releaseOnLanding`: a resource's token brings it, that story is its own). */
+  story?: Story,
 };
 
 /** One named cause beside the cell (a share with no body, or a host that could not fly it). */
@@ -153,7 +175,7 @@ export function vpSharesHoldTheFeed(): boolean {
 registerAnimationHoldSupplier('vp-shares', vpSharesHoldTheFeed, {
   scope: 'notification-only',
   diagnose: () => vpShareState.held.map((h) => `${h.owner} · ${vpSourceKey(h.share.source)} ${h.share.points}${h.flying ? ' (flying)' : shareParkedForPlayer(h) ? ' (kept for the player)' : ''}`),
-  expire: () => releaseAllVpShares('ceiling'),
+  expire: () => releaseAllVpShares('hold:vp-shares'),
 });
 
 // ── claims ──────────────────────────────────────────────────────────────────
@@ -170,13 +192,29 @@ export const isBoardVpShare: VpShareMatch = (share, after) =>
 /** A host claims the shares `match` accepts (at its arm). Re-claiming an owner replaces its claim. */
 export function claimVpShares(
   owner: string, match: VpShareMatch, rank = 0,
-  opts: {releaseOnLanding?: boolean, onSeeded?: () => void, heldForPlayer?: () => string | undefined} = {},
+  opts: {releaseOnLanding?: boolean, onSeeded?: () => void, heldForPlayer?: () => string | undefined, waitsOn?: () => string | undefined} = {},
 ): void {
   claims.set(owner, {
     owner, rank, match, seq: ++claimSeq, releaseOnLanding: opts.releaseOnLanding === true,
     ...(opts.onSeeded !== undefined ? {onSeeded: opts.onSeeded} : {}),
     ...(opts.heldForPlayer !== undefined ? {heldForPlayer: opts.heldForPlayer} : {}),
+    ...(opts.waitsOn !== undefined ? {waitsOn: opts.waitsOn} : {}),
   });
+}
+
+/** The stage a claim's shares are told on — the player's own cover and the game's own turn, in the host's words. */
+function stageOf(claim: VpClaim): StoryStage | undefined {
+  const {heldForPlayer, waitsOn} = claim;
+  if (heldForPlayer === undefined) {
+    return undefined;
+  }
+  return {
+    coveredByPlayer: heldForPlayer,
+    ...(waitsOn !== undefined ? {turn: () => {
+      const on = waitsOn();
+      return on === undefined ? {open: 'the host could fly it'} : {waits: on};
+    }} : {}),
+  };
 }
 
 /** The host's claim ends (its every ending) — what it already holds stays its own to fly or release. */
@@ -278,7 +316,20 @@ export function seedVpShares(before: PlayerViewModel | undefined, after: PlayerV
     }
     const spec = vpTransferSpec(points);
     beginPanelRewardHold([spec]);
-    vpShareState.held.push({id: ++heldSeq, owner: claim.owner, share: residual, spec, since: Date.now(), flying: false, releaseOnLanding: claim.releaseOnLanding});
+    // THE PROMISE of its token — not for a share a resource's own token brings (that story is the resource's).
+    const stage = stageOf(claim);
+    const held: HeldVpShare = {
+      id: ++heldSeq, owner: claim.owner, share: residual, spec, since: Date.now(), flying: false, releaseOnLanding: claim.releaseOnLanding,
+    };
+    if (!claim.releaseOnLanding) {
+      const story = markRaw(VP_SHARE_STORY.open(stage !== undefined ? {stage} : {}));
+      held.story = story;
+      // (The end is HEARD, whoever said it — the game screen that left under it too: a share whose story is over has none to end.)
+      story.scope.onEnd(() => {
+        held.story = undefined;
+      });
+    }
+    vpShareState.held.push(held);
     seededFor.add(claim);
     trace.held.push(`${claim.owner} · ${describe(residual)}`);
   }
@@ -336,40 +387,60 @@ function dropHeld(entry: HeldVpShare): boolean {
   return true;
 }
 
+/** A held share goes with no token of its own: the story says why; one that has none leaves its word in the trail. */
+function untold(entry: HeldVpShare, end: UntoldRelease): void {
+  const subject = `${entry.owner}: ${describe(entry.share)}`;
+  if (entry.story === undefined) {
+    noteTransferTrail('score-cell:released', {reason: end.reason, what: `${subject} — ${end.what}`});
+    return;
+  }
+  endReleased(entry.story, end, 'ticked', subject);
+}
+
 /**
  * RELEASE — the cell ticks now by what `owner` still holds (narrowed by
- * `filter`). `named` (default true) puts the causes beside the cell: a host
- * that could not show its token never lets the number move unexplained. A
- * share released on its OWN resource token's touchdown (a card resource that
- * brings the points with it) passes `named: false` — that touchdown IS the cause.
+ * `filter`), and the release SAYS WHICH of two things it is (the type asks):
+ *   `untold` — the host could not show its token: the story ends with that
+ *     reason, and the causes stand beside the cell (a number never moves
+ *     unexplained);
+ *   `named: false` — the share's OWN resource token has just touched down (a
+ *     card resource that brings the points with it): that touchdown IS the cause.
  */
-export function releaseVpShares(owner: string, opts: {filter?: (share: VpShare) => boolean, named?: boolean, why?: string} = {}): number {
+export function releaseVpShares(
+  owner: string, opts: {filter?: (share: VpShare) => boolean} & ({named: false, untold?: undefined} | {named?: undefined, untold: UntoldRelease}),
+): number {
   const mine = vpShareState.held.filter((h) => h.owner === owner && !h.flying && (opts.filter?.(h.share) ?? true));
   const lines: Array<VpReasonLine> = [];
   for (const entry of mine) {
     if (dropHeld(entry)) {
       lines.push({source: entry.share.source, points: entry.share.points});
+      if (opts.untold !== undefined) {
+        untold(entry, opts.untold);
+      } else {
+        // (Another token's touchdown told it — the resource's: this ledger's word, no witness of its own.)
+        entry.story?.told(ownersWord());
+      }
     }
   }
-  if (opts.named !== false) {
+  if (opts.untold !== undefined) {
     nameCauses(lines);
-  }
-  if (mine.length > 0 && opts.why !== undefined && process.env.NODE_ENV !== 'production') {
-    console.warn(`[score-cell] ${owner}: ${mine.map((h) => describe(h.share)).join(', ')} ticked without a token — ${opts.why}`);
   }
   return mine.length;
 }
 
-/** Release EVERY share (the ceiling, a game switch) — named. */
-export function releaseAllVpShares(why: string): void {
-  const owners = new Set(vpShareState.held.map((h) => h.owner));
-  for (const owner of owners) {
-    releaseVpShares(owner, {why});
-  }
-  // A share mid-flight is the transfer's own business; the ceiling releases it too.
+/**
+ * A NET releases EVERY share (the feed's hold came to its ceiling) — named beside the cell; the net's line is its own,
+ * the stories end by it. A share mid-flight is the transfer's own business; the net releases it too.
+ */
+export function releaseAllVpShares(net: string): void {
+  const lines: Array<VpReasonLine> = [];
   for (const entry of [...vpShareState.held]) {
-    dropHeld(entry);
+    if (dropHeld(entry)) {
+      lines.push({source: entry.share.source, points: entry.share.points});
+      entry.story?.untoldBy('ceiling', 'ticked', net);
+    }
   }
+  nameCauses(lines);
 }
 
 /**
@@ -397,6 +468,7 @@ export async function flyVpShares(
     if (origin === undefined) {
       dropHeld(entry);
       orphans.push({source: entry.share.source, points: entry.share.points});
+      untold(entry, {reason: 'no-source', what: 'the thing that earned it is not on screen to be born on'});
     } else {
       entry.flying = true;
       flying.push(entry);
@@ -409,6 +481,11 @@ export async function flyVpShares(
   }
   let degraded = orphans.length > 0;
   const bySpec = new Map(flying.map((entry) => [entry.spec, entry]));
+  // EACH TOKEN ENDS ITS OWN SHARE'S STORY, by the engine's word of its own flight.
+  const units = new Map(flying.flatMap((entry) => {
+    entry.story?.telling();
+    return entry.story === undefined ? [] : [[entry.spec, waveUnits(entry.story, [entry.spec], `${owner}: ${describe(entry.share)}`)] as const];
+  }));
   await runResourceTransfers({
     specs: flying.map((entry) => entry.spec),
     source: {},
@@ -423,10 +500,13 @@ export async function flyVpShares(
         vpShareState.flown = [...vpShareState.flown.slice(-15), `${owner} · ${describe(entry.share)}`];
       }
     },
-    onDegrade: () => {
+    onDegrade: (spec, why) => {
       degraded = true;
+      units.get(spec)?.degraded(spec, why);
     },
+    onTouchdown: (spec, report, safetyFired) => units.get(spec)?.touchedDown(spec, report, safetyFired),
   });
+  units.forEach((unit) => unit.close());
   // A token the stage lost is released by the run's own `onArrive`; belt-and-braces for anything left.
   for (const entry of flying) {
     dropHeld(entry);
@@ -448,7 +528,10 @@ function armCeiling(): void {
     const stale = vpShareState.held.filter((h) => !h.flying && now - h.since >= VP_SHARE_CEILING_MS);
     const owners = new Set(stale.map((h) => h.owner));
     for (const owner of owners) {
-      releaseVpShares(owner, {filter: (share) => stale.some((h) => h.owner === owner && h.share === share), why: 'the host never flew it (ceiling)'});
+      releaseVpShares(owner, {
+        filter: (share) => stale.some((h) => h.owner === owner && h.share === share),
+        untold: {reason: 'ceiling', what: 'its host never flew it'},
+      });
     }
     armCeiling();
   });
@@ -458,7 +541,9 @@ function armCeiling(): void {
 export function resetVpShareLedgerForTests(): void {
   claims.clear();
   for (const entry of [...vpShareState.held]) {
-    dropHeld(entry);
+    if (dropHeld(entry)) {
+      entry.story?.cut('left');
+    }
   }
   vpShareState.held = [];
   vpShareState.reason = undefined;

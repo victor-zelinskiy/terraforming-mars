@@ -728,6 +728,11 @@ class StoryRecord implements Story {
   }
 
   private endUntold(reason: UntoldReason, shown: StoryInstead, what: string, net?: string, print = true, on: StoryWaitedOn = 'measured'): StoryEnd {
+    // THE GAME SCREEN IS LEAVING: a teller taken down by the session's pass says its own words («aborted», «let go») —
+    // they are true, and it is the PLAYER who left: `cut left`, in silence (REVIEW · L3), whichever of the two speaks first.
+    if (leaving) {
+      return this.settle({is: 'cut', by: 'left'});
+    }
     const verdict = this.pageOf(reason, on);
     if (verdict.page === 'blind') {
       return this.settle({is: 'blind', reason});
@@ -988,6 +993,12 @@ export function declareStory(id: StoryId, traits: StoryTraits): StoryClass {
     open: (spec) => openStory(cls, spec),
     tell: (spec, body) => tellStory(cls, spec, body),
     untold: (reason, shown, what, opts) => {
+      if (leaving) {
+        // (…and a promise that could not begin while the game screen leaves was never owed a telling.)
+        countOpened(id);
+        countEnd(id, {is: 'cut', by: 'left'});
+        return reason;
+      }
       const verdict = countDoor(cls, reason, shown, opts?.stage);
       if (verdict.page !== 'blind') {
         console.warn(`[story] ${storyLine(id, reason, shown, describeUnits(unitsOf(opts?.units), what), verdict.planned)}`);

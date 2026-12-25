@@ -61,7 +61,7 @@ import {ProductionIncomeModel} from '@/common/models/ProductionIncomeModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {RailReward, flyRailReward, railRewardPending, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailReward, flyRailReward, railRewardPending, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {ResourceTransferSpec, TRANSFER_FEATURED_PACE, TransferPoint, cardResourceKey, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {acknowledgeMandatoryBeat} from '@/client/console/consoleMandatoryGate';
 import {declareHeldAnswers, surfaceClear} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -551,7 +551,7 @@ async function concludeGenerationScene(viewOf: () => PlayerViewModel | undefined
 }
 
 /** END on an interrupt / the ceiling: every held row ticks now, the hold falls, nothing stands up. Idempotent. */
-export function endGenerationScene(reason: string): void {
+export function endGenerationScene(reason: RailRelease): void {
   if (flipResolve.armed) {
     flipResolve.settle();
   }

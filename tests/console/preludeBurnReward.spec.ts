@@ -23,10 +23,10 @@ describe('preludeBurnReward', () => {
   beforeEach(() => {
     resetRailRewards();
     clearPanelRewardHold();
-    releasePreludeBurn('test-reset');
+    releasePreludeBurn('reset');
   });
   after(() => {
-    releasePreludeBurn('test-end');
+    releasePreludeBurn('reset');
     resetRailRewards();
     clearPanelRewardHold();
   });
@@ -66,7 +66,7 @@ describe('preludeBurnReward', () => {
   it('the flyer leaving releases the hold — the row ticks now, the blocking hold falls', () => {
     armPreludeBurn('Huge Asteroid' as CardName);
     seedPreludeBurnRewardHold(view(0), view(PRELUDE_BURN_MEGACREDITS));
-    releasePreludeBurn('deck-pick-unmounted');
+    releasePreludeBurn('unmount');
     expect(preludeBurnOwed()).is.false;
     expect(heldStock('megacredits')).eq(0);
     expect(activeAnimationHoldLabels().some((label) => label.startsWith('rail-reward'))).is.false;

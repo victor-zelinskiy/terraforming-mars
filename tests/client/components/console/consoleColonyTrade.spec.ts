@@ -547,7 +547,7 @@ describe('consoleColonyTrade', () => {
       const done = requestColonyTrackWave([{colony: ColonyName.LUNA, before: 2, after: 4}], {reduced: true});
       expect(colonyTrackWaveState.active).to.eq(true);
       expect(isColonyTradeInputLocked(), 'a wave on stage: no trade, no fold under the beat').to.eq(true);
-      finishColonyTrackWave('spec');
+      finishColonyTrackWave('session');
       await done;
       expect(colonyTrackWaveState.active).to.eq(false);
       expect(isColonyTradeInputLocked(), 'the wave ended: the pad belongs to the player again').to.eq(false);

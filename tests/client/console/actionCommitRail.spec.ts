@@ -180,7 +180,7 @@ describe('consoleActionCommitRail — the action commit\'s rail half', () => {
     it('a commit released WITHOUT its handoff releases the half — no hold nobody will fly', () => {
       arm(UNMI, unmiBranch());
       seedActionCommitRail(view({tr: 20, mc: 20}), view({tr: 21, mc: 17}));
-      releaseActionCommit('hosted');
+      releaseActionCommit('released');
       expect(actionCommitRailState.phase).eq('idle');
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(blockingAnimationHoldCount()).eq(0);

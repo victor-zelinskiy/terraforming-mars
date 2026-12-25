@@ -11198,9 +11198,13 @@ watch(() => consoleStartState.restructureOpening, (now: string | undefined, was:
     }
   }
 });
-/** A tender answer that came back with no deal to follow lets the tender deck go. */
-watch(() => consoleStartState.tenderBusy, (now: string | undefined) => {
-  if (now === undefined && tenderDealArmed.value && !deal.value.state.active && !departureActive.value && restructArriving.value.size === 0) {
+/**
+ * A tender answer that came back with no deal to follow lets the tender deck go — asked when BOTH are over, the answer and
+ * the cards on their way to the deck: a refusal lands well inside their second of flight, and a question asked at the
+ * answer's edge alone met the flight, was refused by it, and was never asked again — the deck stood on the page for good.
+ */
+watch(() => consoleStartState.tenderBusy === undefined && !departureActive.value, (over: boolean) => {
+  if (over && tenderDealArmed.value && !deal.value.state.active && restructArriving.value.size === 0) {
     flow.after(motionMs(400), 'the tender deck lets go (no deal followed the answer)', () => {
       if (state.tenderBusy === undefined && !deal.value.state.active && restructArriving.value.size === 0 && !dealLaunchTimer) {
         tenderDealArmed.value = false;
@@ -12187,7 +12191,7 @@ onBeforeUnmount(() => {
   // The «Эффекты» layer is a level of THIS surface; the first action's rail half has nobody left to fly it.
   forecastPulseCall?.kill();
   closeEffectForecastLayer('start');
-  releaseFirstActionRail('stage unmounted');
+  releaseFirstActionRail('unmount');
   // Every seat flight still in the air belongs to a component that is
   // going: its continuation must apply nothing (the machine lives in module
   // state and the remount re-poses the seat from it).

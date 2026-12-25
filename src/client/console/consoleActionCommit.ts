@@ -289,14 +289,16 @@ export function consumeActionCommitPlan(): ActionCommitPlan | undefined {
  * never leaves a rail row held for a flight nobody will fly. A seam, not an
  * import: this module stays the unit-testable half.
  */
-const releaseListeners: Array<(why: string) => void> = [];
+const releaseListeners: Array<(why: ActionCommitEnd) => void> = [];
+/** How a commit is let go: its result handed on (or hosted) · a refusal / an abort · a reset · the game screen left. */
+export type ActionCommitEnd = 'released' | 'aborted' | 'reset' | 'the game screen left';
 
-export function onActionCommitRelease(listener: (why: string) => void): void {
+export function onActionCommitRelease(listener: (why: ActionCommitEnd) => void): void {
   releaseListeners.push(listener);
 }
 
 /** The action resolved (result handed off / dismissed) — release the beat. */
-export function releaseActionCommit(why = 'released'): void {
+export function releaseActionCommit(why: ActionCommitEnd = 'released'): void {
   clearSettleTimer();
   run.end();
   actionCommitState.settled = true;
