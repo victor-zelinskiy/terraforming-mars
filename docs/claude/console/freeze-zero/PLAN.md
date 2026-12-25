@@ -2881,11 +2881,29 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
 
 - **The coverage gate measured the deal, not the code.** Thirteen nights of one commit read the browser's window of four passes at
   11 … 31 against a ceiling of 14, so a clean wide pass was red by luck. The ledger remembers what was ever walked now
-  (`autopilotRecord.json`, read off 34 passes), and a key the passes used to walk and stopped walking is named by itself. What is
-  left is a finite list: 28 keys in the bottle, 7 in the browser, 5 by a player. Seven rows a world had declared unwalkable were
+  (`autopilotRecord.json`, read off the 79 passes CI still held), and a key the passes used to walk and stopped walking is named by
+  itself. What is left is a finite list: 12 keys in the bottle, 2 in the browser, 4 by a player. Seven rows a world had declared unwalkable were
   on the record as walked, and fell: «a claim reaches `released` only by its watchdog» had been untrue since #204, where a
   finished claim ends with its host.
 
+- **Four more, found by replaying the games by their numbers** (the second half of the day; not one of them was a net's fault):
+  - **The start knew its own tail everywhere but in its answer** (#119, bottle game 268002). Head Start's gain keeps the scene for
+    a beat after the last prelude. The director and the strand's judge each knew it by a term of their own, the scene went
+    on answering `none`, and the foreground watchdog expired every claim of the screen. The scene says it once now
+    (`StartServingSignals.ownStory`), and the two terms are gone.
+  - **A payment the page offers and the server refuses** (#484, player game 278005): Stratospheric Birds takes a floater off a card,
+    and Dirigibles' floaters pay for it. Five presses of a lit verb, five refusals. Scientific Breakthrough beside
+    Supercomputer was worse: the payment was taken, and the card did nothing. One declaration on the card
+    (`takesOffACard`) serves the gate, the offer and the refusal; the spec finds the cards that must carry it by itself.
+  - **A card hidden with nobody owing it** (#149, player game 278005): a scale's bonus card, covered by a screen the player opened
+    before it was shown, was parked with no debt in the ledger, and the safety's «released» was not true of the card
+    either. The debt is derived from the parking, and what the safety lets go it lets go by name.
+  - **An answer behind the merge's fee** (#414, player game 279005): the server takes the fee, asks its next question, and only then
+    pays what the merged corporation's own tag wakes. The fee hid that nothing of it had been paid yet; the rest is a debt
+    now, judged when it is paid.
+- **A replay under the same number may walk another way.** Game 271021 was clean because the pilot merged Aphrodite, not Viron.
+  A clean replay is a proof only where the walk met the moment again: the cards played and the presses are read before
+  the word «cured».
 - **The lesson: a ticket's «suspected cause» is a guess until the walk is read.** The verdicts were written without the artifacts, and
   five of nine pointed at the wrong module. The first hour goes to the record.
 - **…and a line that names itself alone costs a whole game to reread.** Four lines say what stood now: a dead end behind a beat, the
