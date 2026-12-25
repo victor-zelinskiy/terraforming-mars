@@ -8183,6 +8183,7 @@ html.con-section-leaving .con-strat {
     }
     &__esprow-check { .con-hydro-pip(@con-hydro-mint); }
     &__esprow-name {
+        font-size: 1.15rem; /* (…nor had these two: 23 px of a 4K screen) */
         font-weight: 700;
         color: @con-text;
         min-width: 0;
@@ -8320,7 +8321,7 @@ html.con-section-leaving .con-strat {
        wraps inside it — a content-sized box would widen the whole centred
        block past the flow zone and clip at both edges. */
     &__espline--result { align-self: stretch; }
-    &__espline-name { font-weight: 700; color: @con-text; }
+    &__espline-name { font-size: 1.15rem; font-weight: 700; color: @con-text; }
     &__espline-gets {
         font-size: .68rem;
         text-transform: uppercase;
@@ -8460,6 +8461,7 @@ html.con-section-leaving .con-strat {
        «500 → 501» through «Менеджер развития».) */
     &__result > &__gains-extra { flex: 0 0 auto; align-self: stretch; justify-content: center; }
     &__section-label--extra { color: fade(@con-text-dim, 95%); }
+    &__section-stage { white-space: nowrap; } /* (the dot parts two things of one line: it goes down with the second) */
     &__extra {
         grid-column: 2 / 4;
         display: grid;
@@ -19887,6 +19889,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         color: fade(#cfe0f0, 48%);
     }
     &__trsum {
+        font-size: 1.15rem; /* (it had none: the page's own 23 px, which a 4K screen does not grow) */
         display: flex;
         justify-content: space-between;
         max-width: 48rem;
@@ -35917,6 +35920,9 @@ html.con-profile-tv {
     &__scroll-body {
         display: flex; flex-direction: column; gap: .5rem; padding-right: .3rem;
     }
+    /* (A list of tiles stands at the scroller's own left edge, where the cursor's ring was cut along its whole side — as in the task host.) */
+    &__scroll:has(.con-vchoice__opt) { margin-left: -.3rem; }
+    &__scroll-body:has(.con-vchoice__opt) { padding-left: .3rem; }
     &__sub-title { font-size: .75rem; letter-spacing: .06rem; text-transform: uppercase; color: fade(@con-cyan, 90%); }
     /* THE QUESTION LINE of a sub-state: the ask, and an optional choice's DECLINE plate on the right (2026-10-13) —
        one line; the ask yields first. */
