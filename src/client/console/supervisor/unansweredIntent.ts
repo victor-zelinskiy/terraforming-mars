@@ -44,13 +44,19 @@ export type IntentLook = {
   asked: string,
   /** The prompt type for the class (`or`, `card`, …). */
   type: string,
-  /** The echo's running counters per offered verb (`inputEcho.confirmByVerb`). */
+  /** The echo's running counters per offered verb (`inputEcho.takenByVerb`). */
   byVerb: VerbBook,
 };
 
 /** The verb as a class word (lower-case, spaces as dashes, nothing that is not a word). */
 function verbKeyOf(label: string): string {
   return label.toLowerCase().replace(/\$\{\d+\}/g, 'n').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'verb';
+}
+
+/** «A «Skip»», «secondary «Inspect»» — the button and its verb, off the book's key (`<button>|<label>`; an A's key is its label). */
+function promiseWords(key: string): string {
+  const at = key.indexOf('|');
+  return at < 0 ? `A «${key}»` : `${key.slice(0, at)} «${key.slice(at + 1)}»`;
 }
 
 /** The class of a broken intent: `<verb>:<prompt type>` (structural words only — never an amount or a seat). */
@@ -77,7 +83,7 @@ export function observeUnansweredIntent(spell: IntentSpell, look: IntentLook): {
       state: {...state, said: true},
       say: {
         cls: unansweredIntentClass(label, look.type),
-        what: `A «${label}» was offered enabled, pressed and taken ${dead}× on ${look.asked}, and no press of it moved the picture`,
+        what: `${promiseWords(label)} was offered enabled, pressed and taken ${dead}× on ${look.asked}, and no press of it moved the picture`,
       },
     };
   }

@@ -19,7 +19,7 @@ import {reactive} from 'vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
 import {loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
-import {openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
+import {closeOfferedPress, dropOfferedPress, openOfferedPress, openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
 import {beginPadPress, pressTaker} from '@/client/console/servingOwnerMeasure';
 import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {absorbedInDispatch, beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
@@ -385,6 +385,11 @@ function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
   const before = back ? pressPictureNow() : undefined;
   // (An A is judged by the PAGE — every mutation from before its handler to its answer: `inputEcho.openPressDomWitness`.)
   const witness = confirm && verb ? openPressDomWitness() : undefined;
+  // (…and so is every other button the bar offers, from its press to its release.)
+  const offered = intent.kind === 'press' && !verb ? intent.button : undefined;
+  if (offered !== undefined) {
+    openOfferedPress(offered);
+  }
   const taken = handler !== undefined ? handler(intent) : false;
   // …and a press the shell CONSUMED for a surface that was not mounted to receive it was taken by nobody.
   const received = taken && takeUnreceivedPress() === undefined;
@@ -396,6 +401,12 @@ function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
   }
   if (verb) {
     recordVerbPress(received, back, before, absorbed ? undefined : witness);
+  }
+  if (offered !== undefined && (absorbed || !received)) {
+    dropOfferedPress(offered);
+  }
+  if (intent.kind === 'release') {
+    closeOfferedPress(intent.button);
   }
   return {taken, received};
 }

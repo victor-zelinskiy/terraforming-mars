@@ -278,6 +278,10 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
       name: 'off-protocol', re: /^«([^»]*)» moved (\S+) → (\S+) off the frame's protocol/, tier: 'defect', parts: [1, 2, 3],
     },
     {
+      name: 'subject-moved', re: /^«([^»]*)» let its subject go in (\S+): (\S+) — /, tier: 'info', parts: [1, 2, 3],
+      why: 'a shadow (stage 9): the object a flow carries is in its crumb to the end — measured over the pilots, by kind, before it may call a defect',
+    },
+    {
       name: 'beat-rollback', re: /^«([^»]*)» goes back (\S+) → (\S+) — /, tier: 'defect', parts: [1, 2, 3],
       // THE QUESTION HAD MOVED ON (`#stale-prompt` — another seat acted while this page still showed the old question:
       // the server did not apply the answer, the page refetches and puts its frame back): the designed recovery,
@@ -311,6 +315,12 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
   ],
   'start-director': [
     {name: 'backwards', re: /^«([^»]*)» went backwards: (\S+) → (\S+)\./, tier: 'defect', parts: [1, 2, 3]},
+  ],
+  'cursor': [
+    {
+      name: 'lost', re: /^lost \(([^)]*)\) — (\S+) · /, tier: 'info', parts: [1, 2],
+      why: 'a shadow (stage 9): a cursor that stood on this very screen is gone, or none of it can be seen — measured over the pilots before it may call a defect',
+    },
   ],
   'screen-shadow': [
     {name: 'cure-plan', re: /^cure-plan «([^»]*)» by (\S+)/, tier: 'info', parts: [1], why: 'a dry-run plan filed beside its finding', echoOf: ['screen-shadow/finding']},

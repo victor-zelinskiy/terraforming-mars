@@ -3020,6 +3020,19 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   board's wait looks at its own end (`endCovered`). #387: Decomposers under EcoTec — one microbe by its tag, one by the player's
   answer, and the capsule's check knew only the first (`answeredCardGains`). #149: the wait graph took the drain's pre-check for the
   park's debt, and named a card the player was reading overdue (`boardBeatParkHolds`; the bottle's game 298016 repeated it).
+- **Stage 9 — the screen can be answered: three open rows have a judge.**
+  1. *Every button the bar offers* (`inputEcho.openOfferedPress`): contract 2 judged a lit A alone. A lit X, Y, trigger or stick
+     pressed and taken three times on one question with nothing moved is the same broken promise, and the same defect
+     (`invariant/unanswered-intent/<button>-<verb>:<prompt>`). Judged from the press to its RELEASE — a tap and a hold part
+     there. Never B (its own judge) nor the bumpers (a ring's wall). 160 walks of the bottle: not one word.
+  2. *The cursor* (`supervisor/cursorWitness.ts`): one that stood on this very screen is gone, or none of it can be seen — no box,
+     faded, off the screen, clipped by its scroller. Judged against the screen's own past, never a table of surfaces that should
+     have one. A shadow (`cursor/lost`, info): 80 walks silent, and a planted loss is named once (`consoleBottle` 15b). The
+     browser has not been read yet: `unseen` needs a layout.
+  3. *The carried object* (`setWorkspaceFrameSubject`): dropped or replaced past the commit, it is said (`workspace/subject-moved`,
+     info). 81 walks and one whole game: not one.
+  *Open of stage 9:* the shadows' reading in the browser, then their tier; «a finished flow lands where it says», «the crumb only
+  gains a tail», «a stage has one instance»; the instruments against the applied view at rest.
 
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
