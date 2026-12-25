@@ -330,6 +330,26 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(live.defects.map((d) => d.cls).join(' '), 'and names the class a net acted under').to.match(/wait-graph\/dead-end|stranded|liveness\/stall/);
   });
 
+  /*
+   * A SCENE THAT THREW HALF-WAY (`void run()` — nobody awaits it): the browser tells the page, whose journal files the error.
+   * jsdom tells nobody, and mocha run from a script swallowed it: a payout whose very first line threw left the replay of
+   * that payout green (2026-12-25). The page hears its broken promises and its tasks' throws by the product's own road.
+   */
+  it('5a · a promise of the page nobody awaited, broken, is an error of its journal — and the page is not live', async () => {
+    const table = await bottleServer().bootFixture('first-action-poseidon-opening');
+    bottle = await bootBottle(table);
+    await bottle.advance(1_000);
+    const errors = () => (bottle?.journal() ?? []).filter((entry) => entry.kind === 'error').map((entry) => entry.text);
+    expect(errors(), 'a healthy page').to.deep.equal([]);
+    void (async () => {
+      await Promise.resolve();
+      throw new Error('a planted scene threw');
+    })();
+    await bottle.advance(1_000);
+    expect(errors().join('\n'), 'the journal names it').to.contain('unhandled rejection').and.to.contain('a planted scene threw');
+    expect(bottle.liveness().why.join('\n')).to.contain('a planted scene threw');
+  });
+
   it('6 · the same seeded walk, twice, is the same run', async () => {
     const runs: Array<{trail: Array<string>, lines: Array<string>, tasks: number, requests: number, posts: number}> = [];
     for (let run = 0; run < 2; run++) {

@@ -264,8 +264,31 @@ const mocha = new Mocha({ui: 'bdd', reporter: 'spec', color: process.stdout.isTT
 mocha.addFile(bundle);
 await mocha.loadFilesAsync();
 console.log(' MOCHA  Testing...');
-mocha.run((failures: number) => {
-  console.log(failures === 0 ? ' MOCHA  Tests completed successfully' : ` MOCHA  Tests completed with ${failures} failure(s)`);
-  // The suite leaves timers of the page behind (jsdom, a stray wait of a spec) — the verdict is in, the process ends.
-  process.exit(failures === 0 ? 0 : 1);
+// AN ERROR NOBODY AWAITED IS A FAILURE. Mocha hands an unhandled rejection back to the process and only its own CLI
+// listens there; run from here, every one was swallowed without a word — a scene that threw half-way (`void run()`) left
+// its test green, in this suite and in the bottle alike (2026-12-25: a missing import in the colony trade's payout, and
+// the replay of that very trade passed). A bottle's page takes its own (`bottleTime.ts` — the browser's
+// `unhandledrejection`, judged by the page's journal); whatever is left is said here with the test it came in.
+const unawaited: Array<string> = [];
+const seenRejections = new WeakSet<object>();
+process.on('unhandledRejection', (reason: unknown, promise: Promise<unknown>) => {
+  if (seenRejections.has(promise)) {
+    return; // (Mocha's own listener re-emits what it was given.)
+  }
+  seenRejections.add(promise);
+  if ((globalThis as {__TM_BOTTLE_REJECTION__?: (reason: unknown) => boolean}).__TM_BOTTLE_REJECTION__?.(reason) === true) {
+    return;
+  }
+  const test = runner?.currentRunnable?.fullTitle?.() ?? '(between the tests)';
+  unawaited.push(`${test}\n      ${reason instanceof Error ? reason.stack ?? reason.message : String(reason)}`);
+});
+const runner: {currentRunnable?: {fullTitle?(): string}} | undefined = mocha.run((failures: number) => {
+  // (One turn more: a rejection of the last test is told after its microtasks.)
+  setImmediate(() => {
+    unawaited.forEach((what) => console.log(` MOCHA  An error nobody awaited — in: ${what}`));
+    const failed = failures + unawaited.length;
+    console.log(failed === 0 ? ' MOCHA  Tests completed successfully' : ` MOCHA  Tests completed with ${failures} failure(s)${unawaited.length > 0 ? ` and ${unawaited.length} error(s) nobody awaited` : ''}`);
+    // The suite leaves timers of the page behind (jsdom, a stray wait of a spec) — the verdict is in, the process ends.
+    process.exit(failed === 0 ? 0 : 1);
+  });
 });

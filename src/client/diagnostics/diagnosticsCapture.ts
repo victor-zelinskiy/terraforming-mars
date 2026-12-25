@@ -359,8 +359,15 @@ export function installDiagnosticsCapture(): void {
   window.addEventListener('resize', () => {
     viewportText = readViewport();
   });
-  // AN EXCEPTION IN AN ASYNC BEAT leaves its flow half-way (a stage never left, a hold never released): every uncaught
-  // error and every unhandled rejection is a tagged line, with its whole stack.
+  listenForPageErrors();
+}
+
+/**
+ * AN EXCEPTION IN AN ASYNC BEAT leaves its flow half-way (a stage never left, a hold never released): every uncaught
+ * error and every unhandled rejection is a tagged line, with its whole stack. (Its own door: the bottle's page keeps a
+ * journal of its own and hears its errors by this very road — `tests/client/bottle/bottlePage.ts`.)
+ */
+export function listenForPageErrors(): void {
   window.addEventListener('error', (e) => {
     // The browser's own notice that a ResizeObserver callback was deferred a frame — no exception, no flow affected.
     if (/^ResizeObserver loop/.test(String(e.message ?? ''))) {
