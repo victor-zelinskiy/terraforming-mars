@@ -27,7 +27,8 @@ test('a dot alone at the end of a line and a colon that opens one are read off t
 /**
  * …AND OF «THE CURSOR STANDS CLEAR OF THE WORDS BESIDE IT» (`cursor/over`): the certificate of a campaign's legacy grew under the
  * cursor and its ring lay over the top of the name beneath it. Named: that name, and a caption at the tile's side. Not: the tile's
- * own words, the pill that hangs on its foot (its part), a name with room, a word another surface covers, one wholly under the tile.
+ * own words, the pill that hangs on its foot (its part), a name with room, a word another surface covers, one wholly under the tile —
+ * nor the words of a plate that lies ON the tile and runs past it: there the cursor is under them.
  */
 const CURSOR = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px; position: relative">
   <style>
@@ -44,11 +45,13 @@ const CURSOR = `<html><body style="margin: 0; font: 20px/24px sans-serif; width:
   <div class="tile on" style="left: 840px; top: 40px"></div>
   <span class="w veiled" style="left: 860px; top: 158px">Под другой плашкой</span>
   <div style="position: absolute; left: 830px; top: 150px; width: 300px; height: 60px; background: #300; z-index: 3"></div>
+  <div class="tile on" style="left: 440px; top: 340px"></div>
+  <div style="position: absolute; left: 360px; top: 380px; width: 340px; height: 40px; background: #300; color: #fff; z-index: 3"><span class="w" style="left: 20px; top: 8px">Плашка лежит на самой плитке и шире её</span></div>
 </body></html>`;
 
 test('a cursor that lies over the words beside its tile is read off the page — the tile\'s own words, its pill, a name with room are not', async ({page}) => {
   await page.setContent(CURSOR);
   const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
-  expect((read.rings ?? []).length, 'three tiles wear the ring').toBe(3);
+  expect((read.rings ?? []).length, 'four tiles wear the ring').toBe(4);
   expect((read.touched ?? []).map((t) => t.text).sort(), JSON.stringify(read.touched)).toEqual(['Открытый конкурс', 'Реструктуризация']);
 });

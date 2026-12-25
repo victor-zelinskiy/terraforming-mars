@@ -53,7 +53,7 @@ type TruthWindow = {
   __tmTruthPlanted?: boolean,
   /** A pool of the viewer's, as the view holds it (`stock/plants` · `production/plants` · `tr` · `global/oxygen`). */
   __tmTruthPool?: (view: ViewRead, pool: string) => number | undefined,
-  __tmTruthChips?: () => Array<ChipRead>,
+  __tmTruthChips?: (of?: string) => Array<ChipRead>,
   /** A forecast line folded some of its chips into «+N», or says only the table's answer beside a card that prints its own
    *  gains on its face (`data-chips-partial`, the start's queue) — what stands on the screen is not the whole promise. */
   __tmTruthPartial?: () => boolean,
@@ -62,6 +62,8 @@ type TruthWindow = {
    *  has stood on the board's plate since (the plate leaves with the press, a beat before the request does); `project` — a
    *  STANDARD PROJECT's row, whose press only asks for the cell: the view after it holds the same stock, and the cell pays. */
   __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number, carried?: boolean, project?: boolean},
+  /** The last look at the lines of the cell under a standing placement, and the view they stood on. */
+  __tmTruthCell?: {chips: ReadonlyArray<ChipRead>, n: number},
   /** The play sheet a press has left from, while it still stands: its chips are the last press's, not the next one's. */
   __tmTruthSpent?: Element,
   __tmTruthWhere?: () => string,
@@ -105,7 +107,7 @@ export function plantViewWitness(): void {
     const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
     return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, opacityProperty: true});
   });
-  w.__tmTruthChips = () => shown('[data-chip-pool]').map((el) => {
+  w.__tmTruthChips = (of = '[data-chip-pool]') => shown(of).map((el) => {
     const pool = el.getAttribute('data-chip-pool') ?? '';
     const bare = el.getAttribute('data-chip-step');
     const end = el.getAttribute('data-chip-end');
@@ -203,7 +205,11 @@ export function plantViewWitness(): void {
       //  next press — another card's action, staged on the board — was judged by the price of the card before.)
       w.__tmTruthSpent = document.querySelector('.con-composer--play, [data-law-play-card]') ?? undefined;
     }
-    const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...w.__tmTruthChips!()] : [];
+    // (THE CELL'S LINES LEAVE WITH THE PRESS: on a starved page the panel had folded by the moment the answer was sent, and a play
+    //  was judged by its price alone — «−15» for the −11 the ruling Greens' «+4» beside it had named. The last look stands for it.)
+    const told = w.__tmTruthChips!();
+    const cell = staged && document.querySelector('.con-context [data-chip-pool]') === null && w.__tmTruthCell?.n === onView ? w.__tmTruthCell.chips : [];
+    const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...told, ...cell] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     const res = await own(...args);
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
@@ -368,6 +374,10 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     }
   } else if (document.querySelector('[data-stdp-card]') !== null && document.querySelector('[data-placement-phase]') === null) {
     w.__tmTruthSheet = {chips, partial: w.__tmTruthPartial?.() === true, n: truth.n, project: true};
+  }
+  // (…and the cell's own lines, while a placement stands: the press may take them down before it is sent.)
+  if (document.querySelector('[data-placement-phase]') !== null && document.querySelector('.con-context [data-chip-pool]') !== null) {
+    w.__tmTruthCell = {chips: w.__tmTruthChips?.('.con-context [data-chip-pool]') ?? [], n: truth.n};
   }
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
     const applied = w.__tmTruthPool?.(view, pool);

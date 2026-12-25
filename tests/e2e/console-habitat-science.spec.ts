@@ -207,7 +207,10 @@ async function armProbe(page: Page): Promise<void> {
     //    sample reads the last painted value — 0 — while the fade is provably LIVE: that is «coming back», never
     //    «empty». Only a surface at 0 with NO fade running, for longer than a fade, is a ledger that did not return.
     let zoneSeen: LedgerSeen['zone'] = null;
-    if (ws !== null && composer?.hasAttribute('data-colony-ledger-flow') === true && seenOpacity(ws) > 0.9) {
+    // (A workspace that LEAVES lets its content go before its glass — the director's own word for it, `data-motion-leaving`:
+    //  past «done» an empty column in a leaving frame is the leave, however long a starved renderer holds the frame.)
+    if (ws !== null && ws.closest('[data-motion-leaving]') === null &&
+        composer?.hasAttribute('data-colony-ledger-flow') === true && seenOpacity(ws) > 0.9) {
       const surfaceEl = composer.querySelector<HTMLElement>('.con-composer__actright > .con-composer__surface');
       const surface = seenOpacity(surfaceEl);
       // The take stands in the ledger's column, the hand on the whole stage (its own layer) — either is the step.

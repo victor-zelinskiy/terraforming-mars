@@ -1202,7 +1202,16 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       const y = over[3] < 0.95 * seen[3] ? (over[1] > seen[1] + 0.5 ? seen[1] + 0.15 * seen[3] : seen[1] + 0.85 * seen[3]) : seen[1] + seen[3] / 2;
       const x = over[3] < 0.95 * seen[3] ? over[0] + over[2] / 2 : (over[0] > seen[0] + 0.5 ? (seen[0] + over[0]) / 2 : (over[0] + over[2] + seen[0] + seen[2]) / 2);
       const there = document.elementFromPoint(x, y);
-      if (there !== null && (there.contains(worded) || worded.contains(there))) {
+      if (there === null || !(there.contains(worded) || worded.contains(there))) {
+        continue;
+      }
+      // (A CURSOR UNDER ANOTHER SURFACE LIES OVER NOTHING: the bot's turn read over the Parliament, the card viewer over the
+      // tableau, a warning's plate on the very card — the host's edge nearest the words is hidden there, veiled or inert.)
+      const edge = document.elementsFromPoint(Math.min(r.right - 1, Math.max(r.left + 1, over[0] + over[2] / 2)), Math.min(r.bottom - 1, Math.max(r.top + 1, over[1] + over[3] / 2)));
+      const own = edge.findIndex((hit) => hit === el || el.contains(hit));
+      const shown = own >= 0 && !edge.slice(0, own).some((hit) => visible(hit) && through(hit) >= 0.5 && !hit.contains(el) && hides(hit)) &&
+        !veilBetween(edge, 0, worded, el);
+      if (shown) {
         touched.push({sig: sigOf(worded), label: labelOf(worded), text: m.text, by: sigOf(el), px: r2(Math.min(over[2], over[3]))});
       }
     }
