@@ -771,6 +771,9 @@
     },
     "text/column/span.con-dact__name": {
       "accepted": "the plate of the overview is a dense index of nine actions: two lines of a name, and the whole names on the page of the actions, one press away"
+    },
+    "copy/warning-sign/span.con-paystatus__glyph": {
+      "accepted": "an overpayment in a payment the player has composed: the money over the price is lost with the press"
     }
   }
 }

@@ -388,6 +388,15 @@ describe('the display-truth reader — a figure on the screen against the server
       expect((await press(view({megacredits: 22}))).map((l) => [l.shown, l.applied])).to.deep.equal([['-3 · +4', '+2']]);
       chips([['stock/megacredits', 4]]);
       expect(run(10_000).filter((l) => l.instrument.startsWith('chip-now/')), 'a delta names no «now»').to.deep.equal([]);
+      // A CHAIN THAT BEGINS WITH A BARE STEP — Nitrogen-Rich Asteroid: the degree's own «+1», then «22 → 24» over a rating of 21.
+      const nowLies = (list: Array<[string, number, number] | [string, number]>): Array<string> => {
+        served(view());
+        chips(list);
+        return run(10_000).filter((l) => l.instrument.startsWith('chip-now/')).map((l) => `${l.shown}/${l.applied}`);
+      };
+      expect(nowLies([['tr', 1], ['tr', 22, 24]]), 'what was named before it is taken off').to.deep.equal([]);
+      expect(nowLies([['tr', 22, 24]]), 'CONTROL: with nothing before it').to.deep.equal(['22/21']);
+      expect(nowLies([['tr', 22, 24], ['tr', 1]]), 'CONTROL: a step after it explains nothing').to.deep.equal(['22/21']);
     });
 
     it('ONE OF THE FIGURES IS THE ONE THE POOL COMES TO: a price «20 → 15» beside a gain «20 → 25» keeps the sum and shows 20 nowhere', async () => {

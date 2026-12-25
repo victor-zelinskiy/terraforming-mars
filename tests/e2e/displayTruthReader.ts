@@ -359,7 +359,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   }
 
   // ── THE FORECAST CHIPS — a chip's «now» is the applied value. (A chain's second chip starts where the first ends: a
-  //    pool is judged by its chips together — one of them must stand on the applied value.) ──
+  //    pool is judged by its chips together — one of them must stand on the applied value. A chain may begin with a BARE step, too:
+  //    a degree's own rating is «+1», and the card's «+2» after it reads «21 → 23» over a rating of 20 — `withImpliedRating`. What
+  //    was named before a reading is taken off it; what is named after it is not.) ──
   const chips = w.__tmTruthChips?.() ?? [];
   // (THE SHEET A STAGED CELL IS PRESSED FROM is the LAST one that stood: a card's own, or — a law that plays a card — the law's stage with
   //  the card in its slot, whose price holds both. Only the first was kept: the cell was judged by a sheet two screens back.)
@@ -388,9 +390,19 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   }
   for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
     const applied = w.__tmTruthPool?.(view, pool);
-    const nows = chips.filter((c) => c.pool === pool).flatMap((c) => (c.now === undefined ? [] : [c.now]));
+    let ahead = 0;
+    const starts: Array<number> = [];
+    const nows: Array<number> = [];
+    for (const chip of chips.filter((c) => c.pool === pool)) {
+      if (chip.now === undefined) {
+        ahead += chip.step;
+      } else {
+        nows.push(chip.now);
+        starts.push(chip.now, chip.now - ahead);
+      }
+    }
     if (applied !== undefined && nows.length > 0) {
-      note(`chip-now/${pool}`, nows.includes(applied) ? applied : nows[0], applied);
+      note(`chip-now/${pool}`, starts.includes(applied) ? applied : nows[0], applied);
     }
   }
 
