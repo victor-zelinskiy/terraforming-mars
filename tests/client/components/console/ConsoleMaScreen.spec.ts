@@ -63,6 +63,14 @@ describe('ConsoleMaScreen — two workspaces, one family (FB′)', () => {
     expect(w.findAll('.con-ma__card').map((c) => c.attributes('data-ma-row'))).deep.eq(['Terraformer', 'Mayor', 'Gardener', 'Builder', 'Planner']);
   });
 
+  it('a rule of four lines keeps its size; a longer one takes the five smaller lines — never an ellipsis over what does not count', () => {
+    const w = mountScreen('awards', 0, [
+      item('award', 'Banker', {description: 'Have the most steel and energy'}),
+      item('award', 'Celebrity', {description: 'Have the most project cards in play with a base cost of at least 20 M€ (not events.)'}),
+    ]);
+    expect(w.findAll('.con-ma__desc').map((d) => d.classes().includes('con-ma__desc--long'))).deep.eq([false, true]);
+  });
+
   it('Venus\'s sixth item fills the empty cell — still three rows, never a scroll target', () => {
     const w = mountScreen('awards', 0);
     expect(w.findAll('.con-ma__card')).has.length(6);

@@ -157,7 +157,7 @@ test.describe('a tile that REPLACES one of yours is placed, not swapped', () => 
     // dossier says the bonus is uncovered AND collected at once — the commit pays it, so the peek promises nothing else.
     await walkToSpace(page, greenery);
     const peek = await expectSeeThrough(page, greenery, 'top', 'the Kaguya pick', {reticle: 'projection'});
-    await expectUncovers(page, [peek.bonusIcons > 0 ? /Откроется — и сразу будет получено/ : /Бонуса нет — открывать нечего/], 'the Kaguya pick');
+    await expectUncovers(page, [peek.bonusIcons > 0 ? /Печатный бонус — сразу ваш/ : /Бонуса нет — открывать нечего/], 'the Kaguya pick');
     await expect.poll(async () => (await readCell(page, greenery)).cleared, {message: 'the see-through is not the removal window'})
       .toBeFalsy();
     await shoot(page, '2-picking-the-greenery');

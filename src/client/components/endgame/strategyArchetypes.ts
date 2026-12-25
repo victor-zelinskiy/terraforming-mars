@@ -295,7 +295,7 @@ const detectCityGreenery: Detector = (p, _si, ctx) => {
   }
   return {
     archetype: 'cityGreenery', score: scoringScore(boardVp, p.total, ctx.margin), vpContribution: boardVp, isScoring: true,
-    evidence: [vpChip(boardVp), {t: 'i18n', v: 'cities & greenery', tone: 'neutral'}],
+    evidence: [vpChip(boardVp)],
     confidence: 'high',
   };
 };
@@ -386,7 +386,7 @@ const detectMilestonesAwards: Detector = (p, _si, ctx) => {
   }
   return {
     archetype: 'milestonesAwards', score: scoringScore(vp, p.total, ctx.margin), vpContribution: vp, isScoring: true,
-    evidence: [vpChip(vp), {t: 'i18n', v: 'milestones & awards', tone: 'neutral'}],
+    evidence: [vpChip(vp)],
     confidence: 'high',
   };
 };
@@ -417,7 +417,7 @@ const detectCardResources: Detector = (p, si, ctx) => {
   }
   return {
     archetype: 'cardResources', score: scoringScore(vp, p.total, ctx.margin), vpContribution: vp, isScoring: true,
-    evidence: [vpChip(vp), {t: 'i18n', v: 'resources on cards', tone: 'neutral'}],
+    evidence: [vpChip(vp)],
     confidence: si.cardVp.confidence,
   };
 };

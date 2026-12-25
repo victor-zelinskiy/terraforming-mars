@@ -61,6 +61,7 @@ describe('an album\'s state band stands on the picture, never on the print', () 
     const rule = at < 0 ? '' : base.slice(at, base.indexOf('\n}\n', at));
     expect(rule, 'the row slot\'s own scope').to.match(/anchor-scope: ~"--con-hand-art";/);
     expect(rule).to.match(/\.pcard__art \{ anchor-name: ~"--con-hand-art"; \}/);
+    expect(rule, 'the refusal\'s reason stands on the picture, never over the count and the points at the card\'s foot').to.match(/> \.con-cards__reason \{ bottom: ~"anchor\(--con-hand-art bottom, [\d.]+rem\)"; \}/);
     expect(rule, 'a face with no picture keeps the band on its top edge').to.match(/\.con-cards__pickband\.con-cards__pickband \{ top: ~"calc\(anchor\(--con-hand-art top, -[\d.]+rem\) \+ [\d.]+rem\)"; \}/);
   });
 

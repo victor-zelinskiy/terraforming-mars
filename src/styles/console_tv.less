@@ -829,6 +829,9 @@ html.con-profile-tv {
         &__name { font-size: 1.3rem; }
         /* A tile has the height for the longest standard rule (Шахтёр, Теплотехник) whole. */
         &__desc { font-size: var(--con-t-secondary); -webkit-line-clamp: 4; }
+        /* …and a rule longer than its four lines takes FIVE of the couch's smallest size in the same height («…(карты событий не…» lost the
+           end that says what does not count — the gallery of the questions, 2026-12-25). */
+        &__desc--long { font-size: var(--con-t-floor); line-height: 1.26; -webkit-line-clamp: 5; }
         /* THE TILES OF A ROW STAND LEVEL: each column was centred by its own words, so a rule of two lines beside one of three
            put the name, «ВЫ» and the seats' lanes a few pixels off its neighbour's. Every tile keeps the height of the longest
            rule, and a finished race — it draws no lanes — the height of the lanes. */
@@ -2284,6 +2287,10 @@ html.con-profile-tv {
     .con-start__hudprev-head { flex-wrap: wrap; row-gap: .1rem; }
     .con-start__hudprev-corp { overflow: visible; }
     .con-eg__corp { letter-spacing: .02em; }
+    /* (A bot's line carries its difficulty after the name: «ROBINSON INDUSTRIES · ОБЫЧН…» on the winner's own stand.) */
+    .con-eg__corp:has(> .con-eg__diff) { letter-spacing: 0; font-size: calc(var(--eg-corp-fs) * .94); }
+    /* (SIX SEATS: the narrow stands hold «ARCADIAN COMMUNITIES» on its one line only without the tracking and at the couch's floor.) */
+    .con-eg__rows:has(.con-eg__row:nth-child(6)) .con-eg__row:not(.con-eg__row--hero) .con-eg__corp { letter-spacing: 0; font-size: var(--con-t-floor); }
     /* …and beside the face, where the seat has the height, it takes a second line before it is cut («INTERPLANETARY CINEMA…» of the winner). */
     .con-eg__rows--side .con-eg__corp { white-space: normal; overflow: visible; text-wrap: balance; line-height: 1.15; }
 
@@ -2336,6 +2343,9 @@ html.con-profile-tv {
        under the line and take a row of the chamber.) */
     /* (Counted by the NEUTRAL seat's place: it stands after the players', and the piles after it wear the seat's class too.) */
     .con-parl__head:not(:has(.con-parl__seat--neutral:nth-child(n+4))) { --con-parl-crumb-w: 30.6rem; }
+    /* …AND IN THE START's OWN HEAD AT EVERY TABLE (it wears no emblem): behind «СТАРТ ПАРТИИ» the strip of three seats is under the line
+       already, so the narrow crumb cut «ЛОББИСТСКАЯ К…» beside half a line of air (the gallery of the questions, 2026-12-25). */
+    .con-parl__head:not(:has(.con-wshead__emblem)) { --con-parl-crumb-w: 30.6rem; }
 
     /* «ИНДУСТРИАЛИСТЫ» — the one party name a tile of «Ваши эффекты» did not hold, by ten px: the tile's own padding and
        the tracking give them. */

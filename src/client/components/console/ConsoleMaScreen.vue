@@ -130,7 +130,7 @@
                         <span class="con-ma__owner-verb">✓ {{ $t('Funded') }}</span>
                       </span>
                     </div>
-                    <div class="con-ma__desc" v-i18n>{{ it.description }}</div>
+                    <div class="con-ma__desc" :class="{'con-ma__desc--long': $t(it.description).length > LONG_RULE}">{{ $t(it.description) }}</div>
                   </div>
                   <!-- YOUR PLATE — the one reading that is yours, at ONE width on every tile: a milestone's count toward
                        its threshold (or the owner's seal once claimed); an award's score and where it puts you. -->
@@ -327,6 +327,8 @@ const props = defineProps({
   priceWaiver: {type: Object as PropType<MaPriceWaiver | undefined>, default: undefined},
 });
 const emit = defineEmits(['ceremony-done', 'pick']);
+/** A rule longer than this many characters does not stand in the tile's four lines on the couch: it takes five smaller ones. */
+const LONG_RULE = 78;
 
 const flow = useFlowScope('ma-screen');
 const focusedCard = useTemplateRef<HTMLElement | Array<HTMLElement>>('focusedCard');

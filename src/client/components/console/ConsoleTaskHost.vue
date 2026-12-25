@@ -488,19 +488,20 @@
                       </span>
                     </template>
                     <template v-else>
-                      <span v-if="singlePick" class="con-cards__verdict con-cards__verdict--ok">
+                      <!-- (`--verb`: a command the bottom bar says as well — it gives its room when the card's own reading needs it.) -->
+                      <span v-if="singlePick" class="con-cards__verdict con-cards__verdict--ok con-cards__verdict--verb">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Select') }}</span>
                       </span>
                       <span v-else-if="isPicked(focusedCardEntry.card.name)" class="con-cards__verdict con-cards__verdict--picked">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Deselect') }}</span>
                       </span>
-                      <span v-else-if="canPickFocusedCard" class="con-cards__verdict con-cards__verdict--ok">
+                      <span v-else-if="canPickFocusedCard" class="con-cards__verdict con-cards__verdict--ok con-cards__verdict--verb">
                         <GamepadGlyph control="confirm" /><span>{{ $t('Select') }}</span>
                       </span>
                       <span v-else class="con-cards__verdict con-cards__verdict--blocked">
                         <span aria-hidden="true">✕</span><span>{{ $t('Deselect another card first') }}</span>
                       </span>
-                      <span class="con-cards__verdict con-cards__verdict--zoom">
+                      <span class="con-cards__verdict con-cards__verdict--zoom con-cards__verdict--verb">
                         <GamepadGlyph control="secondary" /><span>{{ $t('Inspect') }}</span>
                       </span>
                       <span v-if="!singlePick && confirmReady" class="con-cards__verdict con-cards__verdict--go">

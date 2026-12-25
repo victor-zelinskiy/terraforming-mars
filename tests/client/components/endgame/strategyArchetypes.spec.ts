@@ -127,4 +127,19 @@ describe('strategyArchetypes (rework §4–§20)', () => {
     expect(chips.some((c) => c.v === '+14' && c.label === 'VP'), 'a +14 VP chip').to.be.true;
     expect(chips.some((c) => c.v === '16' && c.label === 'Animals'), 'a 16 Animals chip').to.be.true;
   });
+
+  it('a chip is EVIDENCE, never the strategy\'s own name: the fact\'s heading and its sentence said it already (the gallery of the questions, 2026-12-25)', () => {
+    const board = pl('red', 90, {board: 30, strategyInput: si({})});
+    const merits = pl('red', 90, {mca: 20, strategyInput: si({})});
+    const mixed = pl('red', 90, {cards: 30, strategyInput: si({cardVp: cardVp({animal: 5, microbe: 5, floater: 4})})});
+    const seen = new Set<string>();
+    for (const seat of [board, merits, mixed]) {
+      for (const line of buildStrategyProfiles(ctx([seat, pl('blue', 80)])).red?.all ?? []) {
+        seen.add(line.archetype);
+        expect(line.evidence, line.archetype).to.not.be.empty;
+        expect(line.evidence.map((c) => c.v.toLowerCase()), line.archetype).to.not.include(ARCHETYPE_LABEL[line.archetype].toLowerCase());
+      }
+    }
+    expect([...seen]).to.include.members(['cityGreenery', 'milestonesAwards', 'cardResources']);
+  });
 });

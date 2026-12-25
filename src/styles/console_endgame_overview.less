@@ -943,6 +943,13 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.28rem 2.2rem;
     margin-top: 0.45rem;
+    /* EIGHT sources (Venus and Turmoil Redux together: the greeneries, the cleared hazards) are FOUR pairs: the same height holds them on a
+     * tighter line — the fourth was cut through its middle (the gallery of the questions, 2026-12-25). */
+    &:has(> .con-ovs__sub:nth-child(7)) {
+        row-gap: 0.12rem;
+        margin-top: 0.3rem;
+        line-height: 1.15;
+    }
 }
 .con-ovs__sub {
     display: flex;

@@ -781,9 +781,6 @@
     "text/overlap/span.journal-text/span.con-journal__filterpop-label": {
       "accepted": "the journal's filter is an opaque window over the rows it filters: the row goes on under it, and nothing of it reads through (two pictures judged by eye)"
     },
-    "text/ellipsis/div.con-ma__desc": {
-      "accepted": "a tile of the awards is no reader: the whole rule stands on the award's own screen, one press away (Provocateur's four lines)"
-    },
     "text/column/span.con-dact__name": {
       "accepted": "the plate of the overview is a dense index of nine actions: two lines of a name, and the whole names on the page of the actions, one press away"
     },
@@ -792,6 +789,45 @@
     },
     "text/tiny/span.pcard-plate": {
       "accepted": "a plate inside a printed formula fitted into its stage (Kuiper Cooperative's, the widest there is): the rule beside it says the same in words of the full size"
+    },
+    "copy/warning-sign/span.con-task__opt-selfwarn": {
+      "accepted": "an attack whose list names the player's own seat («Это вы»): a true caution of a loss, the mark of that one row"
+    },
+    "copy/warning-sign/div.con-task__opt-tradeoff": {
+      "accepted": "the option's price in the player's own points or resources (Pharmacy Union turned face down): a true caution of a loss"
+    },
+    "text/beneath/div.global-numbers-value.arc-scale__digit/div.con-banner": {
+      "accepted": "a passing banner over the board covers a tick of the scale behind it for its own seconds: the scale's live value rides its marker and the strip"
+    },
+    "text/beneath/span.con-hydro__stop-vp/div.con-dpile": {
+      "accepted": "the received cards stand over the Hydronetwork held dim behind them, and their discard pile over a stop of its track: the scene in front is the one that is read"
+    },
+    "text/beneath/span.con-hydro__stop-vp>small/div.con-dpile": {
+      "accepted": "the received cards stand over the Hydronetwork held dim behind them, and their discard pile over a stop of its track: the scene in front is the one that is read"
+    },
+    "text/beneath/span.con-hydro__stop-num/div.con-dpile": {
+      "accepted": "the received cards stand over the Hydronetwork held dim behind them, and their discard pile over a stop of its track: the scene in front is the one that is read"
+    },
+    "text/cut/span.pcard-corp__kicker": {
+      "accepted": "the word under the picture of a corporation with no art of its own (the beginner's): two pixels of its line's leading under the plate's edge — no ink is lost"
+    },
+    "frame/out/span.con-status__player/div.con-status__ribbon": {
+      "accepted": "the last of three seats with the longest state word ends 6 px past the ribbon's box, in the air before the scales: nothing is covered"
+    },
+    "text/echo/span.con-wshead__subject/div.pcard__title.pcard-nameplate__text>span": {
+      "accepted": "the crumb names the card the step is about, and the step shows that very card: the line says where the player is, the face is the object"
+    },
+    "text/echo/span.con-ovd__fact-badge/span.con-ovrich__term.con-ovrich__term--strategy": {
+      "accepted": "a fact of the game's overview: its heading names the line of play and the sentence under it speaks of it — a title and its text, never one fact printed twice"
+    },
+    "text/echo/span.con-ovd__fact-badge/span.con-ovrich": {
+      "accepted": "a fact of the game's overview: its heading names the subject and the sentence under it speaks of it — a title and its text, never one fact printed twice"
+    },
+    "text/outside/span.pcard-plate.pcard-plate--award": {
+      "accepted": "a plate inside a printed effect on the face of a seat's corporation, at the podium's smallest size: three pixels of its line above its own frame, the word whole"
+    },
+    "art/squeezed/div.con-parl__card": {
+      "accepted": "the vote's cards while its bill is paid: the fit is frozen with the press (a re-fit under the flying delegate jumped the scene), and the face takes its slot's width instead — 8 % narrower, every line of its print inside it (the picture judged by eye)"
     }
   }
 }

@@ -1470,6 +1470,9 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
     anchor-scope: ~"--con-hand-art";
     .pcard__art { anchor-name: ~"--con-hand-art"; }
     .con-cards__pickband.con-cards__pickband { top: ~"calc(anchor(--con-hand-art top, -.5rem) + .25rem)"; }
+    /* …and so does the REASON of a refused card, on the picture's bottom edge: at the card's foot «Нет ресурсов на карте» lay over the very
+       count it speaks of and over the card's points (the gallery of the questions, 2026-12-25). */
+    > .con-cards__reason { bottom: ~"anchor(--con-hand-art bottom, .3rem)"; }
 }
 :is(.con-cards__strip, .con-composer__beatrow).con-ws-stage-row > .con-cards__slot--focused {
     transform: translateY(calc(-.2rem / var(--con-cards-zoom, 1) * var(--con-cursor-gate, 1))) scale(calc(1 + (var(--con-ws-focus-scale, 1.045) - 1) * var(--con-cursor-gate, 1)));
@@ -24464,6 +24467,9 @@ html.console-mode {
         padding-right: .3rem;
         .con-scrollbars();
     }
+    /* (The tiles of a choice stand at the scroller's own left edge, and the cursor's ring was cut there along its whole side: the box begins a ring
+       earlier, the tiles stay where they were.) */
+    &__body:has(.con-vchoice__opt) { padding-left: .3rem; margin-left: -.3rem; }
     &__warnings { display: flex; flex-direction: column; gap: .3rem; }
     /* THE LAW'S SEAL (RX35) — the embedded plate's stand-in for the dock: the party's emblem on its accent, the law's
        name beside it; one compact row, the token's birthplace where the door shows no struck icon. */
@@ -25718,6 +25724,9 @@ html.con-scale-focus-oceans .global-numbers-oceans {
         text-overflow: ellipsis;
         white-space: nowrap;
     }
+    /* THE CARD'S OWN READING BEFORE THE VERBS: with two or three facts about the card on the line («1 → 2», what it spends, what it opens) the name
+       was cut, down to one letter — beside «Выбрать» and «Осмотреть», which the bottom bar says word for word. They give their room to it. */
+    &__verdict-inner:has(> &__verdict--impact ~ &__verdict--impact) > &__verdict--verb { display: none; }
     &__verdict--zoom {
         background: rgba(14, 22, 33, 0.6);
         box-shadow: inset 0 0 0 .05rem rgba(150, 175, 205, 0.35);
@@ -31614,8 +31623,9 @@ body.con-start-barshold .con-status {
     &__phase-state {
         position: absolute;
         z-index: 3;
-        top: -.08rem;
-        right: -.08rem;
+        /* (Clear of the number it marks: at -.08 the disc of «waiting» bit the corner of «01».) */
+        top: -.2rem;
+        right: -.2rem;
         width: .44rem;
         height: .44rem;
         display: inline-flex;
