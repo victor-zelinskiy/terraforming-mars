@@ -52,6 +52,18 @@ describe('the action canvas fit: the floor is where a formula stops being read',
     expect(643 * 0.62, 'CONTROL — at the old floor it did not').to.be.greaterThan(368 + 25);
   });
 
+  it('the stage\'s own padding is no room for a formula: what the «или» medal lies over is left to the medal', () => {
+    const padded = slot(368);
+    const canvas = padded.graphic.parentElement!;
+    document.body.appendChild(padded.root); // (a style is computed for what stands in the document)
+    canvas.style.padding = '4px 6px 4px 20px';
+    expect(Number(fitOf(padded)), '368 − 26 of 368').to.be.closeTo(342 / 368, 0.001);
+    // …under a zoom of 2 the rects are painted twice as large, and so is the padding.
+    Object.defineProperty(canvas, 'offsetWidth', {value: 184});
+    expect(Number(fitOf(padded)), '368 − 52').to.be.closeTo(316 / 368, 0.001);
+    padded.root.remove();
+  });
+
   it('under the floor a formula is not shrunk further — it would no longer be read', () => {
     expect(MIN_FIT).to.equal(0.5);
     expect(fitOf(slot(1200))).to.equal(String(MIN_FIT));
