@@ -272,8 +272,10 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'beat-expired', re: /^«([^»]*)» stood in «([^»]*)» on stage past its bound/, tier: 'defect', parts: [1, 2]},
     {name: 'beat-handler-threw', re: /^the beat-expired handler threw/, tier: 'defect'},
     {
-      name: 'off-protocol', re: /^«([^»]*)» moved (\S+) → (\S+) off the frame's protocol/, tier: 'info', parts: [1, 2, 3],
-      why: 'the move is made all the same (the record\'s one writer never refuses); the line is the trail, and the walks\' report holds it as `unlisted` — a decision for the protocol, not an incident',
+      // PRESCRIPTIVE SINCE 2026-12-25 (stage 9): the last sixteen passes of whole games and walks made not one such move, so
+      // one that comes is a flow going where its contract does not send it. (The move is made all the same: a mirror that
+      // refused a write would part from its record.) A lawful new move is a row of `FRAME_PROTOCOL`, with the walk that makes it.
+      name: 'off-protocol', re: /^«([^»]*)» moved (\S+) → (\S+) off the frame's protocol/, tier: 'defect', parts: [1, 2, 3],
     },
     {
       name: 'beat-rollback', re: /^«([^»]*)» goes back (\S+) → (\S+) — /, tier: 'defect', parts: [1, 2, 3],
