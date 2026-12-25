@@ -2995,6 +2995,24 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   page's to the page (`listenForPageErrors`, the product's own road), so a walk of the autopilot files it as an error.
 - **The ci-fix lane had been half dead since 2026-11-17** — `docs/claude/ci-findings.md` § 3b; a workflow GitHub refuses to
   start is filed by `CI findings` now, whichever it is.
+- **THE THIRD E2E** (run 51801609169, the same stories): four reds and a flake, four causes.
+  1. *The scales' cursors in the corner* (`console-effect-decision` — a rating token with nowhere to be born). A page that opens on
+     a question asked from the hand mounts the board hidden; the cursor measured its path off boxes that were not there, every
+     digit at one point, and the rings of all four scales stood under the top bar for the rest of the game. The observer meant to
+     heal it watched a box of size zero, whose size never changes. The path is the dial's own geometry now (`ArcScale` hands it),
+     nothing is measured; and every E2E test ends by asking that each ring stands on the digit it reads (`strayCursorGuard`).
+  2. *Titan's second card, Miranda's animal*: the card that receives steps forward by a CSS pose, the wave left by a clock beside it.
+     On a slow frame the card was still in the shade. A token sets out once its place is SEEN (`placeSeen.ts`; the trade, the build).
+  3. *A look over a sitting's payout* (`console-step-zone-awaited`): the telling was said to begin at the call, so the book could
+     never prove the player's own screen; it begins as the tokens leave.
+  4. *The rating of the step that finishes Mars* (`console-amazonis-planitia`, every attempt): the ceremony takes the interface away and
+     tells the last step on its own stage, so the token flew to a cell at zero ink. The three members of a scale step's story wait
+     for the rail to come back (`terraformedInterfaceAway`); the ceremony waits for none of them.
+- **THE NIGHT'S AUTOPILOT** (run 51784819045), four tickets. #490 · #491: the Venus bonus is asked over the very marker its rating
+  leaves from — the board is in view, so the law of an asked player did not see the cover, and the rail stood one short for 32 s: the
+  board's wait looks at its own end (`endCovered`). #387: Decomposers under EcoTec — one microbe by its tag, one by the player's
+  answer, and the capsule's check knew only the first (`answeredCardGains`). #149: the wait graph took the drain's pre-check for the
+  park's debt, and named a card the player was reading overdue (`boardBeatParkHolds`; the bottle's game 298016 repeated it).
 
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
