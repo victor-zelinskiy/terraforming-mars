@@ -241,7 +241,7 @@ export async function sendDiagnosticsReport(): Promise<void> {
     context: currentDiagContext(),
     journal: [...(pageJournal()?.entries() ?? [])],
     fieldRecord: fieldRecord ?? null,
-  })), {bound: {ms: REPORT_MAX_MS}});
+  }), 'promise'), {bound: {ms: REPORT_MAX_MS}});
   // The beat has a minimum: the code is revealed, never flashed.
   const rest = motionMs(REPORT_MIN_BEAT_MS) - (Date.now() - startedAt);
   if (rest > 0) {
@@ -275,7 +275,7 @@ export async function runDiagnosticsSelfTest(): Promise<void> {
   const mine = [...(pageJournal()?.entries() ?? [])].reverse().find((e) => e.family === 'selftest' && e.runtime === 'page');
   publishDebugIds();
   const answer = await consoleAppScope().wait(
-    settled('the diagnostics hub answers the connection check', diagnosticsTransport().invoke('selftest', {pageEntryId: mine?.id ?? ''})),
+    settled('the diagnostics hub answers the connection check', diagnosticsTransport().invoke('selftest', {pageEntryId: mine?.id ?? ''}), 'promise'),
     {bound: {ms: SELFTEST_MAX_MS}});
   s.checking = false;
   s.check = answer.status === 'met' && answer.value.ok && answer.value.value !== undefined ? answer.value.value : {

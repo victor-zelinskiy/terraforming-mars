@@ -2040,7 +2040,7 @@ async function reseatHalf(what: string, play: (done: () => void) => RosterMotion
   const ended = new Promise<void>((resolve) => {
     half.handle = play(resolve);
   });
-  const result = await flow.wait(settled(what, ended), {bound: {ms: motionCeilingMs(RESEAT_HALF_CEILING_MS)}});
+  const result = await flow.wait(settled(what, ended, 'motion'), {bound: {ms: motionCeilingMs(RESEAT_HALF_CEILING_MS)}});
   if (result.status !== 'met') {
     half.handle?.finish();
   }

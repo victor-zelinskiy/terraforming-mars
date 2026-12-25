@@ -765,7 +765,7 @@ async function drainRemoteQueue(): Promise<void> {
         }
         // ② THE CARRY — a wait of its run on the flight, bounded by the leg's safety: past it the leg aborts (every
         // camp shows where it went).
-        const carried = await hop.wait(settled(`the remote nomad hop ${ev.fromId} → ${ev.toId}`, flyRemoteHop(ev, myEpoch)),
+        const carried = await hop.wait(settled(`the remote nomad hop ${ev.fromId} → ${ev.toId}`, flyRemoteHop(ev, myEpoch), 'motion'),
           {bound: {ms: motionCeilingMs(NOMAD_REMOTE_SAFETY_MS)}});
         if (carried.status === 'bound' && remoteEpoch === myEpoch) {
           abortRemoteNomadMoves();

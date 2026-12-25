@@ -174,4 +174,13 @@ describe('waitGraphModel', () => {
     state = confirmWaitFindings(state, []).state;
     expect(confirmWaitFindings(state, judgeWaitGraph(nodes, world())).confirmed).to.deep.eq([]);
   });
+
+  it('a wait for the PLAYER behind a frame\'s own beat is no dead end; the beat\'s node answers for it at its bound (#209)', () => {
+    const tile = node('ceiling:remote-placement:watchable-board#46', 'story', [{kind: 'player', what: 'the board back from behind their own screen'}]);
+    const beat = node('surface:hydro', 'surface', [{kind: 'motion', what: 'hydro:completing'}], {boundMs: 12_000});
+    const under = (over: Partial<WaitWorld>) => judgeWaitGraph([tile, beat], world({accepting: false, ...over})).map((f) => `${f.kind} ${f.members.join('+')}`);
+    expect(under({beatStands: true}), 'the beat is still inside its bound').to.deep.eq([]);
+    expect(under({beatStands: true, now: 14_000}), 'past it the BEAT is named, never the tile').to.deep.eq(['overdue surface:hydro']);
+    expect(under({}), 'CONTROL — nothing accepts and no beat stands: a dead end').to.deep.eq([`dead-end ${tile.id}`]);
+  });
 });

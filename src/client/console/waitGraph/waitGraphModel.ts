@@ -159,6 +159,13 @@ export type WaitWorld = {
    * (FREEZE ZERO, stage 4 — the fault pass: `wait-graph/overdue/surface:parliament`, `…/admission:host:presentation`).
    */
   answerOnTheWire?: boolean;
+  /**
+   * THE TOP FRAME PLAYS A BEAT OF ITS OWN (the arbiter's `judgedTransientBeat`): the pad is that beat's, and a press comes
+   * when it ends. The beat is a node itself (`surface:<kind>`), with its own bound; past it the graph names THAT node.
+   * A wait for the player behind the beat is therefore no dead end (#209 — the bottle's game 278008: a rival's tile waited
+   * behind the Hydronetwork, whose result stood its read before it left by itself, and the tile's wait was called dead).
+   */
+  beatStands?: boolean;
 };
 
 /** How long a witnessed motion may stand with nothing moving before it is judged unable to come. */
@@ -257,7 +264,7 @@ export function yieldingMember(nodes: ReadonlyArray<WaitNode>, members: Readonly
  */
 function externalCanCome(t: WaitTarget, world: WaitWorld, ageMs: number): boolean {
   switch (t.kind) {
-  case 'player': return t.accepts === true || world.accepting || world.motionInFlight === true || world.pageStarved === true;
+  case 'player': return t.accepts === true || world.accepting || world.motionInFlight === true || world.beatStands === true || world.pageStarved === true;
   case 'server': return world.requestInFlight || world.serverOwes;
   // A motion is its own clock — unless it is a VISIBLE one and the page stood still as long as the wait has stood.
   case 'motion': return t.witnessed !== true || world.pageStarved === true || Math.min(world.stillMs ?? 0, ageMs) < WAIT_STILL_MOTION_MS;

@@ -44,6 +44,7 @@
 import {computed, reactive, shallowRef, watch} from 'vue';
 import {CardIntakeBatchRef} from '@/common/models/CardDrawRevealModel';
 import {hasPresentableReveal} from '@/client/components/drawnCards/drawnCardsState';
+import {sessionState} from '@/client/console/session/consoleSession';
 import {revealViewerState} from '@/client/components/notifications/revealViewerState';
 import {botTurnReviewState} from '@/client/components/marsbot/botTurnReviewState';
 import {animationHoldCount, blockingAnimationHoldCount} from '@/client/components/presentation/animationHold';
@@ -207,16 +208,32 @@ function flags(): PresentationFlags {
   };
 }
 
+/** WHO stands behind the leases, by the holders' own word at the moment it is asked (`foregroundLeaseHolders`). */
+const leaseHolders = new Set<() => string>();
+// (The words are the running screen's: a holder that left without its release names nothing in the next game.)
+sessionState('foreground-lease-holders', () => leaseHolders.clear(), 414);
+
+/** The holders' words — evidence for the line that expires a lease over nothing rendered (#119: it named the lease alone). */
+export function foregroundLeaseHolders(): ReadonlyArray<string> {
+  return [...leaseHolders].map((who) => who()).filter((word) => word !== '');
+}
+
 /**
- * Register a visible blocking surface. Returns the release function —
+ * Register a visible blocking surface (`who` — what it is, asked when the lease has to answer for itself). Returns the release function —
  * idempotent, so calling it twice (watcher + beforeUnmount) is safe.
  */
-export function acquireForegroundLease(kind: ForegroundLeaseKind): () => void {
+export function acquireForegroundLease(kind: ForegroundLeaseKind, who?: () => string): () => void {
   leaseCounts[kind]++;
+  if (who !== undefined) {
+    leaseHolders.add(who);
+  }
   let released = false;
   return () => {
     if (!released) {
       released = true;
+      if (who !== undefined) {
+        leaseHolders.delete(who);
+      }
       leaseCounts[kind] = Math.max(0, leaseCounts[kind] - 1);
       // A release can only ever retire a lease that is still counted, so the
       // expired tally follows the total down — otherwise the LAST honest lease

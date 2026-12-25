@@ -232,7 +232,9 @@ type ChainStep = WaitResult<{ok: true, value: unknown} | {ok: false, error: unkn
  * chain's own bound) and never standing longer than the chain may live.
  */
 function chainStep(chain: FlowScope, what: string, step: PromiseLike<unknown>): Promise<ChainStep> {
-  return chain.wait(settled(what, step), {bound: {ms: chainBoundMs()}});
+  // (A MOTION, by its own name: on a page that does not paint no flight ends, and the chain's bound says so — #435, a hidden
+  //  page's bound read as a lost signal because the kernel saw a bare promise standing under it.)
+  return chain.wait(settled(what, step, 'motion'), {bound: {ms: chainBoundMs()}});
 }
 
 /** A step that THREW fails the chain — said once by the kernel (its run ends `failed`), never swallowed by a `void`. */

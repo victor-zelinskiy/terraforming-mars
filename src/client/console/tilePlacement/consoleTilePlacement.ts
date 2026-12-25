@@ -1790,7 +1790,7 @@ async function runPrintedBonusPasses(bonuses: ReadonlyArray<PlacementBonus>, rep
   const placement = placementRun.scope;
   for (let n = 1; n <= repeats && placement !== undefined && placementRun.scope === placement; n++) {
     await placement.run(`tile-placement:printed bonus pass ${n}`, async (pass) => {
-      const played = await pass.wait(settled(`the cell's printed icons, pass ${n} of ${repeats}`, runPrintedBonusBeat(bonuses, pass, originOf)),
+      const played = await pass.wait(settled(`the cell's printed icons, pass ${n} of ${repeats}`, runPrintedBonusBeat(bonuses, pass, originOf), 'motion'),
         {bound: {ms: motionCeilingMs(PRINTED_PASS_CEILING_MS)}});
       if (played.status === 'met' && !played.value.ok) {
         throw played.value.error; // the pass's failed end — said once by the kernel

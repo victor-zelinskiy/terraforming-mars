@@ -60,6 +60,7 @@ import {
   currentBlockReason,
   expireForegroundHolds,
   foregroundHoldLabels,
+  foregroundLeaseHolders,
   isMandatoryPromptsHeld,
 } from '@/client/components/presentation/presentationFlow';
 import {
@@ -355,6 +356,7 @@ function claimSignature(): string {
  */
 export function recoverStalledForeground(): ReadonlyArray<string> {
   const claims = claimLabels();
+  const who = foregroundLeaseHolders();
   // ESCALATION. An expiry that lifts on the falling edge cures a claim that
   // leaked ONCE. Production showed the other shape: the same claim came back
   // every cooldown and the watchdog "recovered" it twenty times over four
@@ -397,7 +399,7 @@ export function recoverStalledForeground(): ReadonlyArray<string> {
     `[console-foreground-watchdog] the foreground claimed to be busy with NOTHING rendered — ` +
     `${permanent ? 'QUARANTINED (recurring leak, suppressed for the session)' : 'expired'} ` +
     `${expired.length > 0 ? expired.join(', ') : '(nothing)'} ` +
-    `(claims at the time: ${claims.length > 0 ? claims.join(', ') : 'none'})`);
+    `(claims at the time: ${claims.length > 0 ? claims.join(', ') : 'none'}${who.length > 0 ? ` — ${who.join(', ')}` : ''})`);
   // NO NOTICE TO THE PLAYER (the owner, 2026-11-07): the queue simply moves on — the warn above is the evidence.
   promoteFromQueue();
   return expired;

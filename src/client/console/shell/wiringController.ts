@@ -49,7 +49,9 @@ import {colonyFocusState} from '@/client/console/consoleColoniesModel';
 import {consoleStartState, releaseStartScene, startSceneHeld} from '@/client/console/consoleStartState';
 import {boardExcursionActive, releaseBoardExcursion} from '@/client/console/boardExcursion';
 import {firstActionOwed} from '@/client/console/startFirstAction';
-import {frameLeftDetail, isResourceTransferActive, noteTransferTrail, resourceTransferDiagnostics} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
+import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
+import {registerPlayersScreenProbe, frameLeftDetail, isResourceTransferActive, noteTransferTrail, resourceTransferDiagnostics} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {LEAVE_WAITS_TOKENS_ATTR} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {currentRevealEvent, drawnCardsState, registerRevealQueuePark, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
@@ -158,6 +160,7 @@ export type WiringPort = {
   draftFrameLive: UnwrapRef<DraftController['draftFrameLive']>,
   drainBoardBeats: UnwrapRef<PlacementController['drainBoardBeats']>,
   driveHydroFlowStuck: UnwrapRef<HydroController['driveHydroFlowStuck']>,
+  consoleMandatoryPresenter: UnwrapRef<RouterController['consoleMandatoryPresenter']>,
   effectDecisionActive: UnwrapRef<RouterController['effectDecisionActive']>,
   effectDecisionBelongsToWorkspace: UnwrapRef<RouterController['effectDecisionBelongsToWorkspace']>,
   effectDecisionDirectPick: UnwrapRef<RouterController['effectDecisionDirectPick']>,
@@ -618,7 +621,7 @@ export function createWiringController(shell: WiringPort) {
   // floating over it. Deferred tasks release it (the board is inspectable).
   function whenConsoleMandatoryPresentingChanges(presenting: boolean): void {
     if (presenting && releasePresentationLease.value === undefined) {
-      releasePresentationLease.value = acquireForegroundLease('mandatory-choice');
+      releasePresentationLease.value = acquireForegroundLease('mandatory-choice', () => shell.consoleMandatoryPresenter);
     } else if (!presenting && releasePresentationLease.value !== undefined) {
       releasePresentationLease.value();
       releasePresentationLease.value = undefined;
@@ -1094,6 +1097,14 @@ ${ownerEdge.facts}`;
     registerBoardWatchableProbe(() => shell.boardBeatsWatchable);
     // …and WHO covers the board when it is not — read only by the park's degrade (the tier of its line: `shapes.ts`).
     registerBoardCoverReasons(() => shell.boardCoverReasons());
+    // A screen of the PLAYER's own: a workspace they may still close (never a phase's root, never one past its commit), a look.
+    registerPlayersScreenProbe(() => {
+      const top = workspaceStackTop();
+      if (top !== undefined && top.anchor.type !== 'phase' && !isCommitted(top.phase)) {
+        return `${top.kind} ${top.phase}`;
+      }
+      return document.querySelector(PLAYER_LOOK_SELECTOR) === null ? undefined : 'a look';
+    });
     // …and WHO OF THE GAME waits for the scales' story — while somebody does, a parked story ages wherever the board is.
     registerBoardStoryWaiter(() => shell.boardStoryWaiter());
     // …and whether the player is choosing something: a row of the rail is not held for long in front of a question.

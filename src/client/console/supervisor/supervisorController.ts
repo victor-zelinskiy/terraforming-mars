@@ -709,6 +709,8 @@ export function createSupervisorController(shell: SupervisorPort) {
       requestInFlight: transport?.requestInProgress === true,
       serverOwes: wf === undefined && shell.playerView.game.phase !== Phase.END,
       motionInFlight: inFlight.length > 0,
+      // …and whether the pad is a beat's: its own node (`shellWaitNodes` — `surface:<kind>`) carries the bound.
+      beatStands: beat !== undefined,
       // …and how long nothing has moved on the page: a blocking hold claiming a story while nothing plays is a dead end.
       stillMs: page.stillMs,
       // …unless the page itself is not painting: nobody is looking at it, and nothing on it is dead.

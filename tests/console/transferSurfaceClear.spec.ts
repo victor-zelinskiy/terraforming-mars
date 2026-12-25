@@ -111,7 +111,7 @@ describe('the law of the fold — source guard', () => {
     const shell = shellCode({comments: true});
     expect(shell).to.include('Promise.all([rail.foldable, waveLeft]).then(() => surfaceClear(surfaceEl))');
     expect(shell, 'the claim settles after the half\'s tokens are away — a bounded wait of the shell\'s own')
-      .to.match(/claimedRail\.foldable\.then\(\(\) => surfaceClear\(claimedSurface\)\)\),[\s\S]{0,240}?this\.reconcileWorkspaceOutcome\(\)/);
+      .to.match(/claimedRail\.foldable\.then\(\(\) => surfaceClear\(claimedSurface\)\), 'motion'\),[\s\S]{0,240}?this\.reconcileWorkspaceOutcome\(\)/);
     expect(shell, 'H5b — the parked dismissal is the commit\'s owed fold from the moment it is parked')
       .to.match(/this\.commitFoldOwed = true;\s*\n\s*this\.pendingCommitDismiss = finishDismiss;/);
     // #290's residual: the plain wave is owed to the surface from the view that pays it (the rail module's seeder) and

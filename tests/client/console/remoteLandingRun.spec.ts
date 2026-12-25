@@ -138,7 +138,7 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
     const rows = waitTable();
     expect(rows.filter((row) => row.owner.startsWith('task:tile-placement-remote:landing 81#') && row.family === 'condition').length,
       'the wait for a calm board is a row of the landing\'s run').eq(1);
-    expect(rows.filter((row) => row.owner.startsWith('task:tile-placement-remote:landing 81#') && row.family === 'promise').map((row) => (row.boundMs ?? 0) > 0),
+    expect(rows.filter((row) => row.owner.startsWith('task:tile-placement-remote:landing 81#') && row.family === 'motion').map((row) => (row.boundMs ?? 0) > 0),
       '…bounded by what is left of the landing\'s safety').deep.eq([true]);
     expect(rows.filter((row) => row.owner.startsWith('scene:tile-placement-remote#') && row.family === 'timer'),
       'no timer of the stage stands beside it').deep.eq([]);

@@ -1759,12 +1759,23 @@ function detachable(run: ResourceTransferRun, spec: ResourceTransferSpec, skippe
 }
 
 /**
+ * THE PLAYER's OWN SCREEN, by the shell's word (`undefined` — none stands): a workspace they opened and may close, a look.
+ * Asked by a token whose destination never showed (#439 — the monkey's `habitat-science`: the surface that paid the floater
+ * was gone, and the player had opened the next screen of their own over the cell it was flying to). That is the player's
+ * time, and the line says so; a destination that nothing of theirs covers and that never paints is the defect it was.
+ */
+let playersScreenProbe: (() => string | undefined) | undefined;
+export function registerPlayersScreenProbe(probe: (() => string | undefined) | undefined): void {
+  playersScreenProbe = probe;
+}
+
+/**
  * The destination, measured once the surface that covered it is GONE and the layout has come to rest — or undefined
  * once the budget is spent / the flight is gone. STRICT cover (a leaving surface still covers: it still imposes its
  * layout — the satellite stands in its workspace pose until the band is removed, then moves home) and a point that
  * holds for two consecutive probes: the 4K walk landed a floater in the empty pose the satellite had just left.
  */
-async function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: number, alive: () => boolean,
+export async function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: number, alive: () => boolean,
   covers: ReadonlyArray<Element> = [], coverMaxMs = budgetMs): Promise<TransferPoint | undefined> {
   const clock = flowClock();
   const start = clock.now();
@@ -1809,8 +1820,11 @@ async function awaitVisibleDestination(spec: ResourceTransferSpec, budgetMs: num
   for (;;) {
     const left = deadline - clock.now();
     if (left <= 0) {
+      // (A surface of the birth still standing is that surface's story, whatever the player opened over it.)
+      const own = covers.some((el) => el.isConnected) ? undefined : playersScreenProbe?.();
       wait.update(standing());
-      wait.ceiling(undefined, endedByBudget(budgetMs, clock.now() - start, {deadline, hard}));
+      wait.ceiling(own === undefined ? undefined : `the player has opened a screen of their own over it — ${own}`,
+        endedByBudget(budgetMs, clock.now() - start, {deadline, hard}));
       return undefined;
     }
     const result = await consoleSessionScope().wait(polled('a painted and settled destination of the token', probe, DESTINATION_LOOK_MS),
