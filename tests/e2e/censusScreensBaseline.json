@@ -759,6 +759,9 @@
     },
     "text/cut/span.cleg__fact-value": {
       "accepted": "the handheld's legacy shelf with three tenders: they wrap onto a second row and the one-line sum under the shelves goes below the layer — the tenders themselves stand whole above it, and so does everything on the couch"
+    },
+    "text/echo/span.journal-player__name/span.con-journal__filterpop-label": {
+      "accepted": "the journal's filter lists the seats it can keep, over the rows that name the same seats — a choice beside its subject, never one fact told twice"
     }
   }
 }
