@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {noteTiming, timed} from './timing';
 import {isTimingSpec} from './timingSpecs';
+import {driverSends} from './censusHand';
 import {startQueueBusy} from './startQueueIdle';
 /**
  * THE ONLY PROMPT TITLES THIS FILE IS ALLOWED TO MATCH, and the reason they are
@@ -139,7 +140,7 @@ const KEY_DISPATCH_BOUND_MS = 30_000;
 async function dispatchKey(page: Page, code: string): Promise<void> {
   let bound: ReturnType<typeof setTimeout> | undefined;
   const done = await Promise.race([
-    page.keyboard.press(code).then(() => true),
+    driverSends(page, () => page.keyboard.press(code)).then(() => true),
     new Promise<false>((resolve) => {
       bound = setTimeout(() => resolve(false), KEY_DISPATCH_BOUND_MS);
     }),
