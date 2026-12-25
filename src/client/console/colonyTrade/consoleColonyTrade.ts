@@ -78,6 +78,7 @@ import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook';
 import {ownersWord} from '@/client/console/story/storyWitness';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {placesSeen} from '@/client/console/resourceTransfer/placeSeen';
 import {UntoldReason} from '@/common/diagnostics/stories';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {settled} from '@/client/console/kernel/flowScope';
@@ -1223,6 +1224,11 @@ export async function runColonyTradeRewards(): Promise<void> {
   // The touchdown is ONE beat with two consequences: the panel hold releases
   // (the rail's number ticks) and — for a card-resource reward — the chosen
   // host card's own frozen counter ticks and pops on the presented scene.
+  await placesSeen(income, tradeFlow);
+  if (!isLiveRun(run)) {
+    releaseUnflownHolds(run, seeded, land, [...income, ...answers, ...bonus]);
+    return;
+  }
   if (income.length > 0) {
     await runToldTransfers(TRADE_INCOME_STORY, name, {
       specs: income,
@@ -1248,6 +1254,7 @@ export async function runColonyTradeRewards(): Promise<void> {
     } else if (income.length > 0) {
       await tradeFlow.sleep(motionMs(TRANSFER_RESIDUAL_PAUSE_MS));
     }
+    await placesSeen(bonus, tradeFlow);
     if (!isLiveRun(run)) {
       releaseUnflownHolds(run, seeded, land, bonus);
       return;
