@@ -9,6 +9,7 @@ import {openLobbyChannel, LobbyChannelHandle, lobbyChannelHealthy} from './lobby
 import {lobbyAge, lobbyAgeTickMs} from './lobbyAge';
 import {$t} from '@/client/directives/i18n';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
+import {isNetworkFailure} from '@/client/diagnostics/requestFailure';
 
 /**
  * «МОИ ПАРТИИ» — THE LOBBY MODEL.
@@ -463,6 +464,10 @@ async function fetchFrom(base: string, name: string): Promise<Array<JoinableGame
 
 /** The shortest honest description of a failure — never an empty string. */
 function errorText(err: unknown): string {
+  // (The browser says a refused connection in its own words and its own language — «Failed to fetch» stood in a Russian line.)
+  if (err instanceof TypeError && isNetworkFailure(err)) {
+    return $t('no connection');
+  }
   const message = (err as {message?: unknown})?.message;
   return typeof message === 'string' && message !== '' ? message : String(err);
 }

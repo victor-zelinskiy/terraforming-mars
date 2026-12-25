@@ -133,6 +133,36 @@ describe('ConsoleLobbyScreen — the pregame screen chassis', () => {
     expect(wrapper.emitted('grid'), 'no cards — the solved grid\'s own columns').to.deep.eq([[3], [1], [3]]);
   });
 
+  it('a BAND that arrives above the cards takes their room, and the rows are solved again: the scroll area itself is watched', async () => {
+    const watched: Array<Element> = [];
+    const page = globalThis as unknown as {ResizeObserver?: unknown};
+    const own = page.ResizeObserver;
+    page.ResizeObserver = class {
+      public observe(el: Element): void {
+        watched.push(el);
+      }
+      public unobserve(el: Element): void {
+        watched.splice(watched.indexOf(el), 1);
+      }
+      public disconnect(): void {
+        watched.length = 0;
+      }
+    };
+    try {
+      const wrapper = mountScreen({items: 5});
+      const names = () => watched.map((el) => el.classList.contains('cm-lobby__scroll') ? 'the cards' : 'the stage');
+      expect(names(), 'the answer of the local network comes after the first measure, and the stage keeps its size').to.deep.eq(['the stage', 'the cards']);
+      await wrapper.setProps({state: 'loading'});
+      await nextTick();
+      expect(names(), 'the area is gone with the list').to.deep.eq(['the stage']);
+      await wrapper.setProps({state: 'list'});
+      await nextTick();
+      expect(names(), '…and the new one is watched').to.deep.eq(['the stage', 'the cards']);
+    } finally {
+      page.ResizeObserver = own;
+    }
+  });
+
   it('solves the grid from the MEASURED stage when the state changes, and hands it to the cards as tokens', async () => {
     const wrapper = mountScreen({items: 5});
     // jsdom lays nothing out: the stage is given a box, and a state with no scroll area measures the stage itself.

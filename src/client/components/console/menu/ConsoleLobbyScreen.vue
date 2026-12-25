@@ -111,6 +111,8 @@ const stage = useTemplateRef<HTMLElement>('stage');
 const scroll = useTemplateRef<{ensureVisible?: (el: Element | null) => void}>('scroll');
 const grid = ref<ShowcaseGrid>({cols: 3, cardW: 0, rowH: 0});
 let observer: ResizeObserver | undefined;
+/** The scroll area the observer watches — the band above it (the couches of the local network) arrives after the first measure and takes its room. */
+let watchedArea: Element | undefined;
 /** The columns the cards take — never more than there are cards (a short list stands centred, not left). */
 const cols = computed((): number => {
   return Math.max(1, Math.min(grid.value.cols, props.items > 0 ? props.items : grid.value.cols));
@@ -137,6 +139,15 @@ function measure(): void {
   }
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 20;
   const scroll = stageNow.querySelector<HTMLElement>('.cm-lobby__scroll');
+  if (observer !== undefined && (scroll ?? undefined) !== watchedArea) {
+    if (watchedArea !== undefined) {
+      observer.unobserve(watchedArea);
+    }
+    watchedArea = scroll ?? undefined;
+    if (watchedArea !== undefined) {
+      observer.observe(watchedArea);
+    }
+  }
   const gridEl = stageNow.querySelector<HTMLElement>('.cm-lobby__grid');
   // The grid's OWN gap and padding (a profile restates them — the Deck's are tighter) come off the room.
   const gs = gridEl !== null ? getComputedStyle(gridEl) : undefined;
@@ -173,15 +184,11 @@ watch(() => cols.value, (cols: number) => {
   emit('grid', cols);
 }, {immediate: true});
 onMounted(() => {
-  measure();
-  if (typeof ResizeObserver !== 'undefined') {
+  if (typeof ResizeObserver !== 'undefined' && stage.value !== null) {
     observer = new ResizeObserver(() => measure());
-    const el = stage.value;
-    if (el === null) {
-      return;
-    }
-    observer.observe(el);
+    observer.observe(stage.value);
   }
+  measure();
 });
 onBeforeUnmount(() => {
   observer?.disconnect();
