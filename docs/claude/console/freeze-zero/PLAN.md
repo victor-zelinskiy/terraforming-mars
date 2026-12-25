@@ -2852,6 +2852,38 @@ now (`AgendaWalkHandle.land`), and a step that cannot be measured lets go of its
 - **The lesson: what a leaked hold covers is judged only once it is gone** — after a cure that lets a hold go, walk the same
   road again and stand on it for the arbiter's whole grace.
 
+*The day of 2026-12-25 — the queue of the pilots, read from their own records:*
+
+Twenty-odd tickets of the monkey, the autopilot and the freeze gate had waited since 2026-12-14, most with a verdict that named a
+suspect and no artifact read. Read with the walks in hand they were nine causes, and in five of them the suspect was innocent.
+
+- **#399, #468–#475 — a finished screen is left, never set aside.** The solo opening asks which colony tile leaves; the player sets
+  it aside, answers in «Колонии» opened from the wheel, and B parked the finished Colonies OVER the opening. Twelve presses, and
+  only a reload brought the start back. The other road of the same root: Pluto's last discard answered, the answer lost on the
+  wire, the discard's hand standing over the next generation's purchase. The park keeps the root of a phase that lasts; a
+  finished screen is left by B and by its own end; a phase's own question is nobody's continuation.
+- **#89, #433, #434 — one age of a hold for every judge.** The watchdog counted a hold by the time the page painted, the arbiter by
+  the wall: a rally told at a frame a second was a working scene to one and a stall to the other, whose ladder took it down.
+- **#153, #154 — the pad and the bar ask one question about the play composer.** The bar had let go of it, the pad had not.
+- **#443, #209 — a wait for the player is no clock's, and a wait behind a beat is the beat's.** A turn's review read for half a
+  minute was «overdue»; a rival's tile behind the Hydronetwork's result was a «dead end». The suspects named in the tickets (the
+  award's ceremony, a wedge) had nothing to do with either.
+- **#464, #465 — Cyberia Systems.** The second pick kept a card the player had since moved into the first slot, and the batch sent one
+  card twice. Beside it stood a second defect nobody had met: the preview read both lists before either copy, so a pair that
+  needs the first box to bring the energy was never offered.
+- **#481 — a law's composed play outlived the game's state.** A card played through Live Experiments in generation 7 stood in the
+  law's slot again in generation 11 with «Confirm» lit; the seat paid the law's price for a card long on the table.
+- **#395 — a view is a view, whichever road it came by.** The books that read questions heard of the answers alone; a menu that came
+  by a WebSocket frame passed them by.
+- **#387, #414 — two answers on one counter are read together, and a merge's fee over a paid answer is no untold story.**
+- **#435, #439 — whose time a wait was.** A flight awaited as a bare promise had no name the kernel could excuse on a hidden page
+  (`settledWaitFamily.spec` holds every bound that speaks); a token whose cell the player covered says so.
+
+- **The lesson: a ticket's «suspected cause» is a guess until the walk is read.** The verdicts were written without the artifacts, and
+  five of nine pointed at the wrong module. The first hour goes to the record.
+- **…and a line that names itself alone costs a whole game to reread.** Four lines say what stood now: a dead end behind a beat, the
+  board's park, a foreground lease, a rail mismatch.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
