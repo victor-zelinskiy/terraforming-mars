@@ -128,6 +128,8 @@ describe('ConsoleWildChoiceStep — one inner step for «a standard resource OR 
     expect(lanes[1].classes()).to.not.include('con-wildstep__lane--focused');
     expect(reading(lanes[0].find('.con-wildstep__lane-count').text())).to.eq('40→41');
     expect(lanes[0].find('.con-wildstep__lane-name').text()).to.eq($t('M€'));
+    // (The stock is what the price LEFT: the lane promises its step, never a «now» the rail does not read.)
+    expect(lanes[0].find('.con-wildstep__lane-count').attributes()).to.include({'data-chip-pool': 'stock/megacredits', 'data-chip-step': '1'}).and.to.not.have.property('data-chip-now');
     expect(w.findAllComponents(GlyphStub).map((g) => g.props('control')), 'the only glyphs of this shape are the dial\'s own').to.deep.eq(['bumperL', 'bumperR', 'triggerR']);
     expect(spread.findAll('[data-wild-dial-hint] .glyph-stub')).to.have.length(3);
     expect(spread.findAll('.con-wildstep__pill--off'), 'a unit to take back and a unit to lay — no pill is at its limit').to.have.length(0);
