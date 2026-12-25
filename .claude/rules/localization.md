@@ -9,6 +9,8 @@ paths:
 ## ⭐ THE BAR — read `docs/claude/ru-translation-standard.md` before writing ANY RU card text
 The owner (2026-11-01): RU reads like the printed localization — ADAPTIVE, never a calque (`leverage` = «сделка», never «рычаг»), established terms (one word per concept), literary, SHORTER than the English, and EXACT (numbers checked against the card's `description`). The doc holds the glossary, the phrase templates (the ONE party-requirement phrase), the banned forms with real examples, the card-naming rule (a rename moves its e2e `CARD_RU` in the same diff) and the pre-commit checks.
 
+**…AND THE BAR IS CHECKED — `tests/console/cardTextTruth.spec.ts`** (2026-12-25, over the texts the cards of the adapted sets really print; the first reading of the corpus held a dozen lies: a production loss of 2 written as 1, 36 M€ for 38, «2 титана» for two floaters, a variant that described both): ① every NUMBER of the English stands in the Russian and no other digit does; ② a RESOURCE named in one language is named in the other; ③ a line with no «or» offers no «или»; ④ a line of the JOURNAL keeps every slot (`${1}` dropped = a fact dropped); ⑤ a floater is **аэростат**, never «флоатер». (The WORDS are the standard's § 3 alone — the resource is «микроб», the tag «метка бактерий» — and no other document outranks it.) A text that differs on purpose is a row of `ON_PURPOSE` with its reason.
+
 ## The model
 Custom i18n (`src/client/directives/i18n.ts`, `v-i18n`): **the English string IS the key** — there is no `en/` locale. Translations live in `src/locales/<lang>/*.json`; `make_static_json` unions every file in a language directory.
 
