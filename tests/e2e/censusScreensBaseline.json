@@ -774,6 +774,9 @@
     },
     "copy/warning-sign/span.con-paystatus__glyph": {
       "accepted": "an overpayment in a payment the player has composed: the money over the price is lost with the press"
+    },
+    "text/tiny/span.pcard-plate": {
+      "accepted": "a plate inside a printed formula fitted into its stage (Kuiper Cooperative's, the widest there is): the rule beside it says the same in words of the full size"
     }
   }
 }
