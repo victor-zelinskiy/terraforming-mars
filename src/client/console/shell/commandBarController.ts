@@ -364,7 +364,8 @@ export function createCommandBarController(shell: CommandBarPort) {
       default: return activeTaskSummary.value?.kickerKey ?? 'Awaiting decision';
       }
     }
-    if (shell.endgameStageUp) {
+    // (…unless a card still owed stands over the results — a reload into an ended game: every press is the card's.)
+    if (shell.endgameStageUp && shell.consoleRevealMode === undefined) {
       // The scene's own header already reads «ФИНАЛЬНЫЙ ПОДСЧЁТ» /
       // «ИТОГИ ПАРТИИ» — repeating it in the bar is noise.
       return '';
@@ -704,7 +705,9 @@ export function createCommandBarController(shell: CommandBarPort) {
     // COLLAPSED it owns nothing: the bar falls through to whatever surface
     // the free roam is standing on, and the board home appends the one verb
     // that leads back (see the board `home` run below).
-    if (shell.endgameStageUp) {
+    // …and a card still owed OVER the settled results (a reload into an ended game) takes every press first, as the pad has
+    // it: the bar said «Подтвердить», the results' verb, over an A that takes the card.
+    if (shell.endgameStageUp && shell.consoleRevealMode === undefined) {
       noteBarRung('endgame');
       return [...(panelCommands('endgame') ?? [])];
     }

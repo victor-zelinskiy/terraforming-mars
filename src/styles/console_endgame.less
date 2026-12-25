@@ -150,6 +150,15 @@
         visibility: hidden;
         transition: visibility 0s linear calc(480ms * var(--motion-scale, 1));
     }
+    /* A card still owed stands OVER the results (a reload into an ended game), and the shared dim lay UNDER them: their numbers read
+     * through the card's caption. While the scene is up the dim lies on it, over the scene's own box — the rails are gone here. */
+    .con-shade {
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: calc(var(--con-hud-h) + var(--con-hud-gap));
+        z-index: 11500;
+    }
     .con-status,
     .con-res-host,
     .con-banner {
