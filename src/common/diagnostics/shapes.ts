@@ -429,6 +429,8 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
     {name: 'gate-bound', re: /^gate «([^»]*)» of \S+ outlived its bound/, tier: 'defect', parts: [1]},
     {name: 'abandoned', re: /^\S+ abandoned — its presentation never ended/, tier: 'defect'},
     {name: 'server-silent', re: /^the server did not answer the submit for /, tier: 'defect'},
+    // (The rules said no to an answer the screen had offered: by the server's words and the question asked — #484.)
+    {name: 'answer-refused', re: /^answer refused — «([^»]*)» to the question «([^»]*)»/, tier: 'defect', parts: [2, 1]},
     {name: 'refused-busy', re: /^submit refused — \S+ is (\S+) for /, tier: 'info', parts: [1], why: 'a press into a busy funnel: the ticket says `accepted: false` and the caller puts back what it armed'},
     {name: 'threw-after-end', re: /^\S+ threw after its end/, tier: 'defect'},
     {name: 'listener-threw', re: /^a (settle|ticket) listener threw/, tier: 'defect', parts: [1]},

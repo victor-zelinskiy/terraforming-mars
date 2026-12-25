@@ -41,7 +41,7 @@
  * storage, a new page.
  */
 import {BottleClock, takeTime} from './bottleTime'; // (first: the `Date.now` indirection stands before any page)
-import {BottleWire, takeWire} from './bottleNet';
+import {INJECTED, BottleWire, takeWire} from './bottleNet';
 import {BottlePage, screenSideOf, takePage} from './bottleDom';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import type {BottleTable} from './server/bottleServerHost';
@@ -479,6 +479,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       const beat = page.beat();
       const named = page.journal()
         .filter((entry) => entry.cause?.tier === 'defect' || entry.kind === 'error')
+        // (The words of a refusal the bottle itself put on the wire are the bottle's, never a finding.)
+        .filter((entry) => !(wire.faulted.length > 0 && entry.text.includes(INJECTED)))
         .map((entry) => ({cls: entry.cause?.cls ?? `error/${entry.family}`, count: entry.count, text: entry.text.slice(0, 240), dims: {...entry.cause?.dims ?? {}}}));
       const defects = named.filter((entry) => !layoutBlind(entry.cls, entry.dims));
       // (The excuse travels with the record — the row's evidence, printed by the report beside the class's count.)
