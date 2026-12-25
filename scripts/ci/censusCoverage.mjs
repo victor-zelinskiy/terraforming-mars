@@ -20,6 +20,8 @@
  *
  * usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--states] [--only <dir prefix>] [--frame <id>]
  *   --states   the states' map on one frame (`--frame`, `tv` by default); with `--unseen` every state no pass stood on
+ *   --played   with `--states --unseen`: what the bottle's own games drew (`TM_BOTTLE_STATES`, tests/client/bottle/statesDrawn.ts) — a state
+ *              no screen showed is marked with the table that draws it, or `nowhere`: no road leads to it that a game has walked
  *   --unseen   list every component no screen drew at rest on some frame, by directory
  *   --frame    judge the unseen list on this frame alone (`tv` — the 4K mode)
  *   --only     the inventory under this prefix of src/client/components (e.g. `console/`)
@@ -163,8 +165,23 @@ export function seenBlocks(dirs) {
   return {seen, files, screens, blind, states, told};
 }
 
+/** What the bottle's games drew: a state → the first table that did (`tests/client/bottle/statesDrawn.ts`). */
+function playedStates(dir) {
+  const out = new Map();
+  for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+    for (const [state, table] of Object.entries(JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')).states ?? {})) {
+      if (!out.has(state)) {
+        out.set(state, table);
+      }
+    }
+  }
+  return out;
+}
+
 /** THE STATES' MAP — for every component, which of its states a screen at rest drew on `frame`. */
-function statesMap({states, told, files, frame, only, unseen, json}) {
+function statesMap({states, told, files, frame, only, unseen, json, played}) {
+  const roads = played === undefined ? undefined : playedStates(played);
+  const road = (state) => (state.endsWith('--') ? [...roads].find(([c]) => c.startsWith(state))?.[1] : roads.get(state)) ?? 'nowhere';
   const declared = exemptions();
   const drew = (state, how) => (state.endsWith('--') ?
     [...states].some(([c, at]) => c.startsWith(state) && at[how].has(frame)) : states.get(state)?.[how].has(frame) === true);
@@ -185,9 +202,13 @@ function statesMap({states, told, files, frame, only, unseen, json}) {
     for (const r of asked.filter((x) => x.never.length > 0).sort((a, b) => b.never.length - a.never.length || a.file.localeCompare(b.file))) {
       console.log(`\n${r.file} — ${r.never.length} of ${r.states} never`);
       for (const s of r.never) {
-        console.log(`  .${s}${s.endsWith('--') ? '*' : ''}`);
+        console.log(`  .${s}${s.endsWith('--') ? '*' : ''}${roads === undefined ? '' : ` ← ${road(s)}`}`);
       }
     }
+  }
+  if (roads !== undefined) {
+    const never = asked.flatMap((r) => r.never);
+    console.log(`\nTHE GAMES OF THE BOTTLE drew ${never.filter((s) => road(s) !== 'nowhere').length} of the ${never.length} never seen; ${never.filter((s) => road(s) === 'nowhere').length} nowhere`);
   }
   if (json !== undefined) {
     fs.writeFileSync(json, JSON.stringify({files, told, frame, components: rows}, null, 1));
@@ -199,6 +220,7 @@ function main(argv) {
   let json;
   let unseen = false;
   let byState = false;
+  let played;
   let only = '';
   let frame;
   for (let i = 0; i < argv.length; i++) {
@@ -210,6 +232,8 @@ function main(argv) {
       unseen = true;
     } else if (argv[i] === '--states') {
       byState = true;
+    } else if (argv[i] === '--played') {
+      played = argv[++i];
     } else if (argv[i] === '--only') {
       only = argv[++i];
     } else {
@@ -217,7 +241,7 @@ function main(argv) {
     }
   }
   if (dirs.length === 0) {
-    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--states] [--only <dir prefix>] [--frame <id>]');
+    console.error('usage: node scripts/ci/censusCoverage.mjs <census dir>… [--json <out.json>] [--unseen] [--states] [--played <dir>] [--only <dir prefix>] [--frame <id>]');
     process.exit(2);
   }
   if (frame !== undefined && !FRAME_IDS.includes(frame)) {
@@ -226,7 +250,7 @@ function main(argv) {
   }
   const {seen, files, screens, blind, states, told} = seenBlocks(dirs);
   if (byState) {
-    statesMap({states, told, files, frame: frame ?? 'tv', only, unseen, json});
+    statesMap({states, told, files, frame: frame ?? 'tv', only, unseen, json, played});
     return;
   }
   const frames = FRAME_IDS;

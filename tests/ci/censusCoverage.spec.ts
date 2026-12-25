@@ -98,6 +98,17 @@ describe('the census\'s coverage map', () => {
     expect(out).to.contain('.con-dacts__void');
   });
 
+  it('A STATE NO SCREEN SHOWED is told apart by the bottle\'s games: one of them draws it, or no road leads there', () => {
+    const played = mkdtempSync(join(tmpdir(), 'bottle-states-'));
+    writeFileSync(join(played, 'states-1.json'), JSON.stringify({states: {'con-dacts__row': 'g-of-the-road'}}));
+    const {out} = run([{key: '1920×1080 | ws |  | ИНФОРМАЦИЯ', profile: 'tv', moving: false, blocks: ['con-dacts'], states: ['con-dacts__head']}],
+      'console/info/ConsoleDossierActions', ['--states', '--played', played]);
+    const never = out.split('\n').filter((line) => line.startsWith('  .'));
+    expect(never.length, out).to.be.greaterThan(1);
+    expect(never.every((line) => / ← \S+$/.test(line)), 'each says its road').to.equal(true);
+    expect(out).to.match(/THE GAMES OF THE BOTTLE drew \d+ of the \d+ never seen; \d+ nowhere/);
+  });
+
   it('a census taken before the states were said is no map of them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
     writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'x.spec.ts', screens: [{key: '3840×2160 | ws |  | ', moving: false, blocks: ['con-dacts']}]}));

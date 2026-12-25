@@ -126,6 +126,8 @@ jobs:
           TM_BOTTLE_AUTOPILOT_SEEDS: ${{ matrix.seeds }}
           TM_BOTTLE_AUTOPILOT_NAME: ${{ needs.plan.outputs.name }}
           TM_BOTTLE_AUTOPILOT_DEAL: ${{ needs.plan.outputs.deal }}
+          # What the games drew, for the states' map of the screen census (statesDrawn.ts · censusCoverage.mjs --played).
+          TM_BOTTLE_STATES: .e2e-remote/bottle-autopilot/states
           NODE_ENV: development
           NODE_OPTIONS: --max-old-space-size=6144
         run: node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts 2>&1 | tee autopilot.log | grep -E '· game |passing|failing|HARNESS' || true
@@ -140,6 +142,7 @@ jobs:
           name: autopilot-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
           path: |
             .e2e-remote/bottle-autopilot/cause-classes
+            .e2e-remote/bottle-autopilot/states
             autopilot-report.json
             autopilot-report.txt
             autopilot.log

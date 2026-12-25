@@ -46,6 +46,7 @@ import {BottlePage, screenSideOf, takePage} from './bottleDom';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import type {BottleTable} from './server/bottleServerHost';
 import type {BottlePageHandle, PageBeat} from './bottlePage';
+import {watchStatesDrawn} from './statesDrawn';
 import {fileStories, isStoryRead, StoriesFiled, StoryRead} from '../../testing/storyTally';
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
@@ -417,6 +418,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     return out;
   };
 
+  /** (Opt-in: what the page ever drew — `statesDrawn.ts`.) */
+  let endStates: () => void = () => undefined;
   const bottle: ConsoleBottle = {
     table,
     pageModules: loaded.page.PAGE_MODULES,
@@ -565,6 +568,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       }
       // (Read before the page goes: a premise declared both ways threw at its read — a reader may have swallowed it.)
       const conflicts = dom.premiseConflicts();
+      endStates();
       await page.close();
       wire.giveBack();
       clock.giveBack();
@@ -577,6 +581,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     },
   };
   live = bottle;
+  endStates = watchStatesDrawn(table.gameId);
   await page.settle();
   return bottle;
 }
