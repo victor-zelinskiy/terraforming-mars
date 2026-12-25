@@ -4170,7 +4170,7 @@ function seedChoice(c: ComposerChoice): void {
   // the player composed is kept OUTSIDE the stage (`rememberLawPlay`) and re-seated here.
   if (c.kind === 'lawPlay') {
     const step = selectedBranch.value?.steps[c.index];
-    const kept = step?.kind === 'lawPlay' ? lawPlayDraftOf(step.resolution) : undefined;
+    const kept = step?.kind === 'lawPlay' ? lawPlayDraftOf(step.resolution, props.playerView) : undefined;
     if (kept !== undefined && captured.value[c.index] === undefined) {
       captureFor(c, kept);
     }
@@ -5363,7 +5363,7 @@ function openLawPlayPick(c: ComposerChoice): void {
     const cur = allChoices.value.find((x) => x.id === c.id) ?? c;
     captureFor(cur, result);
     // Kept OUTSIDE the stage too: a staged door yields the stage away and a park remounts it — the slot comes back.
-    rememberLawPlay(step.resolution, result);
+    rememberLawPlay(step.resolution, result, props.playerView);
     landCursor();
     scrollFocused();
   });

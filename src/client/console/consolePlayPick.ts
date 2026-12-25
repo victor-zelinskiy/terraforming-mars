@@ -50,6 +50,7 @@ import type {ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
 import type {PlayComposerDraft} from '@/client/console/stagedPlay';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {gameStateVersion, VersionedView} from '@/client/console/gameStateVersion';
 
 export type ConsolePlayPickRequest = {
   /** The PROMISED pick (the law's `ResolutionPlayModel.input`): every hand card, the law's candidates enabled. */
@@ -132,6 +133,8 @@ export type LawPlayDetail = {
 export type ConsoleLawPlayDraft = {
   resolution: ResolutionId;
   result: ConsolePlayPickResult;
+  /** The game's state it was composed over (`gameStateVersion`) — the draft lives in that state alone. */
+  version: string;
 };
 
 /** Does the composed play carry a REVERSIBLE door the law's commit must stage (a cell, a vote, a colony)? */
@@ -246,14 +249,22 @@ export function lawPlayLandingOf(resolution?: ResolutionId): ConsoleLawPlayLandi
 }
 
 /** The slot filled (or re-filled) — the stage's composed play survives the stage's own unmount. */
-export function rememberLawPlay(resolution: ResolutionId, result: ConsolePlayPickResult): void {
-  consolePlayPickState.draft = {resolution, result};
+export function rememberLawPlay(resolution: ResolutionId, result: ConsolePlayPickResult, view: VersionedView): void {
+  consolePlayPickState.draft = {resolution, result, version: gameStateVersion(view)};
 }
 
-/** The composed play kept for this law — undefined when there is none. */
-export function lawPlayDraftOf(resolution: ResolutionId | undefined): ConsolePlayPickResult | undefined {
+/**
+ * The composed play kept for this law — undefined when there is none, or when THE GAME HAS MOVED SINCE (#481, the browser's
+ * game 280018): a card was played through the law in generation 7, and in generation 11 the law's stage opened with that
+ * same card in its slot, «Confirm» at once. The seat paid the law's price, the server refused a card that was long on the
+ * table, and the pick was asked again. A play is composed over one state — the hand, the price, the payment, every
+ * answer inside it — so nothing of it outlives that state; the player's own way round (a staged cell and back, a park)
+ * moves nothing, and keeps it.
+ */
+export function lawPlayDraftOf(resolution: ResolutionId | undefined, view: VersionedView): ConsolePlayPickResult | undefined {
   const draft = consolePlayPickState.draft;
-  return draft !== undefined && resolution !== undefined && draft.resolution === resolution ? draft.result : undefined;
+  return draft !== undefined && resolution !== undefined && draft.resolution === resolution &&
+    draft.version === gameStateVersion(view) ? draft.result : undefined;
 }
 
 /** The law's flow is over (committed and done, cancelled out, a new game) — nothing is kept. Idempotent. */
