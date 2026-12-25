@@ -59,7 +59,7 @@ export type BottleClock = FlowClock & {
   nextDue(): number | undefined,
   /** Tasks run since the bottle was booted (a throughput / determinism fact). */
   tasksRun(): number,
-  /** What a task threw (a timer callback's exception is a page error, never the bottle's own). */
+  /** What a task threw, and what a promise nobody awaited was broken with (a page error, never the bottle's own). */
   errors: Array<unknown>,
   /** Put every global back. */
   giveBack(): void,
@@ -110,6 +110,18 @@ export function takeTime(start: number): BottleClock {
         report.dispatchEvent(new report.ErrorEvent('error', {error, message: error instanceof Error ? error.message : String(error)}));
       }
     }
+  };
+  // A PROMISE OF THE PAGE NOBODY AWAITED, broken: the browser tells the page (`unhandledrejection`), whose journal files
+  // it as an error — a scene that threw half-way is a record of the walk. jsdom never fires that event, so the runner
+  // hands the reason over (`scripts/client-tests.mts` § an error nobody awaited) and the page hears it as a browser's.
+  const world = globals as unknown as {__TM_BOTTLE_REJECTION__?: (reason: unknown) => boolean};
+  world.__TM_BOTTLE_REJECTION__ = (reason) => {
+    errors.push(reason);
+    const win = globals.window as {dispatchEvent?: (e: unknown) => void, Event?: new (type: string) => object} | undefined;
+    if (win?.dispatchEvent !== undefined && win.Event !== undefined) {
+      win.dispatchEvent(Object.assign(new win.Event('unhandledrejection'), {reason}));
+    }
+    return true;
   };
   const nextDue = (): number | undefined => {
     let due: number | undefined;
@@ -274,6 +286,7 @@ export function takeTime(start: number): BottleClock {
 
   clock.giveBack = () => {
     nowSource = realNow;
+    delete world.__TM_BOTTLE_REJECTION__;
     for (const restore of saved.reverse()) {
       restore();
     }
