@@ -11,7 +11,7 @@ describe('the atlas of the questions', () => {
     const option = (title: string, more: Record<string, unknown> = {}) => ({type: 'option', title, buttonLabel: 'Select', ...more});
     const ask = (options: ReadonlyArray<unknown>, more: Record<string, unknown> = {}) => ({type: 'or', title: 'Select one option', buttonLabel: 'Save', promptId: 7, options, ...more});
     const plain = questionKind(ask([option('Gain 1 plant'), option('Gain 3 heat')]));
-    expect(questionKind({...ask([option('Do nothing'), option('Raise Venus')]), title: 'Another', promptId: 9}), 'other words').to.eq(plain);
+    expect(questionKind(ask([option('Do nothing'), option('Raise Venus')], {title: 'Another', promptId: 9})), 'other words').to.eq(plain);
     expect(questionKind(ask([option('Gain 1 plant'), option('Gain 3 heat', {warnings: ['removeOwnPlants']})])), 'an option that warns').not.to.eq(plain);
     expect(questionKind(ask([option('Gain 1 plant'), option('Gain 3 heat')], {choiceContext: {mode: 'reward', source: {kind: 'card', card: 'Pets'}}})), 'a marker').not.to.eq(plain);
     const share = (cards: ReadonlyArray<string>) => questionKind(ask([option('a')], {prompt: {byCard: Object.fromEntries(cards.map((card) => [card, 'Animal']))}}));
