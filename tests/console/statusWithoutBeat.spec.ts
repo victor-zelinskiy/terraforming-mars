@@ -33,6 +33,8 @@ describe('status without a beat · the whole bar is the pad\'s own word', () => 
     expect(barIsStatusOnly(VERBS)).to.equal(false);
     expect(barIsStatusOnly([]), 'no bar at all').to.equal(false);
     expect(statusWithoutBeat({...GAME_632, bar: []})).to.equal(false);
+    expect(statusWithoutBeat({...GAME_632, bar: [], barStands: true}), 'a bar that STANDS with nothing on it, over a workspace: game 300012 (#498)').to.equal(true);
+    expect(statusWithoutBeat({...GAME_632, bar: VERBS, barStands: true})).to.equal(false);
     expect(statusWithoutBeat({...GAME_632, bar: VERBS})).to.equal(false);
   });
 

@@ -30,6 +30,7 @@ import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
 import {setStartHostedStepHolder} from '@/client/console/parliament/startHostedHold';
 import {startHostedStepToEnter} from '@/client/console/parliament/hostedParliamentStep';
 import {cardReactionWaitsForTheBoard} from '@/client/console/cardReaction/cardReactionDirector';
+import {cardReactionWords} from '@/client/console/cardReaction/cardReactionStage';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/waitGraph/waitGraphShellBounds';
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
@@ -595,6 +596,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       leaving: shell.parliamentLeaving || isSurfaceAwaitingHandoff(),
       stackOffStage: workspaceStackCollapsed() || stackYieldedToBoard() || shell.placementActive,
       padOwnedElsewhere: document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) !== null,
+      barStands: workspaceStackTop() !== undefined && document.querySelector('.con-cmdbar') !== null,
     });
     // (The grace is the STATUS's own standing, never the picture's stillness before it: a player who thought for a
     //  minute on an enabled bar must not have the first second of a status judged — `observeStatusStanding`.)
@@ -1127,7 +1129,7 @@ export function createSupervisorController(shell: SupervisorPort) {
         targets: block === 'reveal' ? [{kind: 'player', what: 'take the revealed cards', ...(revealStands ? {accepts: true} : {})}] :
           reviewStands ? [{kind: 'player', what: 'close the turn review', accepts: true}] : [{kind: 'motion', what: block}],
         ...(block === 'reveal' || reviewStands ? {} : {boundMs: WAIT_ADMISSION_BOUND_MS[block]}),
-        detail: `${family} held by ${block}${reviewStands ? ' — the turn review the player reads' : ''}`,
+        detail: `${family} held by ${block}${reviewStands ? ' — the turn review the player reads' : ''}${block === 'table-answer' ? ` — ${cardReactionWords()}` : ''}`,
       });
       return id;
     };
