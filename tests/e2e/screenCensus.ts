@@ -36,7 +36,7 @@ import coverageExemptions from './coverageExemptions.json';
 export type {ScreenCensusConfig, ScreenSeen} from './screenReader';
 export {judgeScreens} from './screenCensusJudge';
 export type {ScreenVerdict} from './screenCensusJudge';
-export const SCREEN_CENSUS_DEFAULTS: ScreenCensusConfig = {restFrames: 12, standMs: 1500, sceneStandMs: 400, confirmMs: 250, maxScreens: 40, max: 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED};
+export const SCREEN_CENSUS_DEFAULTS: ScreenCensusConfig = {restFrames: 12, standMs: 1500, sceneStandMs: 400, confirmMs: 250, maxScreens: 60, max: 4000, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED};
 
 const KEY = 'screen-census';
 /** The declared MOTION layers (`coverageExemptions.json`) — each frame asks whether one is drawn (`flights`). */
