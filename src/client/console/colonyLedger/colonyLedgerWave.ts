@@ -22,8 +22,16 @@
  */
 import {nextTick} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const COLONY_LEDGER_STORY = declareStory('token:colony-ledger', {
+  says: 'a colony of the ledger pays its owner: tokens leave its printed bonus for the rail or a card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** Between two LEDGER ROWS' waves: the next tile pays only once the previous one's chips have landed. */
 export const LEDGER_ROW_GAP_MS = 140;
@@ -97,13 +105,14 @@ export function flyLedgerRows(run: LedgerWaveRun, then: () => void): void {
     const selector = ledgerRowBonusSelector(run.scope, row.colony);
     const cell = run.root.querySelector<HTMLElement>(selector);
     if (cell === null || cell.getBoundingClientRect().width < 4) {
+      flightNotBegun(COLONY_LEDGER_STORY, 'no-source', `${row.colony}: its row prints no bonus on screen to be born on`, row.specs.length);
       run.onRelease(row);
       step(index + 1);
       return;
     }
     run.onRow(row.colony);
     const specs = [...row.specs];
-    const wave = runResourceTransfers({
+    const wave = runToldTransfers(COLONY_LEDGER_STORY, String(row.colony), {
       specs,
       origins: ledgerBonusIconOrigins(cell, specs),
       source: {selectors: [selector]},

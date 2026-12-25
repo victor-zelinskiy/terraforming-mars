@@ -2178,6 +2178,11 @@ function targetPointFor(spec: ResourceTransferSpec, skipped?: Array<SkippedEnd>,
   return risen !== undefined ? centerOf(risen) : undefined;
 }
 
+/** Is there a place on screen for this spec's token to land RIGHT NOW (its own home ladder, the law of visible ends)? */
+export function transferHomePainted(spec: ResourceTransferSpec): boolean {
+  return targetPointFor(spec) !== undefined;
+}
+
 /** Say it once per run in a dev build: an end the player would have seen a token come from / go to nothing for. */
 function warnCoveredEnds(skipped: ReadonlyArray<SkippedEnd>, end: 'source' | 'destination'): void {
   const covered = coveredEnds(skipped);

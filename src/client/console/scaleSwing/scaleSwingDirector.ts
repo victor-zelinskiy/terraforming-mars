@@ -61,7 +61,7 @@ import {scaleStepRatingBusy, scaleStepRatingStageCovered} from '@/client/console
 import {scaleStepTokenOrigins} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {
-  beginPanelRewardHold, heldStock, releasePanelRewardHold, runResourceTransfers,
+  beginPanelRewardHold, heldStock, releasePanelRewardHold,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY, ResourceTransferSpec, TransferPoint, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
@@ -73,6 +73,7 @@ import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 
 /** The scene's own name — its holds, its ledger story. */
 export const SCALE_SWING_KEY = 'scale-swing';
@@ -462,13 +463,14 @@ async function flyRating(e: Entry, leg: SwingLeg & {kind: 'up'}): Promise<void> 
   const box = visibleBox(leg.accent === 'oceans' ? hudCellOf(leg.accent) : markerOf(leg.accent));
   if (box === undefined) {
     scaleSwingState.degraded = true;
+    flightNotBegun(SWING_RATING_STORY, 'no-source', `${leg.accent}: its marker is not on screen to be born on`, specs.length);
     specs.forEach((spec) => releasePanelRewardHold(spec));
     return;
   }
   const origins: Array<TransferPoint> = scaleStepTokenOrigins({x: box.left, y: box.top, w: box.width, h: box.height}, specs.length);
   const owed = new Set(specs);
   flyingOwed = owed;
-  await runResourceTransfers({
+  await runToldTransfers(SWING_RATING_STORY, `${leg.accent}: ${specs.length} step(s)`, {
     specs,
     origins,
     source: {},

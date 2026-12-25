@@ -25,13 +25,17 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
  */
 export const WORKING_AREA_PENDING_CEILINGS = 3;
 
+/** The entrance of the scene that receives the reward (`.con-colfocus__cardland` — console.less). */
+const RECEIVING_ENTRANCE = 'con-colfocus-outcome-in';
+
 export function workingAreaSettled(el: Element | null | undefined, ceilingMs: number): Promise<void> {
   if (el === null || el === undefined || typeof (el as Element & {getAnimations?: unknown}).getAnimations !== 'function') {
     return Promise.resolve();
   }
   const running = el.getAnimations().filter((a) => {
-    const property = (a as Animation & {transitionProperty?: string}).transitionProperty;
-    return property === 'opacity' || property === 'transform';
+    // (A transition of its pose — or the element's own ENTRANCE, a keyframe animation: the receiving card's.)
+    const own = a as Animation & {transitionProperty?: string, animationName?: string};
+    return own.transitionProperty === 'opacity' || own.transitionProperty === 'transform' || own.animationName === RECEIVING_ENTRANCE;
   });
   if (running.length === 0) {
     return Promise.resolve();

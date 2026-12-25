@@ -38,7 +38,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember} from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
-import {beginPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {SCALE_STEP_BREATH_MS, SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {scaleStepRatingBusy, scaleStepRatingQuiet} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
@@ -47,6 +47,8 @@ import {settled} from '@/client/console/kernel/flowScope';
 import {declareStory} from '@/client/console/story/storyBook';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const VENUS_BONUS_CELL_KEY = 'venus-bonus-cell';
@@ -386,10 +388,11 @@ async function pay(e: Entry, myEpoch: number): Promise<void> {
   if (points.some((p) => p === undefined)) {
     // No cell to be born on (a board without the alternative cells on screen) — the rows tick now, honestly.
     venusBonusCellState.degraded = true;
+    flightNotBegun(VENUS_BONUS_CELL_STORY, 'no-source', `${e.plan.map((p) => p.cell).join(', ')}: no such cell on screen to be born on`, e.plan.length);
     releaseHeld(e);
     return;
   }
-  await runResourceTransfers({
+  await runToldTransfers(VENUS_BONUS_CELL_STORY, e.plan.map((p) => `${railRowKey(p.spec)} at ${p.cell}`).join(', '), {
     specs: e.plan.map((p) => p.spec),
     origins: points,
     source: {},

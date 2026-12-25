@@ -3,7 +3,7 @@ import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
   createGameWithCards, crumbText, fetchPlayerModel, openConsole, pickCards, playCardFromHand, playQueueCard, press,
-  pressUntil, sendPlayerInput, settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
+  cinematicBeat, pressUntil, sendPlayerInput, settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
@@ -14,16 +14,19 @@ import {armWitness, witnessOf} from './witness';
  *
  *   (A) THE START (the real UI start — TRP1 / TRP8's precedent): Psychrophiles first (a microbe holder on the shelf),
  *       then TRP9 → the card is drawn, «КУДА» stands INSIDE the start (its zone, the start's crumb growing a tail — never
- *       a band of its own) over Psychrophiles; A → ONE POST → Psychrophiles +1 microbe; the Institute RISES on the shelf
- *       «РАЗЫГРАНО» (its own face, never a second instance at the reaction stage) and its token lands on Psychrophiles.
+ *       a band of its own) over Psychrophiles; A → ONE POST → Psychrophiles +1 microbe, paid ON STAGE: the token leaves the
+ *       Institute's printed icon for the chosen card, once — the record that comes with the commit is told, never flown again.
  *   (B) THE HAND (`Research`, two Science tags): the play composer says «Сработает» twice for the Institute, the
- *       pre-collected «КУДА» answered in the composer (a sole candidate is SEEDED, T14) → A → ONE batch POST → +2.
+ *       pre-collected «КУДА» answered in the composer (a sole candidate is SEEDED, T14) → A → ONE batch POST → +2. The two
+ *       drawn cards are read and taken first: until then no place on screen could show the microbes land, and none flies.
  *
  * The rules (per tag, including this, the union of the holders, the named skip) are the unit spec's
  * (`tests/cards/turmoilRedux/MedicalInstitute.spec.ts`); this asserts the journey.
  */
 
 const CARD = 'Medical Institute';
+/** Where its microbe is born — the printed icon of its effect row (`transferWitness`'s word for it). */
+const INSTITUTE_ICON = `reactor:${CARD}:microbe`;
 const HOLDER = 'Psychrophiles';
 const RESEARCH = 'Research';
 const OUT = path.resolve('screenshots', 'medical', process.env.TM_E2E_SHOTS_TAG ?? '');
@@ -91,7 +94,7 @@ async function answerSoloColony(request: APIRequestContext, playerId: string): P
 test.describe(`console · TRP9 Medical Institute · ${PRESET.id}`, () => {
   test.use({viewport: PRESET.viewport, deviceScaleFactor: 1, screen: PRESET.viewport});
 
-  test('A · B — the start asks «КУДА» inside the start and the Institute rises on its shelf; Research says «Сработает» twice', async ({page, request}) => {
+  test('A · B — the start asks «КУДА» inside the start and the Institute pays the pick once; Research says «Сработает» twice, paid once the cards are taken', async ({page, request}) => {
     test.setTimeout(420_000);
     const errors: Array<string> = [];
     page.on('pageerror', (e) => errors.push(String(e)));
@@ -185,12 +188,17 @@ test.describe(`console · TRP9 Medical Institute · ${PRESET.id}`, () => {
     await pressUntil(page, 'Enter', async () => posts.length > 0, {tries: 3, settleMs: 1500});
     expect(posts, 'ONE POST answers the pick').toHaveLength(1);
     await expect.poll(async () => countOn(await wireOf(request, playerId), HOLDER), {timeout: 30_000, message: 'Psychrophiles +1 microbe'}).toBe(1);
-    await expect.poll(async () => (await riseOf(page)).inPlace, {timeout: 30_000, message: 'the Institute rose in its place (the seat or the shelf)'}).toBe(true);
-    await shoot(page, 'a4-rises-on-shelf');
+    // THE PICK IS PAID ON STAGE, ONCE: the microbe leaves the Institute's own printed icon (its face in the seat «Источник»)
+    // for the chosen card. The server's record of the same effect comes with the commit — it is TOLD: the Institute used to
+    // rise a second time to fly the same unit, with nothing on screen to bear it (E2E 2026-12-25).
+    await expect.poll(async () => (await transferWitness(page)).births.filter((b) => b.under === INSTITUTE_ICON).length,
+      {timeout: 30_000, message: 'the microbe is born on the Institute\'s printed icon'}).toBe(1);
+    await shoot(page, 'a4-paid-on-stage');
     await waitQueueIdle(page);
     await settle(page, {timeoutMs: 60_000});
-    expect((await riseOf(page)).atStage, 'never a second instance at the reaction stage').toBe(false);
+    expect(await riseOf(page), 'one unit, one teller: no second telling — in its place or at the stage').toEqual({inPlace: false, atStage: false});
     const witnessA = await transferWitness(page);
+    expect(witnessA.births.filter((b) => b.under === INSTITUTE_ICON), `…and no second microbe\n${transferTrail(witnessA)}`).toHaveLength(1);
     fs.mkdirSync('test-results', {recursive: true});
     fs.writeFileSync(`test-results/medical-a-${PRESET.id}.txt`, transferTrail(witnessA));
     expect(endsOverGlass(witnessA), `every end visible\n${transferTrail(witnessA)}`).toEqual([]);
@@ -222,8 +230,18 @@ test.describe(`console · TRP9 Medical Institute · ${PRESET.id}`, () => {
       'the composer asked the Institute\'s «КУДА» once per Science tag, before the press').toBe(2);
     await expect.poll(async () => countOn(await wireOf(request, playerId), HOLDER), {timeout: 40_000, message: 'Psychrophiles +2 more'}).toBe(3);
     expect(posts2.length, 'the play and its two picks ride ONE POST').toBe(1);
+    // THE TWO DRAWN CARDS STAND AT THE CENTRE, and the player reads them — longer than the reaction waits beside a decision.
+    // Its microbes are laid on a card whose capsule and satellite are both under that surface: it plays to nobody now.
+    await expect(page.locator('.con-reveal'), 'the two drawn cards are presented').toHaveCount(1, {timeout: 30_000});
+    await cinematicBeat(page, 9_000, 'the player reads the drawn cards');
+    expect((await transferWitness(page)).births.filter((b) => b.under === INSTITUTE_ICON), 'nothing flies while there is nowhere to land').toEqual([]);
+    expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-reveal').count() === 0, {tries: 4, settleMs: 1500}), 'B takes all the cards').toBe(true);
+    await expect.poll(async () => (await transferWitness(page)).births.filter((b) => b.under === INSTITUTE_ICON).length,
+      {timeout: 40_000, message: 'the Institute answers both Science tags once its card can be seen'}).toBe(2);
     await settle(page, {timeoutMs: 60_000});
     const witnessB = await transferWitness(page);
+    expect(witnessB.landings.filter((l) => witnessB.births.some((b) => b.id === l.id && b.under === INSTITUTE_ICON)),
+      `both landed\n${transferTrail(witnessB)}`).toHaveLength(2);
     fs.writeFileSync(`test-results/medical-b-${PRESET.id}.txt`, transferTrail(witnessB));
     expect(endsOverGlass(witnessB), `every end visible\n${transferTrail(witnessB)}`).toEqual([]);
     await shoot(page, 'b2-landed');

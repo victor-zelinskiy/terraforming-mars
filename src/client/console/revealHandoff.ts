@@ -44,11 +44,21 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {RevealResultModel, revealDestination} from '@/common/models/RevealResultModel';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {beginPanelRewardHold, releasePanelRewardHold, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {runHandIntake} from '@/client/console/handDock/handDeliveryDirector';
 import {discardOpenCards} from '@/client/console/cardDiscard/discardOpenCard';
 import {revealKey, revealRewardStock} from '@/client/console/revealReading';
 import {sessionState} from '@/client/console/session/consoleSession';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const REVEAL_REWARD_STORY = declareStory('token:reveal-reward', {
+  says: 'the verdict pays: its M€ leaves the reward\'s own chip for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** The attribute a degraded handoff leaves on <html> (an e2e reads its ABSENCE). */
 export const REVEAL_HANDOFF_DEGRADED_ATTR = 'data-reveal-handoff-degraded';
@@ -150,10 +160,11 @@ function flyStockReward(spec: ResourceTransferSpec | undefined, point: TransferP
   };
   if (point === undefined) {
     markDegraded('no-reward-chip');
+    flightNotBegun(REVEAL_REWARD_STORY, 'no-source', `${railRowKey(spec)}: the verdict shows no reward chip to be born on`);
     release();
     return;
   }
-  void runResourceTransfers({specs: [spec], source: {point}, arrival: 'auto', onArrive: release}).finally(release);
+  void runToldTransfers(REVEAL_REWARD_STORY, railRowKey(spec), {specs: [spec], source: {point}, arrival: 'auto', onArrive: release}).finally(release);
 }
 
 export type RevealHandoffArgs = {

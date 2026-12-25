@@ -31,7 +31,6 @@
 import {Color} from '@/common/Color';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {AgendaWalkHooks, AgendaWalkRecordLike} from './agendaWalkDirector';
 import {parliamentFlow, pulseParliamentChair, pulseParliamentQuest} from './consoleParliamentFlow';
 import {parliamentHolds} from './parliamentDisplayHolds';
@@ -45,6 +44,15 @@ import {TableAnswer, takeTableAnswer} from './tableAnswerBeat';
 import {agendaReactionResourceKey} from './agendaReaction';
 import {Rect} from './consoleParliamentVoteMotion';
 import {parliamentDrawsSettled} from './parliamentDraw';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const QUEST_AGENDA_STEP_STORY = declareStory('token:quest-agenda-step', {
+  says: 'the chairman\'s quest pays its step of the Agenda: its token leaves the step for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 // ── the storyboard's budget (base ms — the motion scale is applied by the beat) ──
 /** ЗАДАНИЕ: the block's own answer, read. */
@@ -445,13 +453,14 @@ function launchAgendaBonus(): void {
     state.ctx.root.querySelector<HTMLElement>(`.con-parl__step[data-step="${bonus.step}"]`);
   const r = node?.getBoundingClientRect();
   if (r === undefined || r.width < 2) {
+    flightNotBegun(QUEST_AGENDA_STEP_STORY, 'not-measured', `step ${bonus.step}: the track shows no such step to be born on`);
     flushAgendaBonus('unmeasurable-step');
     done();
     return;
   }
   // …and the TABLE'S ANSWER to the step's rating (the ruling Greens' M€ — the walk's record) lands before the flow's
   // next beat: the receipt / the question never open under the charter's tokens.
-  void runResourceTransfers({
+  void runToldTransfers(QUEST_AGENDA_STEP_STORY, `step ${bonus.step}`, {
     specs: [bonus.spec],
     source: {point: {x: r.left + r.width / 2, y: r.top + r.height / 2}},
     arrival: 'auto',

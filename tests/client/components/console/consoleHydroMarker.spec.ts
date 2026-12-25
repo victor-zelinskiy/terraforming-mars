@@ -364,7 +364,8 @@ describe('consoleHydroMarker', () => {
         endHydroMarker();
         await until(() => hydroTraversalPaused());
         expect(heldStock('megacredits'), 'the cards are asked over a rail that says what is true').to.eq(0);
-        expect(said.filter((line) => line.startsWith('[story] untold')), 'the promise was kept').to.deep.eq([]);
+        // (Of the PROMISE: this page has no track to be born on, and its tokens say so — that is no broken promise.)
+        expect(said.filter((line) => line.startsWith('[story] untold') && line.includes(' — mismatch, ')), 'the promise was kept').to.deep.eq([]);
       } finally {
         console.warn = warn;
         stop();

@@ -29,6 +29,10 @@ const DESIGN_SITES: Readonly<Record<string, {count: number, setting: string}>> =
     count: 1,
     setting: 'reduced motion (`consoleReducedMotionActive`): the opening\'s bonus snaps, no token is owed — the class at the seed',
   },
+  'src/client/console/resourceTransfer/toldTransfers.ts': {
+    count: 1,
+    setting: 'reduced motion (`consoleReducedMotionActive`): a flight that did not begin owes none — its counters tick by design',
+  },
   'src/client/console/story/waveUnits.ts': {
     count: 1,
     setting: 'reduced motion (`consoleReducedMotionActive`): the setting turned on between the promise and the flight — the engine flew nothing',
@@ -54,7 +58,7 @@ export function scanSource(file: string, source: string): {declarations: Array<D
   });
   const told = new Set<string>();
   for (const {name} of declarations) {
-    if (name !== undefined && new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\.(?:open|tell|untold|tail)\\(`).test(code)) {
+    if (name !== undefined && new RegExp(`\\b${name.replace(/\$/g, '\\$')}\\.(?:open|tell|untold|tail)\\(|\\brunToldTransfers\\(${name.replace(/\$/g, '\\$')}\\b`).test(code)) {
       told.add(name);
     }
   }

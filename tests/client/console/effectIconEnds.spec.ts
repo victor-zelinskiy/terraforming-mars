@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {iconNeedlesFor} from '@/client/console/consoleActionCommitMotion';
-import {effectResultOf, effectRowFor, effectRowsOf, resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
+import {effectResultOf, effectRowFor, effectRowsOf, facePrints, resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
 
 /*
  * WHERE A REACTION'S TOKEN IS BORN — the printed icon of the reacting card's EFFECT ROW («СРАБАТЫВАНИЕ КАРТЫ», the
@@ -149,5 +149,23 @@ describe('effectIconEnds — the reactor\'s effect row is the birth place', () =
     const face = hartlanFace();
     const [end] = resolveEffectIconEnds(face, 0, [{channel: 'stock', resource: 'titanium', amount: 1}]);
     expect(end).is.undefined;
+  });
+
+  /*
+   * A LAW THAT PAYS A PLACEMENT TWICE prints «the placement's bonus», not steel or plants: such a token is born where the
+   * placement pays from, and that is its telling (`ReactionAnswerOptions.repeatsTheHost`). The question is the face's own —
+   * a kind it DOES print and could not be measured is still a birth place that was lost.
+   */
+  it('facePrints: the kinds the effect rows print — an action frame is not one of them; a face with no row is read whole', () => {
+    const face = hartlanFace();
+    expect(facePrints(face, {channel: 'stock', resource: 'heat', amount: 1})).to.eq(true);
+    expect(facePrints(face, {channel: 'production', resource: 'heat', amount: 1}), 'a stock icon is no production plate').to.eq(false);
+    expect(facePrints(face, {channel: 'stock', resource: 'steel', amount: 1}), 'the row says nothing of steel').to.eq(false);
+    expect(facePrints(face, {channel: 'stock', resource: 'megacredits', amount: 1}), 'a production plate is no stock icon').to.eq(false);
+    const law = document.createElement('div');
+    law.appendChild(icon('steel'));
+    document.body.appendChild(law);
+    expect(facePrints(law, {channel: 'stock', resource: 'steel', amount: 1})).to.eq(true);
+    expect(facePrints(law, {channel: 'stock', resource: 'plants', amount: 1})).to.eq(false);
   });
 });

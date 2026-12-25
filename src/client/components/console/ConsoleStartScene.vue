@@ -1591,7 +1591,7 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {reactionTempo} from '@/client/console/cardReaction/cardReactionModel';
 import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {centreEndOf, iconMatches} from '@/client/console/consoleActionCommitMotion';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {flyCampaignBonus, flyStartCompensation} from '@/client/console/startPayoutFlights';
 import {
   armBonusGainClaim, askBonusGainTurn, bonusGainRewardState, bonusGainStands, registerBonusGainStage,
 } from '@/client/console/startBonusGain';
@@ -7769,7 +7769,7 @@ function launchCompensationFlight(): void {
   if (held.length === 0) {
     const amount = compensationPrompt.value?.megaCredits ?? 0;
     if (amount > 0) {
-      void runResourceTransfers({
+      void flyStartCompensation(`${amount} M€`, {
         specs: [{channel: 'stock', resource: 'megacredits', amount}],
         source: {selectors: ['[data-tender-compensation]']},
         arrival: 'auto',
@@ -7783,7 +7783,7 @@ function launchCompensationFlight(): void {
     for (const t of held) {
       cashing.value.add(t.instance);
       cashing.value = new Set(cashing.value);
-      await runResourceTransfers({
+      await flyStartCompensation(String(t.instance), {
         specs: [{channel: 'stock', resource: 'megacredits', amount: TENDER_COMPENSATION_MC}],
         source: {selectors: [`[data-buyout-card="${t.instance}"]`, '[data-tender-compensation]']},
         arrival: 'auto',
@@ -10914,7 +10914,7 @@ function launchBonusFlight(): void {
   if (amount <= 0) {
     return;
   }
-  void runResourceTransfers({
+  void flyCampaignBonus(`${amount} M€`, {
     specs: [{channel: 'stock', resource: 'megacredits', amount}],
     source: {selectors: ['[data-campaign-bonus]']},
     arrival: 'auto',

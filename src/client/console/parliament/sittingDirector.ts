@@ -81,7 +81,6 @@ import {createFlowSignal, FlowScope, motion, polled, settled, signalled, until, 
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {descendCascade} from '@/client/console/surfaceMotion/workspaceDescend';
 import {resolveActionCommitAnchors, resolveGainIconOrigins, runActionCommitMotion} from '@/client/console/consoleActionCommitMotion';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {cardReactionAnswerFlight} from '@/client/console/cardReaction/cardReactionDirector';
 import {flyLedgerRows, LEDGER_READ_MS, LEDGER_ROW_GAP_MS, LedgerWaveRow} from '@/client/console/colonyLedger/colonyLedgerWave';
@@ -116,6 +115,25 @@ import {externalDrawState, isExternalDrawBusy} from '@/client/console/externalDr
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {letRulingChangeParkGo} from '@/client/console/parliament/rulingChangeDraw';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const SITTING_AGENDA_STEP_STORY = declareStory('token:sitting-agenda-step', {
+  says: 'the sitting\'s step of the Agenda pays: its token leaves the reached step for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const SITTING_REWARD_STORY = declareStory('token:sitting-reward', {
+  says: 'the enacted law pays this seat: tokens leave its printed icons (or the ruling party\'s plaque) for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const TABLE_RECEIPT_STORY = declareStory('token:table-receipt', {
+  says: 'the law pays the cards of the table: tokens leave its printed icon for their capsules',
+  witness: 'touchdown',
+  measured: true,
+});
 
 // ── the storyboard's budget (base ms; §6, v2) ───────────────────────────────
 const VERDICT_LIGHT_MS = 220;
@@ -494,6 +512,7 @@ function launchAgendaBonus(runState: StageRun, ctx: SittingDirectorContext): voi
   const node = step?.querySelector<HTMLElement>('.con-parl__step-res') ?? step?.querySelector<HTMLElement>('.con-parl__step-node') ?? step;
   const r = node?.getBoundingClientRect();
   if (node === null || node === undefined || r === undefined || r.width < 2) {
+    flightNotBegun(SITTING_AGENDA_STEP_STORY, 'not-measured', `step ${bonus.step}: the track shows no such step to be born on`);
     flushAgendaBonus('unmeasurable-step', 'phase');
     return;
   }
@@ -504,7 +523,7 @@ function launchAgendaBonus(runState: StageRun, ctx: SittingDirectorContext): voi
   // The beat is AT REST only once the step's own chip AND THE TABLE'S ANSWER to it have landed (the ruling Greens' M€
   // — `summary.agenda.answer`, released a beat after the chip's touchdown): ПОДДЕРЖКА never starts under the charter's
   // tokens — the surfaces go in turn.
-  trackWave(runState, runResourceTransfers({
+  trackWave(runState, runToldTransfers(SITTING_AGENDA_STEP_STORY, `step ${bonus.step}`, {
     specs: [spec],
     source: {point: {x: r.left + r.width / 2, y: r.top + r.height / 2}},
     arrival: 'auto',
@@ -1012,7 +1031,7 @@ function iconOriginsOn(el: HTMLElement, specs: ReadonlyArray<ResourceTransferSpe
 function launchWave(runState: StageRun, rewards: ReadonlyArray<OwedReward>, sourceEl: HTMLElement, sourceSelector: string): Promise<void> {
   const specs = rewards.map((r) => r.spec);
   const bySpec = new Map<ResourceTransferSpec, OwedReward>(rewards.map((r) => [r.spec, r]));
-  const wave = runResourceTransfers({
+  const wave = runToldTransfers(SITTING_REWARD_STORY, specs.map(railRowKey).join(', '), {
     specs,
     origins: iconOriginsOn(sourceEl, specs),
     source: {selectors: [sourceSelector]},
@@ -1663,7 +1682,7 @@ function beatReceipt(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: num
       },
       pay: async () => {
         tableReceiptState.phase = 'pay';
-        const wave = runResourceTransfers({
+        const wave = runToldTransfers(TABLE_RECEIPT_STORY, receipt.key, {
           specs: receipt.specs,
           ...(origin === undefined ? {} : {origins: receipt.specs.map(() => origin)}),
           source: {selectors: ['[data-parl-sit-hero] .con-parl__gov-card .pcard', '[data-parl-sit-hero]']},

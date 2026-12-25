@@ -26,7 +26,8 @@ import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/clien
 export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpec>, subject = ''): {
   degraded: (spec: ResourceTransferSpec, why: TransferDegradeReason) => void,
   touchedDown: (spec: ResourceTransferSpec, report: TransferFlightReport, safetyFired: boolean) => void,
-  close: () => void,
+  /** The run has resolved: a unit no word reached is ended now — but one still on its way (`inFlight`: a token that waits for its surface to leave) keeps its own touchdown. */
+  close: (inFlight?: ReadonlySet<ResourceTransferSpec>) => void,
 } {
   const ended = new Set<ResourceTransferSpec>();
   const pending = new Map<ResourceTransferSpec, TransferDegradeReason>();
@@ -56,8 +57,11 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
       end(spec, transferDegraded(why));
     },
     touchedDown: (spec, report, safetyFired) => end(spec, transferTouchdown(report, safetyFired)),
-    close: () => {
+    close: (inFlight) => {
       for (const spec of specs) {
+        if (inFlight?.has(spec) === true) {
+          continue;
+        }
         const lost = pending.get(spec);
         if (lost !== undefined) {
           end(spec, transferDegraded(lost));

@@ -46,7 +46,7 @@ import {boardCardBonusClaimsReveal} from '@/client/console/boardCardBonus/consol
 import {applyOutcomeAdoption, outcomeAdoptionHost, resolveOutcomeAdoption, sameAdoptionDecision, OutcomeAdoptionDecision} from '@/client/console/consoleOutcomeAdoption';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {ResourceTransferSpec, TOUCHDOWN_TICK_GAP_MS, touchdownTickAt} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {runResourceTransfers, releasePanelRewardHold, surfaceClear, surfaceHoldsTokens, beginPanelRewardHold, frameKeepsTokens, boundFrameTokenHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {releasePanelRewardHold, surfaceClear, surfaceHoldsTokens, beginPanelRewardHold, frameKeepsTokens, boundFrameTokenHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ActionCommitPlan, actionCommitHolding, actionCommitScope, releaseActionCommit, consumeActionCommitPlan} from '@/client/console/consoleActionCommit';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {clearLawPlayDraft, endLawPlayLanding, lawPlayLandingOf} from '@/client/console/consolePlayPick';
@@ -71,6 +71,15 @@ import {resolveAwaiting} from '@/client/console/surfaceMotion/surfaceMotionModel
 import {beginBlockadeExecution, consumeBlockadeExecution} from '@/client/console/hydroFlow/deltaBlockadeEntry';
 import {takeUpQuestion} from '@/client/console/setAside';
 import {betweenGenResearchLive} from '@/client/console/draft/consoleDraftFlow';
+import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const COMMIT_WAVE_STORY = declareStory('token:action-commit-wave', {
+  says: 'a card\'s action pays: tokens leave its printed icons for the rail or a card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** PL-127: the composer's unfold is over by then — the warm mount of a declared hosted step lands in the reading pause. */
 const PARLIAMENT_WARM_SETTLE_MS = 450;
@@ -1135,7 +1144,7 @@ export function createOutcomeController(shell: OutcomePort) {
       id: 'action-commit:wave-left', owner: 'outcomeController', what: 'every token of the commit\'s wave left its printed icon',
       maxMs: motionCeilingMs(COMMIT_WAVE_LEFT_CEILING_MS), detail: plan.sourceCard,
     }, new Promise<void>((leave) => {
-      void runResourceTransfers({
+      void runToldTransfers(COMMIT_WAVE_STORY, String(plan.sourceCard), {
         specs: plan.specs,
         origins: plan.origins,
         source: plan.source !== undefined ? {end: plan.source} : {point: plan.sourcePoint},

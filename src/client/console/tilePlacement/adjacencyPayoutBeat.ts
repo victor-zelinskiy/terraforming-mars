@@ -57,10 +57,23 @@ import {
 import {
   playOceanActivation, playOceanCoinMaterialize, playOceanCoinHandoff, killOceanTweens,
 } from '@/client/console/tilePlacement/tilePlacementDirector';
-import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferEndLike, TransferPoint, transferWaveDelayMs} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {span} from '@/client/console/session/sessionWaits';
 import {sessionState} from '@/client/console/session/consoleSession';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const OCEAN_PAYOUT_STORY = declareStory('token:ocean-payout', {
+  says: 'the water beside the tile pays its neighbour: coins rise from the oceans and fly to the rail',
+  witness: 'touchdown',
+  measured: true,
+});
+const GROVE_PAYOUT_STORY = declareStory('token:grove-payout', {
+  says: 'the greeneries beside the tile pay by the law: chips rise from the groves and fly to the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /**
  * THE REACTOR AS THE BIRTH PLACE («СРАБАТЫВАНИЕ КАРТЫ», iteration 4): a payout an ENACTED LAW makes (Forestry
@@ -148,6 +161,11 @@ export type OceanBeatOpts = {
   originOf?: ReactorOrigin,
 };
 
+/** The groves' payout has nowhere to be told — said for its host, whose landing could not be measured, as for this beat. */
+export function groveNotShown(what: string): void {
+  flightNotBegun(GROVE_PAYOUT_STORY, 'not-measured', what);
+}
+
 /**
  * Play it. Degrades honestly at every step (no stage, unmeasurable hexes, an
  * rAF stall): the hold is released and the reward is announced by its delta
@@ -167,6 +185,7 @@ export async function runOceanAdjacencyBeat(opts: OceanBeatOpts): Promise<void> 
   }
   const coins = buildOceanCoins(opts.bonus, opts.tileRect, opts.uiScale);
   if (coins.length === 0) {
+    flightNotBegun(OCEAN_PAYOUT_STORY, 'not-measured', 'no ocean beside the tile could be measured');
     release();
     return;
   }
@@ -175,6 +194,7 @@ export async function runOceanAdjacencyBeat(opts: OceanBeatOpts): Promise<void> 
   // then the water responds.
   await wait(motionMs(opts.breathMs ?? OCEAN_BEAT_BREATH_MS));
   if (!opts.alive()) {
+    flightNotBegun(OCEAN_PAYOUT_STORY, 'host-gone', 'the landing was over before the water answered', coins.length);
     release();
     return;
   }
@@ -184,6 +204,7 @@ export async function runOceanAdjacencyBeat(opts: OceanBeatOpts): Promise<void> 
   if (!opts.alive() || els === undefined ||
       els.coins.length !== coins.length || els.pulses.length !== coins.length) {
     oceanBeatState.coins = [];
+    flightNotBegun(OCEAN_PAYOUT_STORY, opts.alive() ? 'not-measured' : 'host-gone', opts.alive() ? 'the stage did not mount its coins' : 'the landing was over before the water answered', coins.length);
     release();
     return;
   }
@@ -222,7 +243,7 @@ export async function runOceanAdjacencyBeat(opts: OceanBeatOpts): Promise<void> 
   }
 
   let arrived = 0;
-  await runResourceTransfers({
+  await runToldTransfers(OCEAN_PAYOUT_STORY, `${coins.length} coin(s)`, {
     specs,
     origins: reactorEnds ?? coins.map((c) => c.at),
     source: reactorEnds !== undefined ? {} : {point: {x: opts.tileRect.x + opts.tileRect.w / 2, y: opts.tileRect.y + opts.tileRect.h / 2}},
@@ -414,12 +435,14 @@ export async function runGreeneryAdjacencyBeat(opts: GroveBeatOpts): Promise<voi
   }
   const staged = buildGroveProxies(opts.bonus, opts.tileRect, opts.uiScale);
   if (staged.chips.length === 0) {
+    groveNotShown('no greenery beside the tile could be measured');
     release();
     return;
   }
 
   await wait(motionMs(OCEAN_BEAT_BREATH_MS));
   if (!opts.alive()) {
+    flightNotBegun(GROVE_PAYOUT_STORY, 'host-gone', 'the landing was over before the groves answered', staged.chips.length);
     release();
     return;
   }
@@ -431,6 +454,7 @@ export async function runGreeneryAdjacencyBeat(opts: GroveBeatOpts): Promise<voi
       els.pulses.length !== staged.groves.length || els.chips.length !== staged.chips.length) {
     groveBeatState.groves = [];
     groveBeatState.chips = [];
+    flightNotBegun(GROVE_PAYOUT_STORY, opts.alive() ? 'not-measured' : 'host-gone', opts.alive() ? 'the stage did not mount its chips' : 'the landing was over before the groves answered', staged.chips.length);
     release();
     return;
   }
@@ -475,7 +499,7 @@ export async function runGreeneryAdjacencyBeat(opts: GroveBeatOpts): Promise<voi
   }
 
   let arrived = 0;
-  await runResourceTransfers({
+  await runToldTransfers(GROVE_PAYOUT_STORY, `${staged.chips.length} chip(s)`, {
     specs,
     origins: reactorEnds ?? staged.chips.map((c) => c.at),
     source: reactorEnds !== undefined ? {} : {point: {x: opts.tileRect.x + opts.tileRect.w / 2, y: opts.tileRect.y + opts.tileRect.h / 2}},

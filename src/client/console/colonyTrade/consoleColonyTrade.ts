@@ -52,7 +52,7 @@ import {consoleFxLiteState} from '@/client/console/consoleFxLite';
 import {drawnCardsState} from '@/client/components/drawnCards/drawnCardsState';
 import {translateText} from '@/client/directives/i18n';
 import {
-  beginPanelRewardHold, cardResourceLandings, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings, runResourceTransfers,
+  beginPanelRewardHold, cardResourceLandings, declareHeldAnswers, releasePanelRewardHold, resetCardResourceLandings,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cardsHold} from '@/client/console/resourceTransfer/railTruth';
 import {ResourceTransferSpec, TRANSFER_RESIDUAL_PAUSE_MS, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -61,6 +61,7 @@ import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens
 import {motionNet} from '@/client/console/session/sessionWaits';
 import {TradeReceiptBase} from '@/client/console/colonyTrade/colonyTradeReceipt';
 import {settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
+import {workingAreaSettled} from '@/client/console/colonyTrade/workingAreaBack';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
 import {
   ColonyTradeTargets, benefitCardCount, bonusHandsOverCard, colonyTradeAnswersByCard, colonyTradeAnswerSpecs, colonyTradeHeldSpecs, incomeTransferSpecs,
@@ -79,6 +80,18 @@ import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers'
 import {UntoldReason} from '@/common/diagnostics/stories';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {settled} from '@/client/console/kernel/flowScope';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const TRADE_INCOME_STORY = declareStory('token:colony-trade-income', {
+  says: 'the trade pays its income: tokens leave the reached cell of the track for the rail or a card',
+  witness: 'touchdown',
+  measured: true,
+});
+const TRADE_BONUS_STORY = declareStory('token:colony-trade-bonus', {
+  says: 'the traded colony pays its owners: tokens leave the bonus zone for the rail or a card',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /**
  * The ADVANCE leg's own net: whatever happens to the track's measurability,
@@ -123,6 +136,8 @@ const TRADE_CEILING_MS = 60_000;
  * `.con-colfocus__landcell` (280 ms) plus a short read of the new subject before its first token is born.
  */
 const RECEIVING_HANDOVER_MS = 340;
+/** …and the bound on its own surfacing past that (a starved frame keeps the entrance pending). */
+const RECEIVING_SURFACE_CEILING_MS = 900;
 
 /**
  * The transaction's phases:
@@ -253,6 +268,8 @@ type TradeCtx = {
    * play while it holds — see `setColonyStageYielded`.
    */
   stageYielded: boolean;
+  /** The committed view asks the VIEWER something (`waitingFor`) — while the trade is not over, that time is theirs. */
+  viewerOwes: boolean;
   /**
    * THE CARDS' ANSWER to this trade (P90 Venus Trade Hub — `colonyTradeAnswerSpecs`): the apply block the rows were
    * DECLARED in (`reactionDeclarationBlock`), handed back to `cardReactionAnswerFlight({block})` — 0 when none.
@@ -275,6 +292,7 @@ const ctx: TradeCtx = {
   advancePending: false,
   revealSeen: false,
   stageYielded: false,
+  viewerOwes: false,
   answerBlock: 0,
 };
 
@@ -442,10 +460,37 @@ export function tradeCoversNotFlown(reason: UntoldReason, what: string): void {
   }
 }
 
-/** The layer could not walk the marker: the track stands at its new place at once. */
-export function trackGlideNotShown(what: string): void {
-  if (!colonyTradeState.reducedMotion) {
-    TRACK_GLIDE_STORY.untold('not-measured', 'snapped', `${colonyTradeState.colonyName} (${colonyTradeState.glideKind}): ${what}`, {stage: TRADE_STAGE});
+/** The leg on its way (forward before the reward, home after it): one promise, from its cue to its landing. */
+let glideStory: Story | undefined;
+
+function promiseTrackGlide(): void {
+  if (colonyTradeState.reducedMotion) {
+    return;
+  }
+  const story = TRACK_GLIDE_STORY.open({stage: TRADE_STAGE, ...(tradeFlow.scope !== undefined ? {owner: tradeFlow.scope} : {})});
+  glideStory = story;
+  story.scope.onEnd(() => {
+    if (glideStory === story) {
+      glideStory = undefined;
+    }
+  });
+}
+
+/** The layer: the marker has landed on its cell. */
+export function trackGlideLanded(): void {
+  glideStory?.told(ownersWord());
+}
+
+/** The marker did not walk (the layer found no track under it, a net ended the leg): it stands at its new place at once. */
+export function trackGlideNotShown(what: string, reason: 'not-measured' | 'ceiling' = 'not-measured'): void {
+  if (colonyTradeState.reducedMotion) {
+    return;
+  }
+  const words = `${colonyTradeState.colonyName} (${colonyTradeState.glideKind}): ${what}`;
+  if (glideStory === undefined) {
+    TRACK_GLIDE_STORY.untold(reason, 'snapped', words, {stage: TRADE_STAGE});
+  } else {
+    glideStory.untold(reason, 'snapped', words);
   }
 }
 
@@ -466,7 +511,9 @@ export function isColonyTradeActive(): boolean {
  * gliding across disappears from under it.
  */
 export function colonyTrackAdvancing(): boolean {
-  return colonyTradeState.active && colonyTradeState.phase === 'advance';
+  // (…from the CLAIM that owes the step, not from the glide's own beginning a moment later: the payout's cards are in
+  // that very answer, and a stage that asked «has it begun?» gave them its working area with the step still ahead.)
+  return colonyTradeState.active && (colonyTradeState.phase === 'advance' || colonyTradeState.glideKind === 'advance');
 }
 
 /**
@@ -850,6 +897,7 @@ export function armColonyTrade(
   advanceLanded.drop();
   ctx.revealSeen = false;
   ctx.stageYielded = false;
+  ctx.viewerOwes = false;
   ctx.answerBlock = 0;
   colonyTradeState.phase = 'armed';
   colonyTradeState.cardScene = 'idle';
@@ -942,14 +990,38 @@ function claimManifest(manifest: ColonyTradeManifestModel): void {
   }
   // The whole transaction is bounded: whatever stalls (a lost reveal, a
   // never-arriving reset), the ceiling concludes honestly to committed truth.
+  armCeiling(run);
+}
+
+/**
+ * THE CEILING COUNTS THE TRADE's TIME, NEVER THE PLAYER's. The trade stands while the player reads the drawn card, picks
+ * what to discard, chooses the resolution their delegates back — and a minute of that is a minute of theirs: the ceiling
+ * concluded the trade under the standing question, and the marker that was to walk home stood there at once
+ * (`replayColonyMarkerSeen.bottle`). Due while the player's part stands, it is counted anew.
+ */
+function armCeiling(run: number): void {
   clearCeiling();
   cancelCeiling = tradeFlow.after(TRADE_CEILING_MS, 'the transaction\'s ceiling', () => {
-    if (isLiveRun(run)) {
-      TRADE_SCENE_STORY.untold('ceiling', 'snapped',
-        `${colonyTradeState.colonyName} stood ${TRADE_CEILING_MS} ms in ${colonyTradeState.phase}/${colonyTradeState.cardScene} — concluded to the committed state`, {stage: TRADE_STAGE});
-      concludeToCommitted();
+    if (!isLiveRun(run)) {
+      return;
     }
+    if (playersPartStands()) {
+      tradeLog('ceiling — the player\'s own time, counted anew');
+      armCeiling(run);
+      return;
+    }
+    TRADE_SCENE_STORY.untold('ceiling', 'snapped',
+      `${colonyTradeState.colonyName} stood ${TRADE_CEILING_MS} ms in ${colonyTradeState.phase}/${colonyTradeState.cardScene} — concluded to the committed state`, {stage: TRADE_STAGE});
+    concludeToCommitted();
   });
+}
+
+/** The trade waits on the PLAYER: a drawn card of it to take, or a question of its own answer still open. */
+function playersPartStands(): boolean {
+  if (colonyTradeState.phase !== 'awaiting' || colonyTradeState.cardScene !== 'idle' && colonyTradeState.cardScene !== 'handoff') {
+    return false;
+  }
+  return tradeCardsOutstanding() || ctx.viewerOwes && (!ctx.resetSeen || ctx.stageYielded);
 }
 
 /**
@@ -1082,6 +1154,7 @@ export async function runColonyTradeRewards(): Promise<void> {
   //    position they are about to be paid at being earned. Bounded — a track
   //    that cannot be measured releases the gate honestly (the layer's own
   //    degrade), and the payout continues either way.
+  const stepped = ctx.advancePending && !colonyTradeState.reducedMotion;
   await runTrackAdvance();
   if (!isLiveRun(run)) {
     releaseUnflownHolds(run, seeded, land, [...income, ...answers, ...bonus]);
@@ -1089,6 +1162,16 @@ export async function runColonyTradeRewards(): Promise<void> {
   }
   colonyTradeState.phase = 'chips';
   colonyTradeState.beat = 'income';
+  if (stepped && [...income, ...bonus].some((spec) => spec.targetCard !== undefined)) {
+    // THE CARD THAT RECEIVES STOOD ASIDE for the marker's step (the stage's `cardlandWaits`): it surfaces now, and the
+    // first token sets out for a card that is on screen.
+    await tradeFlow.sleep(motionMs(RECEIVING_HANDOVER_MS));
+    await workingAreaSettled(typeof document === 'undefined' ? undefined : document.querySelector('.con-colfocus__cardland'), motionCeilingMs(RECEIVING_SURFACE_CEILING_MS));
+    if (!isLiveRun(run)) {
+      releaseUnflownHolds(run, seeded, land, [...income, ...answers, ...bonus]);
+      return;
+    }
+  }
   tradeLog('chip waves start');
   const name = colonyTradeState.colonyName;
   const tileSel = `[data-test="con-colony-${name}"]`;
@@ -1105,7 +1188,7 @@ export async function runColonyTradeRewards(): Promise<void> {
   // (the rail's number ticks) and — for a card-resource reward — the chosen
   // host card's own frozen counter ticks and pops on the presented scene.
   if (income.length > 0) {
-    await runResourceTransfers({
+    await runToldTransfers(TRADE_INCOME_STORY, name, {
       specs: income,
       source: {selectors: [`.con-colfocus [data-colony-trade-source="${sel}"]`, `${tileSel} [data-colony-trade-source]`, tileSel]},
       arrival: 'auto',
@@ -1134,7 +1217,7 @@ export async function runColonyTradeRewards(): Promise<void> {
       return;
     }
     colonyTradeState.beat = 'bonus';
-    await runResourceTransfers({
+    await runToldTransfers(TRADE_BONUS_STORY, name, {
       specs: bonus,
       source: {selectors: [`.con-colfocus [data-colony-bonus-source="${sel}"]`, `${tileSel} [data-colony-bonus-source]`, tileSel]},
       arrival: 'auto',
@@ -1248,6 +1331,7 @@ export function noticeColonyTradeCommit(view: PlayerViewModel): void {
   if (!colonyTradeState.active) {
     return;
   }
+  ctx.viewerOwes = view.waitingFor !== undefined;
   const manifest = view.colonyTradeManifest;
   if (!ctx.claimed) {
     if (manifest === undefined ||
@@ -1354,6 +1438,7 @@ function maybeAdvance(): void {
   colonyTradeState.beat = 'update';
   if (moves) {
     colonyTradeState.phase = 'glide';
+    promiseTrackGlide();
     colonyTradeState.glideNonce++;
     tradeLog('track glide start', colonyTradeState.preTrackPosition, '→', colonyTradeState.postTrackPosition);
     // The layer measures the cells and runs the director; a closed colonies
@@ -1401,6 +1486,7 @@ async function runTrackAdvance(): Promise<void> {
     advanceLanded.arm(resolve);
     colonyTradeState.phase = 'advance';
     colonyTradeState.glideKind = 'advance';
+    promiseTrackGlide();
     colonyTradeState.glideNonce++;
     tradeLog('track advance', ctx.advanceFrom, '→', ctx.manifest?.preTradeTrackPosition);
     // The net is THIS run's (R6): kept by id, cleared by the landing and by the next arm, and it re-asks the run —
@@ -1409,6 +1495,7 @@ async function runTrackAdvance(): Promise<void> {
     clearAdvanceSafety();
     cancelAdvanceSafety = tradeFlow.after(motionCeilingMs(TRACK_ADVANCE_START_MAX_MS), 'the advance leg\'s glide — its start', () => {
       if (isLiveRun(run)) {
+        trackGlideNotShown('the marker never set out', 'ceiling');
         finishColonyTrackAdvance();
       }
     });
@@ -1431,6 +1518,7 @@ export function noteColonyTrackAdvanceGliding(): void {
   clearAdvanceSafety();
   cancelAdvanceSafety = motionNet(motionCeilingMs(TRACK_ADVANCE_SAFETY_MS), 'the advance leg\'s landing', () => {
     if (isLiveRun(run)) {
+      trackGlideNotShown('the marker set out and never landed', 'ceiling');
       finishColonyTrackAdvance();
     }
   }, scope);
@@ -1614,6 +1702,7 @@ export function abortColonyTrade(): void {
   ctx.advancePending = false;
   ctx.revealSeen = false;
   ctx.stageYielded = false;
+  ctx.viewerOwes = false;
   ctx.answerBlock = 0;
 }
 

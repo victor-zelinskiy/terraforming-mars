@@ -120,7 +120,7 @@ import {
   clockwiseFromTop, dropHeldCubesInTurn, freshOwnerCubeIds,
 } from '@/client/components/board/cubeDropState';
 import {
-  runResourceTransfers, beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, beginPanelVpHold, releasePanelVpHold, isResourceTransferActive,
+  beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, beginPanelVpHold, releasePanelVpHold, isResourceTransferActive,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {TransferPoint, transferWaveDelayMs} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {workspaceStackActive} from '@/client/console/consoleWorkspaceStack';
@@ -131,6 +131,26 @@ import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
 import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
+import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {declareStory} from '@/client/console/story/storyBook';
+import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+
+/** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
+const REMOTE_TILE_PRICE_STORY = declareStory('token:remote-tile-price', {
+  says: 'a rival\'s greenery is bought: the plants leave their chip for the cell',
+  witness: 'touchdown',
+  measured: true,
+});
+const REMOTE_TILE_BONUS_STORY = declareStory('token:remote-tile-bonus', {
+  says: 'a rival\'s tile collects its cell: tokens leave the printed bonuses for that seat\'s plaque',
+  witness: 'touchdown',
+  measured: true,
+});
+const REMOTE_TILE_INCOME_STORY = declareStory('token:remote-tile-income', {
+  says: 'a rival\'s tile pays this seat: tokens leave the viewer\'s tiles beside it for the rail',
+  witness: 'touchdown',
+  measured: true,
+});
 
 /** A whole queue can legitimately take several seconds (N sequential
  *  flights) — far past that, something stalled and every held tile must
@@ -1469,7 +1489,7 @@ async function flyRemote(ev: RemoteEvent, myEpoch: number): Promise<void> {
   // the greenery grows out of it. Proven at staging, else not flown.
   const priceChip = sprout && ev.plantPrice !== undefined ? seatChipEnd(actor) : undefined;
   if (sprout && ev.plantPrice !== undefined && priceChip !== undefined) {
-    await runResourceTransfers({
+    await runToldTransfers(REMOTE_TILE_PRICE_STORY, `${actor} at ${ev.spaceId}`, {
       specs: [{channel: 'stock', resource: 'plants', amount: ev.plantPrice, direction: 'loss'}],
       source: {point: {x: landing.x + landing.w / 2, y: landing.y + landing.h / 2}},
       destination: priceChip,
@@ -1641,7 +1661,7 @@ async function runPlacerBonusBeat(
   // THE SEAT'S INTAKE (the owner's M1): the plaque under the placer's chip opens BEFORE the tokens are born, each token
   // lands on its resource's number and ticks it; a resource whose number is not painted lands on the chip itself.
   await openSeatIntake(actor, specs);
-  await runResourceTransfers({
+  await runToldTransfers(REMOTE_TILE_BONUS_STORY, `${actor}: ${specs.map(railRowKey).join(', ')}`, {
     specs,
     origins,
     source: {point: centre},
@@ -1775,8 +1795,10 @@ async function runRemoteAresIncomeBeat(ev: RemoteEvent, tileRect: TileRect, ui: 
     pulseDelays.push(delays[i]);
     return oceanEdgePoint(rect, tileRect, OCEAN_COIN_T, lift);
   });
+  const cut = () => flightNotBegun(REMOTE_TILE_INCOME_STORY, 'host-gone', `at ${ev.spaceId} — the stage of the foreign tiles was aborted`, ev.income.length);
   await wait(motionMs(breathMs ?? OCEAN_BEAT_BREATH_MS));
   if (epoch !== myEpoch) {
+    cut();
     releaseAll();
     return;
   }
@@ -1793,11 +1815,12 @@ async function runRemoteAresIncomeBeat(ev: RemoteEvent, tileRect: TileRect, ui: 
     await wait(motionMs(ARES_WAVE_LEAD_MS));
     if (epoch !== myEpoch) {
       remotePlacementState.aresSources = [];
+      cut();
       releaseAll();
       return;
     }
   }
-  await runResourceTransfers({
+  await runToldTransfers(REMOTE_TILE_INCOME_STORY, `at ${ev.spaceId}`, {
     specs: ev.income.map((f) => f.spec),
     origins,
     source: {point: {x: tileRect.x + tileRect.w / 2, y: tileRect.y + tileRect.h / 2}},
