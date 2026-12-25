@@ -2919,6 +2919,40 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
 - **…and a line that names itself alone costs a whole game to reread.** Four lines say what stood now: a dead end behind a beat, the
   board's park, a foreground lease, a rail mismatch.
 
+*2026-12-25, the third part of the day — two worklists read to their end:*
+
+- **Stage 8 — the last tellers that spoke to the developer alone.** Eleven print sites behind the build flag were left of
+  slice 1b, and the loudest teller of the game was among them: «a card answers» (`cardReactionDirector`) said «not shown as
+  recorded» in the development build only. Six modules speak to the book now, each class ended once and in every build:
+  `token:card-reaction` · `card:reactor-rise` · `token:vp-share` (a point of the score held for its token) ·
+  `token:ruling-rating` · `token:ruling-table-answer` · `card:colony-cover` · `scale:colony-track-glide` ·
+  `scale:colony-track-wave` · `token:colony-trade-answer` · `scene:colony-trade`; and `token:rail-reward` for a reward LET GO
+  before its flight — fifteen owners, one closed vocabulary (`RAIL_RELEASES`: the word says the book's reason and who says it:
+  the story, a net with a line of its own, or nobody, for a screen that left). Read on the way: a rating whose party's seal
+  could not be measured simply ticked, in silence, in every build; the trade's sixty-second ceiling ended the scene with no
+  word at all. *The book learned one thing:* a teller taken down inside the session's pass says its own true words
+  («aborted»), and it is the player who left — `cut left`, in silence, for a story and for a door alike.
+  *Open:* the engine's own «no visible end» and the hero's two lines (`buildFlagPrintBaseline.json`), the trade's glide not
+  shown when the queue is parked on another seat (`TRADE_PARKED_NET_MS`, by design today), the receipts of the table (their
+  points are released with them: the receipt has no story of its own yet).
+- **Stage 3 — the flag latches: 152 rows «not yet read», read one by one.** For each: every road from the raise (a throw, a
+  silence, an early return, an unmount, a newer call), and who waits on the flag. 143 are lowered on every road, and the row
+  says by what. Nine were latches, in seven places: two holds of the transport (an answer that threw between a conversion's or
+  a cleanup's gate and its commit left the board's binder unmounted — the refusal's pass named fourteen holds of nineteen by
+  hand; every hold falls with its submit now) · the creator's two requests and the lobby's local one (a server that takes the
+  request and never answers: no press was taken, B included) · the board's drain (the field's own case, #187 / #189: a step that
+  throws had no next) · the final screen's «Game overview» after a replay pressed inside its commit beat · the tender deck after
+  a refusal that landed while the cards still flew · the reactions' «waiting on another» standing through the wait behind it.
+  Three stand on reading alone (the tender deck, the reactions' word, a cancelled unfold of the Parliament's stage); the rest
+  have a row that is red on the old code. The guard refuses a row nobody read.
+- **Stage 9 — the frame's protocol is prescriptive.** A phase moved where `FRAME_PROTOCOL` has no row was `info` since
+  stage 4. The records of the last sixteen passes at hand (whole games in the three worlds, walks) hold not one such move, so one
+  that comes is a flow going the wrong way: a defect of the class `workspace/off-protocol/<kind>/<from>/<to>`
+  (`frameProtocolDefect.spec`). *Open of stage 9:* the judge per QUESTION (a lit verb that does not answer), the cursor's and the
+  contract's rows.
+- **The ci-fix lane had been half dead since 2026-11-17** — `docs/claude/ci-findings.md` § 3b; a workflow GitHub refuses to
+  start is filed by `CI findings` now, whichever it is.
+
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its
 reason: 213 sites, 162 in the kernel, 51 exempt with a reason, 0 open, and **0 rows «not yet classified»** (the
