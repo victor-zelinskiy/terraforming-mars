@@ -472,7 +472,7 @@
 
     "Herbivores": "Травоядные",
     "Effect: When you place a greenery tile, add an animal to this card.": "Эффект: когда вы поводите озеленение, положите жетон животных на эту карту.",
-    "Requires 8% oxygen. +1 animal to this card. -1 any plant production": "Требует кислород 8%. Положите 1 жетон животных на эту карту. Снизьте производство растений любого игрока на 1. 1 ПО за каждые 2 жетона животных на этой карте.",
+    "Requires 8% oxygen. +1 animal to this card. -1 any plant production": "Требует кислород 8%. Положите 1 жетон животных на эту карту. Снизьте производство растений любого игрока на 1.",
 
     "Insects": "Насекомые",
     "Requires 6% oxygen. Increase your plant production 1 step for each plant tag you have.": "Уровень кислорода должен быть 6%. Повысьте своё производство растений на 1 за каждую вашу метку растений.",
@@ -490,7 +490,7 @@
     "Decrease your heat production any number of steps and increase your M€ production the same number of steps.": "Снизьте своё производство тепла на любое число и на столько же повысьте свой доход.",
 
     "Adaptation Technology": "Технология адаптации",
-    "Effect: Your global requirements are +2 or -2 steps, your choice in each case.": "Эффект: ваши требования к температуре, кислороду и океанам – +2 или -2, вы каждый раз выбираете.",
+    "Effect: Your global requirements are +2 or -2 steps, your choice in each case.": "Эффект: ваши требования к температуре, кислороду, океанам и Венере – +2 или -2, вы каждый раз выбираете.",
 
     "Caretaker Contract": "Договор попечительства",
     "Action: Spend 8 heat to increase your terraform rating 1 step.": "Действие: потратьте 8 тепла, чтобы повысить свой рейтинг на 1.",
@@ -591,7 +591,7 @@
     "Requires 6% oxygen. Decrease any plant production 1 step and increase your energy production 2 steps.": "Уровень кислорода должен быть 6%. Снизьте производство растений у любого игрока на 1 и повысьте своё производство энергии на 2.",
 
     "Livestock": "Домашний скот",
-    "Requires 9% oxygen. Decrease your plant production 1 step and increase your M€ production 2 steps": "Уровень кислорода должен быть 9%. Снизьте своё производство растений на 1 и повысьте свой доход на 2. 1 ПО за каждый жетон животных на этой карте.",
+    "Requires 9% oxygen. Decrease your plant production 1 step and increase your M€ production 2 steps": "Уровень кислорода должен быть 9%. Снизьте своё производство растений на 1 и повысьте свой доход на 2.",
 
     "Olympus Conference": "Конференция на Олимпе",
     "When you play a science tag, including this, either add a science resource to this card, or remove a science resource from this card to draw a card.": "Когда вы вводите в игру метку науки на карте, включая эту, положите жетон науки на эту карту или удалите жетон науки с этой карты, чтобы взять карту.",
@@ -660,7 +660,7 @@
     "Decrease your energy production 1 step. Raise your TR 2 steps.": "Снизьте своё производство энергии на 1. Повысьте свой рейтинг на 2.",
 
     "Special Design": "Особая разработка",
-    "The next card you play this generation is +2 or -2 steps in global requirements, your choice.": "Требования к температуре, кислороду и океанам для вашей следующей карты +2 или -2, на ваш выбор.",
+    "The next card you play this generation is +2 or -2 steps in global requirements, your choice.": "Требования к температуре, кислороду, океанам и Венере для вашей следующей карты +2 или -2, на ваш выбор.",
 
     "Medical Lab": "Медицинская лаборатория",
     "Increase your M€ production 1 step for every 2 building tags you have, including this.": "Повысьте свой доход на 1 за каждые ваши 2 метки строительства, включая эту.",

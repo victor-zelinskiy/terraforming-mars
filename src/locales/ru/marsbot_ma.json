@@ -10,7 +10,7 @@
   "MarsBot: ${0} and ${1} combined at ${2}": "Бот: ${0} и ${1} вместе — ${2}",
   "MarsBot: ${0} at space ${1}": "Боту нужна клетка ${1}: ${0}",
   "MarsBot: ${0} destroyed bonus cards": "Бот: уничтоженных бонус-карт — ${0}",
-  "MarsBot: ${0} floaters": "Бот: флоатеров — ${0}",
+  "MarsBot: ${0} floaters": "Бот: аэростатов — ${0}",
   "MarsBot: ${0} in its played pile": "Бот: ${0} в стопке разыгранных",
   "MarsBot: ${0} in its played pile + ${1}": "Бот: ${0} в стопке разыгранных + ${1}",
   "MarsBot: ${0} in its played pile × ${1} ÷ ${2}": "Бот: ${0} в стопке разыгранных × ${1} ÷ ${2}",
