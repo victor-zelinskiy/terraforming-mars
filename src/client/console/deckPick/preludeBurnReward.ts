@@ -14,7 +14,7 @@
  */
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {railRewardPending, releaseRailReward, seedRailReward, flyRailReward, RailReward} from '@/client/console/resourceTransfer/railReward';
+import {railRewardPending, RailRelease, releaseRailReward, seedRailReward, flyRailReward, RailReward} from '@/client/console/resourceTransfer/railReward';
 import {TransferEndLike} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 export const PRELUDE_BURN_RAIL_KEY = 'prelude-burn';
@@ -66,7 +66,7 @@ export function flyPreludeBurn(origin: TransferEndLike | undefined): Promise<unk
 }
 
 /** The flyer is gone — nothing of the burn may stand: the arm is dropped, a held row ticks now. */
-export function releasePreludeBurn(why: string): void {
+export function releasePreludeBurn(why: RailRelease): void {
   armed = undefined;
   armedPrice = 0;
   if (railRewardPending(PRELUDE_BURN_RAIL_KEY)) {

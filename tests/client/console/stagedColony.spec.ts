@@ -58,7 +58,7 @@ describe('stagedPlay — the fourth target: a COLONY', () => {
     clearStagedPlay();
     clearColonyTrackMove();
     registerColonyTrackMoveHost(undefined);
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     releaseColonyTracks();
   });
 
@@ -168,7 +168,7 @@ describe('stagedPlay — the fourth target: a COLONY', () => {
       expect(colonyTrackWaveState.rhythm).eq('rail');
       noteColonyTrackWaveTouched(ColonyName.LUNA, 4);
       expect(colonyTrackWaveState.touched[ColonyName.LUNA]).eq(4);
-      finishColonyTrackWave('spec');
+      finishColonyTrackWave('session');
       expect(colonyTrackWaveState.touched).deep.eq({});
     });
 

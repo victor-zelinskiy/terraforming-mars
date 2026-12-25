@@ -23,13 +23,9 @@
     "count": 1,
     "reason": "a config switch (the realtime debug default), not a print"
   },
-  "src/client/console/cardReaction/cardReactionDirector.ts": {
-    "count": 2,
-    "reason": "slice 1b worklist: `noteDegrade` → the door (a card's reaction not shown as recorded); the sitting run's yield bound → netEnded"
-  },
   "src/client/console/colonyTrade/consoleColonyTrade.ts": {
     "count": 1,
-    "reason": "slice 1b worklist: the trade's journal (`tradeLog`) stays a trace; its degradation subset (cover degraded, glide / wave skipped, cards never arrived, answer with no origin) → the door"
+    "reason": "the trade's journal (`tradeLog`) — a verbose trace; what of a trade was not shown is a story of the book (2026-12-25); stays"
   },
   "src/client/console/composables/consoleOverflowGuard.ts": {
     "count": 1,
@@ -38,10 +34,6 @@
   "src/client/console/handDock/handRevealDirector.ts": {
     "count": 1,
     "reason": "a verbose arm trace (`armLog`); stays"
-  },
-  "src/client/console/parliament/rulingChangeDraw.ts": {
-    "count": 1,
-    "reason": "slice 1b worklist: rating answers released untold (ceiling · host-gone · superseded) → the door"
   },
   "src/client/console/played/consolePlayedHero.ts": {
     "count": 3,
@@ -52,12 +44,8 @@
     "reason": "slice 3 worklist: the engine's «no visible end» becomes the reason / tail of the story its caller opened, never a class of its own"
   },
   "src/client/console/resourceTransfer/railReward.ts": {
-    "count": 2,
-    "reason": "slice 1b worklist, read by CI: the reward's MISMATCH — its rows carry other tellers' units too (the reaction stage's answers, the party's, a price split with a card), so its door waits for the one-teller ledger (slice 3); and «released before its flight had finished» — fifteen callers, each its own reason (slice 2). The engine's words and an origin not painted ARE doors."
-  },
-  "src/client/console/scoreCell/vpShareLedger.ts": {
     "count": 1,
-    "reason": "slice 1b worklist: a share ticked without a token (host gone · ceiling · superseded · no destination · not measured) → the door"
+    "reason": "slice 1b worklist, read by CI: the reward's MISMATCH — its rows carry other tellers' units too (the reaction stage's answers, the party's, a price split with a card), so its door waits for the one-teller ledger (slice 3); and «released before its flight had finished» — fifteen callers, each its own reason (slice 2). The engine's words and an origin not painted ARE doors."
   },
   "src/client/directives/i18n.ts": {
     "count": 1,

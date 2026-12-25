@@ -596,7 +596,7 @@ export function armTilePlacement(opts: {
   tilePlacementState.aresSources = [];
   tilePlacementState.reducedMotion = consoleReducedMotionActive();
   // THE SCORE CELL (TR55): the board's share of this landing's score change is the tile's to show.
-  releaseVpShares(TILE_VP_OWNER, {why: 're-armed'});
+  releaseVpShares(TILE_VP_OWNER, {untold: {reason: 'superseded', what: 'the next landing was armed over it'}});
   claimVpShares(TILE_VP_OWNER, isBoardVpShare, TILE_VP_RANK);
   cancelArmSafety = placementRun.after(TILE_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortTilePlacement());
 }
@@ -1978,7 +1978,7 @@ export function abortTilePlacement(): void {
   if (cityPayoutState.mode === 'own') {
     abortCityPayoutBeat(); // …and the cities that paid the card (TR21)
   }
-  releaseVpShares(TILE_VP_OWNER, {why: 'the landing aborted'});
+  releaseVpShares(TILE_VP_OWNER, {untold: {reason: 'host-gone', what: 'the landing was aborted'}});
   dropVpClaim(TILE_VP_OWNER);
   clearPanelRewardHold();
   // …the price's departure holds went with it (the row returns to the truth — a refused placement paid nothing).
@@ -2032,7 +2032,7 @@ export function abortTilePlacement(): void {
 function finish(): void {
   clearTimers();
   // The score cell's shares this landing held and did not fly tick now, named (TR55).
-  releaseVpShares(TILE_VP_OWNER, {why: 'the landing ended before its score beat'});
+  releaseVpShares(TILE_VP_OWNER, {untold: {reason: 'interrupted', what: 'the landing ended before its score beat'}});
   dropVpClaim(TILE_VP_OWNER);
   clearPanelRewardHold(); // safety — the reward beat leaves it empty
   priceDepartures.length = 0;

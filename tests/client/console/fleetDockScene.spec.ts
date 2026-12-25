@@ -47,7 +47,7 @@ describe('fleetDockScene — the dock\'s scene holds the reward\'s placement (TR
     seedFleetDockHold(DOCK);
     expect(blockingAnimationHoldCount()).eq(before + 1);
     expect(activeAnimationHoldLabels().some((l) => l.startsWith('trade-fleet-dock'))).is.true;
-    endFleetDockScene('test');
+    endFleetDockScene('reset');
     expect(blockingAnimationHoldCount()).eq(before);
   });
 
@@ -73,9 +73,9 @@ describe('fleetDockScene — the dock\'s scene holds the reward\'s placement (TR
     expect(fleetDockSceneState.holding).is.false;
     seedFleetDockHold(DOCK);
     setFleetDockScenePhase('read');
-    endFleetDockScene('stage-unmounted');
-    endFleetDockScene('again');
-    expect(fleetDockSceneState.lastEnd).eq('stage-unmounted');
+    endFleetDockScene('unmount');
+    endFleetDockScene('expired');
+    expect(fleetDockSceneState.lastEnd).eq('unmount');
     expect(fleetDockSceneState.holding).is.false;
   });
 });
@@ -208,7 +208,7 @@ describe('fleetDockScene — a reward on the rail is held until its token lands'
   });
 
   it('EVERY end of the scene releases the rail: an interrupt, the ceiling, the conclusion', () => {
-    for (const reason of ['stage-unmounted', 'expired', 'concluded']) {
+    for (const reason of ['unmount', 'expired', 'concluded'] as const) {
       setFleetDockStageCard(LINER);
       armFleetDockScene({card: LINER, plan: railPlan, known: {}});
       seedFleetDockHold(LINER, view(20, 0), view(21, 2));

@@ -13,6 +13,11 @@ import {vpReasonViews} from '@/client/console/scoreCell/vpReasonText';
 import {privateScoreState} from '@/client/components/overview/privateScoreState';
 import {computed, reactive} from 'vue';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
+import {setStoryWorld, storyBookSnapshot} from '@/client/console/story/storyBook';
+import {causeOf} from '@/common/diagnostics/cause';
+import {unbalanced} from '@/common/diagnostics/stories';
 
 /*
  * THE SCORE CELL'S SHARE LEDGER (TR55 — docs/claude/console/score-cell.md): the VP token is one kind of the shared
@@ -169,7 +174,7 @@ describe('vpShareLedger — the score cell obeys the law of causality', () => {
       expect(vpShareState.reason).is.undefined;
       claimVpShares('host', () => true, 10);
       seedVpShares(view(BEFORE), view(AFTER_CARD));
-      releaseVpShares('host', {why: 'test'});
+      releaseVpShares('host', {untold: {reason: 'interrupted', what: 'test'}});
       expect(vpShareState.reason?.lines).to.have.length(1);
     });
 
@@ -226,6 +231,102 @@ describe('vpShareLedger — the score cell obeys the law of causality', () => {
       expect(told, 'never inside the apply block').eq(0);
       await Promise.resolve();
       expect(told).eq(1);
+    });
+  });
+
+  /*
+   * EVERY SHARE HELD FOR A TOKEN IS A STORY (FREEZE ZERO, stage 8, slice 1b): «the number ticked with no token» stood
+   * behind a build flag — compiled out of the box, of CI's games and of the field. Now it is `token:vp-share`, opened at
+   * the seed and ended once, a DEFECT in every build unless the player's own screen kept it.
+   */
+  describe('a share held for a token is a story — ended once, said in every build', () => {
+    let clock: ManualFlowClock;
+    let restore: () => void;
+    let warn: typeof console.warn;
+    let said: Array<string>;
+    beforeEach(() => {
+      clock = createManualClock();
+      const previous = setFlowClock(clock);
+      restore = () => setFlowClock(previous);
+      beginConsoleSession();
+      setStoryWorld({layout: true});
+      warn = console.warn;
+      said = [];
+      console.warn = (...args: Array<unknown>) => {
+        said.push(args.map(String).join(' '));
+      };
+    });
+    afterEach(() => {
+      console.warn = warn;
+      endConsoleSession('the spec is over');
+      setStoryWorld({layout: true});
+      restore();
+    });
+    const row = () => storyBookSnapshot().tally['token:vp-share'];
+    const lines = () => said.filter((line) => line.startsWith('[story]'));
+    const seed = (opts: Parameters<typeof claimVpShares>[3] = {}) => {
+      claimVpShares('host', () => true, 10, opts);
+      seedVpShares(view(BEFORE), view(AFTER_CARD));
+    };
+
+    it('the host lets it go with no token: ONE line of the class, with the host\'s reason — a defect', () => {
+      seed();
+      expect(row()).to.include({opened: 1});
+      releaseVpShares('host', {untold: {reason: 'interrupted', what: 'the scene ended before its score beat'}});
+      expect(lines()).to.have.length(1);
+      expect(lines()[0]).to.contain('[story] untold token:vp-share — interrupted, shown ticked — host: card:Nuclear Warhead Utilization +2');
+      expect(causeOf(lines()[0], 'warn')).to.deep.include({cls: 'story/untold/token:vp-share/interrupted', tier: 'defect'});
+      expect(row()?.untold).to.deep.eq({'interrupted@painted': 1});
+      expect(unbalanced(storyBookSnapshot().tally, storyBookSnapshot().open)).to.deep.eq([]);
+    });
+
+    it('its resource\'s own touchdown brought the points: told, in silence', () => {
+      seed();
+      releaseVpShares('host', {named: false});
+      expect(lines()).to.deep.eq([]);
+      expect(row()?.told).to.deep.eq({edge: 1});
+    });
+
+    it('a share a resource brings with it promises no token: no story, whoever lets it go', () => {
+      seed({releaseOnLanding: true});
+      releaseVpShares('host', {untold: {reason: 'host-gone', what: 'the receipts were let go'}});
+      expect(row()).to.eq(undefined);
+      expect(lines()).to.deep.eq([]);
+    });
+
+    it('nothing to be born on: untold `no-source` at the flight, once', async () => {
+      seed();
+      await flyVpShares('host', () => undefined);
+      expect(row()?.untold).to.deep.eq({'no-source@painted': 1});
+      expect(lines()).to.have.length(1);
+    });
+
+    it('a share the PLAYER kept covered at every look is planned; one look with its turn come and the stage open is a defect', async () => {
+      let cover: string | undefined = undefined;
+      let turn: string | undefined = 'the tile it answers is still to land';
+      const opts = {heldForPlayer: () => cover, waitsOn: () => turn};
+      seed(opts);
+      await clock.advance(600); // …the landing's own time: no look of the share's life
+      cover = 'a board the viewer keeps covered';
+      turn = undefined;
+      await clock.advance(600);
+      releaseVpShares('host', {untold: {reason: 'ceiling', what: 'its host never flew it'}});
+      expect(lines()).to.have.length(1);
+      expect(lines()[0]).to.contain('(planned: the player\'s own screen stood over its stage');
+      said = [];
+      cover = undefined;
+      seed(opts);
+      await clock.advance(600);
+      cover = 'a board the viewer keeps covered';
+      releaseVpShares('host', {untold: {reason: 'ceiling', what: 'its host never flew it'}});
+      expect(lines()[0]).to.contain('no proof of a cover').and.not.to.contain('(planned:');
+    });
+
+    it('the game screen left under it: the story is over, and the host\'s late word ends nothing a second time', () => {
+      seed();
+      endConsoleSession('the player left');
+      releaseVpShares('host', {untold: {reason: 'host-gone', what: 'the landing was aborted'}});
+      expect(said).to.deep.eq([]);
     });
   });
 

@@ -34,7 +34,7 @@ const cellClasses = (w: VueWrapper<any>) => w.findAll('.con-coltile__track-cell'
  */
 describe('ConsoleColonyTile — the projected cell', () => {
   afterEach(() => {
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     releaseColonyTracks();
   });
 

@@ -22,6 +22,8 @@ import {reactionIdentitySnapshot, resetReactionIdentity} from '@/client/console/
 import {registerReactorPlace, resetReactorPlaces} from '@/client/console/cardReaction/reactorPlaces';
 import {cardReactionScopeState} from '@/client/console/cardReaction/cardReactionScope';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
+import {storyBookSnapshot} from '@/client/console/story/storyBook';
+import {unbalanced} from '@/common/diagnostics/stories';
 
 /*
  * «СРАБАТЫВАНИЕ КАРТЫ — ОДИН ФРЕЙМВОРК» — the director's two shapes without a stage: a record whose rows a host
@@ -54,6 +56,10 @@ function standFaceOnStage(seq: number, card: CardName = CardName.HARTLAN_HEATING
 
 describe('cardReactionDirector — attached to a host, or standalone', () => {
   afterEach(() => {
+    // EVERY STORY OF THE REACTIONS IS ENDED ONCE, whatever the test did to the chain (a cut mid-flight, no stage, a hurry):
+    // what the book counted balances, and nothing stands open under a chain that is over.
+    const book = storyBookSnapshot();
+    expect(unbalanced(book.tally, book.open), 'the story book of the reactions').deep.eq([]);
     reduceMotionOverrideState.enabled = false;
     cardReactionScopeState.scope = 'mine';
     resetCardReactions();
@@ -208,6 +214,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
 
   it('a record whose rows a host holds AS A PROMISED ANSWER is ATTACHED — nothing held here; the host\'s flight takes it, with the record\'s own tokens', async () => {
     const before = snapshotRailHolds();
+    const risesUntold = storyBookSnapshot().tally['card:reactor-rise']?.untold['not-measured@painted'] ?? 0;
     // The host (the play's rail half) seeded its answer in this very block — and DECLARED it as the table's answer.
     const answer: Array<ResourceTransferSpec> = [{channel: 'stock', resource: 'heat', amount: 6}, {channel: 'production', resource: 'megacredits', amount: 1}];
     beginPanelRewardHold(answer);
@@ -220,6 +227,8 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     await flight?.prepare?.();
     // No stage in this bundle: the reactor cannot be painted — the group degrades BY NAME and the tokens tick.
     expect(cardReactionState.degraded).to.include(CardName.HARTLAN_HEATING);
+    // …and it is a story of the book, said in every build (stage 8) — until 2026-12-25 a line of the development build alone.
+    expect(storyBookSnapshot().tally['card:reactor-rise']?.untold['not-measured@painted'] ?? 0, 'the reactor did not come forward').to.be.greaterThan(risesUntold);
     const tokens = flight?.tokensOf?.({channel: 'stock', resource: 'heat', amount: 6}) ?? [];
     expect(tokens.map((t) => t.amount), 'a wave of six off the printed heat').deep.eq([1, 1, 1, 1, 1, 1]);
     expect(flight?.originOf(tokens[0]), 'no face → no birth place (the row ticks)').is.undefined;

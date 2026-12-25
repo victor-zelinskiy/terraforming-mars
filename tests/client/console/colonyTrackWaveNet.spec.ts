@@ -92,7 +92,7 @@ describe('a law\'s wave over every track — its net is a ceiling over the motio
     };
   });
   afterEach(async () => {
-    finishColonyTrackWave('spec');
+    finishColonyTrackWave('session');
     wrapper?.unmount();
     wrapper = undefined;
     stood.forEach((el) => el.remove());

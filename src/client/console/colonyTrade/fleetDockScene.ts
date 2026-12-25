@@ -64,7 +64,7 @@ import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {FleetDockScenePlan} from '@/client/console/colonyTrade/fleetDockModel';
-import {RailAnswerFlight, RailReward, railRewardHoldsAnswer, railRewardOwed, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
+import {RailAnswerFlight, RailReward, railRewardHoldsAnswer, railRewardOwed, RailRelease, releaseRailReward, seedRailReward} from '@/client/console/resourceTransfer/railReward';
 import {cardReactionAnswerFlight, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
@@ -254,7 +254,7 @@ export function setFleetDockScenePhase(phase: FleetDockScenePhase): void {
 }
 
 /** END — the hold falls and whatever waited is admitted; a rail row still held ticks now. Idempotent. */
-export function endFleetDockScene(reason: string): void {
+export function endFleetDockScene(reason: RailRelease): void {
   stopWatchingDetach();
   if (!fleetDockSceneState.holding && fleetDockSceneState.phase === 'idle') {
     return;
@@ -307,7 +307,7 @@ registerAnimationHoldSupplier('trade-fleet-dock', () => fleetDockSceneState.hold
 /** Test-only reset. */
 export function resetFleetDockScene(): void {
   stopWatchingDetach();
-  releaseRailReward(fleetDockRewardKey(fleetDockSceneState.card), 're-seed');
+  releaseRailReward(fleetDockRewardKey(fleetDockSceneState.card), 'reset');
   armed = undefined;
   fleetDockSceneState.holding = false;
   fleetDockSceneState.card = '';

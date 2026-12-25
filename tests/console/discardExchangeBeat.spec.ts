@@ -88,13 +88,13 @@ describe('discardExchangeBeat', () => {
     expect(discardExchangeOwed('PARTY_Reds')).to.eq(true);
     expect(heldStock('megacredits')).to.eq(2);
     expect(activeAnimationHoldLabels().some((label) => label.startsWith('rail-reward'))).to.eq(true);
-    releaseDiscardExchange(undefined, 'test');
-    releaseDiscardExchange('PARTY_Greens', 'test');
+    releaseDiscardExchange(undefined, 'composer-closed');
+    releaseDiscardExchange('PARTY_Greens', 'composer-closed');
     expect(railRewardPending(key), 'another source releases nothing').to.eq(true);
     releaseDiscardExchange('PARTY_Reds', 'composer-closed');
     expect(railRewardPending(key)).to.eq(false);
     expect(heldStock('megacredits'), 'the row ticks now, honestly late').to.eq(0);
     expect(activeAnimationHoldLabels().some((label) => label.startsWith('rail-reward'))).to.eq(false);
-    releaseDiscardExchange('PARTY_Reds', 'twice');
+    releaseDiscardExchange('PARTY_Reds', 'composer-closed');
   });
 });

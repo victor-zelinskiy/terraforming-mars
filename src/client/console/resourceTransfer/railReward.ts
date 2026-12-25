@@ -66,8 +66,10 @@ import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/conso
 import {otherSeatsMoves, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
-import {declareStory} from '@/client/console/story/storyBook';
+import {declareStory, StoryStage} from '@/client/console/story/storyBook';
 import {transferDegraded, Untold} from '@/client/console/story/storyWitness';
+import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
+import {UntoldReason} from '@/common/diagnostics/stories';
 
 /** One printed cause of a card's answer on a played card: the tag that woke it and the share it pays (T06). */
 export type RailAnswerCause = {tag: Tag, amount: number};
@@ -165,6 +167,50 @@ function railRewardUntold(why: Exclude<RailRewardDegrade, 'mismatch'>): Untold {
   }
   return transferDegraded(why);
 }
+
+/**
+ * WHY A REWARD IS LET GO BEFORE ITS FLIGHT IS OVER — one closed vocabulary for its fifteen owners (stage 8, slice 2: each
+ * said a word of its own into a line of the development build). A word says the book's reason, and who says it:
+ *   `story` — nobody else will: the reward's story, untold;
+ *   `net`   — the hold's ceiling or a ceiling wait has its own line: counted, the net's line is the record;
+ *   `left`  — the game screen left with it: nothing is owed to nobody.
+ */
+const RAIL_RELEASES = {
+  're-seed': {reason: 'superseded', said: 'story'},
+  're-armed': {reason: 'superseded', said: 'story'},
+  'superseded': {reason: 'superseded', said: 'story'},
+  /** The action's commit let go with no handoff (its workspace hosts the result). */
+  'released': {reason: 'superseded', said: 'story'},
+  /** The flight is over, and a row was still held behind it. */
+  'flown': {reason: 'interrupted', said: 'story'},
+  'finished': {reason: 'interrupted', said: 'story'},
+  'aborted': {reason: 'host-gone', said: 'story'},
+  'cancelled': {reason: 'host-gone', said: 'story'},
+  'failed': {reason: 'interrupted', said: 'story'},
+  'cycle': {reason: 'interrupted', said: 'story'},
+  'stage left': {reason: 'host-gone', said: 'story'},
+  'unmount': {reason: 'host-gone', said: 'story'},
+  'concluded': {reason: 'interrupted', said: 'story'},
+  'conclusion-held': {reason: 'interrupted', said: 'story'},
+  'deck-pick-ended': {reason: 'interrupted', said: 'story'},
+  'composer-closed': {reason: 'host-gone', said: 'story'},
+  'refused': {reason: 'host-gone', said: 'story'},
+  'asked on its own surface': {reason: 'superseded', said: 'story'},
+  'workspace-stall-recovery': {reason: 'safety', said: 'net'},
+  'never resolved': {reason: 'ceiling', said: 'net'},
+  'no printed price painted': {reason: 'no-destination', said: 'net'},
+  'ceiling': {reason: 'ceiling', said: 'net'},
+  'not flown': {reason: 'ceiling', said: 'net'},
+  'expired': {reason: 'ceiling', said: 'net'},
+  'the game screen left': {reason: 'host-gone', said: 'left'},
+  'reset': {reason: 'host-gone', said: 'left'},
+} as const satisfies Record<string, {reason: UntoldReason, said: 'story' | 'net' | 'left'}>;
+export type RailRelease = keyof typeof RAIL_RELEASES;
+
+/** Where a reward is told: the surface that pays it — the one the PLAYER folded for the board is their own screen over it. */
+const REWARD_STAGE: StoryStage = {
+  coveredByPlayer: () => (workspaceStackState.parked.length > 0 ? 'the workspace that pays it is folded for the board' : undefined),
+};
 
 type Entry = {
   key: string;
@@ -795,21 +841,38 @@ function answerRailReward(key: string, answer?: RailAnswerFlight): Promise<void>
  * ceiling): every row the reward still holds ticks at once, honestly late and
  * never lost. A token already in the air lands on a row that has ticked. Idempotent.
  */
-export function releaseRailReward(key: string, why: string): void {
+export function releaseRailReward(key: string, why: RailRelease): void {
   const entry = entryOf(key);
   if (entry === undefined) {
     return;
   }
   const pending = reactionCalls.get(key);
   reactionCalls.delete(key);
+  const left = [...entry.cause, ...entry.reactions];
+  const {phase} = entry;
   [...entry.cause].forEach((spec) => releaseSpec(entry.cause, spec, entry.vp));
   [...entry.reactions].forEach((spec) => releaseSpec(entry.reactions, spec));
   dropEntry(key);
   pending?.disarm();
   pending?.settle();
-  if (process.env.NODE_ENV !== 'production' && why !== 're-seed') {
-    console.warn(`[rail-reward] ${key}: released before its flight had finished — ${why}`);
+  if (left.length > 0) {
+    noteTransferTrail('rail:released', {key, why, phase, rows: left.map(railRowKey)});
+    sayReleased(key, why, phase, left);
   }
+}
+
+/** The rows ticked with no token of their own (or ahead of the one in the air): the reward's story, by the word's own row. */
+function sayReleased(key: string, why: RailRelease, phase: Entry['phase'], left: ReadonlyArray<ResourceTransferSpec>): void {
+  const {reason, said} = RAIL_RELEASES[why];
+  if (said === 'left') {
+    return;
+  }
+  if (said === 'net') {
+    RAIL_REWARD_STORY.tail(reason === 'safety' ? 'safety' : 'ceiling', 'ticked', {units: left.length, on: 'logical'});
+    return;
+  }
+  RAIL_REWARD_STORY.untold(reason, 'ticked', `${key}: ${left.map(describe).join(', ')} — let go while ${phase} (${why})`,
+    {units: left.length, stage: REWARD_STAGE});
 }
 
 export type RailRewardDiag = {
@@ -830,7 +893,7 @@ export function railRewardDiag(): RailRewardDiag {
 
 /** Test-only reset. */
 export function resetRailRewards(): void {
-  [...railRewardState.entries].forEach((entry) => releaseRailReward(entry.key, 're-seed'));
+  [...railRewardState.entries].forEach((entry) => releaseRailReward(entry.key, 'reset'));
   reactionCalls.forEach((pending) => {
     pending.disarm();
     pending.settle();

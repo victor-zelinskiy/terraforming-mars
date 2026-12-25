@@ -26,8 +26,12 @@ const TREE = path.join(ROOT, 'src', 'client');
 /** ④ — every `.design(` call of a story (a class or an open story) with the setting its branch reads. */
 const DESIGN_SITES: Readonly<Record<string, {count: number, setting: string}>> = {
   'src/client/console/startBonusGain.ts': {
-    count: 2,
-    setting: 'reduced motion (`consoleReducedMotionActive`): the opening\'s bonus snaps, no token is owed — the class at the seed, an open story when the setting turned on mid-telling',
+    count: 1,
+    setting: 'reduced motion (`consoleReducedMotionActive`): the opening\'s bonus snaps, no token is owed — the class at the seed',
+  },
+  'src/client/console/story/waveUnits.ts': {
+    count: 1,
+    setting: 'reduced motion (`consoleReducedMotionActive`): the setting turned on between the promise and the flight — the engine flew nothing',
   },
 };
 
