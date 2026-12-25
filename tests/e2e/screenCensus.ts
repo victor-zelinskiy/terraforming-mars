@@ -3,6 +3,7 @@ import type {Page} from '@playwright/test';
 import {armWitness} from './witness';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
 import {censusOwes, screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
+import {sentByDriver} from './censusHand';
 import coverageExemptions from './coverageExemptions.json';
 
 /**
@@ -113,4 +114,15 @@ export async function letTheCensusLook(page: Page, pause: (ms: number) => Promis
     }
     await pause(60);
   }
+}
+
+/** …AND SO DOES A RAW PRESS of a spec that is no timing one (`page.keyboard.press`): wrapped on the page the census is armed on. */
+export function seenBeforeRawPress(page: Page): void {
+  const raw = page.keyboard.press.bind(page.keyboard);
+  page.keyboard.press = async (key, options) => {
+    if (!sentByDriver(page)) {
+      await letTheCensusLook(page, (ms) => new Promise((done) => setTimeout(done, ms)));
+    }
+    await raw(key, options);
+  };
 }

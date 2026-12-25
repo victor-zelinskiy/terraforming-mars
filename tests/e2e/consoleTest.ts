@@ -50,6 +50,7 @@ import {armReactionWitnessOn, describeReactionStory, reactionStory} from './reac
 import {armHungPageWatch} from './hungPageWatch';
 import {armCauseHarvest, CauseRecord, fileCauseRecords} from './causeHarvest';
 import {testOutputName} from './testOutputName';
+import {isTimingSpec} from './timingSpecs';
 import {replaySafeRequest} from './replaySafe';
 import {ServerBindFailed, waitForOwnServer} from '../testing/workerServerReady';
 import {
@@ -810,7 +811,12 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
         }));
         // THE SCREEN CENSUS (`screenCensus.ts`): the layout audit on every screen the pass stands on — it reads, and
         // presses nothing.
-        arming.push(import('./screenCensus').then(({armScreenCensus}) => armScreenCensus(born)).then((c) => {
+        arming.push(import('./screenCensus').then(({armScreenCensus, seenBeforeRawPress}) => {
+          if (process.env.TM_E2E_FAST_PRESS !== '0' && !isTimingSpec(path.basename(testInfo.file))) {
+            seenBeforeRawPress(born);
+          }
+          return armScreenCensus(born);
+        }).then((c) => {
           screens = c;
         }, (e) => {
           said('arm-screens', e);
