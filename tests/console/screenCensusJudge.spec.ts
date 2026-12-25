@@ -27,6 +27,11 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
     expect(verdicts[0].unconfirmed).to.equal(undefined);
   });
 
+  it('the administrator\'s stand is no screen of a game: seen, and not judged', () => {
+    const r = read([text({text: '⚠ a notice', box: [100, 100, 200, 24]})]);
+    expect(classes([seen(r, {blocks: ['cm-stand', 'con-rxpg']}), seen(r, {key: KEY + 'game', blocks: ['con-root']})]).map((found) => found.length)).to.deep.equal([0, 1]);
+  });
+
   it('a moving screen whose two looks name the same thing HOLDS it: the scale cut through its digits', () => {
     const cut = read([text()]); // 14 px of a digit under the viewport's bottom edge
     expect(classes([seen(cut, {moving: true}), seen(cut, {moving: true, confirm: true, f: 16})]))

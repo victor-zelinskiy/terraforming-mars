@@ -55,6 +55,11 @@ export function judgeScreens(screens: ReadonlyArray<ScreenSeen>): Array<ScreenVe
       verdicts.push({...base, flight: true, findings: []}); // (the coverage map's evidence only: the motion witness audits a flight)
       continue;
     }
+    // (A STAND of the administrator — `ConsolePlaygroundStand` — is a developer's page of small things side by side, no screen of a game.)
+    if (s.blocks?.includes('cm-stand') === true) {
+      verdicts.push({...base, findings: []});
+      continue;
+    }
     const all = judgeLayout(s.read);
     if (!s.moving) {
       verdicts.push({...base, findings: all});
