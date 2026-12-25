@@ -76,6 +76,15 @@ html.con-profile-tv :is(.con-cardactions__list, .con-parl-fxhost__list).con-room
     --act-desc-lines-reg: 5;                       /* 5×23×1.28 = 147.2 ≤ 154 */
     --act-desc-lines-dense: 6;                     /* 6×20×1.28 = 153.6 ≤ 154 */
 }
+/* (The Parliament's column is narrow: the formula gives a tenth of its width to the rule, and a party's one action takes the
+   height of eight lines — «…за каждую сброшенную метку растений, микробов или животных.» ended at «расте-…» in six.) */
+html.con-profile-tv .con-parl-fxhost__list.con-roomy { --act-canvas-w: 9.6rem; }
+html.con-profile-tv .con-parl-fxhost__list--one.con-roomy {
+    --act-canvas-h: 10.4rem;
+    --act-desc-lines-brief: 4;                     /* 4×28×1.28 = 143.4 ≤ 208 */
+    --act-desc-lines-reg: 7;                       /* 7×23×1.28 = 206.1 ≤ 208 */
+    --act-desc-lines-dense: 8;                     /* 8×20×1.28 = 204.8 ≤ 208 */
+}
 html.con-profile-tv .con-efx__list.con-roomy {
     --efx-canvas-h: 7.7rem;
     --efx-desc-lines-brief: 3;
@@ -2229,7 +2238,10 @@ html.con-profile-tv {
     /* THREE NAMES THAT STOOD CUT BESIDE A FREE LINE (#400): a resolution's name in the seat's parliament takes a second line
        beside its verdict; the corporation of the start's future rail drops under the kicker when the two do not fit on one;
        the finale's «КОРПОРАЦИЯ · СЛОЖНОСТЬ» gives its tracking back before it gives a letter. */
-    .con-iparl__resname.con-info__parl-slot-name { white-space: normal; overflow: visible; line-height: 1.15; }
+    .con-iparl__resname.con-info__parl-slot-name { white-space: normal; overflow: visible; line-height: 1.15; min-width: min-content; }
+    /* (…and the pill beside it goes under where the name's longest word needs the room: «исследования» ran into «Принятая
+       резолюция».) */
+    .con-iparl__res .con-info__parl-row-head { flex-wrap: wrap; row-gap: .15rem; }
     .con-start__hudprev-head { flex-wrap: wrap; row-gap: .1rem; }
     .con-start__hudprev-corp { overflow: visible; }
     .con-eg__corp { letter-spacing: .02em; }

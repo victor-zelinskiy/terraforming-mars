@@ -112,6 +112,11 @@ function iconClass(key: string | undefined): string {
   if (OWN_ICONS[key] !== undefined) {
     return OWN_ICONS[key];
   }
+  // (An award's own push is named by its award, in a muted line under the rule: no mark — «tile» asked the card resources for a
+  //  sprite they do not have, and the line opened with an empty box.)
+  if (key === 'tile') {
+    return '';
+  }
   if (GLYPHS[key] !== undefined) {
     return '';
   }

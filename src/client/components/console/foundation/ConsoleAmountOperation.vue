@@ -3,7 +3,7 @@
        :class="{'con-convert__preview--neutral': vm.neutral, 'con-convert__preview--inrow': compact}">
     <span class="con-convert__link" aria-hidden="true"></span>
     <div class="con-convert__row con-convert__row--from">
-      <i class="con-convert__res resource_icon" :class="'resource_icon--' + vm.from.icon" aria-hidden="true"></i>
+      <i class="con-convert__res" :class="iconClassFor(vm.from.icon)" aria-hidden="true"></i>
       <span v-if="vm.from.labelKey !== ''" class="con-convert__name">{{ $t(vm.from.labelKey) }}</span>
       <span v-if="vm.from.production" class="con-convert__scope">{{ $t('Production rate') }}</span>
       <span v-if="vm.from.current !== undefined" class="con-convert__figures" v-bind="promiseAttrs(poolPromise(vm.from.icon, vm.from.current, vm.from.after, vm.from.production))">
@@ -15,7 +15,7 @@
             :class="{'con-convert__delta--none': vm.neutral}">{{ vm.from.delta }}</span>
     </div>
     <div class="con-convert__row con-convert__row--to">
-      <i class="con-convert__res resource_icon" :class="'resource_icon--' + vm.to.icon" aria-hidden="true"></i>
+      <i class="con-convert__res" :class="iconClassFor(vm.to.icon)" aria-hidden="true"></i>
       <span v-if="vm.to.labelKey !== ''" class="con-convert__name">{{ $t(vm.to.labelKey) }}</span>
       <span v-if="vm.to.production" class="con-convert__scope">{{ $t('Production rate') }}</span>
       <span v-if="vm.to.current !== undefined" class="con-convert__figures" v-bind="promiseAttrs(poolPromise(vm.to.icon, vm.to.current, vm.to.after, vm.to.production))">
@@ -53,6 +53,7 @@
  * `compact`.
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {ConversionPromptVm} from '@/client/console/conversionPromptModel';

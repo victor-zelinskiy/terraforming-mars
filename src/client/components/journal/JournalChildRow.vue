@@ -107,7 +107,7 @@
             :data-search-exhausted="vm.search.exhausted ? 'yes' : 'no'">
         <!-- (The rule FIRST: after the thrown-away cards — «сброшено 2 [card] [card] — с меткой V» — it read as theirs.) -->
         <span v-if="vm.search.rule !== undefined" class="journal-child-row__tile" data-journal-search-rule>
-          {{ $t('Looked for cards') }} <ConsoleDrawSearchRule :search="vm.search.rule" /><span aria-hidden="true"> ·</span>
+          {{ $t('Looked for cards') }} <ConsoleDrawSearchRule :search="vm.search.rule" />
         </span>
         <span class="journal-child-row__tile journal-em" data-journal-search-tally>{{ searchTally }}</span>
         <!-- The thrown-away cards as a FAN of their faces (CH — a draw reads as cards, never a sheet of names); each

@@ -17,11 +17,14 @@ const CENTRAL_POWER_GRID_ID = 'RDX_INDUSTRIALISTS_CENTRAL_POWER_GRID';
  * label table; a message the table does not know keeps the full line (never a
  * bare number with no subject).
  */
+/** The line, its joints read as plain spaces (`client/text/dots`: the line may break before a dot, never after it). */
+const lineOf = (reason: UnplayableReason): string => unplayableReasonLine(reason).replace(/\u00a0/g, ' ');
+
 describe('unplayableReasonFormat — the compact counter form', () => {
   it('«delegates on resolutions» (Turmoil Redux, TR02) reads as the parliament panel\'s own counter — «On resolutions 1/3»', () => {
     const reason: UnplayableReason = {type: 'count', message: 'Requires ${0} delegate(s) on resolutions', params: ['3'], current: 1, requirement: true};
     expect(unplayableReasonCompact(reason)).eq('On resolutions 1/3');
-    expect(unplayableReasonLine(reason)).eq('Requires 3 delegate(s) on resolutions · Now: 1');
+    expect(lineOf(reason)).eq('Requires 3 delegate(s) on resolutions · Now: 1');
   });
 
   it('a PRODUCTION reads WHICH one — «Income of steel 0/1» (a player of 500 steel read «Production 0/1» under a bare steel icon)', () => {
@@ -33,13 +36,13 @@ describe('unplayableReasonFormat — the compact counter form', () => {
   it('«tags of one type» (Turmoil Redux, TR01) reads as the tag counter — «Tags 7/10», never a tag name in place of the number', () => {
     const reason: UnplayableReason = {type: 'count', message: 'Requires ${0} tags of one type', params: ['10'], current: 7, requirement: true};
     expect(unplayableReasonCompact(reason)).eq('Tags 7/10');
-    expect(unplayableReasonLine(reason)).eq('Requires 10 tags of one type · Now: 7');
+    expect(lineOf(reason)).eq('Requires 10 tags of one type · Now: 7');
   });
 
   it('«influence» (Turmoil Redux, TR04) reads as one counter for the ceiling and the floor — «Influence 2/≤1» draws the ≤ off the template\'s «or less»', () => {
     const ceiling: UnplayableReason = {type: 'count', message: 'Requires influence ${0} or less', params: ['1'], current: 2, requirement: true};
     expect(unplayableReasonCompact(ceiling)).eq('Influence 2/≤1');
-    expect(unplayableReasonLine(ceiling)).eq('Requires influence 1 or less · Now: 2');
+    expect(lineOf(ceiling)).eq('Requires influence 1 or less · Now: 2');
     const floor: UnplayableReason = {type: 'count', message: 'Requires ${0} influence', params: ['2'], current: 1, requirement: true};
     expect(unplayableReasonCompact(floor)).eq('Influence 1/2');
   });
@@ -47,7 +50,7 @@ describe('unplayableReasonFormat — the compact counter form', () => {
   it('«generation» (Turmoil Redux, TR10) reads as one counter — the clock of the game against the printed floor, «Gen 2/4»', () => {
     const floor: UnplayableReason = {type: 'count', message: 'Requires generation ${0} or later', params: ['4'], current: 2, requirement: true};
     expect(unplayableReasonCompact(floor)).eq('Gen 2/4');
-    expect(unplayableReasonLine(floor)).eq('Requires generation 4 or later · Now: 2');
+    expect(lineOf(floor)).eq('Requires generation 4 or later · Now: 2');
     const ceiling: UnplayableReason = {type: 'count', message: 'Requires generation ${0} or less', params: ['2'], current: 3, requirement: true};
     expect(unplayableReasonCompact(ceiling)).eq('Gen 3/≤2');
   });
@@ -57,7 +60,7 @@ describe('unplayableReasonFormat — the compact counter form', () => {
     expect(unplayableReasonEmblem(floor)).eq('assets/misc/card-requirement.webp');
     expect(unplayableReasonCompact(floor)).eq('4/5');
     expect(unplayableReasonChip([floor])).deep.eq({emblem: 'assets/misc/card-requirement.webp', text: '4/5'});
-    expect(unplayableReasonLine(floor)).eq('Requires 5 played cards with requirements · Now: 4');
+    expect(lineOf(floor)).eq('Requires 5 played cards with requirements · Now: 4');
     const ceiling: UnplayableReason = {type: 'count', message: 'Requires ${0} or less played cards with requirements', params: ['2'], current: 3, requirement: true};
     expect(unplayableReasonCompact(ceiling)).eq('3/≤2');
   });
@@ -82,12 +85,12 @@ describe('unplayableReasonFormat — the compact counter form', () => {
     expect(unplayableReasonCompact(reason)).eq('1/2');
     expect(unplayableReasonChip([reason])).deep.eq({emblem: 'assets/misc/delegate-pair.svg', text: '1/2'});
     const q = (id: string) => '«' + resolutionName(id) + '»';
-    expect(unplayableReasonLine(reason)).eq(
+    expect(lineOf(reason)).eq(
       'Requires leading 2 resolution(s) at once · you lead: ' + q(AQUIFER_CONTEST_ID) +
       ' · ' + q(ARCHITECTURE_AWARD_ID) + ': delegates short 1 (leads: Rival; a tie is not enough — the rival\'s first delegate is earlier)' +
       ' · ' + q(CENTRAL_POWER_GRID_ID) + ': delegates short 1 (neutral delegates only)');
     const none: UnplayableReason = {...reason, current: 0, leadership: {leading: [], trailing: [{resolution: AQUIFER_CONTEST_ID, short: 1, tie: 'yours'}]}};
-    expect(unplayableReasonLine(none)).eq('Requires leading 2 resolution(s) at once · you lead no resolution · ' +
+    expect(lineOf(none)).eq('Requires leading 2 resolution(s) at once · you lead no resolution · ' +
       q(AQUIFER_CONTEST_ID) + ': delegates short 1 (a tie is enough — your first delegate is earlier)');
   });
 
@@ -107,7 +110,7 @@ describe('unplayableReasonFormat — the compact counter form', () => {
     });
 
     it('the line: «not ruling · your delegates on the resolution of that party: 1 of 2»', () => {
-      expect(unplayableReasonLine(base)).eq('party name: Mars First does not hold power · your delegates on the resolution of that party: 1 of 2');
+      expect(lineOf(base)).eq('party name: Mars First does not hold power · your delegates on the resolution of that party: 1 of 2');
     });
 
     it('the compact counter: «1/2», read with the party emblem', () => {
@@ -117,7 +120,7 @@ describe('unplayableReasonFormat — the compact counter form', () => {
 
     it('the resolution of that party is not up for a vote: the CLOSED road is named, in the line and on the rail', () => {
       const off: UnplayableReason = {...base, current: 0, partyOffVote: true};
-      expect(unplayableReasonLine(off)).eq('party name: Mars First does not hold power · the resolution of that party is not up for a vote');
+      expect(lineOf(off)).eq('party name: Mars First does not hold power · the resolution of that party is not up for a vote');
       expect(unplayableReasonCompact(off)).eq('Not in the vote');
     });
 
@@ -139,8 +142,8 @@ describe('unplayableReasonFormat — the compact counter form', () => {
     const vacant: UnplayableReason = {...held, chairmanNow: 'vacant'};
 
     it('the line: the rule · who holds the seat now', () => {
-      expect(unplayableReasonLine(held)).eq('Requires you to be the chairman · chairman now: Rival');
-      expect(unplayableReasonLine(vacant)).eq('Requires you to be the chairman · the chair is vacant');
+      expect(lineOf(held)).eq('Requires you to be the chairman · chairman now: Rival');
+      expect(lineOf(vacant)).eq('Requires you to be the chairman · the chair is vacant');
     });
 
     it('the rail: THE CHAIR (the plate\'s own mark, T10) and the holder (or «vacant»)', () => {

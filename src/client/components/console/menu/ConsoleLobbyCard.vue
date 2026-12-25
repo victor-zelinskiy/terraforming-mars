@@ -39,9 +39,9 @@
       <span class="cm-lcard__meta">
         <template v-if="view.generation !== undefined">
           <span class="cm-lcard__gen">{{ $t('Generation') }} {{ view.generation }}</span>
-          <span class="cm-lcard__dot" aria-hidden="true">·</span>
         </template>
-        <span class="cm-lcard__board">{{ boardLabel }}</span>
+        <!-- (The dot goes WITH the map's name: one between them stayed at the end of a line the name had left.) -->
+        <span class="cm-lcard__board" :class="{'cm-lcard__board--after': view.generation !== undefined}">{{ boardLabel }}</span>
         <!-- (A line of its own: beside the map's name it fell to the next one and left its dot hanging at the end.) -->
         <span v-if="view.titlePoints !== undefined" class="cm-lcard__tp">{{ titlePointsText }}</span>
       </span>

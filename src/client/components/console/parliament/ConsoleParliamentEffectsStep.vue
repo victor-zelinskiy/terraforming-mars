@@ -13,7 +13,7 @@
         </span>
         <span v-if="groups.length > 0" class="con-parl-fxhost__sum">{{ groups.length }}</span>
       </header>
-      <div class="con-parl-fxhost__list" :class="{'con-roomy': roomy}">
+      <div class="con-parl-fxhost__list" :class="{'con-roomy': roomy, 'con-parl-fxhost__list--one': roomy && groups.length === 1}">
         <div v-for="(group, i) in groups" :key="group.key" class="con-parl-fxhost__tile"
              :class="{'con-parl-fxhost__tile--focused': zone === 'actions' && i === actionCursor}"
              :data-parl-fx-entry="group.key" :data-party="group.party ?? group.resolutionParty">
@@ -55,8 +55,8 @@ const props = defineProps({
   explorerUi: {type: Object as PropType<EffectsExplorerUi>, required: true},
 });
 
-/** One to three actions in a column of their own: a long rule stands whole (`descTier.roomyCaptions`) — nothing beside it says it. */
-const roomy = computed((): boolean => roomyCaptions(props.groups.length, props.groups.flatMap((group) => group.tiles.map((tile) => slotRuleText(tile)))));
+/** One or two actions in a column of their own: a long rule stands whole (`descTier.roomyCaptions`) — nothing beside it says it. */
+const roomy = computed((): boolean => props.groups.length <= 2 && roomyCaptions(props.groups.length, props.groups.flatMap((group) => group.tiles.map((tile) => slotRuleText(tile)))));
 
 /** The explorer's `cards` — it reads none here (a constant handed to the template: no ref — RECIPES § R4). */
 const noCards: ReadonlyArray<CardModel> = [];

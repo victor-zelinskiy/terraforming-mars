@@ -34,7 +34,7 @@ describe('cardAvailability — the ONE availability presentation model', () => {
     expect(v.tone).to.eq('warning');
     expect(v.icon).to.eq('◈');
     expect(v.title).to.eq('Requirement not met yet');
-    expect(v.primary?.text).to.eq('Requires 0°C · Now: -22°C');
+    expect(v.primary?.text.replace(/\u00a0/g, ' ')).to.eq('Requires 0°C · Now: -22°C');
     expect(v.extraCount).to.eq(0);
   });
 
@@ -61,7 +61,7 @@ describe('cardAvailability — the ONE availability presentation model', () => {
     expect(v.severity).to.eq('blocked');
     expect(v.primary?.compact).to.eq('party name: Mars First 1/2');
     expect(v.primary?.emblem).to.eq('assets/parties/redux/mars-first.png');
-    expect(v.primary?.text).to.eq('party name: Mars First does not hold power · your delegates on the resolution of that party: 1 of 2');
+    expect(v.primary?.text.replace(/\u00a0/g, ' ')).to.eq('party name: Mars First does not hold power · your delegates on the resolution of that party: 1 of 2');
     expect(v.coveredRequirementIds, 'the named reason restates the rule').to.deep.eq(['req:party']);
     // Any other reason carries no emblem — its compact form names its own subject.
     expect(buildCardAvailability({reasons: [TAGS]}, 'play')!.primary?.emblem).to.eq(undefined);
@@ -166,7 +166,7 @@ describe('cardAvailability — the ONE availability presentation model', () => {
     expect(v.reasons.find((r) => r.key.includes('oxygen'))?.compact).to.eq('Oxygen 0/9%');
     expect(byType.size).to.eq(v.reasons.length);
     // The full sentence is untouched — the fullscreen panel's voice.
-    expect(v.reasons.find((r) => r.type === 'tag')?.text).to.eq('Requires 3 tag(s) · Now: 1');
+    expect(v.reasons.find((r) => r.type === 'tag')?.text.replace(/\u00a0/g, ' ')).to.eq('Requires 3 tag(s) · Now: 1');
   });
 
   it('compact: a MAX requirement marks its bound «≤», at the EFFECTIVE value when modifiers stretch it', () => {
@@ -196,7 +196,7 @@ describe('cardAvailability — the ONE availability presentation model', () => {
     expect(v.reasons.find((r) => r.type === 'turn')?.compact).to.eq(NOT_YOUR_TURN);
     // A count message OUTSIDE the label map (a frontier type) also falls back.
     const corruption: UnplayableReason = {type: 'count', requirement: true, message: 'Requires ${0} corruption', params: ['2'], current: 0};
-    expect(buildCardAvailability({reasons: [corruption]}, 'draft')!.primary?.compact)
+    expect(buildCardAvailability({reasons: [corruption]}, 'draft')!.primary?.compact?.replace(/\u00a0/g, ' '))
       .to.eq('Requires 2 corruption · Now: 0');
   });
 

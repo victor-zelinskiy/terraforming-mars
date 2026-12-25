@@ -237,7 +237,7 @@
                   <div class="con-task__option"
                        :class="{'con-task__option--focused': value === conversionVm.max}">
                     <div class="con-task__option-main">
-                      <i class="con-task__opt-icon" :class="'resource_icon resource_icon--' + conversionVm.from.icon" aria-hidden="true"></i>
+                      <i class="con-task__opt-icon" :class="iconClassFor(conversionVm.from.icon)" aria-hidden="true"></i>
                       <span class="con-task__opt-title">{{ convertMaxLabel }}</span>
                       <GamepadGlyph v-if="value === conversionVm.max" control="confirm" class="con-task__opt-a" />
                     </div>
@@ -249,7 +249,7 @@
                 <div v-else class="con-convert__dial">
                   <span class="con-convert__step" :class="{'con-convert__step--out': value <= conversionVm.min}" aria-hidden="true">−</span>
                   <span class="con-convert__readout">
-                    <i class="con-convert__res resource_icon" :class="'resource_icon--' + conversionVm.from.icon" aria-hidden="true"></i>
+                    <i class="con-convert__res" :class="iconClassFor(conversionVm.from.icon)" aria-hidden="true"></i>
                     <span class="con-convert__value">{{ value }}</span>
                     <span class="con-convert__of">/ {{ conversionVm.max }}</span>
                   </span>

@@ -193,6 +193,24 @@ test.describe('the Parliament «ВАШИ ЭФФЕКТЫ» · tv4k', () => {
     expect(await pressUntil(page, 'Enter', async () => await page.locator('.con-parl-fxhost').count() > 0), 'A opens «ВАШИ ЭФФЕКТЫ»').toBe(true);
     await settle(page, {timeoutMs: 15_000});
     const host = page.locator('.con-parl-fxhost');
+    // ONE CURSOR ON THE SCREEN: it stands on the party's action, and the effect the pane reads beside it wears a quiet kant — told
+    // by the ring's own layer (`.con-cursor()`); and the action's rule stands whole (nothing beside it says it).
+    const opening = await readSettled(page, () => page.evaluate(() => {
+      const ring = (selector: string): number => {
+        const el = document.querySelector(`.con-parl-fxhost ${selector}`);
+        return el === null ? -1 : Number(getComputedStyle(el, '::after').opacity);
+      };
+      const rules = [...document.querySelectorAll<HTMLElement>('.con-parl-fxhost__actions .con-cardactions__desc')];
+      return {
+        zone: document.querySelector('.con-parl-fxhost')?.getAttribute('data-parl-effects-zone') ?? '',
+        action: ring('.con-parl-fxhost__tile--focused'),
+        effect: ring('.con-efx__tile--focused'),
+        cut: rules.filter((rule) => rule.scrollHeight > rule.clientHeight + 1).map((rule) => (rule.textContent ?? '').slice(0, 60)),
+        rules: rules.length,
+      };
+    }), {message: 'the step as it opens'});
+    expect(opening, 'the ring on the action, none on the effect beside it, the rule whole').toEqual({zone: 'actions', action: 1, effect: 0, cut: [], rules: opening.rules});
+    expect(opening.rules, 'the party\'s action states its rule').toBeGreaterThan(0);
     const english = /[A-Za-z]{3,}[ ,.]+[A-Za-z]{2,}[ ,.]+[A-Za-z]{2,}/;
     const seen: Array<string> = [];
     for (let i = 0; i < 4; i++) {

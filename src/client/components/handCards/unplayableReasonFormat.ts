@@ -8,6 +8,7 @@
  */
 
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
+import {DOT, joinDots} from '@/client/text/dots';
 import {Resource} from '@/common/Resource';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -52,14 +53,14 @@ function partyReasonLine(r: UnplayableReason & {party: PartyName}): string {
   const road = r.partyOffVote === true ?
     translateText('the resolution of that party is not up for a vote') :
     translateTextWithParams('your delegates on the resolution of that party: ${0} of ${1}', [String(r.current ?? 0), r.params?.[1] ?? '2']);
-  const base = `${translateTextWithParams('${0} does not hold power', [party])} · ${road}`;
+  const base = `${translateTextWithParams('${0} does not hold power', [party])}${DOT}${road}`;
   // FAQ p.19 — the player HOLDS the party's effect (a cube on its banner, a grant) but that is not its favour.
   const line = r.effectOnly === undefined ? base :
-    `${base} · ${translateText(r.effectOnly === 'banner' ? 'your cube on its banner gives the effect, not this requirement' : 'you hold its effect, not this requirement')}`;
+    `${base}${DOT}${translateText(r.effectOnly === 'banner' ? 'your cube on its banner gives the effect, not this requirement' : 'you hold its effect, not this requirement')}`;
   // THE ALLIANCE's second road (TR62): the table allies this party — the partner's printed road would do too.
   const ally = r.alliedVia;
   return ally === undefined ? line :
-    `${line} · ${translateTextWithParams('or the same with ${0} (${1})', [translateText(partyNameKey(ally.party)), translateText(ally.card)])}`;
+    `${line}${DOT}${translateTextWithParams('or the same with ${0} (${1})', [translateText(partyNameKey(ally.party)), translateText(ally.card)])}`;
 }
 
 /**
@@ -166,13 +167,13 @@ export function unplayableReasonLine(r: UnplayableReason): string {
     return partyReasonLine({...r, party: r.party});
   }
   if (r.chairmanNow !== undefined) {
-    return `${unplayableReasonText(r)} · ${chairmanNowText(r.chairmanNow)}`;
+    return joinDots([unplayableReasonText(r), chairmanNowText(r.chairmanNow)]);
   }
   if (r.leadership !== undefined) {
-    return `${unplayableReasonText(r)} · ${leadershipNowText(r.leadership)}`;
+    return joinDots([unplayableReasonText(r), leadershipNowText(r.leadership)]);
   }
   const text = unplayableReasonText(r);
-  return r.current === undefined ? text : `${text} · ${unplayableReasonNow(r)}`;
+  return joinDots([text, r.current === undefined ? undefined : unplayableReasonNow(r)]);
 }
 
 /* ── THE COMPACT (STATUS-RAIL) FORM ─────────────────────────────────────────

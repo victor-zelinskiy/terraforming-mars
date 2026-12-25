@@ -406,6 +406,7 @@
  *   on the CTA row) · X = inspect the SOURCE card · B = back to browse
  *   (until the commit — after it, input is absorbed).
  */
+import {joinDots} from '@/client/text/dots';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, onUpdated, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -1432,8 +1433,8 @@ const emptyFilterLine = computed((): string => {
   }
   const availability = model.value.availabilityChips.find((c) => c.active);
   const activation = model.value.activationChips.find((c) => c.active);
-  return `${translateText('Availability')}: ${translateText(availability?.label ?? '')} · ` +
-    `${translateText('Activation')}: ${translateText(activation?.label ?? '')}`;
+  return joinDots([`${translateText('Availability')}: ${translateText(availability?.label ?? '')}`,
+    `${translateText('Activation')}: ${translateText(activation?.label ?? '')}`]);
 });
 
 function resIconClass(icon: string | CardResource): string {
