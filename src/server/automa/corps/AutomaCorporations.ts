@@ -793,6 +793,11 @@ export class AutomaCorporations {
     return player.isMarsBot ? [] : AutomaCorporations.activeCorp(game)?.tilePlacedPreview?.(game, player, space, ctx) ?? [];
   }
 
+  /** See `MarsBotCorp.answersOceanWithOcean`. */
+  public static answersOceanWithOcean(game: IGame): boolean {
+    return AutomaCorporations.activeCorp(game)?.answersOceanWithOcean?.(game) === true;
+  }
+
   /** Does the active corporation react to TILE placements at all (the
    *  forecast reports it honestly as a deferred `unknown` for a tile-placing
    *  operation)? */
