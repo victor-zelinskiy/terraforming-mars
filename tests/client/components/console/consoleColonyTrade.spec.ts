@@ -371,9 +371,14 @@ describe('consoleColonyTrade', () => {
     } as unknown as PlayerViewModel;
     noticeColonyTradeCommit(parked);
     expect(isColonyTradeActive()).is.true; // bounded, never instant
+    const unsaid = (): number => storyBookSnapshot().tally['scale:colony-track-glide']?.opened ?? 0;
+    const before = unsaid();
     await motion.advance(2_800);
     // Released to the board — the waiting player's chip tells the story.
     expect(isColonyTradeActive()).is.false;
+    // …and the marker that never walked home is SAID: the server puts every foreign bonus behind the reset, so a whole
+    // game that comes this way is a defect of the order, not a habit of the screen.
+    expect(unsaid() - before, 'the walk not shown is the book\'s').to.equal(1);
   }).timeout(6_000);
 
   it('the parked net DISARMS when a later view stops proving it', async () => {

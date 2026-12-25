@@ -868,7 +868,10 @@ function sayReleased(key: string, why: RailRelease, phase: Entry['phase'], left:
     return;
   }
   if (said === 'net') {
-    RAIL_REWARD_STORY.tail(reason === 'safety' ? 'safety' : 'ceiling', 'ticked', {units: left.length, on: 'logical'});
+    // (A net over the game's own state waited for nothing a page must paint; the wait for a PRINTED place did — on a page with no
+    // layout it ends on its ceiling by itself: the bottle's 135 milestone prices of one gate, 2026-12-25.)
+    RAIL_REWARD_STORY.tail(reason === 'safety' ? 'safety' : 'ceiling', 'ticked',
+      {units: left.length, on: reason === 'no-destination' ? 'measured' : 'logical'});
     return;
   }
   RAIL_REWARD_STORY.untold(reason, 'ticked', `${key}: ${left.map(describe).join(', ')} — let go while ${phase} (${why})`,
