@@ -90,9 +90,8 @@
       <div v-if="detailHoldingReading !== undefined" class="con-ovc__holding con-ovc__holding--big" data-ov-holding-detail>
         <ConsoleBotDividendLedger :reading="detailHoldingReading" final />
       </div>
+      <!-- (Its name and its family are the side's, as a card's are: said here too, the plate read twice over.) -->
       <div v-else-if="detailRow.bot !== undefined" class="con-ovc__botsrc con-ovc__botsrc--big">
-        <div class="con-ovc__botsrc-name">{{ $t(detailRow.cardName) }}</div>
-        <div class="con-ovc__botsrc-kind">{{ $t(kindLabel(detailRow.kind)) }}</div>
         <div class="con-ovc__botsrc-rows">
           <div v-for="(line, li) in botFormula(detailRow.bot)" :key="li" class="con-ovc__botsrc-row">
             <span class="con-ovc__botsrc-lbl">{{ $t(line.label) }}</span>

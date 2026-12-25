@@ -2011,7 +2011,7 @@ html.con-profile-tv {
            the gallery steps its scale down — 1.5 and 1.32 both overflowed
            the stage at 4K (measured; the e2e slot-fits-page guard holds
            this number honest). */
-        &__slot { zoom: calc(1.12 * var(--con-ui-scale, 1)); }
+        &__slot { zoom: ~"min(calc(1.12 * var(--con-ui-scale, 1)), var(--con-exr-cap, 99))"; }
         &__slot-count { font-size: 1.05rem; }
         &__slot-vp { font-size: .95rem; }
         &__detail { height: 3.8rem; }

@@ -363,6 +363,19 @@ export function extrasPageOf(cardCursor: number, perPage: number): number {
   return perPage > 0 ? Math.floor(cardCursor / perPage) : 0;
 }
 
+/**
+ * THE LARGEST ZOOM AT WHICH A FULL PAGE FITS ITS STAGE. The profile's knob is a size for the eye; four holders at it were wider than the
+ * couch's stage, and the first and the last stood cut (the late table, 2026-12-25). The size is the TYPE's, not the page's: the last page
+ * of three stands at the size of the first of four. `slotW` — a slot unzoomed; `undefined` — nothing measured, the knob stands alone.
+ */
+export function extrasPageZoomCap(o: {stageW: number, slotW: number, gap: number, cards: number, perPage: number}): number | undefined {
+  const shown = Math.min(o.cards, o.perPage);
+  if (!(o.stageW > 0) || !(o.slotW > 0) || shown < 1) {
+    return undefined;
+  }
+  return Math.floor((o.stageW - (shown - 1) * o.gap) / (shown * o.slotW) * 1000) / 1000;
+}
+
 export function extrasPageCount(cardCount: number, perPage: number): number {
   return perPage > 0 ? Math.max(1, Math.ceil(cardCount / perPage)) : 1;
 }
