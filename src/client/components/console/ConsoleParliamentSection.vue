@@ -256,6 +256,7 @@ import {ExposedOf} from '@/client/components/exposedOf';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {Color} from '@/common/Color';
+import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ChoiceContextSource, PlayerInputModel} from '@/common/models/PlayerInputModel';
@@ -1141,7 +1142,7 @@ const effectsHostEntries = computed((): ReadonlyArray<PoliticalEffectEntry> => {
   const parliament = pv.value.game.parliament;
   const names: Record<string, string> = {};
   for (const p of pv.value.players) {
-    names[p.color] = p.name;
+    names[p.color] = participantDisplayName(p);
   }
   return politicalEffectEntries(politicalSources(parliament, viewerColor.value), {parliament, viewerColor: viewerColor.value, playerNames: names});
 });

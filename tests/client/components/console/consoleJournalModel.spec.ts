@@ -15,6 +15,7 @@ import {LogMessageType} from '@/common/logs/LogMessageType';
 import {LogMessageData} from '@/common/logs/LogMessageData';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import type {Color} from '@/common/Color';
+import {automaDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 
 /**
  * P28: the console-native journal view-model — card extraction from a
@@ -158,6 +159,11 @@ describe('consoleJournalModel (P28)', () => {
       expect(out[1].color).to.eq('red');
       expect(out[1].label).to.eq('Alice');
       expect(out[3].filter).to.deep.eq({kind: 'opponents'});
+    });
+
+    it('the bot is called as every surface calls it, never by its saved name', () => {
+      const out = consoleFilterOptions([players[0], {name: 'the saved name', color: 'green' as Color, isMarsBot: true}]);
+      expect(out.map((o) => o.label)).to.deep.eq(['All', 'Alice', automaDisplayName(), 'Opponents only']);
     });
 
     it('is empty (filter unavailable) in a solo game', () => {
