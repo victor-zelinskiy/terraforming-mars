@@ -117,6 +117,17 @@ describe('the census\'s coverage map', () => {
       .to.deep.equal([undefined, undefined, undefined, undefined, undefined]);
   });
 
+  it('…AND WHAT NO TABLE CAN SHOW is declared with its reason — the initial draft, for as long as the creator offers none', async () => {
+    const {declaredState} = await import('../../scripts/ci/censusCoverage.mjs' as string) as {declaredState(state: string): string | undefined};
+    expect(['con-task__drafted', 'con-task__drafted-hint'].map((state) => declaredState(state))).to.deep.equal(['unreachable', 'unreachable']);
+    // THE REASON ITSELF: a rule of the creator that turns the initial draft on makes these screens a worklist, not an exception.
+    expect(readFileSync('src/client/components/create/defaultCreateGameModel.ts', 'utf8')).to.match(/\binitialDraft: false\b/);
+    const RULES = 'src/client/components/create/premium/';
+    for (const file of ['createGameMeta.ts', 'createGameState.ts']) {
+      expect(readFileSync(RULES + file, 'utf8'), `${file} offers the initial draft: its screens want a table of their own`).to.not.match(/\binitialDraft\b/);
+    }
+  });
+
   it('a census taken before the states were said is no map of them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
     writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'x.spec.ts', screens: [{key: '3840×2160 | ws |  | ', moving: false, blocks: ['con-dacts']}]}));
