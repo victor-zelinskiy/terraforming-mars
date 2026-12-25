@@ -416,6 +416,14 @@ describe('e2e layout-honesty judge', () => {
       expect(said(screen([text({text: '⚠ hidden', tight: [1, 1]})])), 'a sign nobody sees is not listed').to.deep.equal([]);
     });
 
+    it('A SIZE NOBODY GAVE: a run painted at the page\'s own size where that size did not grow with the couch is named — a small one a rule chose is not', () => {
+      const couch = (em: number, unscaled?: number) => judgeLayout({viewport: [3840, 2160], page: [3840, 2160], floor: 32, ...(unscaled === undefined ? {} : {unscaled}), skipped: 0,
+        texts: [text({sig: 'span.con-vpx__inspect-desc', em})]}).map((f) => [f.kind, f.cls, f.px]);
+      expect(couch(23, 23)).to.deep.equal([['unscaled', 'text/unscaled/span.con-vpx__inspect-desc', 9]]);
+      expect(couch(24, 23), 'a quiet voice of .6rem').to.deep.equal([]);
+      expect(couch(23), 'a page whose own size is over the floor (1080)').to.deep.equal([]);
+    });
+
     it('A PLATE KEEPS TO ITS COLUMN: one that runs past the edge its neighbours keep is named by the column', () => {
       const out = judgeLayout({viewport: [1920, 1080], page: [1920, 1080], texts: [], skipped: 0,
         jutting: [{sig: 'div.con-src__plate', column: 'div.con-context__source', label: 'ИСТОЧНИК', box: [1497, 278, 415, 38], px: 23}]});
