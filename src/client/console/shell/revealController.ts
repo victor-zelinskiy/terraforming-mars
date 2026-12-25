@@ -27,12 +27,12 @@ import {beginDockIntakeAccent} from '@/client/console/handDock/consoleDockAccent
 import {isHandRevealEpisodeRunning, runHandCloseEpisode, runHandOpenEpisode, settleHandHome, settledPaint, turnHandFlight, RevealPair} from '@/client/console/handDock/handRevealDirector';
 import {externalDrawHolding, externalDrawResolutionOf, externalDrawTakeOf, resetExternalDraw} from '@/client/console/externalDraw/consoleExternalDraw';
 import {consoleActionComposerUi, resetConsoleActionRevealClaim} from '@/client/console/consoleActionComposerUi';
-import {currentRevealEvent, drawnCardsState, markRevealPresented, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
+import {currentRevealEvent, drawnCardsState, markRevealPresented, pendingRevealEvents, revealPresented} from '@/client/components/drawnCards/drawnCardsState';
 import {revealViewerState} from '@/client/components/notifications/revealViewerState';
 import {ConsoleTask, taskFor, SHELL_SECTION_KINDS} from '@/client/console/consoleTaskRouter';
 import {hydroStepQueuedFor, hydroTraversalPending} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {hydroFlowState} from '@/client/console/hydroFlow/consoleHydroFlow';
-import {bonusDiscardOwnsBatch, bonusDiscardStep, BonusDiscardStep} from '@/client/console/colonyTrade/colonyBonusDiscardStep';
+import {bonusDiscardOfBatch, bonusDiscardStep, BonusDiscardStep} from '@/client/console/colonyTrade/colonyBonusDiscardStep';
 import {workspaceClaimsColonyRevealBatch, workspaceClaimsRevealBatch, workspaceClaimsDeckCheck, workspaceClaimsPick, workspaceOutcomeBeatPending, releaseWorkspaceOutcome, retainWorkspaceOutcomeForNextBatch, workspaceOutcomeState, workspaceOutcomeZone} from '@/client/console/consoleWorkspaceOutcome';
 import {boardBeatParksReveal} from '@/client/console/boardBeatPark';
 import {parliamentParksReveal} from '@/client/console/parliament/parliamentRewardBeat';
@@ -362,7 +362,7 @@ export function createRevealController(shell: RevealPort) {
     return bonusDiscardStep(
       // The colony's OWN segment, never the root (a Venus trade's batch is rooted on the 8 % card — read off the root
       // the bar lost its discard verb and the overlay its closing step: the discard never opened, 2026-10-30).
-      bonusDiscardOwnsBatch(meta, colonyRevealSourceOf(ev)) ? meta : undefined, untaken);
+      bonusDiscardOfBatch(meta, colonyRevealSourceOf(ev), ev, pendingRevealEvents()), untaken);
   });
 
   /** The T6 REVEAL overlay mode (drawn > result > viewer), undefined = none. */

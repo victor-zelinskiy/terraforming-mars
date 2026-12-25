@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {
-  bonusDiscardOwnsBatch, bonusDiscardStep, bonusZones, segmentlessZoneBatch,
+  bonusDiscardOfBatch, bonusDiscardOwnsBatch, bonusDiscardStep, bonusZones, segmentlessZoneBatch,
   BONUS_DISCARD_LABEL, BONUS_DISCARD_LOCKED_REASON,
 } from '@/client/console/colonyTrade/colonyBonusDiscardStep';
 import {
@@ -208,6 +208,23 @@ describe('the colony bonus sequence', () => {
     it('owns nothing without a marker (an ordinary reveal has no closing step)', () => {
       expect(bonusDiscardOwnsBatch(undefined, {type: 'colony', colonyName: ColonyName.PLUTO})).to.eq(false);
       expect(bonusDiscardOwnsBatch(undefined, undefined)).to.eq(false);
+    });
+
+    /*
+     * TWO BATCHES OF ONE COLONY: the cards of a settlement on Pluto still stood on the table when a rival traded there, and the owner's bonus
+     * came with its discard. By the colony's name alone the marker claimed the older batch: an empty «БОНУС ВЛАДЕЛЬЦА» place grew beside its
+     * two cards, the row it was solved for broke in two, and the cards lost half of themselves (the gallery of the questions, 2026-12-25).
+     */
+    it('…and of two batches of one colony it closes the one the SERVER sealed by it', () => {
+      const source = {type: 'colony' as const, colonyName: ColonyName.PLUTO};
+      const settled = {};
+      const bonus = {pendingAnswer: {kind: 'discard' as const, colony: ColonyName.PLUTO, ordinal: {index: 1, total: 1}}};
+      expect(bonusDiscardOfBatch(marker, source, settled, [settled, bonus]), 'the settlement\'s own cards').to.eq(undefined);
+      expect(bonusDiscardOfBatch(marker, source, bonus, [settled, bonus]), 'the owner\'s bonus').to.eq(marker);
+      expect(bonusDiscardOfBatch(marker, source, settled, [settled]), 'nobody else is sealed by it: the step stays reachable').to.eq(marker);
+      const other = {pendingAnswer: {kind: 'discard' as const, card: 'Mars University' as never}};
+      expect(bonusDiscardOfBatch(marker, source, settled, [settled, other]), 'another discard is no claim to this one').to.eq(marker);
+      expect(bonusDiscardOfBatch(marker, {type: 'colony', colonyName: ColonyName.MIRANDA}, bonus, [bonus]), 'another colony\'s cards').to.eq(undefined);
     });
 
     it('a batch with NO source cannot be disowned — the step stays reachable', () => {

@@ -630,11 +630,11 @@ import {parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentD
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import {
   DrawnCardEntry, closeAndReleaseEvent, currentRevealEvent, holdRevealForFollowUp, markAllTaken,
-  markCardTaken, releaseRevealFollowUp,
+  markCardTaken, pendingRevealEvents, releaseRevealFollowUp,
 } from '@/client/components/drawnCards/drawnCardsState';
 import {ColonyBonusDiscardMeta} from '@/common/models/PlayerInputModel';
 import {
-  bonusDiscardOwnsBatch, bonusDiscardStep, bonusZones as bonusZonesOf, segmentlessZoneBatch,
+  bonusDiscardOfBatch, bonusDiscardStep, bonusZones as bonusZonesOf, segmentlessZoneBatch,
   BonusDiscardStep, BonusZone,
 } from '@/client/console/colonyTrade/colonyBonusDiscardStep';
 import {CardName} from '@/common/cards/CardName';
@@ -1470,12 +1470,12 @@ const bonusDiscard = computed((): ColonyBonusDiscardMeta | undefined => {
   }
   // …OF THIS BATCH. A marker that belongs to another colony's payout is a
   // parked demand, not this reveal's closing step — see
-  // `bonusDiscardOwnsBatch` for the four surfaces that read it and the
+  // `bonusDiscardOfBatch` for the four surfaces that read it and the
   // freeze the unscoped read caused on the take path.
   // A trade's pair or a CARD's (Ф4 — the ledger's Pluto pairs, `colonyRepeat` with the card as the source).
   const meta = settlementPairOf(props.playerView.waitingFor)?.meta;
   // The colony's OWN segment of the batch, never its root (a Venus trade's batch is rooted on the 8 % card).
-  return bonusDiscardOwnsBatch(meta, colonyRevealSourceOf(drawnEvent.value)) ? meta : undefined;
+  return bonusDiscardOfBatch(meta, colonyRevealSourceOf(drawnEvent.value), drawnEvent.value, pendingRevealEvents());
 });
 /**
  * THE PAIR IS A CARD'S (Ф4 — the ledger's Pluto pairs, `via`): the table's grammar (the places, the seals, the
@@ -1651,9 +1651,15 @@ const stripCount = computed((): number => {
   }
   const cards = drawnEvent.value?.cards.length ?? 0;
   const zones = bonusZones.value.length;
-  // The batch carries exactly ONE bonus card (one colony resolves at a
-  // time), so the extra slots are the OTHER zones of the sequence.
-  return zones === 0 ? cards : cards + zones - 1;
+  if (zones === 0) {
+    return cards;
+  }
+  // A zone is a place of the row whether its card is in it or not: the cards that stand IN the zones (one — a colony resolves at a time) are
+  // counted with them, every other beside them. («One bonus card, always» solved a row of two where three stood, and it broke in two.)
+  const segments = drawnEvent.value?.tradeSegments;
+  const inZones = segmentlessZoneBatch(drawnEvent.value?.source, segments, bonusDiscard.value, cards) ? cards :
+    Array.from({length: cards}, (_, index) => revealWaveForIndex(segments, index, true)).filter((wave) => wave === 'bonus').length;
+  return cards - inZones + zones;
 });
 /**
  * Count-driven card scale so 1–4 cards stay roomy with a generous safe gap

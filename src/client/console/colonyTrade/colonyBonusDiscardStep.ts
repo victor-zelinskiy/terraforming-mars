@@ -17,7 +17,7 @@
  */
 
 import {ColonyBonusDiscardMeta} from '@/common/models/PlayerInputModel';
-import {CardDrawRevealSource, ColonyTradeRevealSegment} from '@/common/models/CardDrawRevealModel';
+import {CardDrawRevealSource, CardIntakePendingAnswer, ColonyTradeRevealSegment} from '@/common/models/CardDrawRevealModel';
 
 /**
  * done   — this colony's card was taken and its discard answered (earlier in
@@ -146,6 +146,27 @@ export function bonusDiscardOwnsBatch(
   }
   return source === undefined ||
     (source.type === 'colony' && source.colonyName === meta.colonyName);
+}
+
+/** What of a batch the claim reads: what the server says sealed it (`CardDrawRevealModel.pendingAnswer`). */
+type SealedBatch = {pendingAnswer?: CardIntakePendingAnswer};
+
+/**
+ * THE DISCARD THAT CLOSES THIS BATCH, or undefined — the one read of every surface (the overlay's zones and closing step, the bar's verb).
+ * Two batches of ONE colony can stand in the queue: a settlement's own cards not taken yet, and the owner's bonus a rival's trade brought
+ * after them. The server names which one its discard sealed; where it names another batch, this one owes nothing.
+ */
+export function bonusDiscardOfBatch(
+  meta: ColonyBonusDiscardMeta | undefined,
+  source: CardDrawRevealSource | undefined,
+  batch: SealedBatch | undefined,
+  queue: ReadonlyArray<SealedBatch>,
+): ColonyBonusDiscardMeta | undefined {
+  if (meta === undefined || !bonusDiscardOwnsBatch(meta, source)) {
+    return undefined;
+  }
+  const sealedByIt = (one: SealedBatch): boolean => one.pendingAnswer?.kind === 'discard' && one.pendingAnswer.colony === meta.colonyName;
+  return batch === undefined || sealedByIt(batch) || !queue.some((other) => other !== batch && sealedByIt(other)) ? meta : undefined;
 }
 
 /**
