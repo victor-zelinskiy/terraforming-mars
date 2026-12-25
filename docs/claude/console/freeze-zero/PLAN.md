@@ -2979,6 +2979,16 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      chain plays beside a decision after six seconds: Research's two drawn cards covered the holder and its satellite, the tokens
      had nowhere to land. Such units wait for the place itself (`waitPlaceToLand` — a wait counted from the take
      ended before the workspace had let the board back; `replayReactionWaitsItsPlace.bottle`).
+- **THE SECOND E2E, over every flight** (run 51787701317): the four above cured in the browser but for one, and eight more causes.
+  *The engine*: a token that waits for the surface over its row landed without a word (`flyDetached` never said `onTouchdown`) — its
+  story stood open for good. *The walk of two ratings* (Green Allegiance): the Greens' answers of one walk are ONE merged record, and
+  the first leg's flight took it whole — a leg takes its share now (`owes`, `splitReactionShare`). *An event paid off the standing
+  card* (Special Permit): the holders' tokens flew before their cards had risen, to nowhere — they go with their reactors. *Titan's
+  second card*: the owner's bonus was born on a berth the first card covered — the number in the result rail bears it too. *A trade
+  answered to a prompt* (Enceladus inside the Hydronetwork): nobody named the card that received — the two views do, and the stage
+  presents it (`nameTheTarget`). *The player's own look* over a sitting's payout: planned, by the book's own proof (the default stage of
+  a told flight). *Colonization Funding*: the spec took the Greens' new chip for the law's. Open: Spire's own science, once in three —
+  its face left the start's seat at the birth.
 - **A scene that threw was silent in every one of our runs.** Mocha started from a script swallows an unhandled rejection (only its
   own CLI listens), and jsdom never fires the page's `unhandledrejection`: a payout whose first line threw left its own replay
   green. The runner fails on an error nobody awaited and names its test (the suite of 11 549 held none); the bottle hands the

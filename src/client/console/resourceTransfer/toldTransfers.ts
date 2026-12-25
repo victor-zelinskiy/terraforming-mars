@@ -8,7 +8,7 @@
  * scene whose surface folded); a cut kills no token, and it lands all the same. So the units and the close hang on the
  * flight alone — a host hands its own callbacks in as it always did, and they stay the host's to guard.
  */
-import {ResourceTransferRun, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {playersOwnScreen, ResourceTransferRun, runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {StoryClass, StoryStage} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -16,24 +16,31 @@ import type {UntoldReason} from '@/common/diagnostics/stories';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 
 /**
+ * THE STAGE OF A FLIGHT whose teller names none: the player's OWN screen may stand over the token's place — a card they read in
+ * the viewer, a workspace they opened and may close (never one past its commit: that one is the game's). The book proves it
+ * over the story's whole life; an untold token under it is planned, and named all the same.
+ */
+const PLAYERS_SCREEN: StoryStage = {coveredByPlayer: playersOwnScreen};
+
+/**
  * A FLIGHT THAT CANNOT EVEN BEGIN — its host found nothing to be born on, or was cut before it, and the counters tick. The same
  * story by its door, so «we did not call the engine» is no quieter than «the engine could not». Reduced motion owes none.
  */
-export function flightNotBegun(cls: StoryClass, reason: UntoldReason, what: string, units = 1, stage?: StoryStage): void {
+export function flightNotBegun(cls: StoryClass, reason: UntoldReason, what: string, units = 1, stage: StoryStage = PLAYERS_SCREEN): void {
   if (consoleReducedMotionActive()) {
     cls.design('reduced-motion', units);
     return;
   }
-  cls.untold(reason, 'ticked', what, {units, ...(stage !== undefined ? {stage} : {})});
+  cls.untold(reason, 'ticked', what, {units, stage});
 }
 
 /** Fly `run` as one story of `cls`; `subject` — whose tokens they are, for the line of an untold one. */
-export async function runToldTransfers(cls: StoryClass, subject: string, run: ResourceTransferRun, stage?: StoryStage): Promise<void> {
+export async function runToldTransfers(cls: StoryClass, subject: string, run: ResourceTransferRun, stage: StoryStage = PLAYERS_SCREEN): Promise<void> {
   if (run.specs.length === 0) {
     await runResourceTransfers(run);
     return;
   }
-  const story = cls.open({units: run.specs.length, ...(stage !== undefined ? {stage} : {})});
+  const story = cls.open({units: run.specs.length, stage});
   story.telling();
   const units = waveUnits(story, run.specs, subject);
   // (A DETACHED token outlives its run: the run counts it done at its pop, it lands once the surface over its row has left.)

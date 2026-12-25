@@ -576,7 +576,7 @@ async function deliverRating(rating: RulingRatingOwed): Promise<void> {
  * place to be born → the rows tick at once, as before.
  */
 async function deliverTableAnswer(rating: RulingRatingOwed): Promise<void> {
-  const flight = cardReactionAnswerFlight({rows: [...new Set(rating.reactions.map((spec) => railRowKey(spec)))]});
+  const flight = cardReactionAnswerFlight({owes: rating.reactions});
   const ticked = (what: string): void => {
     rating.reactions.forEach((spec) => releasePanelRewardHold(spec));
     RULING_TABLE_ANSWER_STORY.untold('no-source', 'ticked', `${describeRating(rating)} — ${what}`, {units: rating.reactions.length});

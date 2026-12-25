@@ -243,7 +243,8 @@ test.describe('Colonization Funding · standard-1080', () => {
         tracks.set(c.id, [...(tracks.get(c.id) ?? []), {i, s, c}]);
       }
     });
-    const track = Array.from(tracks.values()).find((tr) => tr[0].c.res === 'megacredits');
+    // (Born on the REWARD page: the ruling Greens' answer to the Agenda's rating is a M€ chip too, one page earlier.)
+    const track = Array.from(tracks.values()).find((tr) => tr[0].c.res === 'megacredits' && tr[0].s.stage === 'reward');
     expect(track, 'a M€ production chip flew').toBeDefined();
     const first = track![0];
     // The production the chip lands on: the cell as it read the sample before the chip was born.

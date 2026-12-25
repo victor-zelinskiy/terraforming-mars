@@ -60,6 +60,7 @@ import {cardReactionAnswerFlight, reactionDeclarationBlock} from '@/client/conso
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {motionNet} from '@/client/console/session/sessionWaits';
 import {TradeReceiptBase} from '@/client/console/colonyTrade/colonyTradeReceipt';
+import type {ColonyTradePresentedTarget} from '@/client/console/colonyTrade/colonyTradeTargetStep';
 import {settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
 import {workingAreaSettled} from '@/client/console/colonyTrade/workingAreaBack';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
@@ -201,6 +202,8 @@ type ColonyTradeState = {
   /** Single-card staged batch: the fullscreen auto-open is held until ready. */
   zoomEntryReady: boolean;
   reducedMotion: boolean;
+  /** The card this trade paid that NOBODY NAMED before the press (`nameTheTarget`) — the stage presents it for the token. */
+  landsOn: ColonyTradePresentedTarget | undefined;
 };
 
 export const colonyTradeState = reactive<ColonyTradeState>({
@@ -220,6 +223,7 @@ export const colonyTradeState = reactive<ColonyTradeState>({
   stagedRevealIds: [],
   zoomEntryReady: false,
   reducedMotion: false,
+  landsOn: undefined,
 });
 
 
@@ -910,6 +914,7 @@ export function armColonyTrade(
   colonyTradeState.settledCell = -1;
   resetCardResourceLandings();
   colonyTradeState.zoomEntryReady = false;
+  colonyTradeState.landsOn = undefined;
   colonyTradeState.reducedMotion = consoleReducedMotionActive();
   tradeLog('armed', colonyName);
   // The fleet's own 12 s abort net recalls the flight on a dropped submit;
@@ -1039,6 +1044,36 @@ function cardPaid(spec: ResourceTransferSpec, before: PlayerViewModel | undefine
 }
 
 /**
+ * THE CARD NOBODY NAMED. A trade answered to a PROMPT (a copied action, a card's «trade») configures nothing: the server lays
+ * the reward on the only card that can hold it, and the press never heard which. Its token had no card to fly to — the
+ * satellite is off screen while the colonies stand — and the counter simply rose (E2E 2026-12-25, Enceladus inside the
+ * Hydronetwork). The two views know: the ONE card of that kind that rose by exactly the reward is named as if it had been
+ * picked, and the stage presents it.
+ */
+function nameTheTarget(manifest: ColonyTradeManifestModel, before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
+  if (before === undefined || after === undefined || ctx.targets?.incomeTargetCard !== undefined || manifest.trader !== colonyTradeState.color) {
+    return;
+  }
+  const unnamed = incomeTransferSpecs(manifest, ctx.targets).filter((spec) => spec.channel === 'card-resource' && spec.targetCard === undefined);
+  if (unnamed.length !== 1) {
+    return;
+  }
+  const spec = unnamed[0];
+  const row = railRowKey(spec);
+  const countOn = (view: PlayerViewModel, name: string): number => view.thisPlayer.tableau.find((card) => card.name === name)?.resources ?? 0;
+  const risen = after.thisPlayer.tableau.filter((card) => cardsHold({...after.thisPlayer, tableau: [card]}, row) > 0 &&
+    countOn(after, card.name) - countOn(before, card.name) === spec.amount);
+  if (risen.length !== 1) {
+    return;
+  }
+  const card = risen[0].name;
+  ctx.targets = {...ctx.targets, incomeTargetCard: card, incomeTargetResource: spec.resource};
+  if (!colonyTradeState.reducedMotion) {
+    colonyTradeState.landsOn = {card, role: 'tradeReward', icon: spec.resource, amount: spec.amount, before: countOn(before, card)};
+  }
+}
+
+/**
  * A chip of the trade touches down: its row lets go of what the commit held for it — nothing, for a card still to be paid.
  * (`held` is the run's own, taken at its start: a stale run's chips never read the next trade's.)
  */
@@ -1068,6 +1103,7 @@ export function seedColonyTradeRewardHold(before?: PlayerViewModel, after?: Play
     return;
   }
   ctx.seeded = true;
+  nameTheTarget(ctx.manifest, before, after);
   const held = colonyTradeHeldSpecs(ctx.manifest, colonyTradeState.color, ctx.targets).filter((spec) => cardPaid(spec, before, after));
   ctx.held = held;
   // A unit nobody was paid and no card was named for has nowhere to go: it is not flown (`runColonyTradeRewards`).
@@ -1162,9 +1198,9 @@ export async function runColonyTradeRewards(): Promise<void> {
   }
   colonyTradeState.phase = 'chips';
   colonyTradeState.beat = 'income';
-  if (stepped && [...income, ...bonus].some((spec) => spec.targetCard !== undefined)) {
-    // THE CARD THAT RECEIVES STOOD ASIDE for the marker's step (the stage's `cardlandWaits`): it surfaces now, and the
-    // first token sets out for a card that is on screen.
+  if ((stepped || colonyTradeState.landsOn !== undefined) && [...income, ...bonus].some((spec) => spec.targetCard !== undefined)) {
+    // THE CARD THAT RECEIVES SURFACES NOW — it stood aside for the marker's step (the stage's `cardlandWaits`), or the answer
+    // has only just named it (`landsOn`) — and the first token sets out for a card that is on screen.
     await tradeFlow.sleep(motionMs(RECEIVING_HANDOVER_MS));
     await workingAreaSettled(typeof document === 'undefined' ? undefined : document.querySelector('.con-colfocus__cardland'), motionCeilingMs(RECEIVING_SURFACE_CEILING_MS));
     if (!isLiveRun(run)) {
@@ -1590,6 +1626,7 @@ function finishTrade(): void {
   colonyTradeState.colonyName = '';
   colonyTradeState.color = '';
   colonyTradeState.tradeId = '';
+  colonyTradeState.landsOn = undefined;
   ctx.manifest = undefined;
   ctx.targets = undefined;
   receiptBase = undefined;
@@ -1688,6 +1725,7 @@ export function abortColonyTrade(): void {
   colonyTradeState.colonyName = '';
   colonyTradeState.color = '';
   colonyTradeState.tradeId = '';
+  colonyTradeState.landsOn = undefined;
   ctx.manifest = undefined;
   ctx.targets = undefined;
   ctx.claimed = false;
