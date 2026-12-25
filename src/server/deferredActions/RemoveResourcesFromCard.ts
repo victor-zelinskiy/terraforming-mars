@@ -271,8 +271,10 @@ export class RemoveResourcesFromCard extends DeferredAction<Response> {
    * blue-card action's `canAct` must consult it so the action stays available
    * against a lone MarsBot (whose "cards" are its storage areas).
    */
-  public static hasTarget(player: IPlayer, cardResource: CardResource | undefined, source: Source = 'all', minimum: number = 1): boolean {
-    if (RemoveResourcesFromCard.getAvailableTargetCards(player, cardResource, source, minimum).length > 0) {
+  public static hasTarget(player: IPlayer, cardResource: CardResource | undefined, source: Source = 'all', minimum: number = 1,
+    /** A holder that does not count — the card whose resources are about to pay for something else. */
+    beside?: ICard): boolean {
+    if (RemoveResourcesFromCard.getAvailableTargetCards(player, cardResource, source, minimum).some((card) => card !== beside)) {
       return true;
     }
     if (cardResource === undefined || source === 'self') {

@@ -1,5 +1,6 @@
 import {Color} from '../Color';
 import {Units} from '../Units';
+import type {KeptOnCards} from '../inputs/Spendable';
 import {CardName} from '../cards/CardName';
 import {Resource} from '../Resource';
 import {AdditionalProjectCosts, CardDiscount, StandardProjectCanPayWith} from '../cards/Types';
@@ -159,6 +160,7 @@ export interface CardModel {
     // cursor). Never a block: the action stays activatable.
     actionFutility?: ActionFutility;
     reserveUnits?: Readonly<Units>; // Written for The Moon, but useful in other contexts.
+    keptOnCards?: KeptOnCards; // What the payment may not take off the seat's cards: the play itself takes it (#484).
     bonusResource?: Array<Resource>; // Used with the Mining cards and Robotic Workforce
     cloneTag?: Tag; // Used with Pathfinders
     standardProjectCanPayWith?: StandardProjectCanPayWith; // Set for standard projects; undefined for regular project cards

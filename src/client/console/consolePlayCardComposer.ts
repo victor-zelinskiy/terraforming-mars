@@ -31,6 +31,7 @@
 import {CountedWhy, countedWhyRow} from './countedPlay';
 import {CardName} from '@/common/cards/CardName';
 import {Payment} from '@/common/inputs/Payment';
+import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SpendableCardResource, SpendableResource} from '@/common/inputs/Spendable';
 import {PreselectAddress, addressed} from '@/common/inputs/preselectAddress';
 import {ActionPreviewStep, ActionEffect, ActionPreviewBranch, AgendaWalkModel, StagedColonyModel, StagedPlacementModel, StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import type {SelectCardModel} from '@/common/models/PlayerInputModel';
@@ -174,6 +175,28 @@ export function stepCandidatesAfterPicks<T extends {name: CardName}>(
     return cards;
   }
   return cards.filter((card) => !taken.has(card.name) && (allowed === undefined || allowed.has(card.name)));
+}
+
+/**
+ * …AND WHAT THE PAYMENT LEAVES OF THEM (#484). The price is paid first, and the resources a card pays with may be the ones this
+ * step takes: Dirigibles' floaters buy Stratospheric Birds and give it its floater. A holder the dialled payment leaves
+ * with less than the step takes is no candidate; the server would find nothing on it and ask again. `heldBy` — what
+ * the seat holds of the unit now. PURE.
+ */
+export function stepCandidatesAfterPayment<T extends {name: CardName}>(
+  cards: ReadonlyArray<T>,
+  step: ActionPreviewStep | undefined,
+  paid: Readonly<Partial<Record<SpendableResource, number>>>,
+  heldBy: (unit: SpendableCardResource) => number,
+): ReadonlyArray<T> {
+  const takes = step?.kind === 'input' ? -(step.amount ?? 0) : 0;
+  if (takes <= 0) {
+    return cards;
+  }
+  const spent = new Set(SPENDABLE_CARD_RESOURCES
+    .filter((unit) => (paid[unit] ?? 0) > 0 && heldBy(unit) - (paid[unit] ?? 0) < takes)
+    .map((unit): CardName => CARD_FOR_SPENDABLE_RESOURCE[unit]));
+  return spent.size === 0 ? cards : cards.filter((card) => !spent.has(card.name));
 }
 
 // ── Choice classification (which surface hosts a pre-select choice) ──────────

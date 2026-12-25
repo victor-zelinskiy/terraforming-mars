@@ -10,7 +10,7 @@ import {ICorporationCard} from './cards/corporation/ICorporationCard';
 import {IGame, isIGame} from './IGame';
 import {Payment, PaymentOptions} from '../common/inputs/Payment';
 import {EventSource} from '../common/events/EventSource';
-import {SpendableCardResource} from '../common/inputs/Spendable';
+import {KeptOnCards, SpendableCardResource} from '../common/inputs/Spendable';
 import {ICard, IActionCard} from './cards/ICard';
 import {TRSource} from '../common/cards/TRSource';
 import {IProjectCard} from './cards/IProjectCard';
@@ -67,6 +67,8 @@ import {ResolutionId} from '../common/parliament/ParliamentTypes';
 export type CanAffordOptions = Partial<PaymentOptions> & {
   cost: number,
   reserveUnits?: Units,
+  /** …and what must stay on the seat's own cards (`IPlayer.keptOnCards`), by the unit it pays as. */
+  keptOnCards?: KeptOnCards,
   tr?: TRSource,
   /** Represents when the action rewards the tile space more than once. */
   bonusMultiplier?: number,
@@ -794,6 +796,11 @@ export interface IPlayer {
   playStandsAfter(card: IProjectCard, payment: Payment): boolean;
   /** The units a payment for `card` may not touch: its own reserve, and the money the play owes after it. Read-only. */
   playReserve(card: IProjectCard): Units;
+  /**
+   * What a payment for `card` may not take off the seat's own cards: the play takes it itself (`IProjectCard.takesOffACard`)
+   * and no other holder can give it. Read-only.
+   */
+  keptOnCards(card: IProjectCard): KeptOnCards;
   /** `reserved` plus the least money to keep so that `stands` holds with nothing more owed. Read-only. */
   reserveToStand(reserved: Units, stands: (bill: number) => boolean): Units;
   pay(payment: Payment): void;
