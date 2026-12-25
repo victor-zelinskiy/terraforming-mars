@@ -57,8 +57,21 @@ const TOLERANCE = 1;
  * instead of running past the row, and the row then measures nothing). The gentlest rung, 0 … `max`, at which the
  * members stand inside the row; always re-resolved from 0, so a rail with room again takes its concessions back
  * without a hysteresis of its own (a rail is re-read when its LINE changes, not while it is being resized by a hair).
+ *
+ * `cut` — does a word of the line end in an ellipsis now? Members that yield their width never overflow, so a line of them
+ * always «fitted»: the verdict of a tie read «ВЕРД… · Спонсируемые прое… · Ничья: решает более ран…» with every rung of its
+ * ladder unasked (a whole game, 2026-12-25). The gentlest rung at which nothing is cut comes first; where no rung spares
+ * every word, the words yield as they always did and nothing is given up for it.
  */
-export function resolveLineFit(row: HTMLElement, apply: (level: number) => void, max: number): number {
+export function resolveLineFit(row: HTMLElement, apply: (level: number) => void, max: number, cut?: () => boolean): number {
+  if (cut !== undefined) {
+    for (let whole = 0; whole <= max; whole++) {
+      apply(whole);
+      if (row.scrollWidth <= row.clientWidth + TOLERANCE && !cut()) {
+        return whole;
+      }
+    }
+  }
   let level = 0;
   apply(level);
   while (level < max && row.scrollWidth > row.clientWidth + TOLERANCE) {

@@ -61,7 +61,8 @@ export type BandBeat = '' | 'agenda' | 'support' | 'enact' | 'banner' | 'career'
 /** ONE member of the line. Everything is data: the component binds it, the model orders it. */
 export type BandChip =
   /** A short label — an i18n key, never a sentence. */
-  | {kind: 'label', key: string, tone?: 'quiet' | 'accent'}
+  /** `captionOf` — the word only names the member after it («Победитель голосования» before the seat): the first to go where the line is short. */
+  | {kind: 'label', key: string, tone?: 'quiet' | 'accent', captionOf?: 'player'}
   /** A PLAIN MARK, already text (a count with its ceiling, «1/2») — never a sentence, never a key. */
   | {kind: 'text', text: string, tone?: 'strong' | 'dim'}
   /** A resolution: its party's emblem and its printed name. */
@@ -755,7 +756,7 @@ function overviewLine(standing: BandStanding): BandLine {
     // An untouched vote is honest about itself: the slot order alone stands it up, and nobody wins anything.
     chips.push({kind: 'label', key: 'No delegates on the table', tone: 'quiet'});
   } else {
-    chips.push({kind: 'label', key: 'Winning player', tone: 'quiet'});
+    chips.push({kind: 'label', key: 'Winning player', tone: 'quiet', captionOf: 'player'});
     chips.push({kind: 'player', player: standing.player});
   }
   return {
@@ -776,7 +777,7 @@ function verdictLine(sitting: BandSitting): BandLine {
   }
   chips.push({kind: 'resolution', resolution: summary.winner.resolution, party: summary.winner.party});
   chips.push({kind: 'count', key: 'Delegates', amount: summary.winner.votes});
-  chips.push({kind: 'label', key: 'Winning player', tone: 'quiet'});
+  chips.push({kind: 'label', key: 'Winning player', tone: 'quiet', captionOf: 'player'});
   chips.push({kind: 'player', player: summary.winner.player ?? 'neutral'});
   // WHY THE MARKER IS ABOUT TO MOVE, said BEFORE it does — the one line v4 was missing. It is the RULE
   // («the winner of the vote advances one step»), not the recorded move: the verdict reads the vote, and the

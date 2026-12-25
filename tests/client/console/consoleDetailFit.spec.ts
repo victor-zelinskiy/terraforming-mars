@@ -55,6 +55,20 @@ describe('the measured ladders', () => {
       expect(resolveLineFit(wider.el, wider.apply, 2)).to.equal(0);
     });
 
+    it('A WORD ENDED BY «…» IS NO FIT: a line whose words shrink never overflows — the gentlest rung that cuts nothing is taken first', () => {
+      const line = box([744], 744);
+      let level = 0;
+      const cutAt = (rungs: ReadonlyArray<number>) => () => rungs.includes(level);
+      const apply = (next: number): void => {
+        level = next;
+        line.apply(next);
+      };
+      expect(resolveLineFit(line.el, apply, 5, cutAt([0, 1, 2])), 'the caption goes, every word stands').to.equal(3);
+      expect(resolveLineFit(line.el, apply, 5, cutAt([0, 1, 2, 3, 4, 5])), 'no rung spares them all: what fits, with nothing given up for it').to.equal(0);
+      expect(level, '…and the line WEARS the rung it answered with').to.equal(0);
+      expect(resolveLineFit(line.el, apply, 5, cutAt([]))).to.equal(0);
+    });
+
     it('a pixel of rounding is no overflow', () => {
       const line = box([745], 744);
       expect(resolveLineFit(line.el, line.apply, 2)).to.equal(0);
