@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {screenReader, ScreenCensusConfig, ScreenSeen} from '../e2e/screenReader';
+import {censusOwes, screenReader, ScreenCensusConfig, ScreenSeen} from '../e2e/screenReader';
 import {createPilotPad, PAD_TAP_MS} from '../testing/padHands';
 import type {LayoutRead} from '../e2e/layoutAuditJudge';
 
@@ -287,6 +287,58 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     (document.querySelector('.con-plate__hidden') as unknown as {checkVisibility: () => boolean}).checkVisibility = () => false;
     key();
     expect(frames(40)).to.have.length(0);
+  });
+
+  describe('A SCENARIO LETS ITS SCREEN BE SEEN — before it presses on, the census says whether it still owes this screen a look', () => {
+    // (The journey of the points explorer opened an award's dossier on the couch, read it and pressed B inside the second a slow machine
+    // needs for twelve quiet frames: the map listed the whole dossier as never stood on, 2026-12-25.)
+    const stand = (html: string): void => {
+      document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', html);
+    };
+
+    it('owed while a state nobody stood on is drawn: `moving` while something moves, `resting` when nothing does — and paid by the look', () => {
+      stand('<div class="con-vpx__inspect"></div>');
+      page.__tmMotion!.live.add(1);
+      frames(1);
+      expect(censusOwes({waive: false})).to.equal('moving');
+      page.__tmMotion!.live.clear();
+      frames(1);
+      expect(censusOwes({waive: false})).to.equal('resting');
+      expect(frames(20)).to.have.length(1);
+      expect(censusOwes({waive: false}), 'it was looked at').to.equal('');
+    });
+
+    it('a look taken while it moved is no look at rest: the screen is owed one still', () => {
+      stand('<div class="con-vpx__inspect"></div>');
+      page.__tmMotion!.live.add(1);
+      expect(frames(200).length).to.be.greaterThan(0);
+      expect(censusOwes({waive: false})).to.equal('moving');
+    });
+
+    it('a state is waited for once: what the hand gave up on never holds it again, a newer one does', () => {
+      stand('<div class="con-vpx__inspect"></div>');
+      page.__tmMotion!.live.add(1);
+      frames(1);
+      expect(censusOwes({waive: true})).to.equal('');
+      expect(censusOwes({waive: false})).to.equal('');
+      stand('<div class="con-vpx__preview-cells"></div>');
+      expect(censusOwes({waive: false})).to.equal('moving');
+    });
+
+    it('nothing is owed by a page with no census, by the boot\'s veil, by a state that is not drawn, or past the screens\' bound', () => {
+      stand('<div class="con-vpx__inspect"></div>');
+      expect(censusOwes({waive: false}), 'no census has looked at this document').to.equal('');
+      frames(1);
+      stand('<div class="con-load"></div>');
+      expect(censusOwes({waive: false}), 'the veil').to.equal('');
+      document.querySelector('.con-load')!.remove();
+      (document.querySelector('.con-vpx__inspect') as unknown as {checkVisibility: () => boolean}).checkVisibility = () => false;
+      expect(censusOwes({waive: false}), 'undrawn').to.equal('');
+      stand('<div class="con-vpx__rule"></div>');
+      expect(censusOwes({waive: false})).to.equal('resting');
+      frames(1, {...CFG, maxScreens: 0});
+      expect(censusOwes({waive: false}), 'the bound is spent').to.equal('');
+    });
   });
 
   describe('«WALK IT AGAIN, WITH PICTURES» — a look names its picture only where a camera stands', () => {

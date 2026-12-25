@@ -68,7 +68,7 @@ export type ScreenCensusConfig = {
 
 /** The page's look — self-contained (it is serialized). `null`: nothing new to say. */
 export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
-  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>, stood: Record<string, boolean>, asked: '' | 'm' | 'r'};
+  type State = {key: string, sinceT: number, still: number, read: Record<string, number>, restRead: Record<string, boolean>, n: number, max: number, frame: number, ft: number, pressed: boolean, hooked: boolean, pad: string, owedKey: string, owedAt: number, flown: Record<string, boolean>, stood: Record<string, boolean>, asked: '' | 'm' | 'r'};
   const w = window as unknown as {
     __tmScreens?: State,
     __tmMotion?: {live?: {size: number}},
@@ -76,7 +76,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     __tmCensusShot?: (name: string) => unknown,
   };
   const now = Number(document.timeline?.currentTime ?? performance.now());
-  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}, stood: {}, asked: ''});
+  const s = (w.__tmScreens ??= {key: '', sinceT: now, still: 0, read: {}, restRead: {}, n: 0, max: args.maxScreens, frame: 0, ft: -1, pressed: false, hooked: false, pad: '', owedKey: '', owedAt: 0, flown: {}, stood: {}, asked: ''});
   // A SCREEN AFTER A PRESS IS ANOTHER STATE OF IT (a notice that surfaces under the button that was pressed wears the
   // same crumb): a key already read is read again once the page rests after a press — three times at most.
   const pressed = (): void => {
@@ -94,6 +94,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   }
   s.ft = now;
   s.frame++;
+  s.max = args.maxScreens;
   // A PAD's PRESS IS A PRESS TOO — and it is no event: the page POLLS its pad (the pilot's pad hands,
   // `tests/testing/padHands.ts`). The census hears it by the hardware's own word that its state moved — the pad's
   // TIMESTAMP — and it NEVER reads a button: a read of a button's state is what lets the pilot's press go, and a look
@@ -253,4 +254,40 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     s.owedAt = now + args.confirmMs;
   }
   return look(!rested, false);
+}
+
+/**
+ * DOES THE CENSUS STILL OWE THIS SCREEN A LOOK AT REST — self-contained too (`screenCensus.ts` · `letTheCensusLook` asks it before a
+ * scenario presses on). Owed: a state of the console that is drawn and that no look of this document has stood on. `moving` — something
+ * still moves, the look cannot come yet; `resting` — it is coming; '' — nothing owed. `waive` ends the wait for what is owed now: a state
+ * that never rests holds a scenario once, never at every press.
+ */
+export function censusOwes({waive}: {waive: boolean}): '' | 'moving' | 'resting' {
+  type State = {n: number, max: number, stood: Record<string, boolean>, waived?: Record<string, boolean>};
+  const w = window as unknown as {__tmScreens?: State, __tmMotion?: {live?: {size: number}}, __tmLayoutRead?: unknown};
+  const s = w.__tmScreens;
+  if (s === undefined || w.__tmLayoutRead === undefined || s.n >= s.max || document.querySelector('.boot-loader, .con-load') !== null) {
+    return '';
+  }
+  const profile = Array.from(document.documentElement.classList).find((c) => c.startsWith('con-profile-'))?.slice('con-profile-'.length) ?? '';
+  const waived = (s.waived ??= {});
+  let owed = false;
+  for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
+    const fresh = Array.from(el.classList).filter((c) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profile}||${c}`] !== true && waived[c] !== true);
+    if (fresh.length === 0) {
+      continue;
+    }
+    const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+    if (typeof ask === 'function' && !ask.call(el, {visibilityProperty: true, checkVisibilityCSS: true})) {
+      continue;
+    }
+    if (!waive) {
+      owed = true;
+      break;
+    }
+    fresh.forEach((c) => {
+      waived[c] = true;
+    });
+  }
+  return !owed ? '' : (w.__tmMotion?.live?.size ?? 0) > 0 ? 'moving' : 'resting';
 }

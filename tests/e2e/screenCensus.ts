@@ -2,7 +2,7 @@ import * as path from 'path';
 import type {Page} from '@playwright/test';
 import {armWitness} from './witness';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
-import {screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
+import {censusOwes, screenReader, ScreenCensusConfig, ScreenSeen} from './screenReader';
 import coverageExemptions from './coverageExemptions.json';
 
 /**
@@ -77,4 +77,29 @@ export async function armScreenCensus(page: Page, config: Partial<ScreenCensusCo
     seen: async () => screens(await witness.samples()),
     stop: async () => screens(await witness.stop()),
   };
+}
+
+/**
+ * A SCENARIO LETS ITS SCREEN BE SEEN. A pass presses on as soon as its own check is answered, and a look at rest wants twelve quiet frames:
+ * on a machine that draws the couch's frame a few times a second a dossier was opened, read by its spec and closed before the census had
+ * seen it stand — and the coverage map called it never drawn (2026-12-25). Under the census alone, and never in a timing spec, the driver's
+ * own hand waits for the look a screen is still owed: a second and a half for what moves, as much again for the look; whatever has not come
+ * by then is let go for good. It presses nothing and answers nothing: a pass without the census has no such line on its road.
+ */
+export async function letTheCensusLook(page: Page, pause: (ms: number) => Promise<void>, {movingMs = 1500, restingMs = 1500} = {}): Promise<void> {
+  const from = Date.now();
+  let restingFrom: number | undefined;
+  for (;;) {
+    const owed = await page.evaluate(censusOwes, {waive: false}).catch(() => '' as const);
+    if (owed === '') {
+      return;
+    }
+    const now = Date.now();
+    restingFrom = owed === 'resting' ? restingFrom ?? now : restingFrom;
+    if (owed === 'moving' ? now - from >= movingMs : now - (restingFrom ?? now) >= restingMs) {
+      await page.evaluate(censusOwes, {waive: true}).catch(() => '');
+      return;
+    }
+    await pause(60);
+  }
 }
