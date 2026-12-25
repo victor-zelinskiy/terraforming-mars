@@ -1,6 +1,7 @@
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {Message} from '@/common/logs/Message';
 import {getPreferences} from '@/client/utils/PreferencesManager';
+import {countedSlots} from '@/client/i18n/countedResources';
 import {resolvePluralGroups} from '@/client/i18n/pluralForms';
 import {LogMessageData} from '@/common/logs/LogMessageData';
 import {Log} from '@/common/logs/Log';
@@ -72,7 +73,8 @@ export function translateCardName(cardValue: string): string {
 
 export function translateMessage(message: Message): string {
   message.message = translateText(message.message);
-  const rendered = Log.applyData(message, (datum) => {
+  const counted = countedSlots(message);
+  const rendered = Log.applyData(message, (datum, idx) => {
     if (datum === undefined) {
       return '';
     }
@@ -119,8 +121,14 @@ export function translateMessage(message: Message): string {
       // game_end.json keys 'A' (an endgame column head) — i.e. the one setting
       // that names the face buttons was lying about their names.
       return String(datum.value);
-    default:
-      return translateText(String(datum.value));
+    default: {
+      const value = String(datum.value);
+      // («удалить 2 {животное|животных|животных}» — a resource right after its number takes its counted form, `countedResources.ts`.)
+      const kind = counted.get(Number(idx));
+      const key = `${kind}: ${value}`;
+      const forms = kind === undefined ? key : translateText(key);
+      return forms === key ? translateText(value) : forms;
+    }
     }
   });
   // NUMBER-DEPENDENT WORD FORMS. A translation may inline its plural variants
