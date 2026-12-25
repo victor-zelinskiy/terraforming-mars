@@ -72,6 +72,8 @@ export type ConsolePlayPickScene = {
   /** The card's own price in alloys (PL-1841 ①). */
   alloyPrice?: RailReward;
   targetSpends?: ReadonlyArray<ResourceTransferSpec>;
+  /** What the player's answers to the table's questions laid on cards (`answeredCardGains`) — a known move of the check. */
+  answeredGains?: ReadonlyArray<ResourceTransferSpec>;
   draws?: number;
   /**
    * The play's OWN moves on the rail's rows (its price, its chips — `actionKnownRailMoves`): what the law's bill

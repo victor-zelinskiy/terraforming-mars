@@ -41,6 +41,7 @@ import {CardType} from '@/common/cards/CardType';
 import {CardModel} from '@/common/models/CardModel';
 import {Color} from '@/common/Color';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
+import type {OrOptionsModel, PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {PlayedZones, PLAYED_CARD_NATURAL_W, PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL} from '@/client/components/console/consolePlayedModel';
 import {PlayedCategoryKey} from '@/client/components/console/consolePlayedCategoryModel';
 import {ResourceTransferSpec, railRewardSpecs, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -516,6 +517,36 @@ export function ratingAnswerSpecs(facts: ReadonlyArray<EffectForecastFact> | und
     for (const effect of fact.effects) {
       if (effect.direction === 'gain' && effect.amount > 0 && effect.note === 'on this card' && effect.icon !== 'resources' && effect.unit === undefined) {
         out.push({channel: 'card-resource', resource: effect.icon, amount: effect.amount, targetCard: fact.source.name as CardName});
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * WHAT THE PLAYER's ANSWERS LAID ON CARDS (#387, the player's game 298000). A question of the table answered in the composer
+ * may name a CARD — EcoTec's «a microbe to ANY card» — and its unit lands in the play's own response, on the very capsule an
+ * exact answer promises: Decomposers played under EcoTec takes one for its own tag and one the player put there. The unit is
+ * the reactor's to show (the chain flies it off its card); the landing scene only has to KNOW of it, or its check reads +2
+ * against its own +1 and refuses a true answer. Pure.
+ */
+export function answeredCardGains(
+  answered: ReadonlyArray<{input: PlayerInputModel, response: unknown}>, kindOf: (card: CardName) => string | undefined,
+): Array<ResourceTransferSpec> {
+  const out: Array<ResourceTransferSpec> = [];
+  type Answer = {type?: string, index?: number, response?: Answer, cards?: ReadonlyArray<string>};
+  for (const {input, response} of answered) {
+    const answer = response as Answer | undefined;
+    const pick = answer?.type === 'or' && input.type === 'or' ? {input: (input as OrOptionsModel).options[answer.index ?? -1], response: answer.response} :
+      {input, response: answer};
+    const gain = pick.input?.type === 'card' ? (pick.input as SelectCardModel).resourceGainPrompt : undefined;
+    if (gain === undefined || pick.response?.type !== 'card') {
+      continue;
+    }
+    for (const card of pick.response.cards ?? []) {
+      const resource = kindOf(card as CardName);
+      if (resource !== undefined) {
+        out.push({channel: 'card-resource', resource, amount: gain.amount ?? 1, targetCard: card as CardName});
       }
     }
   }
