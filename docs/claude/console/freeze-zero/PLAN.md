@@ -3059,8 +3059,15 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      browser has not been read yet: `unseen` needs a layout.
   3. *The carried object* (`setWorkspaceFrameSubject`): dropped or replaced past the commit, it is said (`workspace/subject-moved`,
      info). 81 walks and one whole game: not one.
-  *Open of stage 9:* the shadows' reading in the browser, then their tier; «a finished flow lands where it says», «the crumb only
-  gains a tail», «a stage has one instance»; the instruments against the applied view at rest.
+  4. *The flow's one line* (`supervisor/crumbWitness.ts`): what is PAINTED of the crumb, against that flow's own past — gone, doubled, the
+     workspace renamed, the object off it past the commit. A shadow (`crumb/broken`, info); `consoleBottle` 15b plants the loss.
+  *The cursor's shadow, first read in a browser* (E2E 51850346525, seven shards, 1 090 records): `gone` not once; `unseen` some 550 times over
+  screens the specs were driving, «clipped» and «faded» — a reading to be mistrusted before the screens are. Two of its rules were wrong by
+  construction (a static ancestor does not clip a fixed or absolute element, nor does the page's body), and the line did not say WHO hides
+  the cursor: it does now. The next browser pass is read by that word. *The carried object*: every word but the sitting's was a step that
+  names its own object (a corporation after another, a stage of a traversal) — by design, to be told apart before a tier.
+  *Open of stage 9:* that reading, then the shadows' tier; «a finished flow lands where it says», «a stage has one instance»; the
+  instruments against the applied view at rest.
 
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its

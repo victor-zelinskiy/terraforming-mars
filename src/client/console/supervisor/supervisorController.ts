@@ -40,6 +40,7 @@ import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusW
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
+import {initialCrumbSpell, observeCrumb, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
@@ -57,7 +58,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
@@ -199,6 +200,8 @@ export function createSupervisorController(shell: SupervisorPort) {
   let intentSpell = initialIntentSpell();
   /** The cursor of the standing screen (`cursorWitness.ts`) — a page fact of one screen, never a game's. */
   let cursorSpell = initialCursorSpell();
+  /** The one line of the standing flow (`crumbWitness.ts`) — a page fact of one flow, never a game's. */
+  let crumbSpell = initialCrumbSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -361,6 +364,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     promiseSpell = initialPromiseSpell();
     intentSpell = initialIntentSpell();
     cursorSpell = initialCursorSpell();
+    crumbSpell = initialCrumbSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -677,15 +681,27 @@ export function createSupervisorController(shell: SupervisorPort) {
     const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() ? undefined : workspaceStackTop();
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
     if (cursorFrame !== undefined && cursorRoot !== null) {
+      const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
+        flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null;
       const cursorLook = observeCursor(cursorSpell, {
         ...readCursors(cursorRoot),
         screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
-        rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
-          flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null,
+        rest,
       });
       cursorSpell = cursorLook.state;
       if (cursorLook.say !== undefined) {
         console.warn(`[cursor] lost (${cursorLook.say.kind}) — ${cursorLook.say.cls} · ${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
+      }
+      //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past. A shadow too.
+      const flowRoot = workspaceStackState.frames[0];
+      const crumbLook = observeCrumb(crumbSpell, {
+        ...readCrumb(),
+        flow: `${flowRoot.kind}#${workspaceFrameStand(flowRoot.kind)}`, cls: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
+        committed: cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing', rest,
+      });
+      crumbSpell = crumbLook.state;
+      if (crumbLook.say !== undefined) {
+        console.warn(`[crumb] broken (${crumbLook.say.kind}) — ${crumbLook.say.cls} · ${crumbLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
       }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the

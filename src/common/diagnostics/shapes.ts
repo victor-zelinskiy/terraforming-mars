@@ -322,6 +322,12 @@ export const DIAG_SHAPES: Readonly<Record<string, ReadonlyArray<Row>>> = {
       why: 'a shadow (stage 9): a cursor that stood on this very screen is gone, or none of it can be seen — measured over the pilots before it may call a defect',
     },
   ],
+  'crumb': [
+    {
+      name: 'broken', re: /^broken \(([^)]*)\) — (\S+) · /, tier: 'info', parts: [1, 2],
+      why: 'a shadow (stage 9): the painted line of one flow is gone, doubled, renamed, or dropped its object past the commit — measured over the pilots before it may call a defect',
+    },
+  ],
   'screen-shadow': [
     {name: 'cure-plan', re: /^cure-plan «([^»]*)» by (\S+)/, tier: 'info', parts: [1], why: 'a dry-run plan filed beside its finding', echoOf: ['screen-shadow/finding']},
     {
