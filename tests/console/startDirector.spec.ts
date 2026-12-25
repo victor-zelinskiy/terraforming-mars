@@ -125,12 +125,10 @@ describe('startDirector — what the latches put on screen', () => {
     // The bottle's game ap0:205002 (Head Start played last): the two actions taken, the game proper asks its menu, the
     // start is back for the gain it owes out of its own shelf. Read as `none` it was a disagreement the director cured by
     // a release — a net doing the start's own ending; the start leaves by itself once the gain has landed.
-    const tail = actualStartOwner({...rest, ownStory: true});
+    // (The scene says so itself, for every reader: `startServing.StartServingSignals.ownStory`.)
+    const tail = actualStartOwner({...rest, serves: 'beat'});
     expect(tail).eq('beat');
     expect(startShadowVerdict('game', tail, undefined), 'a beat is never judged').eq('agree');
-    // …the story never masks what the scene SERVES: a question it answers is its own, whatever is in the air.
-    expect(actualStartOwner({...rest, serves: 'queue', ownStory: true})).eq('queue');
-    expect(actualStartOwner({...rest, serves: 'stage', ownStory: true})).eq('bonusAction');
     // …and once the gain has landed, a start that still stands serving nothing is what it always was.
     expect(startShadowVerdict('game', actualStartOwner(rest), undefined)).eq('disagree');
   });
