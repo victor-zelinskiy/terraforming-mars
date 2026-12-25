@@ -86,6 +86,7 @@ import {IActionCard, ICard, isIActionCard} from '../../../src/server/cards/ICard
 import {actionPreview} from '../../../src/server/models/actionPreview';
 import {SpaceMirrors} from '../../../src/server/cards/base/SpaceMirrors';
 import {ShipmentToEarth} from '../../../src/server/cards/promo/ShipmentToEarth';
+import {Supercapacitors} from '../../../src/server/cards/promo/Supercapacitors';
 import {RedTourismWave} from '../../../src/server/cards/turmoil/RedTourismWave';
 import {Sponsors} from '../../../src/server/cards/base/Sponsors';
 import {Cartel} from '../../../src/server/cards/base/Cartel';
@@ -1451,6 +1452,19 @@ finaleRichFixture('finale-rich-2p', 2);
   player.drawCard(2);
   runAllActions(game);
   write('solo-pre-endgame', game);
+}
+
+// ── supercapacitors / supercapacitors-one: a solo turn one PASS from the production phase, «Supercapacitors» on the table — the phase
+//    asks how much of the energy turns to heat. Five units are a dial, one is two plates. For console-supercapacitors.spec.ts (no
+//    4K screen had ever shown either, 2026-12-25). ──
+for (const [name, energy] of [['supercapacitors', 5], ['supercapacitors-one', 1]] as const) {
+  const {game, player} = soloActionPhase();
+  player.playedCards.push(new Supercapacitors());
+  player.megaCredits = 20;
+  player.energy = energy;
+  player.heat = 2;
+  runAllActions(game);
+  write(name, game);
 }
 
 // ── staged-interposer: the INTERLEAVED-PLACEMENT class (docs/
