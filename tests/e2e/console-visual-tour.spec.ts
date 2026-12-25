@@ -607,10 +607,16 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
           }
         };
         await closeTo('.con-info');
+        // (Cards still owed are taken first: a standing reveal owns every key, and the journal never opened behind one.)
+        const reveal = page.locator('.con-reveal');
+        for (let i = 0; i < 12 && await reveal.count() > 0; i++) {
+          await press(page, 'Enter', 1200);
+        }
         const journal = page.locator('.con-journal');
         for (let i = 0; i < 4 && await journal.count() === 0; i++) {
           await press(page, 'KeyR', 1000);
         }
+        await expect(journal, 'the journal opened').toHaveCount(1);
         if (await journal.count() > 0) {
           await note('the journal');
           for (let i = 0; i < 3; i++) {
