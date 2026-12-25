@@ -60,7 +60,7 @@ export function skeleton(value: unknown, depth: number): string {
 export const MENU_KIND = 'or:menu';
 
 /**
- * The kind of a question (`or{…}`): two questions of one kind are drawn by the same marks. (A choice is read a level deeper: what its
+ * The kind of a question (`or{…}`): two questions of one kind are drawn by the same marks. (A choice is read two levels deeper: what its
  * options carry IS what it shows. A list of cards read so deep would make a kind of every pair of cards.)
  */
 export function questionKind(model: {type: string, title?: unknown}): string {
@@ -68,7 +68,7 @@ export function questionKind(model: {type: string, title?: unknown}): string {
   if (model.type === 'or' && isActionMenuTitle(typeof title === 'object' ? title.message : title)) {
     return MENU_KIND;
   }
-  return `${model.type}${skeleton(model, model.type === 'or' || model.type === 'and' ? 3 : 2)}`;
+  return `${model.type}${skeleton(model, model.type === 'or' || model.type === 'and' ? 4 : 2)}`;
 }
 
 /** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked. */
