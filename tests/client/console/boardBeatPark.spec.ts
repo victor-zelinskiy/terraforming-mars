@@ -884,6 +884,42 @@ describe('boardBeatPark', () => {
         drawnCardsState.events.push(venusEntry(91));
         advance(BOARD_BEAT_PARK_SAFETY_MS + 1_000);
         expect(degrades(said), 'the safety releases the batch').to.have.length(1);
+        // …and the word is true of the CARD (#149): the line used to say so while the covered board went on hiding it.
+        expect(boardBeatParksReveal(drawnCardsState.events[0].source, 91), 'the card is shown where the player stands').to.equal(false);
+        expect(boardBeatParkPending(), 'and the park owes nothing').to.equal(false);
+        // A batch that arrives after it is parked as ever: the bound was that card's.
+        drawnCardsState.events.push(venusEntry(92));
+        expect(boardBeatParksReveal(drawnCardsState.events[1].source, 92)).to.equal(true);
+      });
+    });
+
+    /*
+     * …WHATEVER PARKED IT (#149 — the player's game 278005): the scale moved in front of the player, no value was held, and
+     * the bonus card was still on its way when they opened «Card actions». The covered board hid the card, and no debt was
+     * booked for it: the safety that promises thirty seconds never ran, the card stayed hidden for as long as the player
+     * looked at their cards, and the wait graph named a park nobody's book held.
+     */
+    it('a batch the player covers before it is shown is owed like any other: booked while it is parked, let go at the due', () => {
+      const covered = ref(false);
+      registerBoardWatchableProbe(() => !covered.value);
+      registerBoardCoverReasons(() => (covered.value ? ['workspace'] : []));
+      const booked = (): boolean => presentationLedgerSnapshot().stories.some((s) => s.id === 'board-beat-park');
+      withClock(({advance, said}) => {
+        drawnCardsState.events.push(venusEntry(93));
+        expect(booked(), 'the board is in view: the card is shown, nothing is owed').to.equal(false);
+        covered.value = true;
+        expect(boardBeatParksReveal(drawnCardsState.events[0].source, 93)).to.equal(true);
+        expect(booked(), 'parked: the debt is booked at once').to.equal(true);
+        advance(10_000);
+        covered.value = false;
+        expect(booked(), 'the board is back: the card is shown, the debt is over').to.equal(false);
+        advance(60_000);
+        expect(degrades(said), 'the player reads it as long as they like').to.deep.eq([]);
+        covered.value = true;
+        advance(BOARD_BEAT_PARK_SAFETY_MS + 1_000);
+        expect(degrades(said), 'thirty seconds behind the player\'s screen').to.have.length(1);
+        expect(boardBeatParksReveal(drawnCardsState.events[0].source, 93)).to.equal(false);
+        expect(booked()).to.equal(false);
       });
     });
 

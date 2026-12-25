@@ -318,6 +318,8 @@ export type CardIntakeBatchModel = CardDrawRevealModel;
  * a park holds the batch by its ROOT (`source`).
  */
 export type CardIntakeBatchRef = {
+  /** Which batch it is, where the asker holds one: a park lets a batch go by name (`boardBeatPark.letGo`). */
+  id?: number;
   source?: CardDrawRevealSource;
   segments?: ReadonlyArray<{source?: CardDrawRevealSource}>;
 };
