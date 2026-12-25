@@ -45,16 +45,17 @@ export const STORY_SETTLE_MS = 120_000;
 
 /**
  * NOTHING MORE TO WAIT FOR — every story the page's book has standing is ENDED or NAMED by the book (its `named` — the
- * bound spoke, `[story] never ended`). A read that is no book (none on the page) has nothing to wait for. The page-side
+ * bound spoke, `[story] never ended`), or WAITS FOR THE PLAYER (its `aside` — their own screen has stood over its stage all
+ * along: a plate nobody opened). A read that is no book (none on the page) has nothing to wait for. The page-side
  * settle reads the same word (`consoleTest.ts` `settlePageStories`).
  */
 export function storiesSettled(read: unknown): boolean {
   if (typeof read !== 'object' || read === null) {
     return true;
   }
-  const book = read as {open?: Record<string, number>, named?: Record<string, number>};
+  const book = read as {open?: Record<string, number>, named?: Record<string, number>, aside?: Record<string, number>};
   for (const [id, n] of Object.entries(book.open ?? {})) {
-    if (n > (book.named?.[id] ?? 0)) {
+    if (n > (book.named?.[id] ?? 0) + (book.aside?.[id] ?? 0)) {
       return false;
     }
   }
@@ -72,7 +73,7 @@ export const STORY_DOCS_KEY = 'tm_story_docs';
 export const EXPECTS_UNTOLD = 'expects-untold';
 
 /** One document's read of its book — `storyBookSnapshot()` / `window.__conStories()`, as data. */
-export type StoryRead = {tally: StoryTally, open: Record<string, number>, world: {layout: boolean}};
+export type StoryRead = {tally: StoryTally, open: Record<string, number>, world: {layout: boolean}, aside?: Record<string, number>};
 
 /** A read, and whether it is the TEST's end (the document still standing when the test was over). */
 export type StoryDoc = {read: StoryRead, atEnd: boolean};
@@ -89,7 +90,7 @@ export type StoriesFiled = {
   tally: StoryTally,
   /** Every document's standing stories at its last read, summed — conservation's own term. */
   open: Record<string, number>,
-  /** …of them, the ones that stood when the TEST ended (after the settle). */
+  /** …of them, the ones that stood when the TEST ended (after the settle) — less those that wait for the player (`aside`). */
   openAtEnd: Record<string, number>,
   /** What the page IS, as the HARNESS declares it (the bottle: no layout) — never what a page says of itself. */
   world: {layout: boolean},
@@ -124,6 +125,7 @@ function isCount(value: unknown): value is StoryCount {
 /** A READER NEVER TRUSTS THE PAGE: only the book's snapshot shape is a read. */
 export function isStoryRead(value: unknown): value is StoryRead {
   return isRecord(value) && isRecord(value.tally) && Object.values(value.tally).every(isCount) && numbers(value.open) &&
+    (value.aside === undefined || numbers(value.aside)) &&
     isRecord(value.world) && typeof value.world.layout === 'boolean';
 }
 
@@ -158,8 +160,9 @@ export function fileStories(docs: ReadonlyArray<StoryDoc>, unread: ReadonlyArray
     }
     for (const [id, n] of Object.entries(read.open)) {
       open[id] = (open[id] ?? 0) + n;
-      if (atEnd && n > 0) {
-        openAtEnd[id] = (openAtEnd[id] ?? 0) + n;
+      const left = n - (read.aside?.[id] ?? 0);
+      if (atEnd && left > 0) {
+        openAtEnd[id] = (openAtEnd[id] ?? 0) + left;
       }
     }
     for (const id of unbalanced(read.tally, read.open)) {

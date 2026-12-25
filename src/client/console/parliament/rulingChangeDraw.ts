@@ -234,7 +234,12 @@ export function seedRulingChangeAnswers(before: PlayerViewModel | undefined, aft
 function promiseRating(rating: RulingRatingOwed): RulingRatingOwed {
   const story = markRaw(RULING_RATING_STORY.open({
     units: rating.specs.length,
-    stage: {coveredByPlayer: () => (consoleParliamentUi.stageStanding || sittingRiseOwed() ? undefined : 'the sitting is not open — its plate is the door')},
+    stage: {
+      coveredByPlayer: () => (consoleParliamentUi.stageStanding || sittingRiseOwed() ? undefined : 'the sitting is not open — its plate is the door'),
+      // (Its turn is the enactment's tail: while the sitting still rises, or walks towards it at the player's pace, nobody owes it yet.)
+      turn: () => rulingChangeDrawState.delivering ? {open: 'the enactment\'s tail was being told'} :
+        {waits: consoleParliamentUi.stageStanding ? 'the sitting has not come to its enactment' : 'the sitting is still rising'},
+    },
   }));
   rating.story = story;
   story.scope.onEnd(() => {

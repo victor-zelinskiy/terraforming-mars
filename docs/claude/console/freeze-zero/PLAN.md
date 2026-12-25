@@ -2932,7 +2932,8 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   could not be measured simply ticked, in silence, in every build; the trade's sixty-second ceiling ended the scene with no
   word at all. *The book learned one thing:* a teller taken down inside the session's pass says its own true words
   («aborted»), and it is the player who left — `cut left`, in silence, for a story and for a door alike.
-  *Open:* the trade's glide not shown when the queue is parked on another seat (`TRADE_PARKED_NET_MS`, by design today).
+  The trade's glide not shown when the queue is parked on another seat (`TRADE_PARKED_NET_MS`): the server puts every foreign bonus
+  behind the reset, and no whole game has come this way — one that does says it (the same story, by its ceiling).
 - **Stage 3 — the flag latches: 152 rows «not yet read», read one by one.** For each: every road from the raise (a throw, a
   silence, an early return, an unmount, a newer call), and who waits on the flag. 143 are lowered on every road, and the row
   says by what. Nine were latches, in seven places: two holds of the transport (an answer that threw between a conversion's or
@@ -3008,6 +3009,12 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   4. *The rating of the step that finishes Mars* (`console-amazonis-planitia`, every attempt): the ceremony takes the interface away and
      tells the last step on its own stage, so the token flew to a cell at zero ink. The three members of a scale step's story wait
      for the rail to come back (`terraformedInterfaceAway`); the ceremony waits for none of them.
+- **THE BOOK AGES A PROMISE ONLY WHILE IT IS OWED** (the Freeze gate's seed fz1, `eden-alliance-enact-remote`: `story/never-ended/
+  token:ruling-rating`). The player left the sitting's plate closed and read other things for a minute: the book held the proof that
+  the stage was theirs, and named the promise abandoned all the same. The bound counts the painted time less the looks the stage was
+  the player's or another's turn (`owedMs`); a story that has waited for the player all its life is said so (`aside`), and a harness
+  neither waits for it nor calls it «left open». The rating's own turn is the enactment's tail, and it says it. And 135 milestone prices
+  of the same gate were the bottle's blindness booked as seen: a wait for a PRINTED place is a measured one.
 - **THE NIGHT'S AUTOPILOT** (run 51784819045), four tickets. #490 · #491: the Venus bonus is asked over the very marker its rating
   leaves from — the board is in view, so the law of an asked player did not see the cover, and the rail stood one short for 32 s: the
   board's wait looks at its own end (`endCovered`). #387: Decomposers under EcoTec — one microbe by its tag, one by the player's

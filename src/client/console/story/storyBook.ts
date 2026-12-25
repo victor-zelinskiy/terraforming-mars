@@ -91,6 +91,9 @@ const STORY_BOUND = 'its teller says how it ended (the book only names)';
 export const STORY_COVER_LOOK = 'its stage is the player\'s own screen\'s, or its turn has not come (the proof a planned end needs)';
 /** …at every look, this far apart (the presentation ledger's own heartbeat): a cover is a proof only read over the wait. */
 const STORY_COVER_LOOK_MS = 250;
+/** …and once that proof is over, the look that only COUNTS: how much of its life a story was owed in (`owedMs`). */
+export const STORY_OWED_LOOK = 'whose time this is: the story\'s, or its stage\'s (the bound counts only what was owed)';
+const STORY_OWED_LOOK_MS = 1_000;
 
 export type StoryTraits = {
   /** What it promises the player, in words — the line quotes it when the story's host is gone. */
@@ -230,6 +233,12 @@ export type StoryBookSnapshot = {
    * NAMES it — the book's own word, never a wall clock of the harness's.
    */
   named?: Record<string, number>,
+  /**
+   * Story id → how many of the ones standing WAIT FOR THE PLAYER: their stage has stood under the player's own screen for the
+   * whole of their owed life, and stands under it now (the sitting whose plate nobody has opened). Present only when one
+   * does. Nobody owes them at this moment — a harness neither waits for one nor calls it «left open».
+   */
+  aside?: Record<string, number>,
 };
 
 // ── the book's state ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -343,6 +352,17 @@ function namedNow(): Record<string, number> {
     }
   }
   return named;
+}
+
+/** …and the ones the player's own screen has kept from their stage all along. */
+function asideNow(): Record<string, number> {
+  const aside: Record<string, number> = {};
+  for (const story of standing) {
+    if (story.waitsForPlayer()) {
+      aside[story.id] = (aside[story.id] ?? 0) + 1;
+    }
+  }
+  return aside;
 }
 
 function forget(story: StoryRecord): void {
@@ -502,6 +522,9 @@ class StoryRecord implements Story {
   private brokenAt: string | undefined = undefined;
   private readonly promisedAt: number;
   private readonly boundMs: number;
+  /** The painted time that was NOT the story's to be told in (`owedMs`), and the painted instant of the last look. */
+  private asideMs = 0;
+  private lookedMs = 0;
 
   constructor(
     public readonly cls: StoryClass,
@@ -527,12 +550,15 @@ class StoryRecord implements Story {
     this.armBound(this.boundMs);
     if (this.coverHeld) {
       this.scope.every(STORY_COVER_LOOK_MS, STORY_COVER_LOOK, () => {
-        if (this.nowTelling || !this.coverLook()) {
+        if (this.nowTelling || !this.lookAside()) {
           this.coverHeld = false;
+          this.countOwed();
           return false;
         }
         return true;
       });
+    } else {
+      this.countOwed();
     }
     // THE END, IN ITS ORDER: the verdict of a story whose scope ended under it is said FIRST, while its lies still
     // stand (what stood is what the record keeps — diagnostics law 16), and only then is every lie let go, the latest
@@ -818,13 +844,49 @@ class StoryRecord implements Story {
     return look.is !== 'open';
   }
 
+  /** One look: is the stage not the story's own just now? The painted time since the last look goes to that side. */
+  private lookAside(): boolean {
+    const painted = this.life.motionMs();
+    const aside = this.coverLook();
+    if (aside) {
+      this.asideMs += painted - this.lookedMs;
+    }
+    this.lookedMs = painted;
+    return aside;
+  }
+
+  /** The proof is over (its stage stood open once), the count is not: what the player covers later is still not the story's time. */
+  private countOwed(): void {
+    if (this.stage !== undefined && !this.nowTelling && this.ended === undefined) {
+      this.scope.every(STORY_OWED_LOOK_MS, STORY_OWED_LOOK, () => {
+        if (this.nowTelling) {
+          return false;
+        }
+        this.lookAside();
+        return true;
+      });
+    }
+  }
+
+  /** THE STORY'S OWED LIFE — the painted time less the looks its stage was not its own (the player's screen, another's turn). */
+  private owedMs(): number {
+    return this.life.motionMs() - this.asideMs;
+  }
+
+  /** Under the player's own screen from its promise to this moment: nobody owes it now. */
+  waitsForPlayer(): boolean {
+    return this.ended === undefined && !this.nowTelling && this.coverHeld && lookAt(this.scope.id, this.stage).is === 'covered';
+  }
+
   /**
-   * THE BOOK'S BOUND ONLY NAMES. It counts the time the page GAVE (a suspended device, a hidden tab age no story), it
+   * THE BOOK'S BOUND ONLY NAMES. It counts the time the page GAVE (a suspended device, a hidden tab age no story) and the
+   * story was OWED in: a sitting whose plate the player leaves closed ages none of its promises. The book held that very
+   * proof and named the promise all the same (the Freeze gate's `eden-alliance-enact-remote`, seed fz1, 2026-12-25). It
    * is said once, and the story stays open: its lie is still its teller's to let go.
    */
   private armBound(waitMs: number): void {
     this.scope.after(waitMs, STORY_BOUND, () => {
-      const given = this.life.motionMs();
+      const given = this.owedMs();
       if (given < this.boundMs) {
         this.armBound(Math.max(STORY_BOUND_REARM_MIN_MS, this.boundMs - given));
         return;
@@ -1037,7 +1099,8 @@ export function storyBookSnapshot(): StoryBookSnapshot {
     copy[id] = {...row, told: {...row.told}, untold: {...row.untold}};
   }
   const named = namedNow();
-  return {tally: copy, open: openNow(), world: {...world}, ...(Object.keys(named).length > 0 ? {named} : {})};
+  const aside = asideNow();
+  return {tally: copy, open: openNow(), world: {...world}, ...(Object.keys(named).length > 0 ? {named} : {}), ...(Object.keys(aside).length > 0 ? {aside} : {})};
 }
 
 /**
