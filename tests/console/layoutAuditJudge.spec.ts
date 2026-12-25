@@ -286,6 +286,16 @@ describe('e2e layout-honesty judge', () => {
       expect(findings[0].detail).to.contain('span.con-bot__glyph').and.to.contain('3 of the 3').and.to.contain('9 %');
     });
 
+    it('AN END OF A LINE UNDER A NEIGHBOUR\'S PLATE is named, once, and only inside one tile', () => {
+      // «Тендеров пока н» under the corporation chip of the next column: the three points along the run saw nothing.
+      const end = {sig: 'span.con-cmpov__seat-corp', shared: 0.03, whole: 0.05};
+      expect(said(screen([text({end})]))).to.deep.equal([['covered', 'text/covered-end/b.con-bot__num/span.con-cmpov__seat-corp']]);
+      expect(said(screen([text({end: {...end, shared: 0.9}})])), 'another layer').to.deep.equal([]);
+      expect(said(screen([text({end: {...end, whole: 1}})])), 'the tile\'s other face').to.deep.equal([]);
+      expect(said(screen([text({end, cover: {sig: 'img.icon', at: 2, of: 3, shared: 0.09}})])), 'named by the cover already').to.deep.equal([['covered', 'text/covered/b.con-bot__num/img.icon']]);
+      expect(said(screen([text({end, under: [0.9, 0.9, 0.9]})])), 'a run under another layer is not on the screen').to.deep.equal([]);
+    });
+
     it('most of the points must agree: one corner of an icon over one end of a word is not a cover', () => {
       expect(said(screen([text({cover: {sig: 'img.icon', at: 1, of: 3, shared: 0.09}})]))).to.deep.equal([]);
       expect(said(screen([text({cover: {sig: 'img.icon', at: 2, of: 3, shared: 0.09}})]))).to.deep.equal([['covered', 'text/covered/b.con-bot__num/img.icon']]);

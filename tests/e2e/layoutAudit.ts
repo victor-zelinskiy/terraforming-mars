@@ -440,7 +440,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       }
     }
     const em = emOf(el);
-    const template = raw.match(/\$\{\d*\}|\{[^{}]*\|[^{}]*\}/);
+    // (…and a key of the code's own: «#legacy», the focus of a row that is no card, stood on the start's bottom line.)
+    const template = raw.match(/\$\{\d*\}|\{[^{}]*\|[^{}]*\}|^\s*#[a-z][\w-]*\s*$/);
     const m: TextMeasure = {
       sig: sigOf(el), label: labelOf(el), text: raw.replace(/\s+/g, ' ').slice(0, 48),
       box: [r1(left), r1(top), r1(right - left), r1(bottom - top)],
@@ -709,6 +710,33 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   // forced to take the hit it would answer for its HOST wherever the bubble lies.)
   hitAll.textContent = '* { pointer-events: auto !important; }';
   document.head.appendChild(hitAll);
+  /** What hides a run at a point: the first thing painted there that is neither the run nor its kin (absent — the run is). */
+  const hiderAt = (el: Element, x: number, y: number): Element | undefined => {
+    for (const top of document.elementsFromPoint(x, y)) {
+      if (top === el || el.contains(top) || top.contains(el)) {
+        return undefined;
+      }
+      if (!visible(top) || through(top) < 0.5 || !hides(top)) {
+        continue;
+      }
+      // (Hit through a layer that lies OUTSIDE its box — a bubble, a glow: the element's own picture is not here.)
+      const tr = top.getBoundingClientRect();
+      if (x < tr.left || x > tr.right || y < tr.top || y > tr.bottom) {
+        continue;
+      }
+      return top;
+    }
+    return undefined;
+  };
+  /** The nearest ancestor of a cover that holds the run too, and the share of the screen it takes. */
+  const commonOf = (cover: Element, el: Element): {box: DOMRect, shared: number} => {
+    let common: Element | null = cover.parentElement;
+    while (common !== null && !common.contains(el)) {
+      common = common.parentElement;
+    }
+    const box = (common ?? document.documentElement).getBoundingClientRect();
+    return {box, shared: Math.round(Math.min(1, box.width * box.height / viewArea) * 100) / 100};
+  };
   try {
     for (const {el, m, ink} of runs) {
       if (m.box[2] < 6 || m.box[3] < 6 || (m.tight !== undefined && m.tight[0] <= 1 && m.tight[1] <= 1)) {
@@ -732,27 +760,28 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
           continue;
         }
         asked++;
-        for (const top of document.elementsFromPoint(x, y)) {
-          if (top === el || el.contains(top) || top.contains(el)) {
-            break; // the run itself, or kin of it, is the first thing painted here
-          }
-          if (!visible(top) || through(top) < 0.5 || !hides(top)) {
-            continue;
-          }
-          // (Hit through a layer that lies OUTSIDE its box — a bubble, a glow: the element's own picture is not here.)
-          const tr = top.getBoundingClientRect();
-          if (x < tr.left || x > tr.right || y < tr.top || y > tr.bottom) {
-            continue;
-          }
+        const top = hiderAt(el, x, y);
+        if (top !== undefined) {
           covers.set(top, (covers.get(top) ?? 0) + 1);
-          let shared: Element | null = top.parentElement;
-          while (shared !== null && !shared.contains(el)) {
-            shared = shared.parentElement;
-          }
-          const sr = (shared ?? document.documentElement).getBoundingClientRect();
-          under.push(Math.round(Math.min(1, sr.width * sr.height / viewArea) * 100) / 100);
-          break;
+          under.push(commonOf(top, el).shared);
         }
+      }
+      // …AND AT ITS TWO ENDS: a neighbour's plate over the last letters lies between the points above, and its own word may
+      // begin past them — «Тендеров пока н» under the next column's corporation chip (the census, 4K: named by no class).
+      const inset = Math.min(seen[3] * 0.3, seen[2] * 0.1);
+      for (const x of [seen[0] + seen[2] - inset, seen[0] + inset]) {
+        const y = seen[1] + seen[3] / 2;
+        if (m.end !== undefined || x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) {
+          continue;
+        }
+        const top = hiderAt(el, x, y);
+        const unit = top?.closest(unitsSelector) ?? null;
+        if (top === undefined || (unit !== null && unit !== el.closest(unitsSelector)) || passingUnder(top, el)) {
+          continue;
+        }
+        const {box, shared} = commonOf(top, el);
+        const tr = top.getBoundingClientRect();
+        m.end = {sig: sigOf(top), shared, whole: Math.round(Math.min(1, tr.width * tr.height / Math.max(1, box.width * box.height)) * 100) / 100};
       }
       // (WHAT STANDS OVER THE RUN at every point asked — whatever it is, point by point: the judge reads a run that is
       // under ANOTHER LAYER of the screen at all of them as not on the screen.)
@@ -780,10 +809,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       while (common !== null && !common.contains(el)) {
         common = common.parentElement;
       }
-      const cr = (common ?? document.documentElement).getBoundingClientRect();
+      const {box: cr, shared} = commonOf(cover, el);
       const vr = cover.getBoundingClientRect();
       m.cover = {
-        sig: sigOf(cover), at, of: asked, shared: Math.round(Math.min(1, cr.width * cr.height / viewArea) * 100) / 100,
+        sig: sigOf(cover), at, of: asked, shared,
         whole: Math.round(Math.min(1, vr.width * vr.height / Math.max(1, cr.width * cr.height)) * 100) / 100,
       };
       // A PLATE OF ANOTHER SURFACE, OR ANOTHER LAYER? The cover's chain up to the common ancestor: with a box in it as large

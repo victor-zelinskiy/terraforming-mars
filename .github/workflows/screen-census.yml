@@ -16,8 +16,8 @@ name: Screen census
 # the census hears them too).
 #
 # WHAT A DISPATCH SPENDS (a known spend, never a surprise): a job is a build (~5 min) and one whole game on the couch's
-# pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is one more job of ~20. The default
-# 6 games + the tour: ~140 runner-minutes, about an hour from start to end at two games at a time.
+# pace under the census (8 – 13 min measured) — ~20 runner-minutes a game; the tour is two more jobs of ~60. The default
+# 6 games + the tour: ~240 runner-minutes, about an hour from start to end at two games at a time.
 #
 # …AND THE WHOLE E2E SUITE (`suite: yes`): its specs stand on rare states BY CONSTRUCTION — a fixture, a scenario, a
 # planted board — the cheapest walks to a screen there are (a probe of 14 specs found five real classes no game and no
@@ -161,7 +161,7 @@ jobs:
     needs: plan
     if: ${{ inputs.tour != 'no' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     # (A raster a job: the three walked in turn ran into the job's hour, and the last of them was never read.)
     strategy:
       fail-fast: false

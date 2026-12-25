@@ -304,7 +304,7 @@ for (const preset of PRESETS) {
                 const lines = await readSettled(page, () => variantChipLines(page, i), {message: `option ${i + 1}'s chip line`});
                 expect(lines, `option ${i + 1}: its chips and its «сработает» note share one line`).toBe(1);
               }
-            } else {
+            } else if (preset.id === 'deck-handheld') {
               // The Deck stacks the options — the d-pad walks them ↑↓ and ←→ are inert.
               await expect(page.locator('.con-composer--play .con-composer__variants')).toHaveAttribute('data-variant-axis', 'column');
               await expect.poll(() => focusedVariant(page)).toBe(0);
@@ -377,7 +377,7 @@ for (const preset of PRESETS) {
       // BARE deltas: no «было → станет», no note — and therefore ONE line.
       await expect(microbeRow.locator('.action-effect-chip__arrow'), 'no arrow in the row').toHaveCount(0);
       await expect(microbeRow.locator('.action-effect-chip__note'), 'no note in the row').toHaveCount(0);
-      await expectRowOneLine(page, 'standard-1080 · the microbe play');
+      await expectRowOneLine(page, `${preset.id} · the microbe play`);
       // Red's LOSS reads by tone — the spend chassis, never a number pair.
       await expect(microbeRow.locator('[data-forecast-chip="other"].con-forecast__chip--loss')).toHaveCount(1);
       await expectFits(page, '.con-composer--play .con-scroll-area__viewport', 'the work column (microbe play)');
