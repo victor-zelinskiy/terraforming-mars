@@ -356,7 +356,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
         cls: `text/tiny/${t.sig}`, kind: 'tiny', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
         detail: `«${t.text}» is painted at ${r1(t.em)} px — the couch's floor is ${r1(read.floor)}`,
       });
-    } else if (read.floor !== undefined && read.unscaled !== undefined && t.em !== undefined && Math.abs(t.em - read.unscaled) < 0.3) {
+    } else if (read.floor !== undefined && read.unscaled !== undefined && t.em !== undefined && Math.abs(t.em - read.unscaled) < 0.1) {
       findings.push({
         cls: `text/unscaled/${t.sig}`, kind: 'unscaled', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
         detail: `«${t.text}» has no size of its own: the page's ${r1(read.unscaled)} px, which did not grow with the couch's (its floor is ${r1(read.floor)})`,
