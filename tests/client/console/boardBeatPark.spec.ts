@@ -115,6 +115,32 @@ describe('boardBeatPark', () => {
     drawnCardsState.events.splice(0);
   });
 
+  it('A STEP OF THE DRAIN THAT THROWS ENDS THE DRAIN: the board is let go at once, never at the hold\'s ceiling', async () => {
+    const off = registerBoardBeatStoryMember('spec:throws', {
+      busy: () => true,
+      quiet: () => {
+        throw new Error('a member threw while it was asked for its quiet');
+      },
+    });
+    const warn = console.warn;
+    const error = console.error;
+    console.warn = () => {};
+    console.error = () => {};
+    try {
+      watchable = false;
+      noteBoardScaleAdvance(gameWith({venusScaleLevel: 6}), gameWith({venusScaleLevel: 8}));
+      watchable = true;
+      drainBoardBeatsIfDue();
+      expect(boardBeatParkState.draining).to.equal(true);
+      await elapse(consoleMotionMs(BOARD_BEAT_SETTLE_MS) + consoleMotionMs(BOARD_BEAT_SCALE_MS) + 64);
+      expect([boardBeatParkState.draining, boardBeatParkState.scaleStory, boardBeatParkPending()]).to.deep.equal([false, false, false]);
+    } finally {
+      console.warn = warn;
+      console.error = error;
+      off();
+    }
+  });
+
   it('is INERT without a registered probe', () => {
     resetBoardBeatPark(); // drops the probe too
     noteBoardScaleAdvance(gameWith({venusScaleLevel: 6}), gameWith({venusScaleLevel: 8}));

@@ -70,6 +70,8 @@ const FOCUS_MIN_AGE_MS = 3_000;
  * that is merely busy must be reported as slow, never as empty.
  */
 const LAN_PROBE_TIMEOUT_MS = 6_000;
+/** …and the app's OWN server's: the refresh is ONE flight, so a local answer that never comes keeps every later ask waiting. */
+const LOCAL_LOBBY_TIMEOUT_MS = 12_000;
 /** Consecutive failures before a still-advertised host's rows are dropped. */
 const LAN_STALE_TOLERANCE = 3;
 /** How long a freshly-arrived row is marked «новая». */
@@ -422,13 +424,29 @@ function joinableQuery(name: string, status: JoinableGameStatus): string {
   return `?name=${encodeURIComponent(name)}` + (status === 'active' ? '' : `&status=${status}`);
 }
 
-/** The app's OWN server (host mode: the embedded one; remote: the hosted one). */
+/**
+ * The app's OWN server (host mode: the embedded one; remote: the hosted one). BOUNDED, as its twins are (`fetchFrom` below,
+ * `campaignsState.refreshLocalCampaigns`): a server that took the request and never answered left the refresh in flight for
+ * the life of the page, and every later ask — the player's own «refresh» — was handed the same silence.
+ */
 async function fetchLocal(name: string, status: JoinableGameStatus): Promise<Array<JoinableGameSummary>> {
-  const res = await fetch(apiUrl(paths.API_GAMES_JOINABLE) + joinableQuery(name, status));
-  if (!res.ok) {
-    throw new Error(`joinable: ${res.status}`);
+  const controller = new AbortController();
+  let timedOut = false;
+  const disarm = consoleAppScope().guarantee(LOCAL_LOBBY_TIMEOUT_MS, 'the app\'s own lobby answer', () => {
+    timedOut = true;
+    controller.abort();
+  });
+  try {
+    const res = await fetch(apiUrl(paths.API_GAMES_JOINABLE) + joinableQuery(name, status), {signal: controller.signal});
+    if (!res.ok) {
+      throw new Error(`joinable: ${res.status}`);
+    }
+    return await res.json() as Array<JoinableGameSummary>;
+  } catch (err) {
+    throw timedOut ? new Error($t('no answer')) : err;
+  } finally {
+    disarm();
   }
-  return await res.json() as Array<JoinableGameSummary>;
 }
 
 function apiBaseOf(address: string, port: number): string {

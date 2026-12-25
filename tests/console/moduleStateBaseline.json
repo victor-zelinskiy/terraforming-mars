@@ -233,7 +233,7 @@
   "src/client/console/tilePlacement/placementMove.ts": 1,
   "src/client/console/tilePlacement/remoteRevealHold.ts": 2,
   "src/client/console/tilePlacement/tileMoveRecords.ts": 1,
-  "src/client/console/transport/gameTransport.ts": 4,
+  "src/client/console/transport/gameTransport.ts": 3,
   "src/client/console/transport/pressUnwind.ts": 1,
   "src/client/console/transport/submitTicket.ts": 1,
   "src/client/console/waitGraph/waitGraph.ts": 9,

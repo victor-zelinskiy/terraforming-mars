@@ -1,461 +1,458 @@
 {
   "src/client/components/admin/GameOverview.vue#deleteGame#deleting.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A refusal lowers it, the catch lowers it for a network error or a throw, and a success emits «deleted», on which the parent drops the row, and the flag with it, from its keyed list."
   },
   "src/client/components/board/ArcScaleMarkerChip.vue#<module>>watch@2#justClaimed.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The next line arms an 1.1 s timer in the chip's own flow that lowers it; nothing cancels that timer, and only the chip's unmount drops it, taking the ref with it."
   },
   "src/client/components/BoardSpace.vue#refreshMarkerPlacement#cathedralPlacing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A timer of the cell's own flow lowers it (landing + 40 ms); only the cell's unmount drops that timer, and the ref dies with the instance; every new look at the marker cancels the old timer and either lowers the flag or arms its own."
   },
   "src/client/components/BoardSpace.vue#refreshNomadPlacement#nomadPlacing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A timer of the cell's own flow lowers it (landing + 40 ms); only the cell's unmount drops that timer, and the ref dies with the instance; every new look at the camp cancels the old timer and either lowers the flag or arms its own."
   },
   "src/client/components/card/CardZoomModal.vue#startAnimGuard#animating.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The guard is lowered by a `flow.after` of the slide's length armed in the same call and re-armed by every step; the timer is dropped only when the viewer unmounts, and the ref dies with it."
   },
   "src/client/components/console/campaign/ConsoleCampaignMap.vue#<module>>onSceneRevealed#revealPlaying.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Raised once per page, with its own `flow.after(2600)` armed on the next line and never cancelled; the timer is lost only with the map's own scope, and the ref dies with the map."
   },
   "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#commitSheet#sheetCommitted.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A fact of the sheet being committed: its one reader is the sheet, unmounted when the commit folds it, and openSheet lowers the flag (:629) before it mounts the next one."
   },
   "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#commitSheet#sheetStamping.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by a 620 ms timer of the picker's own scope, armed in the same turn and cancelled by nobody; the timer is lost only with the component, and the flag is that component's ref."
   },
   "src/client/components/console/campaign/ConsoleCarryoverPicker.vue#openSheet#sheetHeroHeld.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both waits before the lowering are bounded and never reject (whenPainted 400 ms; flyTo: 40 measured frames, then a flight ended by a session guarantee), and the line after them lowers it whether or not a card flew."
   },
   "src/client/components/console/cardDeal/ConsoleDraftTray.vue#<module>>nextTick@2#pulsing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot CSS accent: the timer that lowers it is armed in the same callback that raises it, a new pulse lowers it first, and the scope that could drop the timer is the component's own, which takes the ref with it."
   },
   "src/client/components/console/colonyTrade/ConsoleColonyTradeLayer.vue#runTrackGlide#markerVisible.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — No marker lowers it at once, the landing's dissolve lowers it, and every other end is the trade's: active falls (its end, abort, ceiling), the watcher runs teardown and teardown lowers it, as does the unmount."
   },
   "src/client/components/console/ConsoleActionComposer.vue#applyRevealGain#revealGainPop.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot class of the composer: its lowering is a 750 ms `flow.after` of the same component, re-armed by a second gain and lowered by `abortRevealFlight`; the timer is lost only with the instance, and the ref dies with it."
   },
   "src/client/components/console/ConsoleActionComposer.vue#beginLedgerRead#colonyBonusPayout.reading#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The read is an `executing` beat (B is `none`, no park), so the composer leaves only with its frame, and the shell's orphan watch (`whenLedgerPayoutOrphanedChanges`) finishes and resets the payout; otherwise the `motionBeat` lowers it."
   },
   "src/client/components/console/ConsoleActionComposer.vue#beginRevealFlight#revealFlightOn.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `runActionRevealFlight` settles at its landing or on the session's guaranteed safety (9 s, no answer included), a missing stage settles at once, and the one thing that kills the flight, `abortRevealFlight`, lowers the flag itself."
   },
   "src/client/components/console/ConsoleActionComposer.vue#flyLedgerRow#colonyBonusPayout.flying#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `runResourceTransfers` never rejects and resolves by its wave's guaranteed safety, the step after it rides `probeTick` (guaranteed); the composer's unmount lowers it, and the hold's `expire` finishes the payout."
   },
   "src/client/components/console/ConsoleActionComposer.vue#openForecastLayer#forecastPulse.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot class: lowered by a 320 ms `flow.after` of the same component with nothing between the raise and the arm; the timer is dropped only when the composer unmounts, and the ref dies with it."
   },
   "src/client/components/console/ConsoleBoardCursor.vue#<module>>watch@2#traveling.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The same callback arms the settle timer in the reticle's flow, and the only thing that cancels it is the next step, which arms its own; only the unmount drops it, and the ref dies with the instance."
   },
   "src/client/components/console/ConsoleEndgameWorkspace.vue#<module>>watch@8#noanim.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered two frames later by a frame callback of the component's scope; a second skip cancels it only to arm it again in the same turn, a page that paints nothing shows no transition, and the ref dies with the component."
   },
   "src/client/components/console/ConsoleEndgameWorkspace.vue#beginOverviewCommit#overviewCommitFx.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch: the teardown that cancels the beat lowers its flag with it."
   },
   "src/client/components/console/ConsoleHandDock.vue#<module>>watch@2#receiving.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot pulse class: each landing cancels the last timer and arms its own 240 ms `flow.after` in the same block; the timer is dropped only when the dock unmounts, and the ref dies with it."
   },
   "src/client/components/console/ConsoleHandSection.vue#<module>>watch@20#turning.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The 420 ms safety armed with every raise (:1786) lowers it when the strip's `transitionend` never comes; that safety is cancelled only by the handler that lowers the flag or by the raise that re-arms it, and it ends with the component."
   },
   "src/client/components/console/ConsoleMaCeremony.vue#showCurrent#visible.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A lifetime timer of the component's flow hides it; the own beat hides after flyMaVp, which returns a kernel span and never rejects; a cancelled timer is always replaced by the next beat's, and an unmount takes the ref with it."
   },
   "src/client/components/console/ConsoleMaCeremony.vue#showQuest#questVisible.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its lifetime timer in the component's flow lowers it, nothing cancels that timer, and showQuest refuses to raise it twice; only the unmount drops the timer, and the ref dies with the instance."
   },
   "src/client/components/console/ConsoleParliamentSection.vue#onStageEnter#stageEntering.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — guardedDescend calls its done exactly once, on completion or by a session guarantee (400 ms scaled + 450), even when a fold kills the unfold; that done lowers the flag and queues the walk again."
   },
   "src/client/components/console/ConsoleParliamentSection.vue#onStageLeave#stageLeaving.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A cancelled leave lowers it at once (onStageLeaveCancelled, :3428); otherwise guardedDescend's done lowers it on the fold's completion or by its session guarantee, and queues the walk again."
   },
   "src/client/components/console/ConsoleParliamentSection.vue#queueWalk#walkQueued.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered as the first line of a probe tick, which is a guaranteed release of the session (the frame or 50 ms, or the session's end), behind a nextTick that cannot reject while the app's errorHandler takes a job's throw."
   },
   "src/client/components/console/ConsolePlayCardConfirm.vue#openForecastLayer#forecastPulse.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot CSS accent: the 320 ms timer that lowers it is armed on the next line, before anything that could throw, and the scope that could drop it is the composer's own, which takes the ref with it."
   },
   "src/client/components/console/ConsoleProtectionMark.vue#<module>>onMounted#entering.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Raised once at the mount and lowered by a 460 ms timer of the mark's own scope, which nobody cancels; the timer is lost only with the mark, and the flag is its ref."
   },
   "src/client/components/console/ConsoleResourcePanel.vue#<module>>watch@4#auxSwapMode.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The same callback arms a 320 ms timer in the panel's flow that lowers it, and only the next seat switch cancels it, to arm its own; only the unmount drops it, and the ref dies with the instance."
   },
   "src/client/components/console/ConsoleRevealOverlay.vue#scheduleEmbedFit#embedFitScheduled.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A frame coalescer: the owned frame lowers it in its first statement, before the fit can throw; a page that does not paint runs it with its next frame, and the frame is dropped only with the component whose ref it is."
   },
   "src/client/components/console/ConsoleRevealOverlay.vue#takeFocused#stagingTake.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The take's `release` runs in its commit and again in a `.finally` of the intake; the intake commits on every path (its own `finally`, the delivery hold's ceiling), and the discard exit resolves by a guaranteed net."
   },
   "src/client/components/console/ConsoleScoreExplorer.vue#playCatEnter#overviewLeaving.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — guardedDescend calls its done once on the timeline's end, on an empty body, or from a session guarantee (620 ms scaled + 450) that outlives a killed tween; the next route change lowers it first, and the ref dies with the component."
   },
   "src/client/components/console/ConsoleScoreExplorer.vue#playTableEnter#catReceding.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — guardedDescend calls its done once on the timeline's end, on an empty body, or from a session guarantee (620 ms scaled + 450) that outlives a killed tween; the next route change lowers it first, and the ref dies with the component."
   },
   "src/client/components/console/ConsoleStartScene.vue#<module>>watch@51#effectLostShown.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The beat's own `flow.after` (:11400) lowers it, and its only cancel is the line that re-arms it in the same watcher; the timer is lost only with the component's scope, and the ref dies with that component."
   },
   "src/client/components/console/ConsoleStartScene.vue#commitSheet#dealGlideArmed.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A refused tender leaves it up, but nobody waits on it: the next change of the page's card count lowers it (`playDealGlide`'s first line), always on another step, which has no remembered slot (`pageSlotRects`), so nothing is held or moved."
   },
   "src/client/components/console/ConsoleStartScene.vue#commitSheet#sheetCommitted.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It is a fact of one sheet, read only while `tenderSheet` stands; every sheet is born in `openSheet`, which lowers it (:7294) before the sheet is mounted."
   },
   "src/client/components/console/ConsoleStartScene.vue#commitSheet#sheetStamping.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The `flow.after` armed on the next line (:7481) lowers it and nothing cancels that timer; it is lost only with the component's scope, and the ref dies with the component."
   },
   "src/client/components/console/ConsoleStartScene.vue#commitSheet#tenderDealArmed.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — No departure flies on these two branches, so any end of the answer (`tenderBusy` falls) arms the 400 ms release (:11208), beside the candidates' `onDone` and the deal's end. It can fall too EARLY: before a covered page's owed deal, 0.8 s after the press."
   },
   "src/client/components/console/ConsoleStartScene.vue#departToDeck#tenderDealArmed.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch: a refusal that landed while the cards still flew was asked once and refused; the release is asked when the answer AND the flight are over."
   },
   "src/client/components/console/ConsoleStartScene.vue#emergeFlight#embedSourceArriving.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — While its token stands, `land()` runs after a reseat that always settles (`guarded`, a session guarantee); every other bump of `seatFlight` (settle, abort, heal, hero's seat) writes the flag itself in the same turn, and an unmount takes the ref."
   },
   "src/client/components/console/ConsoleStartScene.vue#fromSummaryReturn#fitLocked.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its only caller, `backWithReturn`, lowers it in the `finally` around this await (:6163), and every await inside is bounded (`guarded` flights, kernel waits)."
   },
   "src/client/components/console/ConsoleStartScene.vue#handOffSheet#sheetHeroHeld.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It is read only by the sheet, which this same function takes down (`tenderSheet` = undefined) after a flight that always settles; the next sheet sets it anew in `openSheet` and lowers it at its hero's landing."
   },
   "src/client/components/console/ConsoleStartScene.vue#handOffSheet#tenderHandoffActive.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The one await is `flight.flyTo`: bounded measures, then `guarded` (a session guarantee), or an early return when the flight was disposed. It never rejects, and no `return` stands between the raise and the lowering (:7548)."
   },
   "src/client/components/console/ConsoleStartScene.vue#openSheet#sheetHeroHeld.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Every await between is bounded and never rejects (`nextTick`, `whenPainted`, `flyTo` under a session guarantee, also when the flight was disposed), no `return` stands between, and the line after the flight lowers it whatever landed (:7315)."
   },
   "src/client/components/console/ConsoleStartScene.vue#prewarmSummary#summaryPrewarm.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its one caller `toSummaryConvoy` lowers it (`releaseSummaryPrewarm`, :6087) after bounded kernel waits, with no `return` between; only a throw there would strand it (`advanceWithCollect`'s finally does not lower it), and none was found."
   },
   "src/client/components/console/ConsoleStartScene.vue#runMaterialization#matCut.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Every await to the lowering is bounded and never rejects (frames, 30 looks for a still queue, `flyTo` and the dissolve under session guarantees), no `return` stands between, and a scene unmounted mid-way takes the ref with it."
   },
   "src/client/components/console/ConsoleStartScene.vue#runMaterialization#matSwap.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It is lowered on the same line pair as `matCut`, after the same bounded awaits that never reject and with no `return` between; a scene unmounted mid-way takes the ref with it, and its next mount starts it down."
   },
   "src/client/components/console/ConsoleStartScene.vue#runMaterialization#shellUp.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-way fact of the ceremony, not a wait: the shell stands from the swap to the scene's end; it is read only with `mode === 'ceremony'`, and the mode watcher (:11513) lowers it whenever the mode is the wizard's."
   },
   "src/client/components/console/ConsoleStartScene.vue#scheduleFit#fitScheduled.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The frame callback armed on the next line lowers it as its first statement, before any fit can throw; nobody cancels it, a page that does not paint runs it on its first frame, and the scope that would drop it ends with the component."
   },
   "src/client/components/console/ConsoleStartScene.vue#settleFlight#embedSourceArriving.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The await is `reseatCards` (`guarded`: a session guarantee ends it) and the lowering follows it (:10040); the superseded `return` leaves the flag to whoever bumped `seatFlight`, and each of them writes it in the same turn as the bump."
   },
   "src/client/components/console/ConsoleStartScene.vue#settleFlight#embedSourceDeparting.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered on both ends of the settle (:9997, :10042) after a reseat a session guarantee ends; the superseded `return` follows only a bump by the abort, the heal or the hero's seat, which lower it themselves (the seat runs one operation at a time)."
   },
   "src/client/components/console/ConsoleStartScene.vue#stepBackReturn#fitLocked.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its only caller, `backWithReturn`, lowers it in the `finally` around this await (:6163); the one await after the raise is `returnFromDock`, ended by a session guarantee."
   },
   "src/client/components/console/ConsoleStartScene.vue#stepForwardCollect#fitLocked.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its only caller, `advanceWithCollect`, awaits it inside a `try` whose `finally` lowers the flag (:5973), so a throw or a cut here cannot leave it up; the awaits themselves are bounded."
   },
   "src/client/components/console/ConsoleStartScene.vue#syncStageRoom#roomSettling.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both returns it awaits end in `roomComesBack`, a kernel wait met on the timeline's end or interrupt, bounded at a ceiling and cancelled with the scene; neither rejects, so the `.then` that lowers it always runs."
   },
   "src/client/components/console/ConsoleStartScene.vue#toSummaryConvoy#fitLocked.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its only caller, `advanceWithCollect`, awaits it inside a `try` whose `finally` lowers the flag (:5973); the legs it awaits are flights ended by session guarantees."
   },
   "src/client/components/console/ConsoleStatusStrip.vue#<module>>watch@10#celebrating.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by a 3.4 s timer of the strip's own scope; a second show cancels it only to arm it again in the same turn, the timer is lost only with the strip, and only a one-shot class reads the flag."
   },
   "src/client/components/console/ConsoleStatusStrip.vue#<module>>watch@4#turnBurst.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by a 2.6 s timer of the strip's own scope; a new turn cancels it only to arm it again in the same turn, the timer is lost only with the strip, and only a one-shot class reads the flag."
   },
   "src/client/components/console/ConsoleStrategyRail.vue#flushSeals#flushing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The run's last beat lowers it in its first statement; the only place that cancels the rail's beats is `reseed`, which lowers it in the same call, and an unmount takes the ref with the timers."
   },
   "src/client/components/console/ConsoleTaskHost.vue#scheduleFit#fitScheduled.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The frame callback armed on the next line lowers it as its first statement, before the fit can throw; nobody cancels it, and the scope that would drop it ends with the component."
   },
   "src/client/components/console/ConsoleValueBadge.vue#firePulse>nextFrame#pulsing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot CSS accent: the timer that lowers it is armed in the same frame callback that raises it, two changes in one frame arm two timers that both lower it, and the component's scope dies together with the ref."
   },
   "src/client/components/console/draft/ConsoleDraftWorkspace.vue#<module>>nextTick@3#shelfPulsing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Raised in the same tick that arms its 680 ms timer in the workspace's flow; a new pulse cancels the old timer, lowers the flag and arms its own; only the unmount drops the timer, and the ref dies with the instance."
   },
   "src/client/components/console/draft/ConsoleDraftWorkspace.vue#beginPassExit#passingActive.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The same synchronous call arms its timer in the workspace's flow (~1.2 s + stagger), and only the next pass exit cancels that timer, to arm its own; the next packet's resetPickState lowers it too, and the ref dies with the instance."
   },
   "src/client/components/console/foundation/ConsoleCardAlbum.vue#<module>>watch@2#turning.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by the strip's transitionend or, when none comes, by a 420 ms timer of the album's scope armed in the same turn; only a will-change class reads it, and it dies with the album."
   },
   "src/client/components/console/foundation/ConsoleScrollArea.vue#measure#measurePending#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The owned frame it asks for lowers it on its first line, before anything can throw; a page that does not paint only delays that frame, and the one road that drops it is the scroll area's own unmount, where the variable goes too."
   },
   "src/client/components/console/menu/ConsoleAdminRollback.vue#doRollback#dirty.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Not a busy flag but a fact («a rollback was made, the list is old»): it stands by design until `backToList` consumes it, nothing waits on it, B works while the history reload hangs, and a re-opened tool re-asks the list on mount."
   },
   "src/client/components/console/menu/ConsoleMenuZoomHost.vue#closeViewer#zoomClosing.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `playZoomClose` resolves by its session guarantee and an open dialog always answers `close()` with the event that unwinds; a dialog not yet shown takes the cancel branch, and a viewer cleared from outside is unwound by the card watch."
   },
   "src/client/components/console/menu/ConsoleMenuZoomHost.vue#closeViewer#zoomFlight.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Raised beside `zoomClosing` and lowered with it in `onCardZoomClosed`: the close flight resolves by its session guarantee, the open dialog's `close` event unwinds, and a viewer cleared from outside is unwound by the card watch."
   },
   "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#accessReturn#f.voteLeaving#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `guardedDescend` calls `done` exactly once, by completion or its session guarantee, even after the episode is killed; the access hold's `expire` lowers it too, and the section's teardown resets the whole flow."
   },
   "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#closeVote#f.voteLeaving#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `guardedDescend` calls `done` exactly once, by completion or its session guarantee (motion + 450 ms), even when another phrase kills the leave; an unmeasurable root is done at once, and the section's teardown resets the flow."
   },
   "src/client/components/console/parliament/ConsoleParliamentVoteMode.vue#openVote#f.voteEntering#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `guardedDescend` calls `done` exactly once, by completion or its session guarantee, even after a kill; `closeVote` lowers it on B, and the section's teardown resets the whole flow record."
   },
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#onCloseSettled#unfolded.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It says the floor stands open, not that something is awaited: a view that stays keeps it up by meaning, and a transition that ends busy is settled by `runTransition`, which closes the view, and the ref dies with it."
   },
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#onOpenSettled#state.frameOn#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It says the frame is assembled for as long as the category stands open: `requestClose` lowers it, and every other end (settled closed, the overlay's unmount, a seat switch, the session) runs `resetPlayedCategoryView`."
   },
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#playClose#state.holdCards#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The return flight is a bounded kernel wait that lands or snaps; a run that ends busy or failed goes to `settleWithoutFlight`, and a view that leaves takes `resetPlayedCategoryView` with it: each lowers the hold."
   },
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#playOpen#state.holdCards#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The lift is a bounded kernel wait that lands or snaps; a run that ends busy or failed goes to `settleWithoutFlight`, and a flight killed with its view is reset by whoever took the view away (`resetPlayedCategoryView`)."
   },
   "src/client/components/console/played/ConsolePlayedCategoryView.vue#unfoldFloor#unfolded.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It says the floor stands open: it is raised only while the phase is still `opening` / `open`, the close and a reversed open lower it, and on every other end the view unmounts and the ref dies with it."
   },
   "src/client/components/create/premium/submitCampaign.ts#submitPremiumCreateCampaign#createGameState.creating#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch on a silent server: the request is bounded (`createRequest.postCreation`), and the catch lowers it; on success the page is left with it up, by design."
   },
   "src/client/components/create/premium/submitCreateGame.ts#submitPremiumCreateGame#createGameState.creating#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch on a silent server: the request is bounded (`createRequest.postCreation`), and the catch lowers it; on success the page is left with it up, by design."
   },
   "src/client/components/desktop/steamShortcutState.ts#addToSteam#steamShortcutState.busy#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both ends of the bridge call lower it (then and catch), and the main process handler catches its own throw and answers {ok: false}; while the call is in flight the flag says exactly that."
   },
   "src/client/components/draggable.ts#scheduleFlush#gesture.rafScheduled#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It lives in the gesture object, which every pointerdown makes anew and every pointerup drops; the owned frame lowers it, and a frame lost with the session ends with that gesture (the module has no caller left at all)."
   },
   "src/client/components/feedback/EnergyConversionOverlay.vue#scheduleMeasure#scheduled.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A frame coalescer: the owned frame lowers it in its first statement, before the measure; a page that does not paint runs it with its next frame, and the frame is dropped only with the component whose ref it is."
   },
   "src/client/components/feedback/HazardCleanupOverlay.vue#scheduleMeasure#scheduled.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The callback handed to the next frame (or the next tick) lowers it as its first statement, before `measure` can throw; nobody cancels it, and the scope that would drop it ends with the component."
   },
   "src/client/components/gamepad/GamepadFocusRing.vue#<module>>nextTick#deniedFlash.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot CSS accent: the timer that lowers it is armed in the same callback that raises it, on the page's scope (the ring stands outside the shell), a new refusal lowers it first, and the ref dies with the component."
   },
   "src/client/components/GamesOverview.vue#bulkDeleteSelected#bulkDeleting.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Every await of the loop stands inside a try whose catch only notes the failed id, the loop has no return, and the line after it lowers the flag; the ref dies with the page."
   },
   "src/client/components/journal/journalDataSource.ts#fetchLogs#state.loading#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Data, a refusal, bad JSON and a network error each lower it; only an abort does not, and an abort comes from a newer fetch of the same source, which lowers it at its own end, or from dispose(), where the panel's source dies."
   },
   "src/client/components/mainMenu/lobbyState.ts#refreshLobby#lobbyState.refreshing#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch on a silent local server: `fetchLocal` is bounded like its two twins, and the flight's end lowers it."
   },
   "src/client/components/PlayerCubePlayground.vue#replay#animateIn.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The 700 ms `flow.after` armed in the same call lowers it and nothing cancels it; the timer and the ref end together with this developer's page, and no part of a game reads it."
   },
   "src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue#boardBeatParkState.draining#split": {
-    "reason": "READ — the field's case (CI #187 / #189: `draining` stood 35 s with nothing under it): raised here, lowered only at the ends of the settle → members → batch chain and by `releaseBoardScaleForScene` / `releaseBoardBeatPark` — never in a `finally`, never as a run's life; a road of the chain that ends without its lowering (the settle's wait refused as a `cycle` returns before it schedules anything) leaves it up to the session's end. Owed: the drain becomes a run whose `flag` it is"
+    "reason": "READ, CURED 2026-12-25 — the field's case (CI #187 / #189): each step is armed by the one before it, so a step that throws, or a settle whose wait was refused, had no next. A throwing step releases the park (`schedule`), a refused wait goes on, and a run that ends under it is `orphaned` into the same release."
   },
   "src/client/console/boardBeatPark.ts#drainBoardBeatsIfDue>scheduleSettle#boardBeatParkState.batchHeldByDrain#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It stands only inside a drain: releaseBatch lowers both, the members' wait is bounded, and every cut of the drain's timers (the scene's release, the park's release, the session's end) lowers it; the drain hold's ceiling releases the park."
   },
   "src/client/console/boardBeatPark.ts#releaseBoardScaleForScene#boardBeatParkState.scaleStory#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its timer belongs to the run this flag itself keeps open; whoever cancels it takes the flag over (a new drain writes it and ends it, a second release re-arms it, the park's release and the session's end lower it), and the hold's ceiling releases it."
   },
   "src/client/console/cardFlight/placeReads.ts#listen#listening#split": {
-    "reason": "not yet read — stage 3 worklist (landed with the motion-continuity series, dfd0b09898, before this guard)"
+    "reason": "READ — The microtask either puts the pass on GSAP's ticker or lowers it, the pass (its reads are caught) lowers it as it leaves with its last place, the session's end resets it, and a flight without the pass still reads its place directly."
   },
   "src/client/console/cardReaction/cardReactionDirector.ts#waitAttachedQuiet#cardReactionState.waitingOnOther#split": {
-    "reason": "not yet read — stage 3 worklist"
-  },
-  "src/client/console/cardReaction/cardReactionDirector.ts#waitBoardScenesOwedQuiet#cardReactionState.waitingOnOther#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The last wait of the chain: runStandalone lowers it in the same resumed turn, the cut lowers it otherwise; raised again between rivals it is read by nobody (the reader asks phase `waiting`), and the next chain lowers it as it starts."
   },
   "src/client/console/cardReaction/cardReactionDirector.ts#waitDecisionClear#cardReactionState.waitingOnOther#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Only the attached-host wait, another «other» wait, follows it before runStandalone lowers the flag in the same resumed turn; past its 6 s bound it returns the same way, and a cut or an orphaned run lowers it in cutCardReactions."
   },
   "src/client/console/cardReaction/cardReactionDirector.ts#waitHydroStoryQuiet#cardReactionState.waitingOnOther#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The waits after it (the decision, the attached host) are «other» waits too, and when neither stands runStandalone lowers the flag in the same resumed turn; the 12 s bound returns the same way, and the cut lowers it otherwise."
   },
   "src/client/console/cardReaction/cardReactionDirector.ts#waitRatingStoryLoop#cardReactionState.waitingOnOther#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It runs after the blocking wait, so only «other» waits (hydro, decision, attached host) can follow; with none standing runStandalone lowers the flag in the same resumed turn, on the bound as on the touchdown, and the cut lowers it otherwise."
   },
   "src/client/console/cellResource/cellResourceBeat.ts#run#cellResourceState.degraded#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-way confession, not a gate: «a beat of this session degraded», lowered by the session's own reset (sessionState 'cell-resource-beat'); no product code reads it."
   },
   "src/client/console/colonyCity/consoleColonyCity.ts#play#colonyCityState.counted#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A fact of the landing: the arm, begin, disarm and clearColonyCity at the landing's HOME lower it; a watcher's landing leaves it up, but only the viewer's own Nova City door reads it, and a game holds one Nova City."
   },
   "src/client/console/colonyCity/consoleColonyCity.ts#playCube#colonyCityState.cubeOn#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — play is always followed by end() in its finally, and end lowers it (:365), as do abort through end and the next begin; the cube's beats end on a session guarantee, and the layer shows nothing once the run's live flag is down."
   },
   "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#colonyRosterState.docked#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A final pose, not a wait: up from the dock until the landing folds the stage home, whose landingEnd(clearColonyRoster) runs in a finally; a refusal lowers it in disarmColonyRoster, and the next arm lowers it before its own ceremony."
   },
   "src/client/console/colonyRoster/consoleColonyRoster.ts#playOnStage#colonyRosterState.seatGone#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A final pose, not a wait: up from the seat's leave until the landing folds the stage home, whose landingEnd(clearColonyRoster) runs in a finally; a refusal lowers it in disarmColonyRoster, and the next arm lowers it before its ceremony."
   },
   "src/client/console/colonyTrade/consoleColonyTrade.ts#runColonyTradeRewards#ctx.rewardsKicked#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-way «kicked once» of the transaction, up by design until its end: both readers also need the live trade, and armColonyTrade, the only way to a live trade, lowers it; abortColonyTrade lowers it as well."
   },
   "src/client/console/consoleLayoutProfile.ts#installConsoleLayoutProfile>addEventListener#rafPending#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A frame coalescer owned by the page's scope, which lives as long as the module does: the frame lowers it in its first statement, before the recompute, and a page that does not paint runs it with its next frame."
   },
   "src/client/console/consoleModeState.ts#retryOnTrustedGesture#fullscreenRetryArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It says exactly «the two window listeners stand»: they are removed in one place, the first trusted gesture, which lowers it in the same turn; `window` never leaves the page and nothing waits on the flag."
   },
   "src/client/console/consoleWorkspaceStack.ts#currentStretch#stretchScheduled#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered unconditionally in the microtask queued on the next line: a resolved promise always runs it, no scope owns it that could drop it, and nothing in it can throw before the lowering."
   },
   "src/client/console/conWsPresenceBridge.ts#queueScan#scanQueued#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The next microtask always runs, and scan lowers the flag as its first line, before the return it takes when the root is gone; no owner, abort or throw stands between the raise and that line."
   },
   "src/client/console/fieldRecorder.ts#FieldRecorder.persist#this.persistQueued#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The write is a guarantee of the page's scope, called once at 250 ms or when that scope ends, and it lowers the flag on its first line, before the storage write, whose throw is caught."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandCloseEpisode#building#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both awaits (nextTick, the bounded settledPaint) always resolve; installEpisode lowers it, a superseding build owns it from then on, and resetHandReveal (the session's end too) lowers it as it bumps the epoch; only pure geometry stands between."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandCloseEpisode#handRevealState.holdSlots#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The installed flight ends on its driver, its progress safety, a resize or the session's end (forgetOrphan -> finishInstant), and both close finalizers lower it; a build cut by a reset is lowered by clearAlbumPresentation."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#building#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — nextTick and the bounded settledPaint always resolve, measureAfter answers an empty list for an unmounted album, and installEpisode or resetHandReveal lowers it; no other build starts under it (every caller asks isHandRevealEpisodeRunning)."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#handRevealState.filterActive#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — finalizeFilter lowers it on the driver, the progress safety, a resize and the session's end, and resetHandReveal clears it; an open or close, which would not lower it, is refused while a filter is built or flies."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandFilterEpisode#handRevealState.holdSlots#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A filter never turns back, so finalizeFilter is its one end and lowers it on the driver, the progress safety, a resize and the session's end; a build cut by a reset is lowered by clearAlbumPresentation."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandOpenEpisode#building#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both awaits (nextTick, the bounded settledPaint) always resolve; installEpisode lowers it, a superseding build owns it from then on, and resetHandReveal (the session's end too) lowers it as it bumps the epoch; only pure geometry stands between."
   },
   "src/client/console/handDock/handRevealDirector.ts#runHandOpenEpisode#handRevealState.holdSlots#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Both open finalizers lower it and the flight reaches one on its driver, its progress safety, a resize or the session's end; a hand that leaves mid-build turns the flight home, and a reset lowers it through clearAlbumPresentation."
   },
   "src/client/console/hydroMarker/consoleHydroMarker.ts#armClaimNet#claimNetArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A diagnostics mirror nothing waits on: its own timer lowers it, clearClaimNet lowers it at the handoff, and every other end of the marker's run (a recall, the session's end) goes through abortHydroMarker, which clears it first."
   },
   "src/client/console/hydroMarker/consoleHydroMarker.ts#armPlanProgressNet#planNetArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A diagnostics mirror nothing waits on: its own timer lowers it, a pause, the walk's finalize and the recall each call clearPlanProgressNet, and the run ends only through the last two (the session's end recalls)."
   },
   "src/client/console/hydroMarker/consoleHydroMarker.ts#startNextLeg#claimed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — It only says «this glide's transport gate is spent»: both arms lower it before raising the glide that reads it, the walk's finalize and the recall (the 30 s plan net, the session's end) lower it too, and at rest nobody reads it."
   },
   "src/client/console/nomads/consoleNomadMove.ts#flyRemoteHop#nomadMoveState.remoteActive#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Each hop is a kernel run that never rejects, its carry bounded and aborted past the bound; the drain's `finally` lowers the flag, a parked next hop lowers it, and the abort (session, hold ceiling) lowers it with the epoch."
   },
   "src/client/console/parliament/sittingDirector.ts#flipPlaques#sittingMotion.swapping#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The flip's own timeline lowers it at its end, also with no tile to move and also past the hold's ceiling (that does not kill it); every cut (`killSittingMotion`: unmount, close, a new play) runs `runState.kills`, which lower it too."
   },
   "src/client/console/planetFocus.ts#beginPlanetFocusExit>schedule@2#planetFocusState.arcsReturning#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The arcs' return is a guaranteed release of the session (its time or the session's end), and whoever disarms it, a new entry or a reset through `clearExitTimers`, lowers the flag in the same call."
   },
   "src/client/console/planetFocus.ts#beginPlanetFocusExit>schedule@2#planetFocusState.storyReady#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered with the arcs' return, a guaranteed release of the session, and whoever disarms that release (a new entry, a reset, the hold's `expire`) goes through `clearExitTimers`, which lowers it in the same call."
   },
   "src/client/console/played/consolePlayedHero.ts#endPlayedHero#playedHeroState.revealed#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Up from the reveal to the play's end: every await after it is a bounded kernel wait or guarantee that never rejects and ends in finish(), which lowers it; an early return means an abort or the next arm already did; the played-hero hold's ceiling aborts."
   },
   "src/client/console/played/consolePlayedHero.ts#endPlayedHero#playedHeroState.told#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — After it only the skippable pause (a session guarantee), the return beat (withSafety), the bounded absorbs and the close stand; then finish() lowers it, and every early return is an abort or a new arm that has lowered it already."
   },
   "src/client/console/played/consolePlayedHero.ts#executeFlight#playedHeroState.awaitingTarget#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The awaited place is a bounded wait of the hero's run and its measure's throw is caught; when the play is not this one any more the abort or the next arm has lowered it, and finish() / abort lower it on every other end. A probe's word only."
   },
   "src/client/console/played/consolePlayedHero.ts#executeFlight#playedHeroState.tableOpen#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The table stands for the transaction: endPlayedHero closes it, finish() and abortPlayedHero() lower it, and the abort is run by a refusal, the session's end, the run's orphaned end and the played-hero hold's 35 s ceiling."
   },
   "src/client/console/played/consolePlayedHero.ts#openGateForPayBack#payingFromStandingCard#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — endPlayedHero lowers it before it gives the lift its go; a pay-back that never starts (8 s) or never ends (20 s) is lowered here after raceCeiling, which never rejects; no standing card, an abort, a finish and the next arm lower it too."
   },
   "src/client/console/played/consolePlayedHero.ts#runStagedPlayedLanding#claimed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-shot of the arm, up by design until the next one: its only reader also asks `active`, which only armPlayedHero raises, and that very call lowers `claimed` first, so a consumed arm can hide no later play."
   },
   "src/client/console/session/pressState.ts#set#sweepArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — sweepUnbound lowers it in its first statement and runs in the microtask queued on the next line, which no scope can drop; the session's end lowers it as well."
   },
   "src/client/console/settledColumn.ts#SettledColumn.around#this.scheduled#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered as the first line of the nextTick callback, before play can throw; a job's throw goes to the app's errorHandler, so the flush promise it rides does not reject, and stop() leaves it to run."
   },
   "src/client/console/shell/placementController.ts#drainBoardBeats#boardBeatDrainWaitArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — waitConsoleQuiet resolves on every end (quiet, the board no longer watchable, its 20 s ceiling, the session's end) and its continuation lowers the flag first; behind a player's own reveal it waits for the take on purpose, and a quiet board drains past it."
   },
   "src/client/console/shell/stagedController.ts#beginStagedPlayLanding#stagedLandingInFlight.value#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Every await of the ritual settles (its beats and looks are bounded, the hosts' measure and peek are caught, the run's safety aborts it) and both ends lower the flag; it is a `scopedState`, so the session's end lowers it too."
   },
   "src/client/console/shell/viewerController.ts#zoomSwap#zoomSwapping.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — `playZoomSwap` resolves by a session guarantee at `motionMs(320) + 500` whatever becomes of its tweens (killed, a page that does not paint), and every close of the viewer lowers it as well (:693)."
   },
   "src/client/console/shell/workspaceController.ts#collapseWorkspace#collapseOwedOnTokens#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — surfaceClear resolves on the tokens' landing, at its 9 s ceiling or at the session's end (a kernel guarantee), and the first statement after it lowers the flag, before anything that could refuse or throw."
   },
   "src/client/console/startSeat.ts#take>operation#starting.value#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The operation wraps its run in a try/catch and hands the turn over after it on every road (thrown, superseded, nothing flown); each wait of the scene's flights is bounded, and the watchdog's reset lowers it and starts a new era."
   },
   "src/client/console/terraformedScene/terraformedScene.ts#play#terraformedSceneState.receded#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Every early `return` is behind `!alive()`, true only once `endTerraformedScene` has set the phase to idle and lowered it; a throw goes to the `catch`, which calls it too, and so do the hold's ceiling, the run's orphan and the session's reset."
   },
   "src/client/console/terraformedScene/terraformedScene.ts#play#terraformedSceneState.returning#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — One kernel beat stands after the raise; then `endTerraformedScene('concluded')` lowers it, and the only `return` between needs a scene already ended by that same function, which the catch, the hold's ceiling and the session's reset call as well."
   },
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts#runRemoteCityPayoutBeat#cityPayoutState.degraded#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A verdict, not a wait: the last scene's «it could not be shown», kept for a probe until the next scene lowers it at its start; the phase and the holds end apart from it, and nothing in the product waits on it."
   },
   "src/client/console/tilePlacement/consoleRemotePlacement.ts#degradeMove#remotePlacementState.moveDegraded#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The 60 ms span never rejects, and the one road that skips the lowering is an epoch moved by abortRemotePlacements, whose clearRemoteStage has already lowered it; the drain's `finally` clears the stage as well."
   },
   "src/client/console/tilePlacement/consoleRemotePlacement.ts#moveRemote#remotePlacementState.move#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — An abort moves the epoch and lowers it in clearMoveStage, a carry that never settles is cut by the landing's safety into that abort, and a landing that throws is its run's failed end: the drain's `finally` clears the stage."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#bonusesHovering#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by finish (:2051), by abort (:1998) and by the next arm (:571); its one reader runs only inside the live placement that raised it, so a value left by a scene that threw is reset before anybody asks again."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#cubeHeld#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Raised after the flight's last early return; a throw after it frees the gate, so the commit's finish drops the cube (:2046), an abort rests it (:1992), and the cube's own phase is dropped by a session guarantee in 10 s."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#executeApproach#tilePlacementState.moveDegraded#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A probe's witness and no gate: clearMoveScene lowers it at finish, at abort and at the next arm (:2198), and its only reader is an attribute of the layer."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#runDeparture#cubeHeld#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The landing that follows drops the cube at the proxy's handoff (:1053), a landing with no proxy leaves it to finish (:2046), an abort mid-lift rests it (:1992); the cube's phase has its own 10 s session guarantee besides."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#runMove#bonusesHovering#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered by finish (:2051), by abort (:1998) and by the next arm (:571); an abort mid-carry lowers it before the move's early return, and its one reader runs only inside the live placement."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#runMove#tilePlacementState.moveDegraded#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A probe's witness and no gate: the degraded move still goes on to finish, whose clearMoveScene lowers it (:2198), as do an abort and the next arm; nothing in the product waits on it."
   },
   "src/client/console/tilePlacement/consoleTilePlacement.ts#runTierDescent#cubeHeld#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Its early returns stand on active being down, which only abort or finish brings, and both lower it (:1992, :2046); the director's beats end on a session guarantee, so the descent always reaches its own drop (:1187)."
   },
   "src/client/console/transport/gameTransport.ts#fetchPlayerInput>then#transportState.responseArrived#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A one-way fact of ONE request: every reader asks it only together with requestInProgress, which the submit scope's end lowers on every road, and the next submit lowers it before its own fetch."
   },
   "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.conversion#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch on a throw before the commit: every hold falls in the submit scope's own defer (`lowerTransportHolds`)."
   },
   "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.hazardCleanup#unguarded": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ, CURED 2026-12-25 — it was a latch on a throw before the commit: every hold falls in the submit scope's own defer (`lowerTransportHolds`)."
   },
   "src/client/console/transport/gameTransport.ts#presentAnswer#transportHolds.tilePlacement#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The three preview raises are lowered in the `finally` around the bounded sleep; the ring's raise is handed at once to gate('tilePlacement') without keep, whose run never rejects, is bounded at 45 s and lowers the hold on every outcome."
   },
   "src/client/console/transport/pressUnwind.ts#armSweep#sweepArmed#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The sweep is a microtask of an already resolved promise, which always runs, and lowers the flag in its first statement, before anything that could throw; the session's reset lowers it too."
   },
   "src/client/diagnostics/diagnosticsNotice.ts#interceptDevNoticeIntent#devNoticeView.holding#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — The hold's timer stands in the page's scope, which never ends, and lowers it at the threshold even if the release never comes (a pad unplugged); the release and `acknowledgeDevNotice` lower it earlier."
   },
   "src/client/diagnostics/diagnosticsSurface.ts#copyEntry#diagSurfaceState.copied#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — A label raised AFTER the awaits; its 2.2 s timer belongs to the page's scope, which no game's end takes back, and opening the surface or another record lowers it too."
   },
   "src/client/gamepad/focusEngine.ts#scheduleSync#syncScheduled#split": {
-    "reason": "not yet read — stage 3 worklist"
+    "reason": "READ — Lowered as the first line of a window animation frame that nobody cancels; a page that does not paint only delays it to its first frame, and the 400 ms validity tick re-measures the focus without asking the flag."
   }
 }
