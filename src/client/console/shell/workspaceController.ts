@@ -13,7 +13,7 @@ import {ConsoleSheetRow} from '@/client/components/console/consoleSheetTypes';
 import {maFocusState} from '@/client/console/consoleMaFocus';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {firstActionBeatInFlight} from '@/client/console/startFirstAction';
-import {workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceSetAsideAsked, workspaceSetAsideRefused, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind, workspaceLookBesideYieldedFlow, workspaceStackBack} from '@/client/console/consoleWorkspaceStack';
+import {goBoardHome, workspaceKindSpec, enterWorkspace, leaveWorkspace, pushWorkspaceFrame, workspaceFrameIndex, workspaceFrameRenders, workspaceFrameAnywhere, workspaceFrameKnown, workspaceFrameParked, workspaceReturnsFromBoard, workspaceSetAsideAsked, workspaceSetAsideRefused, workspaceStackCollapsed, workspaceStackState, FrameAnchor, WorkspaceFrameKind, workspaceLookBesideYieldedFlow, workspaceStackBack} from '@/client/console/consoleWorkspaceStack';
 import {taskFor} from '@/client/console/consoleTaskRouter';
 import {noteSittingDoorRefused, supersedeLookAsideForSitting} from '@/client/console/parliament/sittingRise';
 import {resetStdProjectsFlow} from '@/client/console/consoleStdProjects';
@@ -82,6 +82,7 @@ export type WorkspacePort = {
   readonly playerView: PlayerViewModel,
   frameAnchorIsDead(anchor: FrameAnchor): boolean,
   finishedOverFreeTurn(): boolean,
+  finishedUnderAnotherQuestion(): boolean,
   railPlayer: UnwrapRef<RailController['railPlayer']>,
   restoreDeferredTask: UnwrapRef<MandatoryController['restoreDeferredTask']>,
   settleHydroResolution: UnwrapRef<HydroController['settleHydroResolution']>,
@@ -320,6 +321,13 @@ export function createWorkspaceController(shell: WorkspacePort) {
           }
         });
       }
+      return;
+    }
+    // A FINISHED SCREEN IS LEFT, NOT SET ASIDE (`finishedUnderAnotherQuestion` — #468–#475 · #399): the server asks something
+    // answered elsewhere and nothing here is owed. The question's own way back — a park, the plate — is left as it stands.
+    if (shell.finishedUnderAnotherQuestion()) {
+      resetConsoleActionComposerUi();
+      goBoardHome();
       return;
     }
     // THE HAND GOES HOME PHYSICALLY. Collapsing a stack whose visible step

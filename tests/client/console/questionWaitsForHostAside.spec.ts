@@ -88,7 +88,7 @@ describe('a question whose host is aside for the board waits for it (#399)', () 
       waitingFor: {type: 'option', title: 'x', buttonLabel: 'x', parliamentPhasePrompt: {stage: 'assembly'}},
     }) as unknown as PlayerViewModel;
     const workspace = () => createWorkspaceController({
-      playerView: asksTheSitting(), finishedOverFreeTurn: () => false, frameAnchorIsDead: () => false,
+      playerView: asksTheSitting(), finishedOverFreeTurn: () => false, finishedUnderAnotherQuestion: () => false, frameAnchorIsDead: () => false,
     } as unknown as WorkspacePort);
 
     it('B closes it: nothing is set aside, and the sitting comes back as it was', () => {

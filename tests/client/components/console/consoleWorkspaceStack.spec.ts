@@ -1703,6 +1703,62 @@ describe('a frame lives only while its anchor holds — in every home, at every 
       expect(pruneOffStageDeadFrames(), 'the new park is the new question\'s way back').deep.eq([]);
     });
 
+    /*
+     * A PHASE THAT LASTS KEEPS ITS PLACE IN THE PARK (#468–#475 — the solo opening with Colonies, twelve presses): the opening
+     * set aside at «which colony tile leaves», the question answered in «Колонии» opened from the wheel, B on that finished
+     * screen — and the start was in neither home. The root of a phase is nobody's flow; only another phase takes its place.
+     */
+    const OPENING: FrameAnchor = {type: 'phase', phase: 'start'};
+    const openingSetAside = (): void => {
+      enterWorkspace('start', {anchor: OPENING});
+      setWorkspaceFramePhase('start', 'committed');
+      pushWorkspaceFrame({kind: 'colonies', subject: '', stage: '', phase: 'committed', serves: ['colony'], anchor: {type: 'prompt', promptType: 'colony'}});
+      collapseWorkspaceStack();
+    };
+
+    it('a park whose root is a LIVE PHASE: the root stays, its answered steps go announced, the new chain is parked OVER it', () => {
+      const dropped: Array<{home: string, kinds: ReadonlyArray<string>, over?: string}> = [];
+      registerAnchorDropListener((drop) => dropped.push(drop));
+      openingSetAside();
+      asked = OTHER;
+      advanceQuestion(OTHER);
+      enterWorkspace('hand');
+      setWorkspaceFramePhase('hand', 'committed');
+      collapseWorkspaceStack();
+      expect(workspaceStackState.parked.map((f) => f.kind)).deep.eq(['start', 'hand']);
+      expect(workspaceStackState.parked[1].overlay, 'over the root as a lateral screen — it is no step of the opening').eq(true);
+      expect(dropped, 'what stood on the root was the answered question\'s').deep.eq([{home: 'parked', kinds: ['colonies'], over: FIRST}]);
+      expect(parkedChainQuestion()).eq(OTHER);
+    });
+
+    it('…and while its question STILL STANDS the park is the way back, whole: a screen collapsed beside it closes', () => {
+      const dropped: Array<string> = [];
+      registerAnchorDropListener((drop) => dropped.push(...drop.kinds));
+      openingSetAside();
+      enterWorkspace('hand');
+      setWorkspaceFramePhase('hand', 'committed');
+      collapseWorkspaceStack();
+      expect(workspaceStackState.frames.map((f) => f.kind), 'the look has closed').deep.eq([]);
+      expect(workspaceStackState.parked.map((f) => f.kind), 'the opening and its step').deep.eq(['start', 'colonies']);
+      expect({dropped, over: parkedChainQuestion()}).deep.eq({dropped: [], over: FIRST});
+    });
+
+    it('a root whose phase is OVER holds no place: the new park replaces it, announced', () => {
+      const dropped: Array<string> = [];
+      registerAnchorDropListener((drop) => dropped.push(...drop.kinds));
+      openingSetAside();
+      registerFrameAnchorDead((anchor) => anchor.type === 'phase' && anchor.phase === 'start');
+      try {
+        enterWorkspace('hand');
+        setWorkspaceFramePhase('hand', 'committed');
+        collapseWorkspaceStack();
+        expect(workspaceStackState.parked.map((f) => f.kind)).deep.eq(['hand']);
+        expect(dropped).deep.eq(['start', 'colonies']);
+      } finally {
+        registerFrameAnchorDead(undefined);
+      }
+    });
+
     it('the stamp is the PARK\'s alone: a stack standing aside for the board is judged by its own home', () => {
       const homes: Array<string> = [];
       registerOffStageAnchorDead((_anchor, home) => {

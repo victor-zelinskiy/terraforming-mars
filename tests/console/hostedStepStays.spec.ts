@@ -24,11 +24,11 @@ const QUIET: Omit<QuestionFacts, 'task' | 'frames'> = {
 };
 
 /** The step's verdict for `task`, with the hand standing as a step of `host` (`frames`: the live stack, outermost first). */
-function staysFor(host: WorkspaceFrameKind, task: ConsoleTask | undefined, facts: Partial<QuestionFacts> = {}): boolean {
+function staysFor(host: WorkspaceFrameKind, task: ConsoleTask | undefined, facts: Partial<QuestionFacts> = {}, phaseAsks = false): boolean {
   const frames: ReadonlyArray<WorkspaceFrameKind> = [host, 'hand'];
   const ownership = task === undefined ? {asked: false as const} : servingOwnerOf({...QUIET, frames: [...frames], task, ...facts});
   return hostedStepStaysFor({
-    step: 'hand', stepServes: workspaceKindSpec('hand').serves, host, hostServes: workspaceKindSpec(host).serves, task, ownership,
+    step: 'hand', stepServes: workspaceKindSpec('hand').serves, host, hostServes: workspaceKindSpec(host).serves, task, ownership, phaseAsks,
   });
 }
 
@@ -54,6 +54,14 @@ describe('hostedStepStaysFor — a hosted step lives for its question; a questio
   it('a question that is never a step — the next turn\'s menu, nobody asking — takes the step down', () => {
     expect(staysFor('card-actions', {kind: 'actionMenu'}), 'the next turn\'s menu').to.equal(false);
     expect(staysFor('parliament', undefined), 'nobody asks').to.equal(false);
+  });
+
+  it('a PHASE\'s own question is nobody\'s continuation: the research buy and the sitting\'s gate take the step down (#399)', () => {
+    const buy: ConsoleTask = {kind: 'cardSelect', mode: 'buy'};
+    expect(staysFor('colonies', buy, {}, true), 'the research buy, before its workspace has entered').to.equal(false);
+    expect(staysFor('colonies', buy, {draftClaims: true}), 'the research buy its workspace claims').to.equal(false);
+    expect(staysFor('colonies', {kind: 'parliamentPhase', stage: 'close'}), 'the sitting over another flow\'s step').to.equal(false);
+    expect(staysFor('colonies', buy), 'a buy of the step\'s own flow is still its continuation').to.equal(true);
   });
 
   it('a draw that is NOT a resolution\'s stays a continuation of the step (the Parliament does not claim it)', () => {
