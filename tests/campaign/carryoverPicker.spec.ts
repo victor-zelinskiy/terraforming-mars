@@ -40,10 +40,8 @@ describe('carryoverPicker — the readings of the seat limit (P87)', () => {
     expect(carryoverPreludeAskText(1, 3)).include('1').include('3').not.include('${');
   });
 
-  it('a kept card\'s band names the mission and its seat', () => {
-    const band = carryoverBandText(2, 1);
-    expect(band.startsWith('✓ ')).is.true;
-    expect(band).include('2').include('1').not.include('${');
+  it('a kept card\'s band names its seat — the mission is the screen\'s heading, and said again it outgrew the card', () => {
+    expect(carryoverBandText(2)).eq('✓ No. 2');
   });
 });
 
