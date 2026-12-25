@@ -29,6 +29,7 @@ test.describe('a rival turns a card over', () => {
     await page.keyboard.up('KeyX');
     await settle(page);
     await expect(page.locator('.con-reveal__title')).not.toHaveText('');
+    await expect(page.locator('.con-reveal__head').getByText('Открытые карты', {exact: true}), 'the head says it once').toHaveCount(1);
     await expect(reveal.locator('.con-task__opt-player'), 'whose card it is').toHaveCount(1);
     await expect(page.locator('.con-reveal__strip .con-cards__slot')).toHaveCount(1);
     expect(await pressUntil(page, 'Escape', async () => await reveal.count() === 0, {tries: 2, settleMs: 2_000}), 'B leaves it').toBe(true);
