@@ -10,7 +10,8 @@ import {cinematicBeat, fetchPlayerModel, FixtureName, loadFixtureSeats, openCons
  * A fixture is a table somebody arranged to stand on a rare screen, and the spec it was made for asks one thing of it: it presses
  * through, and the census reads what stood still on the way. Half of the states no 4K screen at rest had ever drawn (2026-12-25:
  * 1085 of 8529) belong to such tables — a step's second row, a candidate the rules refuse, the thing a card opens. So each is
- * opened at the seat that is asked, looked over with the cursor, inspected, taken two steps in and led back out.
+ * opened at the seat that is asked: a question is walked two steps in, and at the seat's own turn every card it holds — in the
+ * hand, on the table — is taken as far as its question, and the last one played.
  *
  * It asserts that the console stands, and nothing more: the census is the judge of what it saw. A press may end the question —
  * the table is a copy of its own, and nobody plays it on.
@@ -38,16 +39,64 @@ async function look(page: Page, what: string): Promise<void> {
 /** What a hand does with a screen it does not know: look along it, look into it, go in, come back. */
 const WALK: ReadonlyArray<readonly [string, string]> = [
   ['KeyX', 'the thing under the cursor, inspected'], ['Escape', 'back from it'],
-  ['ArrowRight', 'the next one'], ['ArrowDown', 'the one below'], ['KeyX', 'that one, inspected'], ['Escape', 'back from it'],
-  ['Enter', 'a step in'], ['ArrowRight', 'the next one of the step'], ['KeyE', 'the next section'], ['Enter', 'a second step'],
-  ['Escape', 'a level back'], ['Escape', 'another level back'],
+  ['ArrowRight', 'the next one'], ['ArrowDown', 'the one below'],
+  ['Enter', 'a step in'], ['ArrowRight', 'the next one of the step'], ['Enter', 'a second step'], ['Enter', 'a third'],
 ];
+
+/**
+ * THE TABLE IS AT ITS OWN TURN: what the fixture was arranged for is a card of the seat's — in the hand, or on the table with an
+ * action. (The first gallery pressed along the board and opened the awards six hundred times: 62 tables gave two states no pass
+ * had drawn, 2026-12-25.) Every card is taken as far as its question and led back; the last one is played.
+ */
+async function throughTheCards(page: Page, fixture: string, screen: string, wheel: string, along: string, most: number): Promise<boolean> {
+  const stands = page.locator(screen);
+  for (let i = 0; i < 2 && await stands.count() === 0; i++) {
+    await press(page, 'Period', 700);
+    await press(page, wheel, 1400);
+  }
+  if (await stands.count() === 0) {
+    return false;
+  }
+  await look(page, `${fixture}: ${screen}`);
+  const composer = page.locator('.con-composer, .con-cardactions__stagewrap');
+  let asked = false;
+  for (let i = 0; i < most && await stands.count() > 0; i++) {
+    await press(page, 'Enter', 1200);
+    if (await composer.count() > 0) {
+      asked = true;
+      await look(page, `${fixture}: card ${i + 1} of ${screen} asks`);
+      await press(page, 'ArrowDown', 400);
+      await look(page, `${fixture}: card ${i + 1}, the next row`);
+      if (i === most - 1) {
+        break;
+      }
+      await press(page, 'Escape', 1000);
+    }
+    await press(page, along, 500);
+  }
+  return asked;
+}
+
+/** The step that stands is confirmed, and what it brings is looked at. */
+async function commit(page: Page, fixture: string): Promise<void> {
+  for (const what of ['the press', 'what it brought', 'and what that brought']) {
+    await press(page, 'Enter', 1500);
+    await look(page, `${fixture}: ${what}`);
+  }
+}
+
+/** One level at a time to the board (a finished step may have left it already). */
+async function toTheBoard(page: Page): Promise<void> {
+  for (let i = 0; i < 5 && await page.locator('.con-hand, .con-cardactions, .con-composer').count() > 0; i++) {
+    await press(page, 'Escape', 900);
+  }
+}
 
 if (ENABLED) {
   test.describe('THE GALLERY OF THE FIXTURES — every saved game looked at on the couch\'s layout', () => {
     for (const fixture of fixturesOfThisPart()) {
       test(`the gallery · ${fixture}`, async ({page, request}) => {
-        test.setTimeout(150_000);
+        test.setTimeout(240_000);
         await page.setViewportSize(RASTER.viewport);
         const seats = await loadFixtureSeats(request, fixture);
         // (The seat that is asked: its page is the one the table was arranged for.)
@@ -60,9 +109,21 @@ if (ENABLED) {
         }
         await openConsole(page, viewer, RASTER.query);
         await look(page, `${fixture}, as it stands`);
-        for (const [key, what] of WALK) {
-          await press(page, key, 500);
-          await look(page, `${fixture}: ${what}`);
+        // (A question of the table's own is walked as it stands; at the seat's own turn the cards are.)
+        const menu = (await fetchPlayerModel(request, viewer)).waitingFor;
+        if (menu !== undefined && menu.type === 'or' && await page.locator('.con-start__frame, .con-task-host, .con-reveal, .con-parl, .con-hand').count() === 0) {
+          if (await throughTheCards(page, fixture, '.con-cardactions', 'ArrowUp', 'ArrowDown', 3)) {
+            await commit(page, fixture);
+          }
+          await toTheBoard(page);
+          if (await throughTheCards(page, fixture, '.con-hand', 'Enter', 'ArrowRight', 3)) {
+            await commit(page, fixture);
+          }
+        } else {
+          for (const [key, what] of WALK) {
+            await press(page, key, 500);
+            await look(page, `${fixture}: ${what}`);
+          }
         }
         await expect(page.locator('.con-root, .con-start__frame').first(), 'the console stands').toBeVisible();
       });

@@ -42,9 +42,9 @@ describe('the screen census workflow', () => {
     const at = workflow.indexOf('\n  gallery:\n    name:');
     const gallery = workflow.slice(at, workflow.indexOf('\n  stand:\n', at));
     expect(at, 'the job').to.be.greaterThan(0);
-    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
+    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' }}').and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
     const parts = /part: \[([\d, ]+)\]/.exec(gallery)![1].split(',').length;
-    expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/${parts}`);
+    expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/\${{ inputs.gallery == 'sample' && '${parts * 7}' || '${parts}' }}`);
     expect(readFileSync('tests/e2e/console-fixture-gallery.spec.ts', 'utf8'), 'the suite carries no test of it').to.match(/^if \(ENABLED\) \{$/m);
   });
 
