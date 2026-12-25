@@ -63,7 +63,7 @@ import {TradeReceiptBase} from '@/client/console/colonyTrade/colonyTradeReceipt'
 import {settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
 import {
-  ColonyTradeTargets, benefitCardCount, bonusHandsOverCard, colonyTradeAnswerSpecs, colonyTradeHeldSpecs, incomeTransferSpecs,
+  ColonyTradeTargets, benefitCardCount, bonusHandsOverCard, colonyTradeAnswersByCard, colonyTradeAnswerSpecs, colonyTradeHeldSpecs, incomeTransferSpecs,
   ownBonusTransferSpecs, viewerBonusCubes,
   trackAdvancePlan, trackGlidePlan, TrackGlidePlan, TRACK_SETTLE_MS, trackWavePlan, TrackWavePlan, TrackMoveRhythm,
 } from '@/client/console/colonyTrade/colonyTradeModel';
@@ -954,9 +954,11 @@ export function seedColonyTradeRewardHold(before?: PlayerViewModel, after?: Play
   }
   // The cards' answer (Venus Trade Hub's +3 M€) is held above WITH the income and DECLARED here: the card-reaction
   // seeder (last in the same block) then attaches the card's record to this scene instead of holding the row twice.
-  const answers = colonyTradeAnswerSpecs(ctx.manifest, colonyTradeState.color as Color);
+  // (Each in its card's NAME: by the row alone another reactor of the same answer took the Hub's share, the Hub was held a second
+  //  time, and the rail promised +6 M€ of the +5 the server paid — game 281001.)
+  const answers = colonyTradeAnswersByCard(ctx.manifest, colonyTradeState.color as Color);
   if (answers.length > 0) {
-    declareHeldAnswers(answers);
+    answers.forEach((answer) => declareHeldAnswers(answer.specs, answer.card));
     ctx.answerBlock = reactionDeclarationBlock();
   }
 }
