@@ -95,6 +95,7 @@ import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {TilePlacementRecordModel} from '@/common/models/TilePlacementRecordModel';
 import {claimCityPayout, cityPayoutVpSteps, cityPayoutsFor} from '@/client/console/tilePlacement/cityDataPayoutModel';
 import {accumulatedVp} from '@/client/components/additionalResources/additionalResources';
+import {boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
 import {claimVpShares, dropVpClaim, flyVpShares, holdsVpShares, isBoardVpShare, noteVpHeldElsewhere, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
 import {VpShare} from '@/common/game/vpAttribution';
 import {cityPayoutReactionSpecs, runCityPayoutBeat, runCityPayoutSequence, runRemoteCityPayoutBeat, seatChipEnd, seatChipPoint} from '@/client/console/tilePlacement/cityDataPayoutBeat';
@@ -458,7 +459,8 @@ function claimRemoteVp(): void {
   claimVpShares(REMOTE_TILE_VP_OWNER, isBoardVpShare, REMOTE_TILE_VP_RANK, {
     // The share flies with its tile — and the tile waits for a board the viewer can SEE (`parkForBoard`): that wait
     // is the player's, and whoever would call the share's hold «leaked» is told so.
-    heldForPlayer: () => (remotePlacementState.waitingForBoard ? 'the tile of another seat waits for a board the viewer keeps covered' : undefined),
+    // …and so is a board they covered in the moment between the landing and the flight (#504 — A «back to the sitting»).
+    heldForPlayer: () => (remotePlacementState.waitingForBoard ? 'the tile of another seat waits for a board the viewer keeps covered' : boardStoryHeldByPlayer()),
     // …and a tile still on its way goes first: that time is the landing's, not the share's.
     waitsOn: () => (draining || queue.length > 0 ? 'the tile of another seat it answers is still to land' : undefined),
     // Seeded after the story's tiles already landed (the bot's last turn): fly now, from the cells they landed on.
@@ -490,21 +492,23 @@ async function flyRemoteVp(): Promise<void> {
   await flyVpShares(REMOTE_TILE_VP_OWNER, (share) => remoteVpOrigin(share, cells), {fromBoard: true});
 }
 
-/** The centre of the landed cell nearest to the share's own (a city); otherwise the last cell the story landed. */
-function remoteVpOrigin(share: VpShare, cells: ReadonlyArray<string>): TransferPoint | undefined {
+/**
+ * The centre of the landed cell nearest to the share's own (a city); otherwise the last cell the story landed. A share that came
+ * after the story had let its cells go is born on the CITY that earned it — it stands on the board whoever landed beside it
+ * (#504: «the thing that earned it is not on screen to be born on», over a city in plain view).
+ */
+export function remoteVpOrigin(share: VpShare, cells: ReadonlyArray<string>): TransferPoint | undefined {
   const rects = cells.flatMap((id) => {
     const r = measureBoardHexRect(id);
     return r === undefined ? [] : [{x: r.x + r.w / 2, y: r.y + r.h / 2}];
   });
-  if (rects.length === 0) {
-    return undefined;
-  }
-  if (share.source.kind === 'city') {
-    const own = measureBoardHexRect(share.source.space);
-    if (own !== undefined) {
-      const c = {x: own.x + own.w / 2, y: own.y + own.h / 2};
-      return rects.reduce((best, p) => (Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(best.x - c.x, best.y - c.y) ? p : best));
+  const own = share.source.kind === 'city' ? measureBoardHexRect(share.source.space) : undefined;
+  if (own !== undefined) {
+    const c = {x: own.x + own.w / 2, y: own.y + own.h / 2};
+    if (rects.length === 0) {
+      return c;
     }
+    return rects.reduce((best, p) => (Math.hypot(p.x - c.x, p.y - c.y) < Math.hypot(best.x - c.x, best.y - c.y) ? p : best));
   }
   return rects[rects.length - 1];
 }
