@@ -82,7 +82,7 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import {translateText} from '@/client/directives/i18n';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {prefersReducedMotion} from '@/client/components/feedback/changeFeedbackManager';
-import {buildCardAnnotations, stripKindPrefix, segmentAnyPlayer, CardAnnotation, CardAnnotationRow, AnnotationTextSegment} from './annotationModel';
+import {asSentence, buildCardAnnotations, stripKindPrefix, segmentAnyPlayer, CardAnnotation, CardAnnotationRow, AnnotationTextSegment} from './annotationModel';
 import {solveAnnotationLayout, routeTether, AnnotationSide, TetherRect} from './annotationLayout';
 import {AnnotationTraversal, registerAnnotationTraversal, unregisterAnnotationTraversal} from './annotationFocusBus';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
@@ -357,7 +357,7 @@ function beginMeasure(annotations: Array<CardAnnotation>, stage: HTMLElement) {
   rendered.value = annotations.map((a) => ({
     ...a,
     rows: a.rows.map((r) => {
-      const displayText = stripKindPrefix(translateText(r.text));
+      const displayText = asSentence(stripKindPrefix(translateText(r.text)));
       return {...r, displayText, segments: textSegments(displayText, r.anyPlayer)};
     }),
     label: translateText(a.labelKey),

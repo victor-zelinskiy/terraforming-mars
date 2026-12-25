@@ -296,3 +296,13 @@ export function buildCardAnnotations(clientCard: ClientCard): Array<CardAnnotati
 export function stripKindPrefix(translated: string): string {
   return translated.replace(/^\s*(Effect|Action|Эффект|Действие)\s*:\s*/i, '');
 }
+
+/**
+ * A RULE ENDS LIKE A SENTENCE. Two rules of one panel stood one with its full stop and one without («…энергии на 3.» over
+ * «…производство M€ на 2»): some two hundred and seventy translations of the older cards were written without it. The panel closes
+ * them itself; a scrap of one or two words is a caption, not a sentence, and is left as it is.
+ */
+export function asSentence(rule: string): string {
+  const text = rule.trimEnd();
+  return /[\p{L}\p{N}%€»”")\]]$/u.test(text) && !/[.!?…][»”")\]]+$/u.test(text) && text.split(/\s+/).length > 2 ? `${text}.` : text;
+}
