@@ -12170,7 +12170,13 @@ html.console-mode {
     }
     /* WHO asked, and what the pick pays for it (a standard project: nothing was taken yet). One line; a long name of the
        source gives the price the next one rather than a cut. */
-    &__source { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; min-width: 0; }
+    &__source {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; min-width: 0;
+        /* (The dock's root never shrinks, and here it is a line of a column: «ИСТОЧНИК · Бонусная отметка температуры» stood past the
+           edge every other plate of the panel keeps. A long name takes its own line; case and weight part it from the kind.) */
+        > .con-src { flex: 0 1 auto; max-width: 100%; }
+        .con-src__plate-sep { display: none; }
+    }
     &__staged-price {
         grid-area: price;
         display: inline-flex;
