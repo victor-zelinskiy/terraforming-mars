@@ -271,11 +271,14 @@
     &__result { display: inline-flex; align-items: center; gap: .34rem; min-width: 0; }
     /* THE LEVY at the head of the plate (a budget's «lose 10 M€» FIRST): the loss tone — amber carried by
        weight, no strike (it IS taken), no flash; a short seat's take says «of 10» beside it. */
+    /* (`line-height: 1` like the inputs and the result beside them: at the page's own leading the levy and the net made the plate 1.92rem
+       tall, and the sitting's strip cut its lower edge on the couch — a stand of the Greens' budget, 2026-12-25.) */
     &__levy {
         display: inline-flex;
         align-items: center;
         gap: .16rem;
         min-width: 0;
+        line-height: 1;
         b { font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; color: fade(@con-amber, 96%); }
         .con-iyield__unit { width: 1.08rem; height: 1.08rem; }
     }
@@ -295,6 +298,7 @@
         align-items: center;
         gap: .16rem;
         min-width: 0;
+        line-height: 1;
         padding-left: .3rem;
         border-left: .05rem solid rgba(255, 255, 255, 0.14);
         b { font-size: 1.12rem; font-weight: 800; font-variant-numeric: tabular-nums; }

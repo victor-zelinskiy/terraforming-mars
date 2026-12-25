@@ -110,9 +110,10 @@
             </template>
           </ConsoleWsStageHead>
           <header v-else-if="!embedded && mode !== 'drawn'" class="con-reveal__head">
-            <div class="con-task__kicker">
+            <!-- (The kicker names the KIND, the title the subject; a card another seat turned over has no other name than its kind — said once.) -->
+            <div v-if="mode === 'result'" class="con-task__kicker">
               <span class="con-task__kicker-mark" aria-hidden="true">◈</span>
-              <span>{{ $t(kickerText) }}</span>
+              <span>{{ $t('Reveal result') }}</span>
             </div>
             <div class="con-reveal__headrow">
               <div class="con-reveal__headmain">
@@ -1821,13 +1822,6 @@ const viewerResultLabel = computed((): string => {
   }
 });
 // ── frame ────────────────────────────────────────────────────────
-const kickerText = computed((): string => {
-  switch (props.mode) {
-  case 'drawn': return 'Cards received';
-  case 'result': return 'Reveal result';
-  default: return viewerReveal.value?.origin === 'hand' ? 'Shown cards' : 'Revealed cards';
-  }
-});
 const titleText = computed((): string => {
   switch (props.mode) {
   case 'drawn':

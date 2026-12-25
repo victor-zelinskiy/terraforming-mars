@@ -62,6 +62,19 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
     expect(hides.filter((r) => /con-band__num|data-parl-band-chip="count"|con-parl__tick|con-iyield__result/.test(r)), 'a count stands on every rung').to.deep.equal([]);
   });
 
+  it('EVERY GROUP OF A READING IS ONE LINE OF ITS OWN SIZE (`line-height: 1`): at the page\'s leading the levy stood taller than the strip', () => {
+    const plate = read('src', 'styles', 'console_influence_yield.less').replace(/\/\*[\s\S]*?\*\//g, '');
+    const bodyOf = (name: string): string => {
+      const at = plate.indexOf(`\n    ${name} {`);
+      expect(at, `${name} is declared`).to.be.greaterThan(-1);
+      return plate.slice(at, plate.indexOf('\n    }', at));
+    };
+    for (const group of ['&__in, &__out', '&__levy', '&__net']) {
+      const own = `${bodyOf(group)}${group.startsWith('&__in,') ? '}' : ''}`;
+      expect(own, group).to.match(/line-height: 1;/);
+    }
+  });
+
   it('the band reads every line of its strip, after each change of the line and of its box', () => {
     expect(band).to.match(/const BAND_FIT_MAX = 5;/);
     expect(band).to.match(/for \(const lineEl of Array\.from\(band\.querySelectorAll<HTMLElement>\('\[data-parl-band-line\]'\)\)\) \{/);
