@@ -86,10 +86,12 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
   if (story?.waitsOn !== undefined) {
     return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets: [{kind: 'player', what: story.waitsOn}], recovery: 'park-release'}];
   }
+  // (…and an overdue one SAYS WHAT STOOD — the story's own diagnosis, or that the ledger holds none: the line named only
+  //  itself, and its reader had the game to replay — #149.)
   if (story !== undefined) {
-    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets, boundMs: story.boundMs, recovery: 'park-release'}];
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets, boundMs: story.boundMs, recovery: 'park-release', detail: story.why}];
   }
-  return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release'}];
+  return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release', detail: 'no story of it in the ledger'}];
 }
 
 /** Register the construction sources and their doors (idempotent by name). Returns the unregisters. */
