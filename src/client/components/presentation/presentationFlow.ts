@@ -313,6 +313,11 @@ export function isMandatoryPromptsHeldByScreen(): boolean {
   return f.theaterOpen || f.blockingAnimationHolds > 0;
 }
 
+/** The turn review («Обзор хода») stands: the player opened it from the journal and reads it — their time, B closes it. */
+export function isTurnTheaterOpen(): boolean {
+  return flags().theaterOpen;
+}
+
 // ── transition broadcast ─────────────────────────────────────────────────────
 
 type Subscriber = () => void;

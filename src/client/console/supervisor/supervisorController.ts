@@ -22,7 +22,7 @@ import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
-import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHoldWaits, AnimationHold, beginAnimationHold, blockingAnimationHoldCount, holdWaitsForPlayer, oldestAnimationHoldAgeMs, registerPlayerCanAnswerProbe} from '@/client/components/presentation/animationHold';
+import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHoldWaits, AnimationHold, beginAnimationHold, blockingAnimationHoldCount, holdWaitsForPlayer, registerPlayerCanAnswerProbe} from '@/client/components/presentation/animationHold';
 import {isTransientBeat, resetBeatStall, transientSurfaceBeats, WORKSPACE_BEAT_STALL_MS} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, tickWaitGraph, waitGraphArming, waitGraphCures, waitGraphDigest, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {flowTreeDigest} from '@/client/console/kernel/flowScope';
@@ -45,13 +45,14 @@ import {recordFieldHeartbeat} from '@/client/console/fieldRecorder';
 import {inputTrailCount, inputTrailLine} from '@/client/console/inputEcho';
 import {observeOscillation, OSCILLATION_REST, oscillationTurns, OscillationState} from '@/client/console/livenessOscillation';
 import {PICTURE_SURFACES, SurfaceEdges, watchSurfaceEdges} from '@/client/console/supervisor/surfaceEdges';
+import {isTurnTheaterOpen} from '@/client/components/presentation/presentationFlow';
 import {notePageLook, pageStarvedNow, standPagePaintWitness} from '@/client/console/kernel/frameWitness';
 import {unanswerableReason} from '@/common/inputs/promptAnswerable';
 import {captureDiagEvidence, setDiagEvidenceProvider, withDiagEvidence} from '@/client/diagnostics/diagnosticsCapture';
 import {DiagEvidence} from '@/common/diagnostics/DiagnosticModel';
 import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/console/supervisor/stallEvidence';
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
-import {ANIMATION_STALL_GRACE_MS} from '@/client/console/consoleForegroundWatchdog';
+import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
 import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
@@ -507,7 +508,8 @@ export function createSupervisorController(shell: SupervisorPort) {
     } else {
       commitFoldOwedSince.value = 0;
     }
-    if (blockingAnimationHoldCount() > 0 && oldestAnimationHoldAgeMs() < ANIMATION_STALL_GRACE_MS) {
+    // (On the PAINTED clock, the watchdog's own: a scene on a page that paints a frame a second is working — #89.)
+    if (blockingAnimationHoldCount() > 0 && paintedAnimationHoldAgeMs() < ANIMATION_STALL_GRACE_MS) {
       inFlight.push(...activeAnimationHoldLabels().filter((l) => l.endsWith('[blocking]')));
     }
     // THE MOTION WITNESS (shadow): a blocking hold claims a story is playing — is anything on the page moving at all?
@@ -699,7 +701,11 @@ export function createSupervisorController(shell: SupervisorPort) {
     tickWaitGraph({
       now: Date.now(), accepting,
       // (Who holds the pad when nothing accepts — a dead end of a wait for the player names it.)
-      ...(accepting ? {} : {notAccepting: stallHolder(holderFacts(beat, false, viewDebt.holder, statusJudged)).replace(/[()]/g, '')}),
+      // (…with the beat BY NAME: «held by beat» alone sent its reader to replay the whole game — #209.)
+      ...(accepting ? {} : {
+        notAccepting: stallHolder(holderFacts(beat, false, viewDebt.holder, statusJudged)).replace(/[()]/g, '') +
+          (beat === undefined ? '' : ` «${beat}», in flight ${inFlight.join(' + ') || 'nothing'}`),
+      }),
       requestInFlight: transport?.requestInProgress === true,
       serverOwes: wf === undefined && shell.playerView.game.phase !== Phase.END,
       motionInFlight: inFlight.length > 0,
@@ -1077,7 +1083,12 @@ export function createSupervisorController(shell: SupervisorPort) {
       if (block === 'announce-gate') {
         return announceId;
       }
-      const id = `admission:${family}:${block}`;
+      // …AND THE TURN REVIEW IS THE PLAYER'S TIME (#443 — the freeze gate's `spire-table`): opened from the journal, it holds
+      // «presentation» exactly as a cinematic does, and the graph gave the player's reading a cinematic's thirty-five
+      // seconds — «overdue» over a table where nothing was wrong. The review takes its own press; no clock runs over it.
+      // (A node of its own: a cinematic still owed when the review closes begins its own bound then, not half a minute ago.)
+      const reviewStands = block === 'presentation' && isTurnTheaterOpen();
+      const id = `admission:${family}:${block}${reviewStands ? ':review' : ''}`;
       // (One node per family: the question, a held conclusion and the start's hosted step may all wait on the same door.)
       if (out.some((node) => node.id === id)) {
         return id;
@@ -1090,9 +1101,10 @@ export function createSupervisorController(shell: SupervisorPort) {
       const revealStands = block === 'reveal' && document.querySelector('.con-reveal') !== null;
       out.push({
         id, family: 'admission', owner: 'consolePromptAdmission',
-        targets: block === 'reveal' ? [{kind: 'player', what: 'take the revealed cards', ...(revealStands ? {accepts: true} : {})}] : [{kind: 'motion', what: block}],
-        ...(block === 'reveal' ? {} : {boundMs: WAIT_ADMISSION_BOUND_MS[block]}),
-        detail: `${family} held by ${block}`,
+        targets: block === 'reveal' ? [{kind: 'player', what: 'take the revealed cards', ...(revealStands ? {accepts: true} : {})}] :
+          reviewStands ? [{kind: 'player', what: 'close the turn review', accepts: true}] : [{kind: 'motion', what: block}],
+        ...(block === 'reveal' || reviewStands ? {} : {boundMs: WAIT_ADMISSION_BOUND_MS[block]}),
+        detail: `${family} held by ${block}${reviewStands ? ' — the turn review the player reads' : ''}`,
       });
       return id;
     };
