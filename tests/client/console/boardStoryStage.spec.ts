@@ -208,6 +208,29 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     });
   }
 
+  /* The Venus bonus asked by the very step whose rating waits: the board in view, the plate on the marker (#490 · #491). */
+  it('the question stands over the MARKER itself, the board in view: the rail reads the truth in a moment — never thirty-two seconds and a defect\'s line', async () => {
+    const plate = document.createElement('div');
+    plate.className = 'con-ws';
+    document.body.appendChild(plate);
+    const doc = document as unknown as {elementsFromPoint?: (x: number, y: number) => Array<Element>};
+    const before = doc.elementsFromPoint;
+    doc.elementsFromPoint = () => [plate];
+    try {
+      boardBack();
+      noteScaleMarkerSettled('venus', 18);
+      TELLERS[0].seed();
+      noteScaleMarkerSettled('venus', 18);
+      await clock.advance(20_000);
+      expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY)}, 'nobody is asked: the token waits for a marker the player can see').deep.eq({phase: 'waiting', held: 1});
+      asked.value = true;
+      await clock.advance(ASKED_DUE_MS + 1_000);
+      expect({phase: scaleStepRatingState.phase, held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}, 'the player chooses by a rail that is true').deep.eq({phase: 'idle', held: 0, cut: []});
+    } finally {
+      doc.elementsFromPoint = before;
+    }
+  });
+
   it('…and a question answered at once gives the story its time back: the board returns, the marker glides, the token flies', async () => {
     TELLERS[0].seed();
     asked.value = true;
