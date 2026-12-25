@@ -7,6 +7,9 @@ import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {IStandardProjectCard} from '../IStandardProjectCard';
 import {Resource} from '../../../common/Resource';
+import {EffectForecastFact} from '../../../common/models/EffectForecastModel';
+import * as actionPreviews from '../actionPreviews';
+import * as forecast from '../effectForecastPreviews';
 
 export class StandardTechnology extends Card implements IProjectCard {
   constructor() {
@@ -31,5 +34,14 @@ export class StandardTechnology extends Card implements IProjectCard {
     if (projectType.name !== CardName.SELL_PATENTS_STANDARD_PROJECT) {
       player.stock.add(Resource.MEGACREDITS, 3, {log: true, from: {card: this}});
     }
+  }
+  /** Mirrors `onStandardProject`: any standard project but the sale of patents pays 3 M€ back. */
+  public standardProjectForecast(owner: IPlayer, project: IStandardProjectCard): ReadonlyArray<EffectForecastFact> {
+    if (project.name === CardName.SELL_PATENTS_STANDARD_PROJECT) {
+      return [];
+    }
+    return [forecast.exact(forecast.sourceOf(this, owner, 'standard-project'),
+      [actionPreviews.stockGain(owner, Resource.MEGACREDITS, 3)],
+      'You pay for a standard project')];
   }
 }

@@ -457,6 +457,11 @@ export interface ICard {
   onMarsBotMicrobeAdvancement?(cardOwner: IPlayer): void;
   onStandardProject?(player: IPlayer, project: IStandardProjectCard): void;
   /**
+   * The forecast twin of {@link onStandardProject} — what THIS card pays its owner when they pay for `project`, by the live hook's own condition.
+   * Read-only; asked by `effectForecast.standardProjectForecast` (the row of the project, before the press).
+   */
+  standardProjectForecast?(owner: IPlayer, project: IStandardProjectCard): ReadonlyArray<EffectForecastFact>;
+  /**
    * THE PATENT SALE (fork hook — Turmoil Redux TR46 Research Startups: «When you
    * Sell Patents, add 1 data here per card sold»): called on the SELLER's own
    * tableau with the cards the standard project «Sell patents» just discarded.
