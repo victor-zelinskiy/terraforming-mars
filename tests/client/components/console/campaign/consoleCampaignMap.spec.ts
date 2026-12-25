@@ -453,6 +453,7 @@ describe('ConsoleCampaignMap — the campaign map', () => {
     campaignState.status = 'loading';
     await nextTick();
     expect(m.wrapper.find('.cmap__load').text()).to.eq($t('Loading the campaign…'));
+    expect(m.bar().props('commands'), 'nothing has failed yet: there is nothing to retry').to.deep.eq([{control: 'back', label: 'Main menu'}]);
     expect(m.wrapper.find('.cmap__load--error').exists()).to.eq(false);
 
     campaignState.status = 'error';

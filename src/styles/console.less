@@ -17544,7 +17544,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     z-index: 11740;
     padding: .6rem 1.3rem;
     border-radius: .5rem;
-    background: @con-glass;
+    /* (Opaque: it stands over whatever a surface says at its foot, and through the glass the two were read as one — «Недоступно в этой
+       партии» over «Выберите доход для снижения».) */
+    background: fade(@con-glass, 100%);
     box-shadow: inset 0 0 0 .05rem fade(@con-amber, 55%), 0 .5rem 1.5rem rgba(0, 0, 0, 0.55);
     color: @con-amber;
     font-family: @con-font;

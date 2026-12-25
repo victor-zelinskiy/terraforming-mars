@@ -421,7 +421,7 @@ const commandContext = computed((): string => {
     return confirmTitle.value;
   }
   if (overlay?.kind === 'launch') {
-    return 'Launch the party';
+    return isCampaign.value ? 'Assemble the campaign' : 'Launch the party';
   }
   if (overlay?.kind === 'devCards') {
     return 'Guaranteed cards';
@@ -458,9 +458,11 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
     ];
   }
   if (overlay?.kind === 'launch') {
+    // (The plate's own words; and while the server makes the table no press is taken — `onIntent`.)
+    const enabled = !createGameState.creating;
     return [
-      {control: 'confirm', label: 'Launch'},
-      {control: 'back', label: 'Cancel'},
+      {control: 'confirm', label: isCampaign.value ? 'Assemble' : 'Launch', enabled},
+      {control: 'back', label: 'Cancel', enabled},
     ];
   }
   if (overlay?.kind === 'devCards') {
