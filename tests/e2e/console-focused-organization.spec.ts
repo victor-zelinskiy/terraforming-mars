@@ -19,7 +19,7 @@ import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from 
  *     reasons), «СБРОСИТЬ» (the hand album in the discard skin, its filter row standing), «ПОЛУЧИТЬ ?»; A on heat →
  *     ONE POST of three addressed answers (spend · discard · resource) → plants 2 → 1, heat 0 → 1, the hand stays 3,
  *     the discarded card on the pile.
- *   C (`focused-organization-empty-hand`) — the action SHOWN refused «Нет карт на руке».
+ *   C (`focused-organization-empty-hand`) — the action SHOWN refused «Нет карт в руке».
  *   D (`focused-organization-empty-stock`) — the action SHOWN refused «Нет стандартных ресурсов, чтобы потратить».
  *
  * Fixtures: tests/e2e/fixtures/generate.ts § P50. Storyboard: `TM_E2E_STORYBOARD=1` (frames in screenshots/p50/).

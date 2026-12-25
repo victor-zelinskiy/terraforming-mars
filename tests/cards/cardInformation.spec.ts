@@ -277,6 +277,21 @@ describe('card information model', function() {
     expect(new Set(ids).size).to.eq(ids.length);
   });
 
+  it('a corporation starts with the money its face prints (Vitor: 45 and the 3 of its own effect — never «Start with 48»)', () => {
+    const moneyOn = (node: unknown): Array<number> => {
+      if (node === null || typeof node !== 'object') {
+        return [];
+      }
+      const own = node as {type?: unknown, amount?: unknown};
+      return [...(typeof own.amount === 'number' && own.type !== undefined ? [own.amount] : []), ...Object.values(node).flatMap(moneyOn)];
+    };
+    const said = cards.flatMap((card) => (info(card)?.groups ?? []).flatMap((group) => group.blocks)
+      .flatMap((block) => /^Start with (\d+) M€\.$/.exec(block.text)?.[1] ?? []).map((sum) => ({card, sum: Number(sum)})));
+    expect(said.length).to.be.greaterThan(30);
+    expect(said.filter(({card, sum}) => !moneyOn(card.metadata.renderData).includes(sum)).map(({card, sum}) => `${card.name}: ${sum}`)).to.deep.equal([]);
+    expect(said.find(({card}) => card.name === 'Vitor')?.sum).to.equal(45);
+  });
+
   it('group order is stable: requirements → actions → effects → on-play → VP', () => {
     // Matches the reordered premium mechanics panel (mechanicsModel.orderMechGroups):
     // «при розыгрыше» (immediate) always reads LAST, actions above effects.

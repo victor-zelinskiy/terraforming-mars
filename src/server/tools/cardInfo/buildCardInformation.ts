@@ -906,6 +906,17 @@ function buildCorporationInformation(card: ICard, graphics: ReadonlyArray<Graphi
 }
 
 /**
+ * THE MONEY THE CARD PRINTS. Vitor is dealt 48 M€ — its printed 45 and the 3 its own effect pays for itself («including this») — and
+ * the rules said «Start with 48 M€» beside a face of 45 and that very effect: 51, to whoever added them up.
+ */
+function printedStartingMoney(card: ICard): number | undefined {
+  const dealt = (card as {startingMegaCredits?: number}).startingMegaCredits;
+  const description = card.metadata?.description;
+  const printed = /\bstart with (\d+) M€(?! production)/i.exec(typeof description === 'string' ? description : description?.text ?? '')?.[1];
+  return printed === undefined ? dealt : Number(printed);
+}
+
+/**
  * A corporation's STARTING RESOURCES as on-play blocks: the starting M€ (which
  * lives outside `behavior`, in `startingMegaCredits`) plus the behavior-derived
  * production / stock / card-resource / draw bonuses. Reuses the SAME wording as
@@ -915,7 +926,7 @@ function buildCorporationInformation(card: ICard, graphics: ReadonlyArray<Graphi
  */
 function corpStartingBlocks(card: ICard, notes: Array<string>): Array<Pending> {
   const out: Array<Pending> = [];
-  const mc = (card as {startingMegaCredits?: number}).startingMegaCredits;
+  const mc = printedStartingMoney(card);
   if (typeof mc === 'number' && mc !== 0) {
     out.push({block: {id: 'mech:start.mc', kind: 'immediate', text: key(`Start with ${mc} M€.`)}, tokens: ['megacredits']});
   }
