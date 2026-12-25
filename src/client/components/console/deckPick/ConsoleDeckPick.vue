@@ -48,6 +48,7 @@
                class="con-cards__slot con-deckpick__slot"
                :data-zoom-slot="entry.name"
                :data-deckpick-slot="entry.name"
+               :style="stepAside?.card === entry.name ? {translate: stepAside.px + 'px 0'} : undefined"
                ref="slots"
                :class="{
                  'con-cards__slot--focused': focusIdx === i && interactive,
@@ -116,7 +117,8 @@
                              :focus-unit="payFocusUnit"
                              :flash-nonce="payFlashNonce" />
       </div>
-      <div v-else-if="verdictRows.length > 0" class="con-deckpick__verdict" data-deckpick-verdict role="listbox"
+      <div v-else-if="verdictRows.length > 0" class="con-deckpick__verdict" :class="{'con-deckpick__verdict--behind': variantStep !== undefined}"
+           data-deckpick-verdict role="listbox"
            :aria-label="$t('Prelude decision')">
         <div v-for="(row, i) in verdictRows" :key="row.key"
              class="con-deckpick__vrow"
@@ -159,9 +161,11 @@
            discard the rest land on, the «РАЗЫГРАНО» seat the played prelude lands on. -->
       <ConsolePreludeDeck v-if="playMode"
                           class="con-deckpick__predeck"
+                          :class="{'con-deckpick__predeck--behind': variantStep !== undefined}"
                           :deck-count="shownDeckCount"
                           :discard-count="shownDiscardCount"
-                          :played="seatedPrelude" />
+                          :played="seatedPrelude"
+                          :played-model="holderFaceModel(playerView.thisPlayer.tableau, seatedPrelude)" />
     </div>
 
     <!-- (THE DEAL's bodies live in the APP-LEVEL `ConsoleDeckPickLayer` — a
@@ -262,7 +266,8 @@ import {
   stepVariantFocus,
 } from '@/client/console/preludeVariant/preludeVariantModel';
 import {ActionPreview} from '@/common/models/ActionPreviewModel';
-import {startQueueFxLane, StartQueueFxLane} from '@/client/console/startQueueLayout';
+import {StartQueueFxLane} from '@/client/console/startQueueLayout';
+import {preludeVariantLane} from '@/client/console/deckPick/variantLane';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {armPreludeBurn, flyPreludeBurn, preludeBurnOwed, releasePreludeBurn} from '@/client/console/deckPick/preludeBurnReward';
 import {beginPreludePlayChain} from '@/client/console/deckPick/preludePlayChain';
@@ -277,6 +282,7 @@ import ConsolePaymentPanel from '@/client/components/console/ConsolePaymentPanel
 import {initialVerdictFocus, preludePriceBill, preludeVerdictOf, PreludeVerdictChip, preludeVerdictRows, PreludeVerdictRow, stepVerdictFocus} from '@/client/console/deckPick/preludeVerdict';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {promptSourceView, PromptSourceView} from '@/client/console/promptSource';
 import {cardsResponse} from '@/client/console/taskResponses';
 import {markWorkspaceOutcomeArrivalDone, setWorkspaceOutcomePhase, workspaceOutcomeArrivalFlown, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
@@ -391,8 +397,10 @@ const candidatePreviews = ref<Record<string, ActionPreview>>({});
 const variantCard = ref<CardName | undefined>(undefined);
 const variantFocus = ref(0);
 const variantChosen = ref<number | undefined>(undefined);
-/** The lane beside the chosen prelude the step stands in (`startQueueFxLane` over the frame). */
+/** The lane beside the chosen prelude the step stands in (`preludeVariantLane` over the frame). */
 const variantLane = ref<StartQueueFxLane | undefined>(undefined);
+/** The chosen prelude GAVE WAY to its step (px of its own zoomed box) — kept through the commit: the hero leaves from where it stands. */
+const stepAside = ref<{card: CardName, px: number} | undefined>(undefined);
 /** Re-fit when the HOST's box changes, not merely when the window does.
  *  The zone this surface lives in is a host's zone: the start
  *  workspace's queue recedes and its column grows AFTER the mount, and a
@@ -1126,6 +1134,7 @@ function handleIntent(intent: GamepadIntent): void {
       onVariantPick(variantFocus.value);
     } else if (verb === 'back') {
       variantCard.value = undefined;
+      stepAside.value = undefined;
     } else if (verb === 'inspect') {
       inspectFocused();
     }
@@ -1265,6 +1274,7 @@ function dialPay(step: number | 'max'): void {
 function enterPay(): void {
   // The chosen branch (P44's «ВАРИАНТ») is KEPT (`variantChosen`); its layer gives the stage to the payment.
   variantCard.value = undefined;
+  stepAside.value = undefined;
   payStage.value = true;
   payCounts.value = initialCounts(payCost.value, payLanes.value, megacreditsAvailable(props.playerView.thisPlayer));
   payFocus.value = 0;
@@ -1415,7 +1425,10 @@ function confirm(): void {
     if (frame !== undefined && frame !== null && hero !== undefined) {
       const fr = frame.getBoundingClientRect();
       const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      variantLane.value = startQueueFxLane(fr, hero.getBoundingClientRect(), remPx, fr.width > 0 ? frame.offsetWidth / fr.width : 1);
+      const lane = preludeVariantLane(fr, hero.getBoundingClientRect(), remPx, fr.width > 0 ? frame.offsetWidth / fr.width : 1);
+      variantLane.value = lane;
+      const zoom = (hero as Element & {currentCSSZoom?: number}).currentCSSZoom ?? 1;
+      stepAside.value = lane === undefined || lane.stepAside === 0 ? undefined : {card: played, px: Math.round(lane.stepAside / zoom)};
     }
     variantCard.value = played;
     return;
@@ -1572,6 +1585,7 @@ function prefetchRewards(names: ReadonlyArray<CardName>): void {
   candidateRewards.value = {};
   candidatePreviews.value = {};
   variantCard.value = undefined;
+  stepAside.value = undefined;
   variantChosen.value = undefined;
   const viewer = props.playerView.id;
   for (const name of names) {

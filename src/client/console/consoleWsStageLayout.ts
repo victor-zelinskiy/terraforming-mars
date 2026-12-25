@@ -297,6 +297,11 @@ export function sourceSeatReservePx(ui: number): number {
     return 0;
   }
   const seat = document.querySelector<HTMLElement>('[data-embed-source-slot]');
+  // A SEAT ITS HOST HAS LET GO (`data-seat-released` — the start's deployment behind a step: hidden, its box kept) is nobody's
+  // furniture: Poseidon's first action built its colony on a stage a fifth narrower than every other, round two empty margins.
+  if (seat?.closest('[data-seat-released]')) {
+    return 0;
+  }
   const w = seat?.getBoundingClientRect().width ?? 0;
   return w > 4 ? w + SEAT_CLEARANCE_PX * ui : 0;
 }

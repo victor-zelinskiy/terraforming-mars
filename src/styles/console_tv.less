@@ -656,7 +656,8 @@ html.con-profile-tv {
     .con-cards__verdictbar.con-ws-stage-status,
     .con-reveal__namebar.con-ws-stage-status,
     .con-composer__beatstatus.con-ws-stage-status { height: 2.6rem; }
-    .con-reveal__namebar.con-ws-stage-status .con-cards__verdict-name { font-size: 1.15rem; }
+    /* (1.05, not the band's 1.15: beside a requirement not met yet «Бактерии, выделяющие парниковые газы» lost its last word.) */
+    .con-reveal__namebar.con-ws-stage-status .con-cards__verdict-name { font-size: 1.05rem; }
     /* (The hand album reserves the focused card + state band headroom in its
        pure plan — ALBUM_GUTTER_TOP scales with the profile's uiScale.) */
     /* The TV rules panel beside the hero card (Этап 1-R2): a full reading
@@ -1734,7 +1735,7 @@ html.con-profile-tv {
         &__plate-name { font-size: 1rem; }
         &__plate-chip b { font-size: 1rem; }
         &__plate-vp-unit,
-        &__plate-chip em { font-size: var(--con-t-floor); }
+        &__plate-next { font-size: var(--con-t-floor); }
         &__res-icon { width: 1.25rem; height: 1.25rem; }
         &__or { font-size: var(--con-t-floor); }
         /* Vertical rhythm through the anatomy TOKEN (a static shorthand here
@@ -2238,6 +2239,12 @@ html.con-profile-tv {
         justify-content: center;
         gap: 14px; /* keep-px: inside the formula's own zoom */
         > .pcard-mech-group { flex: 0 0 auto; padding-top: 0; border-top: 0; }
+    }
+
+    /* (THE MEASURE OF ONE LINE — `fitEffectFormulas` reads the formula so before it decides, and nothing is ever drawn so.) */
+    .con-parl .con-parl__effects-formula[data-one-line] {
+        > * { flex: 0 0 auto; width: max-content; max-width: none; }
+        :is(.pcard-mech-group, .pcard-effect, .pcard-effect__part, .pcard-effect__line, .pcard-prod__row) { flex-wrap: nowrap; max-width: none; }
     }
 
     /* …and the head of four gives up the second line it reserved: every name of a party stands on ONE line of a tile half the zone

@@ -60,8 +60,12 @@ describe('a stage\'s head stands clear of the discard pile — measured through 
   });
 
   it('the head measures at its own centre, asks the module, and writes one variable', () => {
-    const fn = blockOf(head, '\nfunction standClear(): void {');
-    expect(fn, 'standClear').to.not.equal('');
+    const pass = blockOf(head, '\nfunction standClear(): void {');
+    // …and from the UNTIGHTENED line: the mark that shortens the badges is taken off before anything is read, in the same task.
+    expect(pass, 'one pass').to.match(/line\.removeAttribute\('data-tight'\);\n {2}clearThePlate\(line\);\n[\s\S]*title\.scrollWidth > title\.clientWidth \+ 1[\s\S]*line\.setAttribute\('data-tight', ''\);\n {4}clearThePlate\(line\);/);
+    expect(sheet, 'a word yields only to a mark drawn beside it').to.match(/\.con-ws-stage-head\[data-tight\] \.con-dsearch__label:not\(:only-child\) \{ display: none; \}/);
+    const fn = blockOf(head, '\nfunction clearThePlate(line: HTMLElement): void {');
+    expect(fn, 'clearThePlate').to.not.equal('');
     expect(fn).to.match(/const plate = discardPilePlateBox\(\);/);
     // The centre first: the variable is taken off BEFORE the content's end is read.
     expect(fn.indexOf('line.style.removeProperty(\'--con-ws-head-clear\');\n  const last'), 'the line is read at its own centre').to.be.above(0);

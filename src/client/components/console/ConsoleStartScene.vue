@@ -634,7 +634,7 @@
                   destination-focused receiving stacks;
                 · the HAND DOCK (the shell's own footer bay, visible below the
                   band by construction) — the bought / drawn cards' landing. -->
-          <div class="con-start__deploy">
+          <div class="con-start__deploy" :data-seat-released="colonyStep || sponsorStep || orderStep !== undefined ? '' : undefined">
             <div class="con-start__queuecol">
               <div class="con-start__queue" ref="queueEl"
                    :class="{'con-start__queue--solved': queueZoom !== undefined}"
@@ -1589,7 +1589,7 @@ import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {reactionTempo} from '@/client/console/cardReaction/cardReactionModel';
-import {heldCardCapsule} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {centreEndOf, iconMatches} from '@/client/console/consoleActionCommitMotion';
 import {runResourceTransfers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
@@ -3842,17 +3842,8 @@ const startFxStage = computed((): string | undefined => {
  * the tableau does not hold (a prelude still in the queue) — the face then prints its pristine capsule.
  */
 const seatCapsuleModel = computed((): CardModel | undefined => {
-  const name = embedSourceVisible.value;
   // Only a HOLDER wears the live model: every other seated card keeps the name-only face its flights paint.
-  if (name === undefined || getCard(name)?.resourceType === undefined) {
-    return undefined;
-  }
-  const model = props.playerView.thisPlayer?.tableau.find((c) => c.name === name);
-  if (model === undefined) {
-    return undefined;
-  }
-  const held = heldCardCapsule(name);
-  return held === 0 ? model : {...model, resources: Math.max(0, (model.resources ?? 0) - held)};
+  return holderFaceModel(props.playerView.thisPlayer?.tableau, embedSourceVisible.value);
 });
 /** The printed ASK — the live option's buttonLabel (`initialActionText`),
  *  or the honest generic while the prompt has not arrived yet. */
@@ -10511,6 +10502,9 @@ function performFirstAction(): void {
     return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
   }
   beginFirstActSubmit();
+  // WHOSE STEP IT IS: whatever the action opens inside the start is the corporation's (the hero names the card it plays; this press plays
+  // none, and Poseidon's colony stood under «ПРОЛОГИ», or under the last prelude that was played).
+  setWorkspaceFrameSubject('start', corp as string);
   // THE RAIL HALF (TR81): the action's own rail gains and the table's answer to them, armed off the briefing's own
   // preview at the press — the transport holds them in the apply block that pays them, the stage flies them.
   foldForecastHost('start');

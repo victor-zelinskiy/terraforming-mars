@@ -95,12 +95,14 @@
           <!-- THE SOLE CANDIDATE'S MARK (T14 · CC): the composer answered this row because the server offered ONE target
                — said once, quietly, in the row's tail (a tracked-caps word, never a ring of its own: the cursor's ring
                stays the loudest thing on the row); the hint names why. A on the row still opens the choice. -->
-          <span v-if="sole !== undefined" class="con-tgtrow__sole" data-seeded-mark :data-hint="$t(sole.hint)">{{ $t(sole.mark) }}</span>
-          <!-- The CHANGE affordance — drawn ONLY while this row holds the cursor (one button, one verb at a time); its
-               slot is reserved either way, so gaining the cursor moves nothing. -->
-          <span class="con-composer__target-change" :class="{'con-composer__target-change--on': focused}">
-            <GamepadGlyph control="confirm" />
-            <span>{{ $t('Change selection') }}</span>
+          <span class="con-tgtrow__tail">
+            <span v-if="sole !== undefined" class="con-tgtrow__sole" data-seeded-mark :data-hint="$t(sole.hint)">{{ $t(sole.mark) }}</span>
+            <!-- The CHANGE affordance — drawn ONLY while this row holds the cursor (one button, one verb at a time); its
+                 slot is reserved either way, so gaining the cursor moves nothing. -->
+            <span class="con-composer__target-change" :class="{'con-composer__target-change--on': focused}">
+              <GamepadGlyph control="confirm" />
+              <span>{{ $t('Change selection') }}</span>
+            </span>
           </span>
         </div>
       </transition>

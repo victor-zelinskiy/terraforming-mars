@@ -71,10 +71,12 @@ describe('ConsoleActionGroupView — one card\'s actions, for the host that acts
     const vp = w.find('.con-cardactions__plate-chip--vp');
     expect(vp.find('b').text()).to.eq('1');
     expect(vp.find('.con-cardactions__plate-vp-unit').text()).to.eq($t('VP'));
-    expect(vp.find('em').text()).to.eq('+1 in 2');
+    const next = w.find('.con-cardactions__plate-next');
+    expect(next.text()).to.eq('+1 in 2');
+    expect(next.attributes('data-whole-or-none'), 'the member that gives room to the name').to.eq('');
     // (What the next reach pays is the card's own — Physics Complex gives two points for one.)
     const two = view({group: group([tile()], {vp: {points: 0, toNext: 1, step: 2}})});
-    expect(two.find('.con-cardactions__plate-chip--vp em').text()).to.eq('+2 in 1');
+    expect(two.find('.con-cardactions__plate-next em').text()).to.eq('+2 in 1');
 
     const slot = w.find('.con-cardactions__tile');
     expect(slot.classes()).to.include('con-cardactions__tile--available');

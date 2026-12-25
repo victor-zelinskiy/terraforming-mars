@@ -11,14 +11,14 @@ describe('the effects\' formulas take the room of their tiles', () => {
   let root: HTMLElement;
 
   /** A tile whose room is `w × h`, holding a formula that is `fw × fh` at factor 1 — and as much larger as its factor says. */
-  function tile(w: number, h: number, fw: number, fh: number): HTMLElement {
+  function tile(w: number, h: number, fw: number, fh: number, oneLine: {width: number, height: number} = {width: fw, height: fh}): HTMLElement {
     const room = document.createElement('div');
     room.className = 'con-parl__effects-formula';
     const piece = document.createElement('div');
     room.appendChild(piece);
     const factor = (): number => Number(room.style.getPropertyValue('--con-parl-effects-fit') || 1);
     room.getBoundingClientRect = () => ({width: w, height: h}) as DOMRect;
-    piece.getBoundingClientRect = () => ({width: fw * factor(), height: fh * factor()}) as DOMRect;
+    piece.getBoundingClientRect = () => (room.hasAttribute('data-one-line') ? oneLine : {width: fw * factor(), height: fh * factor()}) as DOMRect;
     root.querySelector('.con-parl__effects')!.appendChild(room);
     return room;
   }
@@ -52,6 +52,16 @@ describe('the effects\' formulas take the room of their tiles', () => {
     expect(Number(fitOf(tall))).to.be.closeTo(0.82, 0.01);
     expect(fitOf(hopeless)).to.equal(String(MIN_EFFECT_FIT));
     expect(fitOf(unlaid)).to.equal('');
+  });
+
+  it('a formula that wrapped takes ONE line when a little less of its size is enough — and stays wrapped when it is not', () => {
+    // «INSTEAD …» of the redirected research: two lines in 270 px of a tile, 285 px on one.
+    const nearly = tile(280, 120, 268, 80, {width: 300, height: 40});
+    const long = tile(280, 120, 268, 80, {width: 520, height: 40});
+    fitEffectFormulas(root);
+    expect(Number(fitOf(nearly)), 'one line, at nine tenths').to.be.closeTo(0.895, 0.002);
+    expect(Number(fitOf(long)), 'as it wrapped').to.be.closeTo(1.002, 0.002);
+    expect([nearly, long].some((room) => room.hasAttribute('data-one-line')), 'nothing is left drawn so').to.equal(false);
   });
 
   it('CONTROL — off the couch the authored size stands', () => {

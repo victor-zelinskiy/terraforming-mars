@@ -72,6 +72,13 @@ describe('skippedEffectView', () => {
     expect(isSkippedWarning({kind: 'boardPlacement', placementType: 'ocean'} as ActionPreviewStep)).is.false;
   });
 
+  it('the chip never repeats its title: «Add resources to a card» is beside a bare «+3»', () => {
+    const effect = {direction: 'gain' as const, icon: 'floater', amount: 3, note: 'to a card'};
+    const lost = (label: string) => skippedEffectView({kind: 'note', noteKind: 'warning', text: 'No eligible card', skipped: {label, effect}} as never).effect;
+    expect(lost('Add resources to a card')).to.deep.eq({...effect, note: undefined});
+    expect(lost('Animals or microbes')?.note, 'a title that does not say where').to.eq('to a card');
+  });
+
   it('skippedEffectViews keeps emission order and ignores non-warnings', () => {
     const views = skippedEffectViews([
       {kind: 'boardPlacement', placementType: 'ocean'} as ActionPreviewStep,

@@ -265,6 +265,22 @@ test.describe(`P45 Board of Directors · the verdict after the reveal · ${PRESE
     await press(page, 'Enter', 500);
     await expect(page.locator(`${PICK} [data-deckpick-variant]`), 'the «ВАРИАНТ» step — its third host').toHaveCount(1);
     await expect.poll(async () => (await crumbText(page)).toUpperCase(), {message: '… › ВАРИАНТ'}).toMatch(/ВАРИАНТ/);
+    // The rows have their room (the prelude gives way), and the question behind recedes with its deck: both stood under the step.
+    const step = await readSettled(page, () => page.evaluate((pick) => {
+      const box = (el: Element) => el.getBoundingClientRect();
+      const rows = Array.from(document.querySelectorAll(`${pick} [data-prelude-variant-row]`));
+      const over = rows.flatMap((row) => Array.from(row.querySelectorAll('[data-prelude-variant-chips] > *')).map((chip) => Math.round(box(chip).right - box(row).right)));
+      const hero = document.querySelector(`${pick} .con-deckpick__slot--varhero`);
+      const layer = document.querySelector(`${pick} [data-prelude-variant]`);
+      return {
+        over: Math.max(...over),
+        gap: hero === null || layer === null ? undefined : Math.round(box(layer).left - box(hero).right),
+        behind: ['.con-deckpick__verdict', '.con-deckpick__predeck'].map((sel) => getComputedStyle(document.querySelector(`${pick} ${sel}`)!).opacity),
+      };
+    }, PICK), {message: 'the step at rest'});
+    expect(step.over, `every chip inside its row · ${JSON.stringify(step)}`).toBeLessThanOrEqual(0);
+    expect(step.gap, 'the prelude stands clear of its step').toBeGreaterThanOrEqual(0);
+    expect(step.behind, 'the verdict and the prelude deck are behind').toEqual(['0', '0']);
     await shoot(page, 'f-variant');
     await press(page, 'Escape', 400);
     await expect(page.locator(`${PICK} [data-deckpick-variant]`), 'B: back to the verdict').toHaveCount(0);

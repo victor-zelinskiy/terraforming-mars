@@ -295,8 +295,13 @@ export function clearStagedPlay(): void {
 
 // THE SEAL OUTLIVES A RESPONSE: its placement may be parked behind another prompt (below), and the server pays the card's
 // gains when it gets to them. So each gain is HELD ONCE, and with the response that pays it (`seedStagedPlayRewardHold`).
+//
+// …AND NOTHING IS HELD FOR A PLAYER'S DECISION: a parked cell waits for the answer to the prompt in front of it, as long as the
+// player takes, and an instrument tells the truth at once (`state-delivery-and-handoff.md`). What an answer pays while the cell
+// stays parked ticks with that answer; the wave keeps what is still to be paid. (Nuclear Zone over 0 °C: the score cell stood
+// two points above the server's word through the whole choice of the bonus ocean — the gallery of the fixtures, 2026-12-25.)
 
-type StagedSeal = {spaceId: string, specs: ReadonlyArray<ResourceTransferSpec>, /** Those held on the panel now. */ held: Set<ResourceTransferSpec>};
+type StagedSeal = {spaceId: string, card: CardName | undefined, specs: ReadonlyArray<ResourceTransferSpec>, /** Those held on the panel now. */ held: Set<ResourceTransferSpec>};
 let pendingSeal: StagedSeal | undefined;
 
 // ── THE PARKED PIN (the interleaved-prompt class) ───────────────────────────
@@ -364,7 +369,7 @@ export function armStagedSeal(spaceId: string): void {
   if (card !== undefined && stagedPlayState.arm?.flow !== 'action') {
     claimVpShares(STAGED_PLAY_VP_OWNER, (share) => share.source.kind === 'card' && share.source.card === card, STAGED_PLAY_VP_RANK);
   }
-  pendingSeal = specs.length > 0 || card !== undefined ? {spaceId, specs, held: new Set()} : undefined;
+  pendingSeal = specs.length > 0 || card !== undefined ? {spaceId, card, specs, held: new Set()} : undefined;
   commitArm.raise(); // (for THIS press — pressUnwind.ts)
 }
 
@@ -374,6 +379,9 @@ export function armStagedSeal(spaceId: string): void {
  * let go of one of them. A row the server has not paid yet waits for the response that pays it: Ecological Experiment's
  * 3 data stood held behind the bonus ocean its raise had earned, and the counter read three less than the card had.
  * (A server that does not count says nothing, and the promise stands.)
+ *
+ * …AND AN ANSWER THAT LEAVES THE CELL PARKED HOLDS NOTHING (the server's own marker says so): what it paid is told by the counters
+ * themselves, the card's points among them — the claim is dropped before the score ledger's seed, which names their cause.
  */
 export function seedStagedPlayRewardHold(before?: PlayerViewModel, after?: PlayerViewModel): void {
   const seal = pendingSeal;
@@ -390,6 +398,12 @@ export function seedStagedPlayRewardHold(before?: PlayerViewModel, after?: Playe
   if (paid.length < waiting.length) {
     noteTransferTrail('seal:owed', {rows: waiting.filter((spec) => !paid.includes(spec)).map(railRowKey)});
   }
+  if (seal.card !== undefined && after?.stagedPlacementPending?.card === seal.card) {
+    noteTransferTrail('seal:parked', {told: paid.map(railRowKey)});
+    pendingSeal = {...seal, specs: seal.specs.filter((spec) => !paid.includes(spec))};
+    dropVpClaim(STAGED_PLAY_VP_OWNER);
+    return;
+  }
   if (paid.length > 0) {
     paid.forEach((spec) => seal.held.add(spec));
     beginPanelRewardHold(paid);
@@ -401,9 +415,8 @@ export function seedStagedPlayRewardHold(before?: PlayerViewModel, after?: Playe
  *  the hex cannot be measured (never a stuck hold). */
 export function runStagedSealWave(): Promise<void> {
   if (stagedPinState.pin !== undefined) {
-    // The pinned placement has not landed yet (parked behind an interloper
-    // prompt) — the wave stays OWED, holds intact. It flies on the response
-    // that resolves the pin (or releases honestly on a dropped pin).
+    // The pinned placement has not landed yet (parked behind an interloper prompt) — the wave stays OWED: what the server is still
+    // to pay flies on the response that resolves the pin (what it has paid was told already — the seed above).
     return Promise.resolve();
   }
   const seal = pendingSeal;

@@ -1284,6 +1284,9 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
     gap: .45rem;
     flex-shrink: 0;
 }
+/* A LINE WITH NO ROOM (`ConsoleWsStageHead` § `standClear`): the search's word yields to the mark drawn beside it — a tag, a
+   resource, a plate — before the stage's own sentence loses a letter. A word that stands alone stays. */
+.con-ws-stage-head[data-tight] .con-dsearch__label:not(:only-child) { display: none; }
 /* ONE badge entity for every embedded stage's live state — «ПОЛУЧЕНО 2»,
    «ВЫБРАНО 0/1», «ПОКУПКА −3», «У ВАС 41». A single recipe is what makes the
    reveal and the buy stage read as the same screen; the only thing that ever
@@ -33961,17 +33964,18 @@ html.console-mode {
         padding: .04rem .35rem; border-radius: 49.95rem;
         background: rgba(10, 18, 28, 0.72); box-shadow: inset 0 0 0 .05rem rgba(140, 170, 200, 0.24);
         b { font-size: .75rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-        /* The VP chip: the live score of what is stored here plus the calm
-           «+1 · N» distance to the next point (the premium progress read). */
+        /* The VP chip: the live score of what is stored here; the calm «+1 · N» distance to the next point stands after it. */
         &--vp {
             background: fade(@con-ma-gold, 12%);
             box-shadow: inset 0 0 0 .05rem fade(@con-ma-gold, 42%);
             b { color: @con-ma-gold; }
-            em {
-                font-style: normal; font-size: .55rem; letter-spacing: .02rem;
-                color: fade(@con-ma-gold, 78%); font-variant-numeric: tabular-nums;
-            }
         }
+    }
+    /* …the distance is the plate's yielding member: it stands whole after the chip, or it is not drawn. */
+    &__plate-next {
+        font-size: .55rem;
+        .con-whole-or-none(1.35em, 1000);
+        em { font-style: normal; letter-spacing: .02rem; color: fade(@con-ma-gold, 78%); font-variant-numeric: tabular-nums; }
     }
     &__plate-vp-unit { font-size: .55rem; letter-spacing: .04rem; text-transform: uppercase; color: fade(@con-ma-gold, 85%); }
 
@@ -37615,6 +37619,19 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
     white-space: nowrap;
 }
 .con-composer__row-value .con-composer__sole { margin-left: .5rem; }
+/* THE ROW'S TAIL gives room before the readings do: the mark and the «change» affordance (its slot reserved, drawn or not) stand side
+   by side, and one over the other when the target's own lines need the width. The mark lay ON «+2 / 3 / 4 на выбор» of Atmo
+   Collectors, beside an empty slot as wide as itself (the gallery, 4K, 2026-12-25). */
+.con-tgtrow__tail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: .3rem .7rem;
+    flex: 0 1000 auto;
+    min-width: min-content;
+}
+.con-tgtrow__body > .con-composer__target-body { flex: 1 1 auto; }
 
 .con-composer__target-change {
     flex-shrink: 0;

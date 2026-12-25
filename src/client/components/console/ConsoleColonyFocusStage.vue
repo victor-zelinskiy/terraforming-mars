@@ -555,7 +555,7 @@
                 </span>
               </span>
               <span v-else class="con-colfocus__rosterfact-value">
-                {{ $t('The colony will not be built') }}
+                {{ $t('Will not be built') }}
                 <span class="con-colfocus__rosterfact-note">{{ $t(roster.reading.build.reason) }}</span>
               </span>
             </div>

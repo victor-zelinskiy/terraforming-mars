@@ -88,4 +88,26 @@ describe('ConsoleWsStageHead — the embedded stage heading', () => {
     expect(line.style.getPropertyValue('--con-ws-head-clear')).to.eq('');
     w.unmount();
   });
+
+  it('a line with no room says so (`data-tight` — the search\'s word yields to its mark) and takes it back when there is', async () => {
+    const w = mount(ConsoleWsStageHead as any, {
+      ...globalConfig, props: {title: 'Получены карты'}, slots: {badges: () => h('b', 'ВСКРЫТО 26')}, attachTo: document.body,
+    });
+    const line = w.element as HTMLElement;
+    const title = w.find('.con-ws-stage-head__title').element as HTMLElement;
+    let room = 109;
+    Object.defineProperty(title, 'scrollWidth', {get: () => 276});
+    Object.defineProperty(title, 'clientWidth', {get: () => room});
+    const again = async () => {
+      discardPileState.anchor = {left: 1050 + room, top: 62};
+      await nextTick();
+      await nextTick();
+    };
+    await again();
+    expect(line.hasAttribute('data-tight'), '«Полу…» of «Получены карты»').to.eq(true);
+    room = 276;
+    await again();
+    expect(line.hasAttribute('data-tight')).to.eq(false);
+    w.unmount();
+  });
 });
