@@ -42,6 +42,8 @@
     {"kind": "mirror", "match": "(?:__|--|-)sizer(?:-[a-z]+)?$"},
     {"kind": "deck", "match": "^con-ptsel__tab(?:s|--active|-dot|-name)?$", "reason": "the targets of two seats one page at a time — `planPlayedTargetLayout` gives tabs to the handheld alone; the couch stands every seat's cards at once"},
     {"kind": "bench", "match": "^con-(?:rxpg|tdpg)(?:__|--)", "reason": "the resolutions' and the tenders' stands of the playground — `items.push({id: 'playground'…})` stands behind `isAdmin`"},
-    {"kind": "unreachable", "match": "^con-task__drafted(?:-(?:label|count|hint))?$", "reason": "the pre-game INITIAL draft's tray in the task host — the creator offers no initial draft (the row of `con-drafttray`); the draft between the generations stands in its own workspace"}
+    {"kind": "unreachable", "match": "^con-task__drafted(?:-(?:label|count|hint))?$", "reason": "the pre-game INITIAL draft's tray in the task host — the creator offers no initial draft (the row of `con-drafttray`); the draft between the generations stands in its own workspace"},
+    {"kind": "unreachable", "match": "^cm-map(?:--botless|--conflict|__chip--botno)$", "reason": "a map the seated MarsBot has no board for — every board of the game is in `AUTOMA_SUPPORTED_BOARDS` since Hollandia; the mark waits for a map a future sync brings"},
+    {"kind": "deck", "match": "^cm-maps__detail(?:-(?:name|desc))?$", "reason": "the cursored map's line under the grid — the couch's creator is wide and reads the dossier beside the grid instead (`creatorWide`)"}
   ]
 }
