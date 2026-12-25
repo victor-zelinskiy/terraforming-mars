@@ -130,6 +130,15 @@ describe('the census\'s coverage map', () => {
     }
   });
 
+  it('A NAME THE SCRIPT COMPLETES is a family known by its beginning — never a class nobody can wear', async () => {
+    const {statesOf} = await import('../../scripts/ci/censusCoverage.mjs' as string) as {statesOf(source: string): Array<string>};
+    expect(statesOf('<div class="con-eg" :class="\'con-eg--n\' + densityN"><i class="con-eg__cell con-eg__cell--mine"></i></div>'))
+      .to.deep.equal(['con-eg--n*', 'con-eg__cell', 'con-eg__cell--mine']);
+    expect(statesOf('return n > 6 ? \'con-reveal__strip--many\' : `con-reveal__strip--n${Math.max(n, 1)}`;')).to.deep.equal(['con-reveal__strip--many', 'con-reveal__strip--n*']);
+    const {out} = run([{key: '1920×1080 | endgame |  | ', profile: 'tv', moving: false, blocks: ['con-eg'], states: ['con-eg--n3']}], 'console/ConsoleEndgameWorkspace', ['--states']);
+    expect(out, 'any member of it stands for it').to.not.contain('.con-eg--n');
+  });
+
   it('a census taken before the states were said is no map of them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'census-states-'));
     writeFileSync(join(dir, 'a-census.json'), JSON.stringify({file: 'x.spec.ts', screens: [{key: '3840×2160 | ws |  | ', moving: false, blocks: ['con-dacts']}]}));
