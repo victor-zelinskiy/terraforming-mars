@@ -1144,7 +1144,8 @@ export async function runResourceTransfers(run: ResourceTransferRun): Promise<vo
   const sourceRef = resolveSourceEnd(run.source, skipped);
   if (sourceRef === undefined && !specEntries.some((e) => e.origin !== undefined)) {
     releaseAll(specEntries);
-    specEntries.forEach((e) => run.onDegrade?.(e.spec, 'no-source'));
+    const unseen = unseenEnds(skipped).join('; ');
+    specEntries.forEach((e) => run.onDegrade?.(e.spec, 'no-source', unseen === '' ? undefined : unseen));
     trail(runId, 'run:earlyreturn', {why: 'no-source-geometry', skipped: coveredEnds(skipped)});
     warnCoveredEnds(skipped, 'source');
     leftOnce();

@@ -390,7 +390,11 @@ function cardReactionWaitsOnPlayer(): string | undefined {
 
 // (…and a chain that waits on the PLAYER holds no feed: nothing of it plays until they move, and the toasts do not wait
 // for a stage the player has not gone back to — the law of the score's shares and the scales' rating, `scaleStepRatingBeat`.)
-registerAnimationHoldSupplier('card-reaction', () => cardReactionState.phase !== 'idle' && cardReactionWaitsOnPlayer() === undefined, {
+// …AND A CHAIN THAT WAITS FOR ITS PLACE HOLDS NOBODY. The satellite its tokens land on stands under a workspace, that workspace
+// leaves once its next question is answered, and the question's plate rises only over a page with no animation standing: with
+// the hold up the two waited for each other to the place's twelve seconds — a dead screen over an action's follow-up question
+// (CI's autopilot, the bottle's game 300018, 2026-12-25). Nothing plays while it waits, so there is nothing to wait out.
+registerAnimationHoldSupplier('card-reaction', () => cardReactionState.phase !== 'idle' && !cardReactionState.waitsForPlace && cardReactionWaitsOnPlayer() === undefined, {
   scope: 'notification-only',
   maxHoldMs: CARD_REACTION_HOLD_MAX_MS,
   // WHO OWNS THE WAIT (stage 1's law): while the chain waits on the PLAYER, the hold is theirs — said in the present
@@ -931,6 +935,17 @@ function* recede(run: ReactionRun, risen: Risen): RunBody<void> {
   unseatReactor(risen.key);
   noteReactorSettled(risen.key);
   checkReactionIdentity(`settle:${risen.group.card}`);
+}
+
+/**
+ * THE CARD THAT PAYS IS ON STAGE — a token its face prints no icon for is born off the FACE. A tile that pays its owner for a
+ * neighbour's (Ares: Lava Flows, Metallic Asteroid, Mining Area — 1 M€ the card never prints) rose, paid with a number that
+ * changed, and receded (CI's autopilot, the browser's game 300008, 2026-12-25). Only the chain's own road: a host's flight has a
+ * birth place of its own for such a token.
+ */
+function bornOfTheReactor(risen: Risen, specs: ReadonlyArray<ResourceTransferSpec>): Array<TransferEndLike | undefined> {
+  const face = risen.face;
+  return birthEnds(risen, specs).map((end) => end ?? (face === undefined ? undefined : {el: face.querySelector<HTMLElement>('.pcard') ?? face, fx: 0.5, fy: 0.5}));
 }
 
 function birthEnds(risen: Risen, specs: ReadonlyArray<ResourceTransferSpec>): Array<TransferEndLike | undefined> {
@@ -1511,7 +1526,7 @@ function runStep(run: ReactionRun, entry: Standalone, slot: number, t: ReactionT
       // (the keeper above re-seeds it across a foreign clear; a cut releases it at once).
       const tokens = entry.held.flatMap((spec) => reactionTokensOf(spec));
       entry.held = [...tokens];
-      const origins = birthEnds(risen, tokens);
+      const origins = bornOfTheReactor(risen, tokens);
       if (risen.face === undefined) {
         noteDegrade(`${entry.group.card}: no face to be born on`);
       }
@@ -2112,13 +2127,17 @@ function* waitPlaceToLand(run: ReactionRun, forSitting: boolean): RunBody<void> 
     while (placeless()) {
       const players = decisionStands() ? 'the decision at the centre' : boardStoryHeldByPlayer();
       const now = clock();
-      ownMs = players === undefined ? ownMs + (now - last) : 0;
+      // (The player's time stops the count, it does not begin it again: the wait's own node counts the same.)
+      ownMs += players === undefined ? now - last : 0;
       last = now;
       if (ownMs > motionCeilingMs(BLOCKING_QUIET_MAX_MS)) {
-        wait?.ceiling();
+        // The place never came. The chain plays, and each token says itself that it had nowhere to land (`token:card-reaction`):
+        // the loss has its teller, the wait adds no second line.
+        noteTransferTrail('reaction:place-never-came', {cards: standaloneQueue.map((entry) => entry.group.card)});
         return;
       }
       cardReactionState.waitsForBoard = true;
+      cardReactionState.waitsForPlace = true;
       cardReactionState.waitingOnOther = true;
       cardReactionState.waitingOnPlayer = players ?? '';
       wait ??= beginCeilingWait({
@@ -2132,6 +2151,7 @@ function* waitPlaceToLand(run: ReactionRun, forSitting: boolean): RunBody<void> 
     // (A run the cut ended writes nothing — the cut lowered them.)
     if (run.stands()) {
       cardReactionState.waitsForBoard = false;
+      cardReactionState.waitsForPlace = false;
       cardReactionState.waitingOnOther = false;
       cardReactionState.waitingOnPlayer = '';
     }
@@ -2195,7 +2215,7 @@ function* riseAndPayRival(run: ReactionRun, entry: Rival, t: ReactionTempo): Run
       return undefined;
     }
     const tokens = entry.specs.flatMap((spec) => reactionTokensOf(spec));
-    const origins = birthEnds(risen, tokens);
+    const origins = bornOfTheReactor(risen, tokens);
     if (risen.face === undefined) {
       noteDegrade(`${entry.group.card}: no face to be born on`);
     }
@@ -2317,6 +2337,7 @@ export function cutCardReactions(reason = 'cut'): void {
   hurried = false;
   cardReactionState.hurried = false;
   cardReactionState.waitsForBoard = false;
+  cardReactionState.waitsForPlace = false;
   cardReactionState.waitingOnOther = false;
   cardReactionState.waitingOnPlayer = '';
   cardReactionState.waitsOut = '';
