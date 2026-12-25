@@ -776,7 +776,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         }
         const top = hiderAt(el, x, y);
         const unit = top?.closest(unitsSelector) ?? null;
-        if (top === undefined || (unit !== null && unit !== el.closest(unitsSelector)) || passingUnder(top, el)) {
+        // (Inside ONE LAYER only: a modal's word over the end of a line it veils is two layers, read one at a time — the planted
+        // modal of `console-motion-continuity`. A plate of another layer left over the words is «beneath», asked above.)
+        if (top === undefined || (unit !== null && unit !== el.closest(unitsSelector)) || passingUnder(top, el) || layerOf(top) !== layerOf(el)) {
           continue;
         }
         const {box, shared} = commonOf(top, el);
