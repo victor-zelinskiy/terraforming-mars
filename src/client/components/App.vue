@@ -352,6 +352,7 @@ import {seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleSt
 import {seedParameterSwings} from '@/client/console/scaleSwing/scaleSwingDirector';
 import {seedDeckDrawHold} from '@/client/console/deckDraw/consoleDeckDraw';
 import {seedVpShares} from '@/client/console/scoreCell/vpShareLedger';
+import {noteAppliedView} from '@/client/console/transport/appliedView';
 import {auditRailTruth, openRailBlock} from '@/client/console/resourceTransfer/railTruth';
 import {openReactionSeedBlock, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 import {seedTerraformedScene} from '@/client/console/terraformedScene/terraformedScene';
@@ -788,6 +789,8 @@ function update(path: typeof paths.PLAYER): void {
         seedVpShares(prevView as PlayerViewModel | undefined, model as PlayerViewModel);
         auditRailTruth(prevView as PlayerViewModel | undefined, model as PlayerViewModel, railSidesBefore);
         playerView.value = nextViewSnapshot(playerView.value, model as PlayerViewModel);
+        // The books that read questions hear of this view too (`appliedView.ts` — the answer's road tells them the same).
+        noteAppliedView(playerView.value);
         setTranslationContext(playerView.value);
         if (!preserveCardPickModal && !preserveOpenOverlay && !promptPreserved) {
           playerkey.value++;

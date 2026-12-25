@@ -83,7 +83,8 @@ import {
 import {holdAnimationWhile} from '@/client/components/presentation/animationHold';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {nextViewSnapshot} from '@/client/utils/viewSnapshotShare';
-import {checkPostCommitChoice, checkPreselectReask, notePreselectBatch, resetPostCommitWitness, resetPreselectWitness} from '@/client/console/preselectWitness';
+import {noteAppliedView} from '@/client/console/transport/appliedView';
+import {notePreselectBatch, resetPostCommitWitness, resetPreselectWitness} from '@/client/console/preselectWitness';
 import {notePromptSubmit, notePromptView, promptViewIsIdle} from '@/client/console/promptSequence';
 import {
   detectDeferredGenerationFlip, detectGenerationScene, GenerationSceneEvent, markGenerationConversion, runGenerationFlip, runGenerationIncomeFlights,
@@ -1940,12 +1941,7 @@ function applyPlayerView(playerView: PlayerViewModel | undefined): void {
   // still changes (watcher-identical to a wholesale swap).
   if (playerView !== undefined) {
     playerView = nextViewSnapshot(r.playerView as PlayerViewModel, playerView);
-    // A question the last batch already answered must never stand again (the pre-select law's witness) — and a
-    // choice the commit should have collected must never be asked after it («strictly pre-select», TR51).
-    checkPreselectReask(playerView.waitingFor, playerView.preselectParked ?? 0);
-    checkPostCommitChoice(playerView.waitingFor);
-    // A player idle again (no prompt / the action menu) ends the decision chain (`promptSequence.ts`).
-    notePromptView(playerView.waitingFor);
+    noteAppliedView(playerView);
   }
   // The card-pick preserve guards: they gate the playerkey RESET EPOCH
   // (transient console/App state), not a remount.
