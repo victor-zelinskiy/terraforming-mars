@@ -612,6 +612,9 @@
 /* ── Couch (4K TV): the payment must read from the sofa. Only the TOKENS and
    a couple of type sizes move — the structure is untouched. ─────────────── */
 html.con-profile-tv .con-pay {
+    /* WHOSE units a lane spends takes the row's second line where the first is full: «· Модульные гидрозатворы» was cut to its dot. */
+    .con-payrow__ident:has(> .con-payrow__source) { flex-wrap: wrap; row-gap: 0; }
+    .con-payrow__source { flex: 0 1 auto; max-width: 100%; }
     --con-pay-row-h: 3.5rem;
     --con-pay-status-h: 3rem;
     --con-pay-icon: 1.8rem;

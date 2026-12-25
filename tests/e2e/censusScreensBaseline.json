@@ -867,6 +867,15 @@
     },
     "text/ellipsis/span.con-devnote__outcome.con-diag__tone--ok": {
       "accepted": "the developer's notice, a plate no player is shown: its outcome yields to the kind of the record beside it"
+    },
+    "text/covered-end/span.journal-text/span.journal-text": {
+      "accepted": "two runs of one line of the journal, a comma against the word after it: their boxes meet by a hair, no letter is hidden"
+    },
+    "text/covered-end/span.journal-em/span.journal-text": {
+      "accepted": "a figure and the word after it on one line of the journal: their boxes meet by a hair, no digit is hidden"
+    },
+    "text/tiny/span.pcard-mi__text.pcard-mi__text--sm": {
+      "accepted": "a word printed inside the formula of an effect («ВМЕСТО»), as large as the formula lets it be: the rule beside it says the same in words of the full size"
     }
   }
 }
