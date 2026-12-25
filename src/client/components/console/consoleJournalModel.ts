@@ -15,6 +15,7 @@ import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {MilestoneName} from '@/common/ma/MilestoneName';
 import {AwardName} from '@/common/ma/AwardName';
 import {JournalFilter} from '@/client/components/journal/journalFilter';
+import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 
 /**
  * P29 — the INSPECT classification of one card token: a fullscreen-able
@@ -146,7 +147,7 @@ export type ConsoleFilterOption = {
  * `label` for the fixed rows is an English i18n key; player rows carry the
  * raw player name (marked by `color !== undefined`).
  */
-export function consoleFilterOptions(players: ReadonlyArray<{name: string, color: Color}>): Array<ConsoleFilterOption> {
+export function consoleFilterOptions(players: ReadonlyArray<{name: string, color: Color, isMarsBot?: boolean}>): Array<ConsoleFilterOption> {
   if (players.length < 2) {
     return [];
   }
@@ -154,7 +155,7 @@ export function consoleFilterOptions(players: ReadonlyArray<{name: string, color
     {key: 'all', label: 'All', color: undefined, filter: {kind: 'all'}},
   ];
   for (const p of players) {
-    out.push({key: `p:${p.color}`, label: p.name, color: p.color, filter: {kind: 'player', color: p.color}});
+    out.push({key: `p:${p.color}`, label: participantDisplayName(p), color: p.color, filter: {kind: 'player', color: p.color}});
   }
   out.push({key: 'opponents', label: 'Opponents only', color: undefined, filter: {kind: 'opponents'}});
   return out;

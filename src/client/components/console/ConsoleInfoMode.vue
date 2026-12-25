@@ -660,7 +660,7 @@ const viewedRatingVeto = computed((): {law: string} | undefined => {
 const playerNamesByColor = computed((): Readonly<Record<string, string>> => {
   const out: Record<string, string> = {};
   for (const p of props.playerView.players) {
-    out[p.color] = p.name;
+    out[p.color] = participantDisplayName(p);
   }
   return out;
 });
