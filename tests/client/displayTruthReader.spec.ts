@@ -172,13 +172,13 @@ describe('the display-truth reader — a figure on the screen against the server
     served(view({plants: 7}));
     rail({plants: '5'});
     document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
-    const page = window as unknown as {__conReady?: () => {holds: Array<string>}};
+    const page = window as unknown as {__conReady?: () => unknown};
     const own = page.__conReady;
-    page.__conReady = () => ({holds: ['resource-transfer', 'award-ceremony']});
+    page.__conReady = () => ({holds: ['resource-transfer', 'award-ceremony'], playedHero: {phase: 'land', shipment: ''}, transfer: {trail: [{t: performance.now() - 2_000, ev: 'run:start'}]}});
     try {
       const [lie] = run(13_000);
       expect(lie.holds).to.deep.equal(['resource-transfer', 'award-ceremony']);
-      expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.contain('held by resource-transfer, award-ceremony');
+      expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.contain('held by resource-transfer, award-ceremony · hero:land · run:start@');
     } finally {
       page.__conReady = own;
     }

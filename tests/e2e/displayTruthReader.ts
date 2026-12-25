@@ -24,6 +24,8 @@ export type TruthLie = {
   pressed?: string,
   /** The animation holds standing at that moment, by their labels (`__conReady().holds`) — WHO kept the figure back. */
   holds?: Array<string>,
+  /** …and what the page says of its own stories then: the scenes that are on, the rail's debts, the last flights with their age. */
+  story?: string,
   profile?: string,
 };
 export type TruthConfig = {
@@ -453,7 +455,26 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   }
   s.beat = beat;
 
-  const holds = (): Array<string> => ((window as unknown as {__conReady?: () => {holds?: Array<string>}}).__conReady?.().holds ?? []).slice(0, 5);
+  type Ready = {
+    holds?: Array<string>, playedHero?: {phase?: string, shipment?: string}, actionCommitRail?: {card?: string, phase?: string}, railReward?: {pending?: ReadonlyArray<unknown>},
+    scaleStory?: {camera?: string}, remoteLanding?: {queued?: number, active?: boolean, behind?: boolean, geometry?: boolean},
+    transfer?: {trail?: ReadonlyArray<{t: number, ev: string}>},
+  };
+  const ready = (): Ready => (window as unknown as {__conReady?: () => Ready}).__conReady?.() ?? {};
+  const holds = (): Array<string> => (ready().holds ?? []).slice(0, 5);
+  /** Read only when a held figure is said: the scenes of the moment, in the page's own words. */
+  const story = (): string => {
+    const r = ready();
+    const on = (name: string, phase: string | undefined): string => phase === undefined || phase === '' || phase === 'idle' ? '' : `${name}:${phase}`;
+    const landing = r.remoteLanding;
+    return [
+      on('hero', r.playedHero?.phase), on('shipment', r.playedHero?.shipment), on(`commit(${r.actionCommitRail?.card ?? ''})`, r.actionCommitRail?.phase),
+      on('camera', r.scaleStory?.camera),
+      landing !== undefined && (landing.active === true || (landing.queued ?? 0) > 0) ? `landing:${landing.queued ?? 0}${landing.behind === true ? ' behind' : ''}${landing.geometry === true ? ' geometry' : ''}` : '',
+      (r.railReward?.pending ?? []).length === 0 ? '' : `rail:${JSON.stringify(r.railReward?.pending).slice(0, 160)}`,
+      (r.transfer?.trail ?? []).slice(-5).map((e) => `${e.ev}@${Math.round((now - e.t) / 100) / 10}s`).join(' '),
+    ].filter((part) => part !== '').join(' · ');
+  };
   let said: TruthLie | null = null;
   const apartNow = new Set<string>();
   const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
@@ -485,6 +506,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
         instrument: r.instrument, shown, applied, heldMs: Math.round(at.stood), moving,
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
         ...(holds().length > 0 ? {holds: holds()} : {}),
+        ...(r.instrument.startsWith('held/') && story() !== '' ? {story: story()} : {}),
         ...(profile !== undefined ? {profile} : {}),
       };
     }
@@ -508,7 +530,7 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
       detail: lie.instrument.startsWith('promise/') ?
         `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}${lie.pressed === undefined ? '' : ` · pressed: ${lie.pressed}`}` :
         lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
-          `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}${lie.holds === undefined ? '' : ` · held by ${lie.holds.join(', ')}`}`,
+          `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}${lie.holds === undefined ? '' : ` · held by ${lie.holds.join(', ')}`}${lie.story === undefined ? '' : ` · ${lie.story}`}`,
     }],
   }));
 }
