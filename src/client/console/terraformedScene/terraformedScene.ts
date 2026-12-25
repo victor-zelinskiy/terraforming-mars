@@ -215,6 +215,15 @@ export function seedTerraformedScene(prev: PlayerViewModel | undefined, next: Pl
   return true;
 }
 
+/**
+ * THE INTERFACE HAS STEPPED ASIDE for the planet (the recede, the show, and its fade back in): the rails are there and nobody sees
+ * them. The board stands in view all the while — so a story of the board that pays the RAIL asks this too: the scales' last step
+ * is told on this very stage, and the rating it pays flew to a cell at zero ink, every time a game finished Mars.
+ */
+export function terraformedInterfaceAway(): boolean {
+  return terraformedSceneState.receded || terraformedSceneState.returning;
+}
+
 /** Is the scene on screen (its surfaces receded, its camera in, its title up)? The pad is the scene's then. */
 export function terraformedSceneUp(): boolean {
   const phase = terraformedSceneState.phase;
