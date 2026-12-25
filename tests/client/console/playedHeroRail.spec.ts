@@ -10,7 +10,7 @@ import {
   abortPlayedHero, armPlayedHero, playedHeroCardGainTotals, playedHeroCardTargets, playedHeroState, rewardBeatOwed, seedPlayedHeroRewardHold,
 } from '@/client/console/played/consolePlayedHero';
 import {PlayReaction} from '@/client/console/played/receivingStageModel';
-import {cardResourceLanded, clearPanelRewardHold, heldCardCapsule, heldProduction, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {beginPanelRewardHold, cardResourceLanded, clearPanelRewardHold, heldCardCapsule, heldProduction, heldStock, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {railRewardState, resetRailRewards} from '@/client/console/resourceTransfer/railReward';
 import {reduceMotionOverrideState} from '@/client/utils/reducedMotion';
@@ -201,6 +201,51 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
         '[story] untold token:played-rail-answer — mismatch, shown ticked — Viron: the rail answer — stock:megacredits: expected +50, applied +6 [promised 2, known 48, others 0]',
       ]);
       expect(saidOf(counted(68, 50), false), 'CONTROL — a play that declared no charge').to.have.length(1);
+    });
+
+    /*
+     * …AND AN ANSWER THE SERVER PAYS AFTER ITS NEXT QUESTION IS A DEBT UNDER THE FEE TOO (#414 — the player's game 279005: Splice
+     * merged into the lineage, +44 M€ and the merge's 42 with the press; the purchase asked; and only then the 4 M€ its own
+     * tag wakes). The fee hid that nothing of the answer had been paid, and the story was called untold over money the
+     * player was about to be shown.
+     */
+    it('an answer paid behind the fee and the next question is owed until it is paid: told there, or said there', () => {
+      const merged = {cause: [], reactions: [{channel: 'stock' as const, resource: 'megacredits', amount: 4}], known: {'stock:megacredits': 44}};
+      const counted = (mc: number, paid: number) => ({...view({tr: 20, mc}), railGains: {'stock:megacredits': paid}} as PlayerViewModel);
+      const saidOver = (secondHolds: boolean, second: PlayerViewModel, chainOver: boolean): {first: Array<string>, then: Array<string>} => {
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        const stories = () => said.splice(0).filter((line) => line.startsWith('[story]'));
+        const answer = {channel: 'stock' as const, resource: 'megacredits', amount: 4};
+        try {
+          armPlayedHero(CardName.SPLICE, false, {manualTableOpen: false, rail: merged, rewardsAgainstAnswer: true});
+          const after = counted(62, 44);
+          openTellerBlock(after, snapshotRailHolds, {gains: after.railGains, chainOver: false});
+          seedPlayedHeroRewardHold(counted(60, 0), after);
+          expect(heldStock('megacredits'), 'nothing is held over a fee').eq(0);
+          closeTellerBlock();
+          const first = stories();
+          openTellerBlock(second, snapshotRailHolds, {gains: second.railGains, chainOver});
+          if (secondHolds) {
+            beginPanelRewardHold([answer]);
+          }
+          closeTellerBlock();
+          return {first, then: stories()};
+        } finally {
+          console.warn = warn;
+          if (secondHolds) {
+            releasePanelRewardHold(answer);
+          }
+          abortPlayedHero();
+        }
+      };
+      expect(saidOver(true, counted(66, 48), true), 'paid in the next answer, and a teller held it').deep.eq({first: [], then: []});
+      const untold = ['[story] untold token:played-rail-answer — mismatch, shown ticked — Splice: the rail answer — stock:megacredits: expected +48, applied +2 [promised 4, known 44, others 0]'];
+      expect(saidOver(false, counted(66, 48), true), 'paid, and nobody showed it').deep.eq({first: [], then: untold});
+      expect(saidOver(false, counted(62, 44), true), 'never paid').deep.eq({first: [], then: untold});
     });
 
     it('a rating that moved by anything else holds NOTHING and names itself', () => {
