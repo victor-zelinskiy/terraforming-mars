@@ -9,7 +9,7 @@
  * is the PORT below. The template still lives in the shell and reads these members by name.
  */
 import type {UnwrapRef} from 'vue';
-import {computed, ref} from 'vue';
+import {computed, onMounted, ref, watch} from 'vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
 import {buildRtQuickEntries, buildLtQuickEntries, QuickEntry} from '@/client/console/consoleQuickModel';
@@ -45,6 +45,8 @@ export type WheelPort = {
   readonly myTurn: boolean,
   readonly playerView: PlayerViewModel,
   readonly postGame: boolean,
+  /** A question's own surface stands on the screen, in nobody's zone (the router's word). */
+  readonly standalonePromptSurfaceStands: boolean,
   readonly standardProjectsAction: {path: ReadonlyArray<number>, input: SelectProjectCardToPlayModel} | undefined,
   readonly thisPlayer: PublicPlayerModel,
   readonly viewerPassed: boolean,
@@ -252,6 +254,22 @@ export function createWheelController(shell: WheelPort) {
   function whenWheelControlModeChanges(): void {
     wheelInput.value = initialWheelInput();
   }
+
+  /**
+   * A QUESTION RISES OVER NO WHEEL. While one stands it owns the pad and the triggers open nothing; but it may rise while the wheel is
+   * ALREADY open (a hazard beside the new tile asks for a production, a Government Support, a bot's attack). A workspace and a reveal
+   * end the wheel at their own doors; a prompt's surface has no door — it stands by what the server asks — so its edge does.
+   */
+  function endWheelUnderPrompt(stands: boolean): void {
+    if (stands) {
+      consoleState.quick = undefined;
+    }
+  }
+  // (The controller's own watcher, never a row of the shell's table — its place in the tick does not matter: whichever of the two runs
+  // first, the wheel is gone before anything is painted. Here, not above: the port is read, and it stands only once the shell does.)
+  onMounted(() => {
+    watch(() => shell.standalonePromptSurfaceStands, endWheelUnderPrompt, {immediate: true});
+  });
 
   return {
     wheelInput,
