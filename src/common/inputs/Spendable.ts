@@ -68,6 +68,9 @@ export type SpendableStandardResource = typeof SPENDABLE_STANDARD_RESOURCES[numb
 /** Types of resources on cards that can be spent to pay for things. */
 export type SpendableCardResource = typeof SPENDABLE_CARD_RESOURCES[number];
 
+/** What must stay on the cards that could pay, by the unit it pays as (`IPlayer.keptOnCards`). */
+export type KeptOnCards = Readonly<Partial<Record<SpendableCardResource, number>>>;
+
 /** Types of resources spent to pay for things. */
 export type SpendableResource = SpendableStandardResource | SpendableCardResource;
 

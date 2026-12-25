@@ -14,7 +14,7 @@ import {ICorporationCard, isICorporationCard} from './cards/corporation/ICorpora
 import {IGame} from './IGame';
 import {Game} from './Game';
 import {Payment, PaymentOptions, DEFAULT_PAYMENT_VALUES} from '../common/inputs/Payment';
-import {SpendableResource, SPENDABLE_RESOURCES, SpendableCardResource, CARD_FOR_SPENDABLE_RESOURCE} from '../common/inputs/Spendable';
+import {SpendableResource, SPENDABLE_RESOURCES, SPENDABLE_CARD_RESOURCES, SpendableCardResource, CARD_FOR_SPENDABLE_RESOURCE, KeptOnCards} from '../common/inputs/Spendable';
 import {IAward} from './awards/IAward';
 import {ICard, isIActionCard, IActionCard} from './cards/ICard';
 import {IMilestone} from './milestones/IMilestone';
@@ -88,6 +88,7 @@ import {IPreludeCard} from './cards/prelude/IPreludeCard';
 import {copyAndClear, inplaceRemove, sum, toName} from '../common/utils/utils';
 import {PreludesExpansion} from './preludes/PreludesExpansion';
 import {ChooseCards} from './deferredActions/ChooseCards';
+import {RemoveResourcesFromCard} from './deferredActions/RemoveResourcesFromCard';
 import {UnderworldPlayerData} from '../common/underworld/UnderworldPlayerData';
 import {DeltaProjectPlayerModel} from '../common/models/DeltaProjectPlayerModel';
 import {DeltaProjectExpansion} from './delta/DeltaProjectExpansion';
@@ -1593,22 +1594,11 @@ export class Player implements IPlayer {
     // to a payment the wire model cannot refuse by itself — a refusal (`InputError`: the route answers 400 with these
     // words, the seat keeps its question), never a failure of the server (a plain `Error` was a 500 and a report —
     // the engine fuzz, seed 2078100179: «an answer made the engine throw»).
-    if (payment.floaters > 0) {
-      if (selectedCard.name === CardName.STRATOSPHERIC_BIRDS && payment.floaters === this.getSpendable('floaters')) {
-        const cardsWithFloater = this.getCardsWithResources(CardResource.FLOATER);
-        if (cardsWithFloater.length === 1) {
-          throw new InputError('Cannot spend all floaters to play Stratospheric Birds');
-        }
-      }
-    }
-
-    if (payment.microbes > 0) {
-      if (selectedCard.name === CardName.SOIL_ENRICHMENT && payment.microbes === this.getSpendable('microbes')) {
-        const cardsWithMicrobe = this.getCardsWithResources(CardResource.MICROBE);
-        if (cardsWithMicrobe.length === 1) {
-          throw new InputError('Cannot spend all microbes to play Soil Enrichment');
-        }
-      }
+    // ONE rule for every such card, the one the page was told (`keptOnCards`): nobody offers a payment this refuses.
+    const keptOnCards = this.keptOnCards(selectedCard);
+    if (SPENDABLE_CARD_RESOURCES.some((unit) => payment[unit] > this.getSpendable(unit) - (keptOnCards[unit] ?? 0))) {
+      const resource = (selectedCard.takesOffACard?.resource ?? '').toLowerCase();
+      throw new InputError(`Cannot spend all ${resource === 'data' ? resource : resource + 's'} to play ${selectedCard.name}`);
     }
 
     // TODO(kberg): Move this.paymentOptionsForCard to a parameter.
@@ -1639,6 +1629,24 @@ export class Player implements IPlayer {
 
   public resourcesOnCard(name: CardName): number {
     return this.playedCards.get(name)?.resourceCount ?? 0;
+  }
+
+  public keptOnCards(card: IProjectCard): KeptOnCards {
+    const price = card.takesOffACard;
+    if (price === undefined || (price.from === 'all' && this.game.isSoloMode())) {
+      return {}; // (Alone at the table, «any player's card» is the neutral opponent's, which always gives.)
+    }
+    const kept: Partial<Record<SpendableCardResource, number>> = {};
+    for (const unit of SPENDABLE_CARD_RESOURCES) {
+      const bank = this.tableau.get(CARD_FOR_SPENDABLE_RESOURCE[unit]);
+      if (bank === undefined || bank.resourceType !== price.resource || bank.resourceCount < price.count) {
+        continue;
+      }
+      if (!RemoveResourcesFromCard.hasTarget(this, price.resource, price.from, price.count, bank)) {
+        kept[unit] = price.count;
+      }
+    }
+    return kept;
   }
 
   public getSpendable(SpendableResource: SpendableCardResource): number {
@@ -2845,12 +2853,14 @@ export class Player implements IPlayer {
     // at the severity that raise leaves its hazards (#267) — by the play's gate, its reason and its preview alike.
     const hazardsMadeSevere = AresHazards.madeSevereBy(this, card.behavior?.global);
     // …and so does its declared production: the hazards beside the cell are paid with what that leaves (#425).
+    const keptOnCards = this.keptOnCards(card);
     const production = this.game.gameOptions.aresExtension ? card.behavior?.production : undefined;
     const productionOwed = production === undefined ? 0 : -sum(Units.values(new Counter(this, card).countUnits(production)));
     return {
       cost,
       ...paymentOptionsForCard,
       reserveUnits: withExtraReserve(MoonExpansion.adjustedReserveCosts(this, card), options?.reserve),
+      ...(Object.keys(keptOnCards).length > 0 ? {keptOnCards} : {}),
       tr: trSource,
       ...(hazardsMadeSevere.length > 0 ? {hazardsMadeSevere} : {}),
       ...(productionOwed !== 0 ? {productionOwed} : {}),
@@ -2959,8 +2969,8 @@ export class Player implements IPlayer {
   /**
    * Returns the most you can spend if the given reserved units are excluded.
    */
-  private maxSpendable(reserveUnits: Units = Units.EMPTY): Payment {
-    return {
+  private maxSpendable(reserveUnits: Units = Units.EMPTY, keptOnCards: KeptOnCards = {}): Payment {
+    const most: Payment = {
       megacredits: this.megaCredits - reserveUnits.megacredits,
       steel: this.steel - reserveUnits.steel,
       titanium: this.titanium - reserveUnits.titanium,
@@ -2980,6 +2990,10 @@ export class Player implements IPlayer {
       supercomputerData: this.getSpendable('supercomputerData'),
       arwindFighters: this.getSpendable('arwindFighters'),
     };
+    for (const unit of SPENDABLE_CARD_RESOURCES) {
+      most[unit] = Math.max(0, most[unit] - (keptOnCards[unit] ?? 0));
+    }
+    return most;
   }
 
   public canSpend(payment: Payment, reserveUnits?: Units): boolean {
@@ -3067,7 +3081,7 @@ export class Player implements IPlayer {
       }
     }
 
-    const maxPayable = this.maxSpendable(reserveUnits);
+    const maxPayable = this.maxSpendable(reserveUnits, options.keptOnCards);
     const redsCost = TurmoilHandler.computeTerraformRatingBump(this, options.tr) * REDS_RULING_POLICY_COST;
     const moneyOnly = redsCost + moneyOnlyShare(options);
     if (moneyOnly > 0 && this.payingAmount(maxPayable, {}) < moneyOnly) {
@@ -3106,7 +3120,7 @@ export class Player implements IPlayer {
     // maxSpendable already subtracts the reserved units; if they exceed what
     // the player holds the components go negative, which correctly inflates
     // the reported gap.
-    const maxPayable = this.maxSpendable(reserveUnits);
+    const maxPayable = this.maxSpendable(reserveUnits, options.keptOnCards);
     const redsCost = TurmoilHandler.computeTerraformRatingBump(this, options.tr) * REDS_RULING_POLICY_COST;
     const usable = this.payingAmount(maxPayable, options);
     // (What only money pays may be short by more than the whole sum is — steel fills the sum, never that part.)

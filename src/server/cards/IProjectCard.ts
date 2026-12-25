@@ -2,6 +2,7 @@ import {ICard} from './ICard';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {Resource} from '../../common/Resource';
 import {Units} from '../../common/Units';
+import {CardResource} from '../../common/CardResource';
 import {CardType} from '../../common/cards/CardType';
 import {AdditionalProjectCosts} from '../../common/cards/Types';
 
@@ -34,6 +35,15 @@ export interface IProjectCard extends ICard {
    * the Convert Heat standard action, and other cards.
    */
   reserveUnits?: Units;
+
+  /**
+   * THE PLAY'S PRICE OFF A CARD (#484): playing this card also takes `count` of `resource` off ONE card, its owner's (`self`)
+   * or anybody's (`all`). A resource that can pay for the card may be the very one the play has to take: Dirigibles'
+   * floaters under Stratospheric Birds, Psychrophiles' microbes under Soil Enrichment, Supercomputer's data under
+   * Scientific Breakthrough. Declared beside the removal it describes; `Player.keptOnCards` reads it for the gate, for
+   * the payment the page offers and for the payment the server takes.
+   */
+  takesOffACard?: {readonly resource: CardResource, readonly count: number, readonly from: 'self' | 'all'};
 
   /**
    * Per-instance state-specific additional costs to play this card.

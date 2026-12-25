@@ -1,5 +1,6 @@
 import {BasePlayerInput} from '../PlayerInput';
 import {isPayment, Payment} from '../../common/inputs/Payment';
+import {KeptOnCards} from '../../common/inputs/Spendable';
 import {IProjectCard} from '../cards/IProjectCard';
 import {isIStandardProjectCard, IStandardProjectCard} from '../cards/IStandardProjectCard';
 import {Units} from '../../common/Units';
@@ -21,6 +22,8 @@ export type PlayCardMetadata = {
    * only one (a Helion pays for a cell with heat as well as with M€).
    */
   kept?: Readonly<Units>;
+  /** …and what must stay on the seat's own cards for the play to take (`IPlayer.keptOnCards`). */
+  keptOnCards?: KeptOnCards;
   overriddenCost?: number;
 };
 

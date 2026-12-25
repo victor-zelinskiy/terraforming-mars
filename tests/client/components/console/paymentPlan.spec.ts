@@ -635,14 +635,24 @@ describe('paymentPlan (T3 native payment math)', () => {
 
   it('project card: reserveUnits are SUBTRACTED from the spendable pool', () => {
     const reserve: Units = {megacredits: 0, steel: 3, titanium: 0, plants: 0, energy: 0, heat: 0};
-    const p = projectCardPaymentPrompt(10, [Tag.BUILDING], {}, undefined, reserve);
+    const p = projectCardPaymentPrompt(10, [Tag.BUILDING], {}, undefined, {reserveUnits: reserve});
     const lanes = paymentLanes(p, player({steel: 4}));
     const steel = lanes.find((l) => l.unit === 'steel');
     expect(steel?.available).to.eq(1); // 4 − 3 reserved
     expect(steel?.reserved).to.eq(true);
     // Fully-reserved → the lane disappears (nothing spendable).
-    const p2 = projectCardPaymentPrompt(10, [Tag.BUILDING], {}, undefined, {...reserve, steel: 4});
+    const p2 = projectCardPaymentPrompt(10, [Tag.BUILDING], {}, undefined, {reserveUnits: {...reserve, steel: 4}});
     expect(paymentLanes(p2, player({steel: 4})).find((l) => l.unit === 'steel')).to.eq(undefined);
+  });
+
+  it('project card: what must stay on the seat\'s own card is SUBTRACTED from its lane, for the play takes it itself (#484)', () => {
+    const p = player();
+    const held = (floaters: number) => ({...p, tableau: [{name: CardName.DIRIGIBLES, resources: floaters}]}) as typeof p;
+    const lane = (floaters: number, card: Parameters<typeof projectCardPaymentPrompt>[4]) =>
+      paymentLanes(projectCardPaymentPrompt(12, [Tag.VENUS, Tag.ANIMAL], {}, undefined, card), held(floaters)).find((l) => l.unit === 'floaters');
+    expect(lane(3, undefined)?.available, 'nothing kept').to.eq(3);
+    expect(lane(3, {keptOnCards: {floaters: 1}})).to.deep.include({available: 2, reserved: true});
+    expect(lane(1, {keptOnCards: {floaters: 1}}), 'the last one is the play\'s: no lane offers it').to.eq(undefined);
   });
 
   // ── what the play owes AFTER its price (#248) ────────────────────────────
@@ -655,7 +665,7 @@ describe('paymentPlan (T3 native payment math)', () => {
     const rich = player({megacredits: 9, steel: 12});
 
     it('the auto M€ lane stops at what is left: taking steel off makes the mix SHORT, never a payment the server refuses', () => {
-      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, keeps(8));
+      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, {reserveUnits: keeps(8)});
       const lanes = paymentLanes(p, rich);
       const mc = payableMegacredits(p, rich);
       expect(mc).to.eq(1);
@@ -666,7 +676,7 @@ describe('paymentPlan (T3 native payment math)', () => {
     });
 
     it('the M€ row reads the whole WALLET («9 → 9»), the keep is said beside it', () => {
-      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, keeps(8));
+      const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, {reserveUnits: keeps(8)});
       const keep = {amount: 8, labelKey: 'to place its tile'};
       const v = buildPaymentView({cost: 4, lanes: paymentLanes(p, rich), counts: {steel: 2}, mcAvailable: payableMegacredits(p, rich), keep});
       expect(v.rows.at(-1)).to.deep.include({unit: 'megacredits', available: 9, used: 0, remaining: 9});
@@ -676,7 +686,7 @@ describe('paymentPlan (T3 native payment math)', () => {
 
     it('nothing kept — every number is what it was', () => {
       for (const reserve of [undefined, keeps(0)]) {
-        const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, reserve);
+        const p = projectCardPaymentPrompt(4, [Tag.BUILDING], {}, undefined, {reserveUnits: reserve});
         expect(payableMegacredits(p, rich)).to.eq(9);
         const v = buildPaymentView({cost: 4, lanes: paymentLanes(p, rich), counts: {steel: 1}, mcAvailable: 9, keep: playKeep({reserveUnits: reserve})});
         expect(v.rows.at(-1)).to.deep.include({unit: 'megacredits', available: 9, used: 2, remaining: 7});

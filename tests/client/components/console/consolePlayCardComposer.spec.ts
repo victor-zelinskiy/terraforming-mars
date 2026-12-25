@@ -3,6 +3,7 @@ import {
   buildPlayCardBatch, playComposerFootHints, FootHint, PlayFootContext,
   computePrimaryAction, buildPaymentView, playChoiceMode, foldCopiedProductionEffects,
   playPrimaryVerb, initialVariantSelection, samePreviewShape, variantGroupNav, keepPlayAnswers, delegateGrantFollowUpRow,
+  stepCandidatesAfterPayment,
   stepCandidatesAfterPicks,
 } from '@/client/console/consolePlayCardComposer';
 import {
@@ -997,5 +998,25 @@ describe('stepCandidatesAfterPicks — what the earlier picks leave of a step\'s
   });
   it('a first pick the server names nothing after leaves nothing — never the whole list', () => {
     expect(after(CardName.DOMED_CRATER)).to.deep.eq([]);
+  });
+});
+
+describe('stepCandidatesAfterPayment — what the dialled payment leaves of a step that takes off a card (#484)', () => {
+  const cards = [{name: CardName.DIRIGIBLES}, {name: CardName.EXTRACTOR_BALLOONS}];
+  type Step = Parameters<typeof stepCandidatesAfterPayment>[1];
+  const takes = (amount: number | undefined): Step => ({kind: 'input', input: {type: 'card'}, amount}) as unknown as Step;
+  const left = (step: Step, floaters: number | undefined, held = 3): Array<CardName> =>
+    stepCandidatesAfterPayment(cards, step, floaters === undefined ? {} : {floaters}, (unit) => unit === 'floaters' ? held : 0).map((c) => c.name);
+
+  it('the holder whose last units pay is no candidate; one that keeps enough stays', () => {
+    expect(left(takes(-1), undefined)).to.deep.eq([CardName.DIRIGIBLES, CardName.EXTRACTOR_BALLOONS]);
+    expect(left(takes(-1), 2)).to.deep.eq([CardName.DIRIGIBLES, CardName.EXTRACTOR_BALLOONS]);
+    expect(left(takes(-1), 3)).to.deep.eq([CardName.EXTRACTOR_BALLOONS]);
+    expect(left(takes(-2), 2), 'the step takes two, one is left').to.deep.eq([CardName.EXTRACTOR_BALLOONS]);
+  });
+  it('a step that adds, or that says no amount, is not the payment\'s business', () => {
+    expect(left(takes(1), 3)).to.have.length(2);
+    expect(left(takes(undefined), 3)).to.have.length(2);
+    expect(left(undefined, 3)).to.have.length(2);
   });
 });

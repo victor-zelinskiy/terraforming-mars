@@ -32,6 +32,9 @@ export class SoilEnrichment extends Card implements IProjectCard {
     });
   }
 
+  /** «Spend 1 microbe from any of your cards» — what `play` takes, said to whoever prices the play. */
+  public readonly takesOffACard = {resource: CardResource.MICROBE, count: 1, from: 'self'} as const;
+
   private eligibleCards(player: IPlayer) {
     return player.getCardsWithResources(CardResource.MICROBE);
   }
