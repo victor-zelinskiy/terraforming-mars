@@ -4,7 +4,7 @@ import {
   answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, finiteMotion, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
   soloGameConfig,
 } from './consoleStart';
-import {createTable, drive, journeyToEndgame, terraformed} from './consoleEndgameHarness';
+import {createTable, drive, getModel, journeyToEndgame, terraformed} from './consoleEndgameHarness';
 import {connectionWasReset} from './replaySafe';
 import {answerSeat, passOf, replyOf, SeatDoor} from '../testing/rivalSeat';
 import {SeatView} from '../fuzz/wireSeatFacts';
@@ -61,7 +61,7 @@ async function stand(page: Page, what: string, game = true): Promise<void> {
 }
 
 const crumbOf = async (page: Page, within = ''): Promise<string> =>
-  ((await page.locator(`${within} .con-wshead`.trim()).first().textContent().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  ((await page.locator(`${within} .con-wshead`.trim()).first().textContent({timeout: 1_500}).catch(() => '')) ?? '').replace(/\s+/g, ' ').trim().slice(0, 60);
 
 /** The stops of one tour: each stood on, named with its crumb, and shot (the stop as the eye has it, beside the census's word). */
 function stopsOf(page: Page, game = true): {note: (what: string) => Promise<void>, stops: Array<string>} {
@@ -455,10 +455,16 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       test.skip(!ENABLED, 'opt-in: TM_E2E_VISUAL_TOUR=1 (with TM_E2E_VISUAL_CENSUS=1)');
       test.setTimeout(900_000);
       await page.setViewportSize(raster.viewport);
-      // (A table with a story behind it: four generations played, then terraformed over the API.)
+      // (A table with a story behind it: three generations played, then terraformed over the API. Seats of five hundred each may end
+      // the game themselves on the way — then it is opened as it stands.)
       const ids = await createTable(request, ['red', 'blue'], {venus: true, colonies: true});
-      await playTo(page, request, ids, 4);
-      await journeyToEndgame(page, request, ids);
+      await playTo(page, request, ids, 3);
+      if ((await getModel(request, ids[0])).game.phase === 'end') {
+        await openConsole(page, ids[0], raster.query);
+      } else {
+        await journeyToEndgame(page, request, ids, raster.query);
+      }
+      await expect(page.locator('.con-endgame'), 'the results stand').toHaveCount(1, {timeout: 90_000});
       const {note, stops} = stopsOf(page);
       await note('the results, on their way');
       await press(page, 'KeyX', 900);
@@ -607,14 +613,12 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
           }
         };
         await closeTo('.con-info');
-        // (Cards still owed are taken first: a standing reveal owns every key, and the journal never opened behind one.)
+        // (Cards still owed are taken first: a standing reveal owns every key, and the journal never opened behind one — nor behind
+        // the next batch, which rises when the one before it has flown.)
         const reveal = page.locator('.con-reveal');
-        for (let i = 0; i < 12 && await reveal.count() > 0; i++) {
-          await press(page, 'Enter', 1200);
-        }
         const journal = page.locator('.con-journal');
-        for (let i = 0; i < 4 && await journal.count() === 0; i++) {
-          await press(page, 'KeyR', 1000);
+        for (let i = 0; i < 16 && await journal.count() === 0; i++) {
+          await press(page, await reveal.count() > 0 ? 'Enter' : 'KeyR', 1200);
         }
         await expect(journal, 'the journal opened').toHaveCount(1);
         if (await journal.count() > 0) {

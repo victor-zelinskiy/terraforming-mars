@@ -628,10 +628,11 @@ export async function journeyToEndgame(
   page: Page,
   request: APIRequestContext,
   ids: ReadonlyArray<string>,
+  query?: string,
 ): Promise<void> {
   await drive(request, ids, terraformed);
   await drive(request, ids, (m) => m.waitingFor?.finalGreeneryPrompt !== undefined && m.game.phase !== 'end');
-  await openConsole(page, ids[0]);
+  await openConsole(page, ids[0], query);
   await finishFinaleThroughPage(page);
   await drive(request, ids, (m) => m.game.phase === 'end');
   await waitWithFrames(page, async () => {
