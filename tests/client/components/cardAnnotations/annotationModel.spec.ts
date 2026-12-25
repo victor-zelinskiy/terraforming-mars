@@ -5,7 +5,7 @@ import {ClientCard} from '@/common/cards/ClientCard';
 import {CardRenderItemType} from '@/common/cards/render/CardRenderItemType';
 import {CardRenderSymbolType} from '@/common/cards/render/CardRenderSymbolType';
 import {getCardOrThrow, getCards} from '@/client/cards/ClientCardManifest';
-import {buildCardAnnotations, stripKindPrefix, segmentAnyPlayer} from '@/client/components/cardAnnotations/annotationModel';
+import {asSentence, buildCardAnnotations, stripKindPrefix, segmentAnyPlayer} from '@/client/components/cardAnnotations/annotationModel';
 import {buildPremiumCardViewModel} from '@/client/components/premiumCard/premiumCardViewModel';
 import {isPremiumFaceType} from '@/client/components/premiumCard/premiumCardTheme';
 import {playZoneStart} from '@/client/components/premiumCard/mechanicsModel';
@@ -227,6 +227,16 @@ describe('annotationModel', () => {
     // the plain animal action row carries no bezel
     const actions = anns.filter((a) => a.kind === 'action');
     expect(actions.some((a) => a.anyPlayer), 'no plain action is anyPlayer').to.eq(false);
+  });
+
+  it('a rule ends like a sentence: the full stop a translation left out is put, one that stands is not doubled, a caption stays a caption', () => {
+    expect(asSentence('Уменьшите своё производство M€ на 2')).to.eq('Уменьшите своё производство M€ на 2.');
+    expect(asSentence('Кислород должен быть не выше 6%')).to.eq('Кислород должен быть не выше 6%.');
+    expect(asSentence('Повысьте своё производство энергии на 3. ')).to.eq('Повысьте своё производство энергии на 3.');
+    expect(asSentence('Положите сюда 1 животное (или растение.)')).to.eq('Положите сюда 1 животное (или растение.)');
+    expect(asSentence('Выберите одно из двух:')).to.eq('Выберите одно из двух:');
+    expect(asSentence('5 меток')).to.eq('5 меток');
+    expect(asSentence('')).to.eq('');
   });
 
   it('segmentAnyPlayer accents the «any player» words, else returns one plain segment', () => {
