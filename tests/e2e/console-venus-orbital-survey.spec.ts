@@ -22,7 +22,7 @@ import {armWitness, Witness} from './witness';
  *       the price that stops it, RT «ОК» → ONE POST, the companion home, the other discarded.
  *   (E) `-helion` — the purchase owes a live payment (heat accepted): RT opens it as the purchase's own stage in the SAME
  *       workspace («› ОПЛАТА»), B is one level back, A pays both prompts in ONE batch (PL-1411).
- *   (G) `-mixed` — a reload mid-purchase rebuilds the same stage: two slots, the companion once.
+ *   (G) `-mixed` — a reload mid-purchase rebuilds the same stage: two slots, the companion once; the plate keeps the account, the buy goes through.
  *
  * Fixtures: tests/e2e/fixtures/generate.ts § P88 (dry runs prove the marker and the hands).
  * Storyboard: `TM_E2E_STORYBOARD=1`.
@@ -362,7 +362,7 @@ test.describe(`P88 Venus Orbital Survey · the split reveal · ${PRESET.id}`, ()
 
   test('(G) a reload mid-purchase rebuilds the same stage — the companion once', async ({page, request}) => {
     test.setTimeout(300_000);
-    await bootFixture(page, request, 'venus-orbital-survey-mixed', {query: PRESET.query});
+    const id = await bootFixture(page, request, 'venus-orbital-survey-mixed', {query: PRESET.query});
     await settle(page);
     const posts = watchPosts(page);
     await openSurvey(page);
@@ -378,5 +378,21 @@ test.describe(`P88 Venus Orbital Survey · the split reveal · ${PRESET.id}`, ()
       .map((el) => el.getAttribute('data-zoom-slot') ?? ''));
     expect(row.filter((n) => n === VENUS), 'the companion stands once').toHaveLength(1);
     expect(row, 'both revealed cards').toEqual(expect.arrayContaining([VENUS, OTHER]));
+    // …AND IT IS WHOLE: with no workspace over it the plate itself keeps the account of a marked card — how many at what price, what is
+    // left after — and the purchase goes through (no screen had ever stood on it, 2026-12-25).
+    const host = page.locator('.con-task-host');
+    const picked = host.locator(`.con-cards__slot--picked[data-zoom-slot="${OTHER}"]`);
+    for (let i = 0; i < 3 && await picked.count() === 0; i++) {
+      await pressUntil(page, 'ArrowRight', async () => await host.locator(`.con-cards__slot--focused[data-zoom-slot="${OTHER}"]`).count() > 0, {tries: 2, settleMs: 1200});
+      await pressUntil(page, 'Enter', async () => await picked.count() > 0, {tries: 1, settleMs: 1500});
+    }
+    await expect(picked, 'the other card is marked').toHaveCount(1);
+    await expect(host.locator('.con-task__buysum-detail')).toContainText(/1\s*×\s*3/);
+    await expect(host.locator('.con-task__buywallet-after')).toContainText('7');
+    await settle(page);
+    await commitOnce(page, posts, posts.length, 'Period');
+    await expect.poll(async () => (await wireOf(request, id)).thisPlayer.megacredits, {message: '10 → 7 M€', timeout: 20_000}).toBe(7);
+    const after = await wireOf(request, id);
+    expect(handNames(after)).toEqual(expect.arrayContaining([VENUS, OTHER]));
   });
 });
