@@ -694,13 +694,13 @@ async function settlePageStories(page: Page): Promise<void> {
     return;
   }
   await page.waitForFunction(() => {
-    const read = (window as unknown as {__conStories?: () => {open?: Record<string, number>, named?: Record<string, number>}}).__conStories;
+    const read = (window as unknown as {__conStories?: () => {open?: Record<string, number>, named?: Record<string, number>, aside?: Record<string, number>}}).__conStories;
     if (typeof read !== 'function') {
       return true;
     }
     try {
       const book = read();
-      return Object.entries(book.open ?? {}).every(([id, n]) => n <= (book.named?.[id] ?? 0));
+      return Object.entries(book.open ?? {}).every(([id, n]) => n <= (book.named?.[id] ?? 0) + (book.aside?.[id] ?? 0));
     } catch {
       return true;
     }

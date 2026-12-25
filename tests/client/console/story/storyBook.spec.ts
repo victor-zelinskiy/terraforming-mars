@@ -492,6 +492,30 @@ describe('story book', () => {
       expect(book(), 'nothing standing is named').to.not.have.property('named');
     });
 
+    it('…and its bound counts the time it was OWED: a stage the player keeps covered ages no story — and the page says it waits for them', () => {
+      let covered: string | undefined = 'the sitting is not open — its plate is the door';
+      const story = WAVE.open({stage: {coveredByPlayer: () => covered}});
+      clock.advance(10 * STORY_BOUND_MS);
+      expect(said, 'ten minutes of a plate nobody opened').to.deep.eq([]);
+      expect(book().open).to.deep.eq({'token:spec-wave': 1});
+      expect(book().aside, 'nobody owes it at this moment').to.deep.eq({'token:spec-wave': 1});
+      covered = undefined;
+      clock.advance(1_000);
+      expect(book(), 'its turn has come: it is owed').to.not.have.property('aside');
+      clock.advance(STORY_BOUND_MS - 3_000);
+      expect(said, 'inside its bound').to.deep.eq([]);
+      // (Covered again half-way through: the time does not count, and the proof is not whole any more.)
+      covered = 'a card they read';
+      clock.advance(STORY_BOUND_MS);
+      expect(said).to.deep.eq([]);
+      expect(book(), 'it was owed once: a harness waits for it').to.not.have.property('aside');
+      covered = undefined;
+      clock.advance(4_000);
+      expect(stories(), 'a minute of its own time').to.have.length(1);
+      expect(stories()[0]).to.match(/^\[story\] never ended token:spec-wave — /);
+      expect(story.ended).to.eq(undefined);
+    });
+
     it('…and its bound counts PAINTED time: a page that paints nothing ages no story', () => {
       const page = pausablePage();
       setFlowClock(page.clock);

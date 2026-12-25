@@ -148,6 +148,13 @@ describe('the story tally as the harness files it', () => {
       'one of two named — the other is still the book\'s').to.eq(false);
     expect(storiesSettled({...read({'token:start-bonus': count({opened: 1})}, {'token:start-bonus': 1}), named: {'token:start-bonus': 1}}),
       'named by its book: nothing more to wait for — the verdict reads it as it stands').to.eq(true);
+    // …and one that waits for the PLAYER (a plate nobody opened) is nobody's debt: neither waited for nor «left open».
+    const plate = {...read({'token:start-bonus': count({opened: 2})}, {'token:start-bonus': 2}), aside: {'token:start-bonus': 1}};
+    expect(storiesSettled(plate), 'the other one is still owed').to.eq(false);
+    expect(storiesSettled({...plate, aside: {'token:start-bonus': 2}})).to.eq(true);
+    expect(isStoryRead(plate)).to.eq(true);
+    expect(fileStories([{read: plate, atEnd: true}], [], {layout: true}).openAtEnd).to.deep.eq({'token:start-bonus': 1});
+    expect(fileStories([{read: {...plate, aside: {'token:start-bonus': 2}}, atEnd: true}], [], {layout: true})).to.deep.include({openAtEnd: {}, unbalanced: []});
     expect(storiesSettled(null), 'no book on the page: nothing to wait for').to.eq(true);
   });
 
