@@ -2882,8 +2882,9 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
 - **The coverage gate measured the deal, not the code.** Thirteen nights of one commit read the browser's window of four passes at
   11 … 31 against a ceiling of 14, so a clean wide pass was red by luck. The ledger remembers what was ever walked now
   (`autopilotRecord.json`, read off 34 passes), and a key the passes used to walk and stopped walking is named by itself. What is
-  left is a finite list: 28 keys in the bottle, 7 in the browser, 5 by a player. Six rows a world had declared unwalkable were
-  on the record as walked, two of them a claim ended by its own watchdog: those games are the next worklist.
+  left is a finite list: 28 keys in the bottle, 7 in the browser, 5 by a player. Seven rows a world had declared unwalkable were
+  on the record as walked, and fell: «a claim reaches `released` only by its watchdog» had been untrue since #204, where a
+  finished claim ends with its host.
 
 - **The lesson: a ticket's «suspected cause» is a guess until the walk is read.** The verdicts were written without the artifacts, and
   five of nine pointed at the wrong module. The first hour goes to the record.
