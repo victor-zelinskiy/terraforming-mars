@@ -1160,6 +1160,7 @@ html.con-profile-handheld {
         row-gap: .15rem;
         text-align: center;
     }
+    .con-dossier__zone .con-dsealed__veto { grid-column: auto; }
     .con-dossier__zone .con-dsealed__fact > .con-dsealed__disc { grid-row: auto; width: 2.8rem; height: 2.8rem; }
     .con-dossier__zone .con-dsealed__disc > .con-dsealed__glyph { width: 1.9rem; height: 1.9rem; }
     .con-dossier__zone .con-dsealed__emblem { width: 1.7rem; height: 1.7rem; }
@@ -1875,9 +1876,11 @@ html.con-profile-handheld .con-dcmp { row-gap: .3rem; }
 }
 
 /* ── THE SEALED DOSSIER under the RATING VETO (RX42): the fact beside the rating — the law named. ── */
+/* (The rating's own column, under its word: with no place of its own it fell under the disc — «под вето / «Вето / UNMI»» in 3.6rem.) */
 .con-dsealed__veto {
     display: block;
+    grid-column: 2;
     color: #ffd0c8;
-    font-size: var(--con-t-small, .72rem);
+    font-size: var(--con-t-caption);
     line-height: 1.2;
 }

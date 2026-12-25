@@ -101,8 +101,10 @@ export function forecastStageText(host: EffectForecastHost, baseKey: string): st
   // A host whose browse has no stage word of its own (the standard projects) gets the bare «ЭФФЕКТЫ».
   const parts = [...(baseKey !== '' ? [translateText(baseKey)] : []), translateText('Effects')];
   const detail = explorerUis[host].detail;
-  if (detail !== undefined) {
-    parts.push(translateText(detail.cardName));
+  // (A source with no card is named by its title, and one with no name adds nothing: «Астероид · Эффекты ·» ended in a dot.)
+  const source = detail?.title ?? detail?.cardName ?? '';
+  if (source !== '') {
+    parts.push(translateText(source));
   }
   return parts.join(' · ');
 }

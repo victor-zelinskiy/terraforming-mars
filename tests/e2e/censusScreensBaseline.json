@@ -76,6 +76,18 @@
     "text/cut/span.benefit-glyph__card-cycle-arrow": {
       "issue": 378
     },
+    "copy/warning-sign/span.con-efx__fsection-glyph": {
+      "accepted": "the «Эффекты» layer's group «Пропустится»: effects the play will skip — a true caution (no silent loss), the sign of the composer's own mark"
+    },
+    "copy/warning-sign/span.con-efx__chip-glyph.con-efx__chip-glyph--skipped": {
+      "accepted": "the filter of the same group — the sign it is known by"
+    },
+    "copy/warning-sign/span.con-efx__tile-fam.con-efx__tile-fam--fx-skipped>span": {
+      "accepted": "the badge of a skipped effect's dossier — a true caution of a loss"
+    },
+    "copy/warning-sign/div.con-lanes__blocked": {
+      "accepted": "the lanes' blocked verdict («Наберите на всю стоимость») — the reason the commit is closed"
+    },
     "copy/warning-sign/span.con-forecast__skip": {
       "accepted": "the play composer's mark of an effect the play will skip — a true caution (no silent loss): the sign is its tone"
     },

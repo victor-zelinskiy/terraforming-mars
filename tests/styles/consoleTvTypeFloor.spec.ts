@@ -28,3 +28,26 @@ describe('console_tv.less type floor', () => {
     expect(offenders, 'sub-floor font sizes in the TV profile:\n' + offenders.join('\n')).to.be.empty;
   });
 });
+
+/**
+ * A SIZE'S TOKEN EXISTS. `font-size: var(--con-t-small, .72rem)` stood under the floor on the couch for a month: nobody ever declared
+ * `--con-t-small`, so the fallback was the size, on every profile, and no profile could raise it (the rating veto of a sealed dossier, 2026-12-25).
+ */
+describe('the type tokens (`--con-t-*`)', () => {
+  it('every one a sheet reads is declared by some sheet', () => {
+    const root = path.join(__dirname, '..', '..', 'src', 'styles');
+    const read = new Map<string, string>();
+    const declared = new Set<string>();
+    for (const name of fs.readdirSync(root).filter((file) => file.endsWith('.less'))) {
+      const text = fs.readFileSync(path.join(root, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [, token] of text.matchAll(/var\(\s*(--con-t-[a-z0-9-]+)/g)) {
+        read.set(token, read.get(token) ?? name);
+      }
+      for (const [, token] of text.matchAll(/(--con-t-[a-z0-9-]+)\s*:/g)) {
+        declared.add(token);
+      }
+    }
+    expect(read.size, 'the sheets read their sizes off tokens').to.be.greaterThan(5);
+    expect([...read].filter(([token]) => !declared.has(token)).map(([token, file]) => `${token} (${file})`)).to.deep.equal([]);
+  });
+});
