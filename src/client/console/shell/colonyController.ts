@@ -61,6 +61,7 @@ import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {offTurnReason} from '@/client/console/offTurnReason';
 import {findTradeColonyContext} from '@/client/console/turnIntents';
 import {translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
+import {colonyTileShortReason} from '@/client/components/colonies/colonyTileReason';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {MandatoryBeat, acknowledgeMandatoryBeat} from '@/client/console/consoleMandatoryGate';
 import {PromptSurface} from '@/client/console/consolePromptAdmission';
@@ -291,8 +292,13 @@ export function createColonyController(shell: ColonyPort) {
       return undefined;
     }
     const reasons: Record<string, string> = {};
+    const shortReasons: Record<string, string> = {};
     for (const d of model.disabledColonies ?? []) {
       reasons[d.name] = typeof d.reason === 'string' ? translateText(d.reason) : translateMessage(d.reason);
+      const short = typeof d.reason === 'string' ? colonyTileShortReason(d.reason) : undefined;
+      if (short !== undefined) {
+        shortReasons[d.name] = translateText(short);
+      }
     }
     const label = model.buttonLabel;
     const buttonLabel = label !== undefined && label !== '' && !['Save', 'Confirm', 'Ok'].includes(label) ? label : 'Select';
@@ -322,6 +328,7 @@ export function createColonyController(shell: ColonyPort) {
     return {
       selectable: model.coloniesModel.map((c) => c.name),
       reasons,
+      ...(Object.keys(shortReasons).length > 0 ? {shortReasons} : {}),
       buttonLabel,
       // The DISPLAY key. `'trade'` is a machine sentinel (the trade
       // orchestration below keys on it) — it maps to the real «Trade» i18n

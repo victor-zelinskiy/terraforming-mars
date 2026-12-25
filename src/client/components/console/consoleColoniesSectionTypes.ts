@@ -19,6 +19,8 @@ export type ConsoleColonyPick = {
   selectable: ReadonlyArray<string>,
   /** Per-colony SERVER reason for the unpickable ones (translated). */
   reasons: Readonly<Record<string, string>>,
+  /** The tile's own line where the reason is a sentence (`colonyTileReason.ts`) — the rail says the sentence. */
+  shortReasons?: Readonly<Record<string, string>>,
   /**
    * The server verb — a MACHINE DISCRIMINATOR the trade orchestration keys on
    * (the lowercase `'trade'` sentinel routes the premium launch). NEVER

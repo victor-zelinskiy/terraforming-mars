@@ -1809,7 +1809,8 @@ function tileStatus(colony: ColonyModel): ConsoleColonyTileStatus {
       }
       return {kind: 'none', text: ''};
     }
-    return {kind: 'blocked', text: pickReasonFor(colony.name)};
+    const short = props.pick.shortReasons?.[colony.name];
+    return {kind: 'blocked', text: pickReasonFor(colony.name), ...(short !== undefined ? {short} : {})};
   }
   // ONE smart source of truth for «why can't I trade here» — shared with the
   // shell's trade-attempt notice (colonyTradeReason) so a tile and the notice

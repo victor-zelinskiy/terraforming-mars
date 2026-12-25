@@ -307,6 +307,11 @@ describe('ConsoleColoniesSection — the colony workspace', () => {
       {kind: 'blocked', text: 'Unavailable right now'},
       {kind: 'blocked', text: 'Colony is full'},
     ]);
+    // A sentence-long refusal has its short line on the tile here too — the pick's road said it whole, and the tile cut it.
+    await w.setProps({pick: {...pick, reasons: {[ColonyName.TITAN]: 'No card of yours can hold the floaters this trade pays'}, shortReasons: {[ColonyName.TITAN]: 'No card for the reward'}}});
+    expect(w.findAllComponents(TileStub)[2].props('status')).to.deep.eq(
+      {kind: 'blocked', text: 'No card of yours can hold the floaters this trade pays', short: 'No card for the reward'});
+    await w.setProps({pick});
 
     // Embedded (a step of another workspace) the shell comes off: no header, no `con-ws` marker — the host draws both.
     await w.setProps({embedded: true});
