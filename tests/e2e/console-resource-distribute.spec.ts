@@ -166,8 +166,8 @@ test('one resource is a RADIO — A places and takes back, X commits, no stock c
   // The RADIO shape: no meter, no stepper verbs, an A verb on the bar; every
   // lane shows its stock as a READING (no «/ max» denominator anywhere).
   await expect(page.locator('.con-task [data-prompt-meter]')).toHaveCount(0);
-  await expect(page.locator('.con-task__lane-max')).toHaveCount(0);
   await expect(page.locator('.con-task__lane-stock')).toHaveCount(6);
+  await expect(page.locator('.con-task__lane-stock').filter({hasText: '/'}), 'a reading, never «of so many»').toHaveCount(0);
   const bar = page.locator('.con-cmdbar').first();
   await expect(bar).toContainText(/Добавить/i);
   await expect(bar).not.toContainText('−1');

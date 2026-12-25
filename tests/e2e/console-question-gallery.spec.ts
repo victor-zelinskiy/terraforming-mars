@@ -10,6 +10,8 @@ import {noveltyWalk, walkMemory} from './noveltyWalk';
  * found by the engine's fuzz (`tests/fuzz/questionAtlas.ts`), and the table behind each page is live (`tests/fuzz/atlasServer.ts`): its
  * previews answer, and a press plays on.
  *
+ * …AND EVERY KIND OF NOTICE (`tests/fuzz/noticeAtlas.ts`): the seat stands on the table one answer before it, and the answer comes while it looks.
+ *
  * It asserts that the console stands over the question — never a stranded one — and nothing more: the census is the judge of what it saw.
  *
  * OPT-IN — `TM_E2E_ATLAS=<the atlas's file>` with the atlas's server as the shared one (`TM_E2E_SHARED_SERVER=1 BASE_URL=…`) and
@@ -41,6 +43,16 @@ if (ATLAS !== '') {
         await settle(page, {timeoutMs: 12_000}).catch(() => undefined);
         await cinematicBeat(page, 1_500, 'the question as it stands — the census reads a screen at rest');
         await expect(page.locator('.con-stranded'), 'a question the console has no surface for').toHaveCount(0);
+        if (asked.kind.startsWith('notice ')) {
+          const came = await request.post(`/atlas/next?page=${at}`);
+          expect(came.ok(), `the answer comes: ${came.ok() ? '' : await came.text()}`).toBe(true);
+          // (A notice may wait for its scene, or be told by it: what stands is the census's to read, not this file's to demand.)
+          await page.locator('.con-notif').first().waitFor({state: 'visible', timeout: 25_000}).catch(() => undefined);
+          test.info().annotations.push({type: 'notice', description: `${await page.locator('.con-notif').count()} on the screen`});
+          await cinematicBeat(page, 2_500, 'the notice stands — the census reads it');
+          await noveltyWalk(page, memory, `notice ${at}`, 12_000);
+          return;
+        }
         // (The end of a game is a ceremony and a workspace of its own behind it: it takes the time of several questions.)
         const walked = await noveltyWalk(page, memory, `question ${at}`, asked.kind.startsWith('over') ? 150_000 : 30_000);
         test.info().annotations.push({type: 'walk', description: `${walked.presses} presses, ${walked.looks} looks`});
