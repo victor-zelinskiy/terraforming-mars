@@ -51,9 +51,12 @@ export function carryoverAskText(limit: number, nextMission: number): string {
     [String(limit), String(nextMission)]);
 }
 
-/** A kept card's band — the mission it travels into and its SEAT («✓ В миссию 2 · 1»). */
-export function carryoverBandText(nextMission: number, seat: number): string {
-  return '✓ ' + translateTextWithParams('Into mission ${0} · ${1}', [String(nextMission), String(seat)]);
+/**
+ * A kept card's band — its SEAT («✓ № 1»), as the manifest above numbers it. (The mission is the screen's own heading; said on
+ * every card, «✓ В миссию 3 · №1» was half as wide again as the card it lay on.)
+ */
+export function carryoverBandText(seat: number): string {
+  return '✓ ' + translateTextWithParams('No. ${0}', [String(seat)]);
 }
 
 /**
