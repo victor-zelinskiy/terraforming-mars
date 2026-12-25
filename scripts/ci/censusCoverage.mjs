@@ -118,14 +118,21 @@ const STATE = /(?<![\w-])[a-z][a-z0-9]*(?:-[a-z0-9]+)*(?:__[a-z0-9]+(?:-[a-z0-9]
 export function statesOf(source) {
   const body = source.replace(/<!--[\s\S]*?-->/g, ' ').replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, ' ');
   const out = new Set();
-  for (const [cls] of body.matchAll(STATE)) {
+  for (const match of body.matchAll(STATE)) {
+    const cls = match[0];
     if (/__|--/.test(cls) && /^(?:con|cm|cleg|pcard|ev|caanno)-?/.test(cls) && !cls.startsWith('--')) {
-      out.add(cls);
+      // (`'con-eg--n' + density`, `con-reveal__strip--n${n}`: the script completes the NAME — a family by its beginning, and no class of its own.)
+      const completed = !cls.endsWith('--') && /^(?:\$\{|['"`]\s*\+)/.test(body.slice(match.index + cls.length, match.index + cls.length + 12));
+      out.add(completed ? `${cls}*` : cls);
     }
   }
   // (A whole class that a family of the same file covers is the family's own value: it is counted by itself.)
   return [...out].sort();
 }
+
+/** Is `drawn` this state — itself, or one of the family it begins? */
+const isOf = (state, drawn) => (state.endsWith('--') ? drawn.startsWith(state) : state.endsWith('*') ? drawn.length > state.length - 1 && drawn.startsWith(state.slice(0, -1)) : drawn === state);
+const family = (state) => state.endsWith('--') || state.endsWith('*');
 
 /** What the census saw: for every block, the frames on which a screen drew it at rest, and while moving. */
 export function seenBlocks(dirs) {
@@ -187,10 +194,10 @@ function playedStates(dir) {
 /** THE STATES' MAP — for every component, which of its states a screen at rest drew on `frame`. */
 function statesMap({states, told, files, frame, only, unseen, json, played}) {
   const roads = played === undefined ? undefined : playedStates(played);
-  const road = (state) => (state.endsWith('--') ? [...roads].find(([c]) => c.startsWith(state))?.[1] : roads.get(state)) ?? 'nowhere';
+  const road = (state) => (family(state) ? [...roads].find(([c]) => isOf(state, c))?.[1] : roads.get(state)) ?? 'nowhere';
   const declared = exemptions();
-  const drew = (state, how) => (state.endsWith('--') ?
-    [...states].some(([c, at]) => c.startsWith(state) && at[how].has(frame)) : states.get(state)?.[how].has(frame) === true);
+  const drew = (state, how) => (family(state) ?
+    [...states].some(([c, at]) => isOf(state, c) && at[how].has(frame)) : states.get(state)?.[how].has(frame) === true);
   const rows = inventory().filter((c) => c.file.startsWith(only)).map((c) => {
     const all = statesOf(fs.readFileSync(path.join(COMPONENTS, c.file), 'utf8'));
     const rest = all.filter((s) => drew(s, 'rest'));

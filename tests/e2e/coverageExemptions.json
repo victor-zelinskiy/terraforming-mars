@@ -36,6 +36,7 @@
   ],
   "states": [
     {"kind": "beat", "match": "--(?:arming|committing|pressing|descend|shake|pulse|leaving|arriving|stamping|turning|closing|revealing|passing|collecting|taking|filling|cashing|crownmove|nudge|tick-up|tick-down|receiving-home)$"},
+    {"kind": "beat", "match": "--(?:busy|docking|just-docked|just-executed|arrive-[lr]|carrying|settling|measuring|peak|fired-(?:next|prev)|table-beat|entering)$"},
     {"kind": "beat", "match": "__(?:[a-z-]*landflash|gainfly|revealfly|row-flash|takeflip|flip|flip-face|flip-back)$"},
     {"kind": "aside", "match": "--(?:parked|yielded|handed-over|hidden|warm|prewarm|snapshot|behind)$"},
     {"kind": "mirror", "match": "(?:__|--|-)sizer(?:-[a-z]+)?$"},
