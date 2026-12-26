@@ -29,7 +29,7 @@
  * `detectHydroMarker` returns undefined → the WaitingFor hold never engages.
  */
 
-import {reactive} from 'vue';
+import {nextTick, reactive} from 'vue';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {CardName} from '@/common/cards/CardName';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
@@ -113,7 +113,15 @@ type HydroMarkerState = {
    * the resume.
    */
   parkedAt: number;
+  /**
+   * THE CARD THE STOP'S CLOSING WAVE PAYS, while it is paid (`presentReceiver`): a copied action's own resource lands on a
+   * card, and the network shows none — the section stands it on stage. `amount` — what the wave brings it, so its counter
+   * starts where the wave found it. `undefined` — the wave pays the rail alone.
+   */
+  receiving: HydroReceiver | undefined;
 };
+
+export type HydroReceiver = {position: number, card: CardName, resource: string, amount: number};
 
 export const hydroMarkerState = reactive<HydroMarkerState>({
   active: false,
@@ -129,6 +137,7 @@ export const hydroMarkerState = reactive<HydroMarkerState>({
   planPaused: false,
   visualPosition: -1,
   parkedAt: -1,
+  receiving: undefined,
   rewardHoldOwed: false,
   wavesActive: 0,
 });
@@ -502,9 +511,10 @@ async function awaitHydroLandExit(position: number): Promise<void> {
   }
 }
 
-/** The presented cards' presence is let go (the walk aborted, the module reset). */
+/** The presented cards are let go, and their presence with them (the walk aborted, a new one armed, the module reset). */
 function clearLandPresence(): void {
   landPresence.clear();
+  hydroMarkerState.receiving = undefined;
 }
 /** A short readable dwell on the crossed-without-reward cell (the 2 VP
  *  exclusion): pacing inside the sequence, never a business signal. */
@@ -587,6 +597,7 @@ export function armHydroMarker(
   }
   clearArmSafety();
   claimed = false;
+  hydroMarkerState.receiving = undefined;
   pendingRewards = rewards;
   pendingAnswers = answers;
   pendingKnown = known;
@@ -625,6 +636,7 @@ export function armHydroMarkerTraversal(
   planLegs = legs;
   planBaseColor = color;
   planEpoch++;
+  hydroMarkerState.receiving = undefined;
   // A NEW PLAN OWNS NOTHING YET. The ledger is emptied here and nowhere else
   // in the happy path: every step of this traversal must earn its activation
   // by physically arriving, including one that repeats a card the PREVIOUS
@@ -1036,14 +1048,26 @@ export function resumeHydroMarkerTraversal(): void {
   pendingResumeWave = undefined;
   void (async () => {
     if (wave !== undefined) {
+      await presentReceiver(wave.position, wave.transfers);
+      if (planEpoch !== epoch) {
+        return;
+      }
       await runLegRewardWave(wave.position, wave.transfers);
       if (planEpoch !== epoch) {
         return;
       }
     }
     if (hydroMarkerState.planCursor >= planLegs.length) {
+      // (The paid card stays as the landing's own face, as stage 9's does: the flow's result takes it down.)
       finalizeTraversal();
       return;
+    }
+    if (wave !== undefined && hydroMarkerState.receiving !== undefined) {
+      hydroMarkerState.receiving = undefined;
+      await awaitHydroLandExit(wave.position);
+      if (planEpoch !== epoch) {
+        return;
+      }
     }
     glide.begin();
     await startNextLeg();
@@ -1109,6 +1133,26 @@ function releaseProxy(): Promise<void> {
       resolve();
     }
   });
+}
+
+/**
+ * THE CARD A COPIED ACTION PAYS STANDS ON STAGE WHILE IT IS PAID (Autopilot 51904951597, game 305003). Stage 9 presents the card its
+ * animals land on; stage 7 repeated «add 1 microbe to this card» with no card in sight, and the microbe ticked in silence.
+ * One render, so the wave measures the face it is to land on; a collapsed workspace presents nothing, and the wave says so itself.
+ */
+async function presentReceiver(position: number, transfers: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
+  const paid = transfers.filter((spec) => spec.channel === 'card-resource' && spec.direction !== 'loss' && spec.targetCard !== undefined);
+  const card = paid[0]?.targetCard;
+  if (card === undefined || hydroMarkerState.reducedMotion) {
+    return;
+  }
+  const {resource} = paid[0];
+  hydroMarkerState.receiving = {
+    position, card, resource,
+    amount: paid.filter((spec) => spec.targetCard === card && spec.resource === resource).reduce((sum, spec) => sum + spec.amount, 0),
+  };
+  recordHydroStepEvent(`stage:${position}:receiver:${card}`);
+  await nextTick();
 }
 
 /** One leg's wave — the SAME transfer framework, awaited; holds release per

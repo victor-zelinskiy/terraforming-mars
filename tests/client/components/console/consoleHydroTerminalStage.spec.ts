@@ -114,6 +114,45 @@ describe('consoleHydroSection — «Back to plan» only while a plan can stand a
   });
 });
 
+/*
+ * RT «К дальнему» — the Autopilot 51904951597, games 305002 and 305003, five times: lit with the cursor already on the
+ * farthest stage, pressed three to five times, and nothing moved. The bar offers the jump while it goes somewhere.
+ */
+describe('consoleHydroSection — «Farthest stage» only while the jump goes somewhere', () => {
+  afterEach(() => {
+    resetHydroFlow();
+    resetHydroMarker();
+    resetHydroPlan();
+    hydroNetworkState.previewColor = undefined as never;
+    hydroNetworkState.preview = undefined;
+  });
+  const lit = (): Array<boolean | undefined> => consoleHydroUi.commands.filter((c) => c.control === 'triggerR').map((c) => c.enabled);
+
+  it('lit short of the farthest stage, grey on it, lit again a stage back — and dark where no step is legal', async () => {
+    const wrapper = mountSection({...viewerPlayer(), energy: 3, deltaProject: {position: 5, stops: []}});
+    hydroNetworkState.previewColor = 'red';
+    const reach = (maxLegalSteps: number) => ({currentPosition: 5, maxLegalSteps, maxPreviewSteps: 6, availableEnergy: 3, destinations: [], reuseActionCards: [], animalTargetCards: []}) as never;
+    hydroNetworkState.preview = reach(3);
+    const at = async (position: number): Promise<Array<boolean | undefined>> => {
+      hydroNetworkState.selectedPosition = position;
+      await wrapper.vm.$nextTick();
+      return lit();
+    };
+    const rt = async (): Promise<Array<boolean | undefined>> => {
+      (wrapper.vm as unknown as {handleIntent(intent: unknown): void}).handleIntent({kind: 'press', button: 'triggerR'});
+      await wrapper.vm.$nextTick();
+      return lit();
+    };
+    expect(await at(6), 'two stages short').to.deep.equal([true]);
+    // (The first press also takes the cursor off the decisions, onto the track.)
+    expect({lit: await rt(), at: hydroNetworkState.selectedPosition}, 'RT: on the farthest, and grey').to.deep.equal({lit: [false], at: 8});
+    expect(await at(7), 'a stage back').to.deep.equal([true]);
+    hydroNetworkState.preview = reach(0);
+    expect(await at(5), 'no legal step at all').to.deep.equal([false]);
+    wrapper.unmount();
+  });
+});
+
 describe('consoleHydroSection — the terminal stage waits for the marker', () => {
   afterEach(() => {
     // Module state is BUNDLE-SHARED under mochapack.

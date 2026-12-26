@@ -1112,7 +1112,8 @@ export function createHydroController(shell: HydroPort) {
       setWorkspaceFrameServes('hydro', payload.serves);
     }
     if (payload.kind === 'card-resource' ||
-        payload.traversal?.some((s) => s.kind === 'card-resource') === true) {
+        payload.traversal?.some((s) => s.kind === 'card-resource') === true ||
+        repeatSpecs.some((spec) => spec.channel === 'card-resource')) {
       // The presented target's counter ticks off the framework's own
       // touchdown tally — a payout ARMS by resetting it.
       resetCardResourceLandings();

@@ -102,8 +102,9 @@ export function hydroPresentedTargetModel(
   before: number,
   live: CardModel | undefined,
   landedCount: number,
+  paid: number = HYDRO_ANIMAL_AMOUNT,
 ): CardModel {
   const base: CardModel = live !== undefined ? {...live} : ({name: card} as CardModel);
-  const shown = before + Math.min(Math.max(0, landedCount), HYDRO_ANIMAL_AMOUNT);
+  const shown = before + Math.min(Math.max(0, landedCount), paid);
   return {...base, resources: Math.max(0, shown)};
 }
