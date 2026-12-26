@@ -1460,6 +1460,10 @@ html.con-profile-tv {
         /* The verdict's berth grows with the couch-sized panel it holds (the
            panel itself is tuned once, in the shared `.con-verdict` block). */
         &__verdict-slot { width: 26rem; }
+        /* The band that stands by itself (a verdict nobody hosts — the page was opened after it): the two cards, the link and the verdict were nine
+           pixels wider than the frame, so the verdict wrapped under them and hung over the frame's edge onto the hand. One line: the berth gives. */
+        &:not(.con-reveal--embedded) .con-reveal__body--result { flex-wrap: nowrap; }
+        &:not(.con-reveal--embedded) .con-reveal__verdict-slot { flex-shrink: 1; min-width: 22rem; }
         &__verdict--pending { font-size: var(--con-t-secondary); }
         /* …and the EMBEDDED stage's berth too: its own cap is tuned for the
            1080 logical column, and at couch sizes «ПРОВЕРКА · Бактерия · НЕ

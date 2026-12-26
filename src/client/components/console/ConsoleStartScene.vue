@@ -107,8 +107,10 @@
                     :class="{'con-start__crewchip--self': p.self, 'con-start__crewchip--ready': p.status.category !== 'active'}">
                 <span :class="'con-start__crewdot player_bg_color_' + p.color" aria-hidden="true"></span>
                 <span class="con-start__crewname">{{ participantName(p) }}</span>
-                <span class="con-start__crewstate">
-                  <span v-if="p.status.category !== 'active'" class="con-start__crewtick" aria-hidden="true">✓</span>
+                <!-- (Whoever still chooses is said by the screen itself — «СТАРТОВЫЙ В…» three times over took the room of the one word that
+                     is news: ГОТОВ. The place beside the summary that waits for them names every state in full.) -->
+                <span v-if="p.status.category !== 'active'" class="con-start__crewstate">
+                  <span class="con-start__crewtick" aria-hidden="true">✓</span>
                   <span class="con-start__crewword">{{ $t(p.status.textKey) }}</span>
                 </span>
               </span>
