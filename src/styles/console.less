@@ -28660,6 +28660,10 @@ html.console-native :is(.con-res, .con-res-aux, .con-status, .con-hand, .con-han
 }
 /* The couch: «+1» on a tag's medallion and on an income's plate was 19 px — the two chips of the rail under the floor of what is read. */
 html.console-native.con-profile-tv :is(.con-res, .con-res-aux) :is(.delta-chip--tag, .delta-chip--resource-production) { font-size: .62rem; padding: .05rem .26rem .04rem .24rem; }
+/* …and the chips that have a line of their own say their figure at the floor itself: under the beam's seam, beside the dock's «n/m», at the free
+   side of a stock and of the score (24 px of the owner's 4K, where the floor is 32). A badge on an emblem's shoulder has no such room. */
+html.console-native.con-profile-tv :is(.con-status, .con-hand, .con-handdock) :is(.delta-chip--misc, .delta-chip--global-parameter),
+html.console-native.con-profile-tv .con-res :is(.delta-chip--resource-stock, .delta-chip--score) { font-size: var(--con-t-floor, .8rem); padding: .1rem .34rem .08rem .3rem; }
 /* «−500 / +500» OF THE ENERGY THAT BECAME HEAT stand beside the rail, on a layer of their own (a body-level one): outside the
    list above they kept the desktop's px — 15 of them on the couch's 4K. The board's side has room for a size that is read. */
 html.console-native .resource-conversion-layer .delta-chip--resource-stock { font-size: .78rem; padding: .15rem .45rem .13rem .4rem; }

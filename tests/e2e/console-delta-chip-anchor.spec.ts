@@ -63,13 +63,17 @@ type Consumer = {
    * on the cell's own corner (a rem inset from the frame's edges); `chip-line` — hanging from the beam's seam.
    */
   pose: 'line' | 'corner' | 'chip-line';
+  /** The figure of the chip (a «+2» by default): the widest a counter says in a game has less room than the shortest. */
+  figure?: string;
 };
 
 const CONSUMERS: ReadonlyArray<Consumer> = [
   {id: 'rail-stock', variant: 'resource-stock', host: '.con-res__row:nth-of-type(2) .con-res__digits', number: '.con-res__digits', frame: '.con-res__row', instrument: '.con-res', lane: 'inside', pose: 'line'},
+  {id: 'rail-stock-wide', figure: '48', variant: 'resource-stock', host: '.con-res__row:nth-of-type(2) .con-res__digits', number: '.con-res__digits', frame: '.con-res__row', instrument: '.con-res', lane: 'inside', pose: 'line'},
   {id: 'rail-production', variant: 'resource-production', host: '.con-res__row:nth-of-type(2)', number: '.con-res__prod', frame: '.con-res__row', instrument: '.con-res', lane: 'inside', pose: 'corner'},
   {id: 'rail-tag', variant: 'tag', host: '.con-tagmx__cell:nth-child(2)', number: '.con-tagmx__num', frame: '.con-tagmx__cell', instrument: '.con-res', lane: 'inside', pose: 'corner'},
   {id: 'score-tr', variant: 'score', host: '.con-score__cell--tr .con-score__valwrap', number: '.con-score__value', frame: '.con-score__cell', instrument: '.con-res', lane: 'inside', pose: 'line'},
+  {id: 'score-tr-wide', figure: '12', variant: 'score', host: '.con-score__cell--tr .con-score__valwrap', number: '.con-score__value', frame: '.con-score__cell', instrument: '.con-res', lane: 'inside', pose: 'line'},
   // The VP cell (TR55 — the score cell's own tokens land on its ink, its chip sits in the same pose as the TR's).
   {id: 'score-vp', variant: 'score', host: '.con-score__cell--vp .con-score__valwrap', number: '.con-score__value', frame: '.con-score__cell', instrument: '.con-res', lane: 'inside', pose: 'line'},
   {id: 'status-param', variant: 'global-parameter', host: '.con-status__param:nth-of-type(2)', number: '.con-status__value', frame: '.con-status__param', instrument: '.con-status', lane: 'below', pose: 'chip-line'},
@@ -150,7 +154,7 @@ async function measure(page: Page, consumer: Consumer, keep: boolean): Promise<M
     host.dataset.chipProbe = '1';
     const chip = document.createElement('span');
     chip.className = `delta-chip delta-chip--${c.variant} delta-chip--positive`;
-    chip.innerHTML = '<span class="delta-chip__sign">+</span><span class="delta-chip__value">2</span>';
+    chip.innerHTML = `<span class="delta-chip__sign">+</span><span class="delta-chip__value">${c.figure ?? '2'}</span>`;
     host.appendChild(chip);
     hostParent.appendChild(host);
     const chipBox = box(chip);
