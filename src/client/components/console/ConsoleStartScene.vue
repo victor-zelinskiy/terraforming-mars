@@ -3731,6 +3731,15 @@ const firstActionChainQuiet = computed((): boolean => {
     queueArriving.value.size === 0;
 });
 /**
+ * THE STAGE IS THE NEXT CORPORATION's (Merger) — the last one's chain is over, and the server asks another's opening move. Asked at the edges of its
+ * terms, AT THE MOUNT, and by the heal: a start set aside while the first corporation's answer was still on the table came back `performing`
+ * for a corporation that owed nothing more, no edge ever came (`true → true`), and nobody else knew the turn was due. The second first action
+ * could not be taken: a deaf start, its park, its return, round and round, until the page was replaced (the pilot's game 400120).
+ */
+const firstActionRestandDue = computed((): boolean => {
+  return state.firstAct.stage === 'performing' && firstActionOwedNow.value && firstActionChainQuiet.value;
+});
+/**
  * THE STAGE MAY LEAVE — the action resolved (ledger drained, prompt gone)
  * and its chain is quiet. One release, at the end.
  */
@@ -9935,6 +9944,7 @@ async function settleFlight(say: SeatSettle): Promise<void> {
  *    outcome, no stage holding it) — returned;
  *  ② a stage ENTRY that never fired (an edge-triggered watcher missed its edge: the entry turned true while another
  *    beat ran and the `true → true` never re-fired) — entered now;
+ *     — or a stage that is the NEXT corporation's by now (`firstActionRestandDue`), handed over now;
  *  ③ a stage stuck in `staging` (its seat never came to it: a take behind an operation that never ended — which says
  *    nothing of its own, so that this is seen) — the corporation is seated in place and the stage stands.
  */
@@ -9956,6 +9966,8 @@ function strandPlan(): Array<string> {
   } else if (state.firstAct.stage === 'idle' && firstActionOwedNow.value && firstActionCorpNow.value !== undefined &&
       !firstActionNested.value && !startFlowOtherPromptStands(props.playerView) && mode.value === 'ceremony') {
     plan.push('first-action-entered');
+  } else if (firstActionRestandDue.value) {
+    plan.push('first-action-restood');
   } else if (bonusActionEntryDue.value) {
     plan.push('bonus-action-entered');
   }
@@ -9988,6 +10000,9 @@ function healStrand(): string {
       !firstActionNested.value && !startFlowOtherPromptStands(props.playerView) && mode.value === 'ceremony') {
     void enterFirstActionStage();
     did.push('first-action-entered');
+  } else if (firstActionRestandDue.value) {
+    restandFirstAction();
+    did.push('first-action-restood');
   } else if (bonusActionEntryDue.value) {
     void enterBonusActionStage();
     did.push('bonus-action-entered');
@@ -10557,7 +10572,7 @@ async function runFirstActionLeave(): Promise<void> {
  * follows if the pending corp changed.
  */
 function restandFirstAction(): void {
-  if (state.firstAct.stage !== 'performing' || !firstActionOwedNow.value || !firstActionChainQuiet.value) {
+  if (!firstActionRestandDue.value) {
     return;
   }
   state.firstAct.submitting = false;
@@ -11997,6 +12012,8 @@ onMounted(() => {
       void enterFirstActionStage();
     } else if (bonusActionEntryDue.value) {
       void enterBonusActionStage();
+    } else if (firstActionRestandDue.value) {
+      restandFirstAction(); // (…and the stage of the NEXT corporation, due before the scene came back.)
     } else if (firstActionLeaveDue.value) {
       // …and THE STAGE's LEAVE, due before the scene came back (CI's bottle on `1c0976df77`'s code, game 491 — the
       // scenario's first action collapsed mid-`performing`, its chain ended while parked, the restore re-seated the
