@@ -3080,6 +3080,11 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   rail read some 2 400 times a row with no word; one money row stood at 132 over a view of 123 for 12 s (game 300004), at a PASS by every sign: the bot's run is
   presented turn by turn (`marsBotStagedCommits`) and the view is applied with its last — the reader learns that window.
   *Open of stage 9:* a pass read with these witnesses, then the shadows' tier. Every row of the stage has its judge now.
+- **A flight proves its own starvation** (CI's E2E 51873630526 — the second pass of the nine, red on ONE record of 1 956 green tests: `token:law-bill`
+  of `console-board-of-directors` F at 4K, one frame of 595 ms in a wave of 2.3 s). The safety carried the second token to its end, as designed,
+  and the story's watch read the page a hair over its share. The flight knows it exactly: more wall time since it left than the whole of
+  its arc, and the arc not done (`TransferFlightReport.behindTheWall`). A token that was late to LEAVE has no such proof and stays a defect
+  (`transferBehindTheWall.spec`); a token the page could not fly never speaks for one lost otherwise.
 - **The zero bar of the whole games — what holds it (the wide pass 51839136792).** Beside the defects cured above, 24 stories ended untold
   under the player's own screen: planned by the book's proof, and a line of the log all the same. Fourteen of them had left under a
   LOOK — a card the pilot had opened full-screen in that very second. A told flight waits for the look now, as long as a glance
