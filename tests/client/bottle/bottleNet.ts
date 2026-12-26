@@ -68,10 +68,12 @@ export type BottleWire = {
   files: Map<string, string>,
   /** THE NEXT request that matches breaks this way (one shot; a later call replaces a fault still armed). */
   faultNext(match: (method: string, url: string) => boolean, fault: WireFault): void,
+  /** A STORM: asked of every submit, by what it answers (`answerIn`) — a fault, or nothing. One asker; `undefined` ends it. */
+  storm: ((answer: string) => WireFault | undefined) | undefined,
   /** Is a fault armed and not yet taken? */
   faultArmed(): boolean,
   /** The faults that were TAKEN, in order. */
-  faulted: Array<{at: number, fault: WireFault, method: string, url: string}>,
+  faulted: Array<{at: number, fault: WireFault, method: string, url: string, /** What the broken answer was: its type, a batch by its first. */ answer?: string}>,
   /**
    * WHAT THE PAGE SENT, by response type (the input-type axis of the coverage — stage M ⑥, as the browser's pilot counts
    * it): every response a submit carries, a composer's batch included, counted as the request leaves the page.
@@ -99,6 +101,21 @@ function pathOf(url: string): string {
   return stripped.startsWith('/') ? stripped : '/' + stripped;
 }
 
+/** The type of the answer a submit carries (`card`, `or:projectCard` — an option's own answer named with it). */
+function answerIn(body: string | undefined): {answer?: string} {
+  try {
+    const sent = JSON.parse(body ?? '') as {type?: string, response?: {type?: string}, responses?: Array<{type?: string, response?: {type?: string}}>};
+    const first = Array.isArray(sent) ? sent[0] as typeof sent : sent.responses?.[0] ?? sent;
+    let words = first?.type ?? '';
+    for (let at = first?.response; at?.type !== undefined; at = (at as {response?: {type?: string}}).response) {
+      words += `:${at.type}`;
+    }
+    return words === '' ? {} : {answer: words};
+  } catch {
+    return {};
+  }
+}
+
 export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
   const globals = globalThis as unknown as Globals;
   const win = globals.window as Globals | undefined;
@@ -124,6 +141,7 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
     faultNext: (match, fault) => {
       armed = {match, fault};
     },
+    storm: undefined,
     faultArmed: () => armed !== undefined,
     faulted: [],
     sent: {},
@@ -151,10 +169,11 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
       if (wire.latencyMs > 0) {
         await new Promise<void>((resolve) => clock.setTimeout(resolve, wire.latencyMs));
       }
-      if (armed !== undefined && armed.match(method, path)) {
-        const fault = armed.fault;
+      const stormy = armed === undefined && isInputPost(method, path) ? wire.storm?.(answerIn(body).answer ?? '?') : undefined;
+      if (stormy !== undefined || (armed !== undefined && armed.match(method, path))) {
+        const fault = stormy ?? armed!.fault;
         armed = undefined;
-        wire.faulted.push({at: clock.now(), fault, method, url: path});
+        wire.faulted.push({at: clock.now(), fault, method, url: path, ...answerIn(body)});
         const vanish = (): Promise<never> => {
           gone = true;
           flying--;

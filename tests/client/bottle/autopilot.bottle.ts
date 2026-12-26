@@ -16,8 +16,8 @@
  *   TM_BOTTLE_AUTOPILOT_SEEDS (`<from>-<to>` or a list `3,17,40`; default `1-4`) · TM_BOTTLE_AUTOPILOT_NAME (the pass's
  *   name in the seeds: `<name>:<n>`, default `ap0`) · TM_BOTTLE_AUTOPILOT_PRESSES (the cap, default 4000) ·
  *   TM_BOTTLE_AUTOPILOT_LAYOUT (`synthetic` — measured ends are non-empty; default `none`: jsdom's 0×0, the border the gate is measured on) ·
- *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: every n-th answer of
- *   the viewer's breaks on the wire, the seven ways of `bottleNet.ts` in turn — the roads that begin on the turn's own menu, which the census
+ *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: at most every n-th
+ *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet — the roads that begin on the turn's own menu, which the census
  *   of the faults, over single questions, never walks).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
@@ -39,6 +39,8 @@ const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
 /** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it. */
 const SILENCE_MS = 61_000;
 /** What the page says of a fault because it happened. */
+/** The pairs of an answer and a way this run has broken (its games in turn). */
+const STRUCK = new Set<string>();
 const OF_THE_WEATHER = /transport\/server-silent|caught by the submit: SyntaxError/;
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /** The untouched spell after a game: past the arbiter's grace and the loop's twenty looks — the page's last word. */
@@ -138,19 +140,23 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // PILOT-RULE first-seat
         const viewer = table.seats[0].id;
         let dumps = 0;
-        // THE WEATHER: the answers are counted on the wire, and the n-th breaks — each fault once, in turn.
-        const answers = (): number => page.wire.log.filter((row) => row.method === 'POST' && /^\/player\/input/.test(row.url)).length;
-        let broken = 0;
+        // THE WEATHER: at most every n-th answer breaks, and in a way ITS KIND has not been broken in yet by this run — a storm that strikes
+        // where it happens to fall breaks the draft's picks a hundred times and a trade never.
+        let since = 0;
         let waited = 0;
-        const breakNext = (): void => {
-          if (WEATHER > 0 && !page.wire.faultArmed() && answers() >= (broken + 1) * WEATHER) {
-            page.wire.faultNext((method, url) => method === 'POST' && url.startsWith('/player/input'), WIRE_FAULTS[(n + broken) % WIRE_FAULTS.length]);
-            broken++;
-          }
-        };
+        if (WEATHER > 0) {
+          page.wire.storm = (answer) => {
+            since++;
+            const fault = since < WEATHER ? undefined : WIRE_FAULTS.map((_, i) => WIRE_FAULTS[(n + i) % WIRE_FAULTS.length]).find((way) => !STRUCK.has(`${answer} ${way}`));
+            if (fault !== undefined) {
+              STRUCK.add(`${answer} ${fault}`);
+              since = 0;
+            }
+            return fault;
+          };
+        }
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
-            breakNext();
             const silent = page.wire.faulted.filter((row) => row.fault === 'silent' || row.fault === 'lost').length;
             if (silent > waited) {
               waited = silent;
@@ -306,6 +312,8 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           passes: played.passes, seatMoves: played.seatMoves, tookMs: played.tookMs, rebuilds, table: table?.config, doors: played.doors, soak: played.soak,
           // (The input-type axis, as the browser files it — stage M ⑥: the shapes the screen answered, what the page sent.)
           shapes: played.shapes, sent: played.sent,
+          // (THE STORM, counted: which way each answer broke, and what it was — a storm that broke nothing proves nothing.)
+          ...(WEATHER > 0 ? {storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? '?'}`)} : {}),
           // (The cards axis — the viewer's tableau at the game's end and the plays its log names, each with who played it:
           // the bottle's own hands are its keys; the fixture's and the door's are their own columns — `cardProvenance.ts`.)
           cards: table === undefined ? [] : cardsWithProvenance(bottleServer().seatPlayed(table.seats[0].id), played.cardsBy, 'keys'),
