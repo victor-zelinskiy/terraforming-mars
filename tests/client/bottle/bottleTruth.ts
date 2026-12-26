@@ -21,20 +21,27 @@ export type BottleTruth = {
 };
 
 /**
- * What the reader asks of an element is `checkVisibility`, which jsdom has not — and the bottle has no style sheet to answer it from. One
- * rule of the sheet is the difference between a face shown and a face made ready: a reactor's WARM face stands in the page unpainted,
- * with the count of the moment it was made (game 305005: «Vermin 6» beside an applied 7). Answered for the look alone: the product asks
- * nothing of it here.
+ * What the reader asks of an element is `checkVisibility`, which jsdom has not. Without it the reader goes by what is written on the elements
+ * themselves; and the bottle has no style sheet, so two of its rules are said here: a reactor's WARM face stands in the page unpainted, with
+ * the count of the moment it was made (game 305005: «Vermin 6» beside an applied 7), and the desk's popover over the cell under the cursor
+ * is never painted on the console — its «+2» of the cell was held against every answer (305002: «+2 plants» promised by a purchase). For the
+ * reader's own turns alone: the product asks it too, and here goes on without an answer.
  */
-const UNPAINTED = '.con-reaction__face--warm';
-function paintedOnly<T>(look: () => T): T {
+const UNPAINTED = '.con-reaction__face--warm, .board-cell-popover';
+function shownWithoutASheet(this: Element): boolean {
+  for (let el: Element | null = this; el !== null; el = el.parentElement) {
+    if ((el as HTMLElement).style?.display === 'none' || el.hasAttribute('hidden')) {
+      return false;
+    }
+  }
+  return this.closest(UNPAINTED) === null;
+}
+function withVisibility<T>(turn: () => T): T {
   const proto = Element.prototype as unknown as {checkVisibility?: (this: Element) => boolean};
   const own = Object.getOwnPropertyDescriptor(proto, 'checkVisibility');
-  proto.checkVisibility = function() {
-    return this.closest(UNPAINTED) === null;
-  };
+  proto.checkVisibility = shownWithoutASheet;
   try {
-    return look();
+    return turn();
   } finally {
     if (own === undefined) {
       delete proto.checkVisibility;
@@ -52,11 +59,14 @@ export function takeTruth(): {book: () => BottleTruth, giveBack: () => void} {
   const own = globalThis.fetch;
   page.fetch = own;
   plantViewWitness();
+  // (The chips of the screen a press leaves from are read as it is sent, before the first await.)
+  const planted = page.fetch;
+  page.fetch = ((...args: Parameters<typeof fetch>) => withVisibility(() => planted(...args))) as typeof fetch;
   globalThis.fetch = page.fetch;
   const lies: BottleTruth['lies'] = [];
   const from = performance.now();
   const look = setInterval(() => {
-    const lie = paintedOnly(() => displayTruthReader(LOOK));
+    const lie = withVisibility(() => displayTruthReader(LOOK));
     if (lie !== null) {
       lies.push({...lie, atMs: Math.round(performance.now() - from)});
     }

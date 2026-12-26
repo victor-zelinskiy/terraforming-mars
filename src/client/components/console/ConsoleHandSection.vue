@@ -289,6 +289,7 @@
                  :key="cell.e.card.name"
                  class="con-hand__slot"
                  :data-zoom-slot="cell.e.card.name"
+                 :data-on-loan="cell.e.card.name === stagedCard ? '' : undefined"
                  :class="{
                    'con-hand__slot--selected': cell.gi === index,
                    'con-hand__slot--playable': !saleActive && !selectActive && cell.e.playable,

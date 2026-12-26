@@ -7,12 +7,14 @@
  * happened to stand on one of them (`cursorWitness.ts`).
  *
  * Judged at rest on the surface that takes the pad, for looks in a row: a card's place that is still hidden for a flight (`hidden`), or
- * still marked as thrown away (`rejected`). Said ONCE per screen and kind.
+ * still marked as thrown away (`rejected`) — while no other place on the screen shows that card. One card is in one place: on loan to a
+ * play in progress (the hand says so itself, `data-on-loan`: composed, on its way back, on its way to the table), to the start's seat, to
+ * the draft's big row, it leaves its own slot hidden by design. Said ONCE per screen and kind.
  *
- * A SHADOW for now (`shadowBook.ts`): a card on loan to a stage leaves its own slot hidden by design, and the pilots' walks say where.
- * The rule is pure; `readHiddenCards` reads one surface, the supervisor asks once a second.
+ * A SHADOW for now (`shadowBook.ts`). The rule is pure; `readHiddenCards` reads one surface, the supervisor asks once a second.
  */
 import {HIDDEN_SOURCE_CLASS} from '@/client/console/cardFlight/hiddenSources';
+import {painted} from '@/client/console/supervisor/crumbWitness';
 
 export const HIDDEN_CARD_LOOKS = 3;
 
@@ -43,13 +45,26 @@ export function observeHiddenCards(spell: HiddenSpell, look: HiddenLook): {state
   };
 }
 
-/** The place's own name for its card, on the element or above it. */
-function cardNamed(el: Element): string {
-  const place = el.closest('[data-zoom-slot], [data-queue-slot], [data-played-key]');
-  return place?.getAttribute('data-zoom-slot') ?? place?.getAttribute('data-queue-slot') ?? place?.getAttribute('data-played-key') ?? '';
+/** Every way the console names the card a place holds. */
+const PLACE_NAMES = ['data-zoom-slot', 'data-queue-slot', 'data-played-key', 'data-tray-slot', 'data-composer-card', 'data-start-seat-card', 'data-reaction-home'];
+const PLACES = PLACE_NAMES.map((name) => `[${name}]`).join(', ');
+const OUT_OF_SIGHT = `.${HIDDEN_SOURCE_CLASS}, [data-exit-reject]`;
+
+function cardOfPlace(place: Element): string {
+  return PLACE_NAMES.map((name) => place.getAttribute(name)).find((name) => name !== null && name !== '') ?? '';
 }
 
 export function readHiddenCards(root: Element): HiddenCards {
-  const names = (selector: string): Array<string> => [...new Set([...root.querySelectorAll(selector)].map(cardNamed).filter((name) => name !== ''))];
-  return {hidden: names(`.${HIDDEN_SOURCE_CLASS}`), rejected: names('[data-exit-reject]')};
+  const marked = (selector: string): Array<string> => [...new Set([...root.querySelectorAll(selector)].map((el) => {
+    const place = el.closest(PLACES);
+    return place === null || place.closest('[data-on-loan]') !== null ? '' : cardOfPlace(place);
+  }))].filter((name) => name !== '');
+  const cards = {hidden: marked(`.${HIDDEN_SOURCE_CLASS}`), rejected: marked('[data-exit-reject]')};
+  if (cards.hidden.length === 0 && cards.rejected.length === 0) {
+    return cards;
+  }
+  const shown = new Set([...document.querySelectorAll(PLACES)]
+    .filter((place) => place.closest(OUT_OF_SIGHT) === null && place.querySelector(OUT_OF_SIGHT) === null && painted(place)).map(cardOfPlace));
+  const holes = (names: ReadonlyArray<string>): Array<string> => names.filter((name) => !shown.has(name));
+  return {hidden: holes(cards.hidden), rejected: holes(cards.rejected)};
 }
