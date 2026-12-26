@@ -541,7 +541,7 @@ test.describe(`the Venus bonus is a step of its host · ${PRESET.id}`, () => {
     expect((await bonusRecord(page)).band, 'no standalone bonus band').toBe(0);
   });
 
-  test('H11 ATMOSCOOP at 16 %: the bonus is earned by ONE answer of the «temperature OR Venus» step — the row stands only after «Venus», the play pays it', async ({page, request}) => {
+  test('H11 ATMOSCOOP at 16 %: the bonus is earned by ONE variant of «temperature OR Venus» — the row stands only under «Venus», the play pays it', async ({page, request}) => {
     test.setTimeout(420_000);
     const id = await bootFixture(page, request, 'venus-bonus-atmoscoop', {query: PRESET.query});
     await armBonusWitness(page);
@@ -554,13 +554,14 @@ test.describe(`the Venus bonus is a step of its host · ${PRESET.id}`, () => {
     const sheet = page.locator('.con-composer--play');
     await expect(sheet, 'the play sheet').toHaveCount(1, {timeout: 15_000});
     await settle(page, {timeoutMs: 15_000});
-    await expect(sheet.locator('[data-venus-bonus-row]'), 'no bonus row before the OR is answered (PL-1505)').toHaveCount(0);
+    await expect(sheet.locator('.con-composer__variants .con-vchoice__opt'), 'temperature or Venus: two variants').toHaveCount(2);
+    await expect(sheet.locator('[data-venus-bonus-row]'), 'no bonus row before the variant is chosen (PL-1505)').toHaveCount(0);
     await shoot(page, 'H11-or-open');
-    // A on the commit leads to the first open question — the OR; ↓ «Venus», A takes it: the bonus row rises.
-    const list = sheet.locator('.con-composer__sublist');
-    expect(await pressUntil(page, 'Enter', async () => await list.count() > 0, {tries: 4, settleMs: 900}), 'A opens the OR').toBe(true);
-    await press(page, 'ArrowDown', 300);
-    expect(await pressUntil(page, 'Enter', async () => await list.count() === 0, {tries: 3, settleMs: 900}), 'A takes «Venus»').toBe(true);
+    // The cursor opens on the variants; → «Venus», A takes it: its bonus row rises.
+    const venus = sheet.locator('.con-composer__variants .con-vchoice__opt').nth(1);
+    expect(await pressUntil(page, 'ArrowRight', async () => (await venus.getAttribute('class') ?? '').includes('--focused'), {tries: 3, settleMs: 500}),
+      'the cursor stands on «Venus»').toBe(true);
+    expect(await pressUntil(page, 'Enter', async () => await sheet.locator('[data-venus-bonus-row]').count() > 0, {tries: 3, settleMs: 900}), 'A takes «Venus»').toBe(true);
     const row = sheet.locator('[data-venus-bonus-row]');
     await expect(row, 'the Venus answer raises the bonus row').toBeVisible({timeout: 10_000});
     await expect(row.locator('[data-venus-step]'), 'the raise it earns').toContainText(/16\s*%\s*→\s*20\s*%/);
