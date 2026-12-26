@@ -3,8 +3,10 @@
     <div class="con-efx__stagewrap">
       <div ref="browseEl" class="con-efx__browse" :class="{'con-efx__browse--parked': detailUp}">
         <!-- The facet is BROWSE chrome — it parks with the layer at the
-             descent (a filter has no meaning over one open dossier). -->
-        <div class="con-efx__filters">
+             descent (a filter has no meaning over one open dossier).
+             …and none over ONE group: «Все 1 · Вы получите 1» filters nothing (the bar offers no LT / RT there either), and its row was
+             the room the dossier under it lacked — «Когда» went under the edge of a colony's panel. -->
+        <div v-if="!forecastMode || sectionsNarrow" class="con-efx__filters">
           <div class="con-efx__fgroup">
             <span class="con-efx__fgroup-keys" aria-hidden="true">
               <GamepadGlyph control="triggerL" />
@@ -672,6 +674,8 @@ const fmodel = computed((): ForecastBrowseModel => {
   });
 });
 /** The unfiltered model — the open dossier survives a facet change. */
+/** Is there a section to choose — «all» and at least two groups? */
+const sectionsNarrow = computed((): boolean => fmodel.value.chips.length > 2);
 const fmodelAll = computed((): ForecastBrowseModel => {
   return buildForecastBrowseModel({
     forecast: forecastMode.value ? props.forecast : undefined,
@@ -1072,7 +1076,7 @@ function setSection(id: ForecastGroupId | 'all'): void {
   ui.value.sectionFilter = id;
 }
 function cycleSection(dir: 1 | -1): void {
-  if (fmodel.value.groups.length === 0) {
+  if (!sectionsNarrow.value) {
     return;
   }
   ui.value.sectionFilter = cycleForecastSection(fmodel.value.groups, ui.value.sectionFilter, dir);
@@ -1419,7 +1423,7 @@ function forecastBarState(): Array<ConsoleCommand> {
     return cmds;
   }
   const cmds: Array<ConsoleCommand> = [];
-  if (fmodel.value.chips.length > 2) {
+  if (sectionsNarrow.value) {
     cmds.push({control: 'triggerL', control2: 'triggerR', label: 'Sections', priority: 1});
   }
   if (focusedFTile.value !== undefined) {

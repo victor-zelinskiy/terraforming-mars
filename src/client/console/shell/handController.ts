@@ -34,7 +34,7 @@ import {draftPickBeatActive, riseSceneEngaged} from '@/client/console/cardDeal/c
 import {Phase} from '@/common/Phase';
 import {playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {focusKicker} from '@/client/console/consoleActionFlow';
-import {forecastStageText} from '@/client/console/consoleEffectForecast';
+import {forecastBarText, forecastStageText} from '@/client/console/consoleEffectForecast';
 import {availabilityContextFor} from '@/client/console/cardAvailability';
 import {ZoomCard, bonusZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
@@ -758,6 +758,7 @@ export function createHandController(shell: HandPort) {
     return {
       subject: workspaceFrameSubject('hand'),
       name: colonyTail ?? seriesTail ?? forecastTail ?? name,
+      bar: colonyTail === undefined && seriesTail === undefined && forecastTail !== undefined ? forecastBarText('play', name) : undefined,
       committed: isCommitted(phase),
       raw: colonyTail !== undefined || seriesTail !== undefined || forecastTail !== undefined,
     };

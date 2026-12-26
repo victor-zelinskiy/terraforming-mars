@@ -6,7 +6,7 @@ import {EffectForecastFact, emptyEffectForecast} from '@/common/models/EffectFor
 import {CardName} from '@/common/cards/CardName';
 import {translateText} from '@/client/directives/i18n';
 import {PartyName} from '@/common/turmoil/PartyName';
-import {forecastExplorerUi, forecastStageText, openEffectForecastLayer, resetEffectForecastUi} from '@/client/console/consoleEffectForecast';
+import {forecastBarText, forecastExplorerUi, forecastStageText, openEffectForecastLayer, resetEffectForecastUi} from '@/client/console/consoleEffectForecast';
 
 /*
  * WHAT WILL NOT COME IS NOT «WHAT WILL HAPPEN» (the wide walk, 2026-12-25). The dossier of a skipped effect answered like that of a real
@@ -77,6 +77,9 @@ describe('ConsoleEffectsExplorer — the crumb of an effect no card gives', () =
     });
     await w.find('[data-effect-key]').trigger('click');
     expect(forecastStageText('stdp', 'Asteroid')).to.eq(['Asteroid', 'Effects', PartyName.GREENS].map((key) => translateText(key)).join(' · '));
+    // (…and the command bar names the place alone: its left zone ends where the hand dock begins.)
+    expect(forecastBarText('stdp', 'Asteroid')).to.eq(['Asteroid', 'Effects'].map((key) => translateText(key)).join(' · '));
+    expect(forecastBarText('play', 'Asteroid'), 'the layer stands over another host').to.eq(undefined);
   });
 
   it('…and a dossier that has no name at all leaves no «·» with nothing after it', () => {
