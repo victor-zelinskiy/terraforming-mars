@@ -150,6 +150,11 @@ export function effectiveOpacity(el: Element): number {
   return opacity;
 }
 
+/** An element by its tag and first classes, for a line of the record. */
+function wordOf(el: Element, classes = 2): string {
+  return `${el.tagName.toLowerCase()}${Array.from(el.classList).slice(0, classes).map((c) => `.${c}`).join('')}`;
+}
+
 /** WHAT hides `el` — itself, or the ancestor that does (`visibility` is inherited: the highest one that still reads hidden). */
 function hiddenBy(from: Element, el: Element): string {
   let hider = from;
@@ -158,7 +163,7 @@ function hiddenBy(from: Element, el: Element): string {
       hider = n;
     }
   }
-  return hider === el ? 'itself' : `${hider.tagName.toLowerCase()}${Array.from(hider.classList).slice(0, 2).map((c) => `.${c}`).join('')}`;
+  return hider === el ? 'itself' : wordOf(hider);
 }
 
 /** Is this element, as painted right now, a place a token may be born on or land on? */
@@ -196,6 +201,8 @@ export function transferEndVerdict(el: Element | null | undefined, opts: Transfe
     return {visible: false, why: 'empty'};
   }
   let opacity = 1;
+  // (WHO took the ink, in what state (its modifiers), and how much is left: a fade is over by the time anybody looks — Extremophiles' slot, game 306023, #512.)
+  let faintest = {el, ink: 1};
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     const cs = getComputedStyle(n);
     if (cs.visibility === 'hidden' || cs.visibility === 'collapse' || cs.display === 'none') {
@@ -204,6 +211,9 @@ export function transferEndVerdict(el: Element | null | undefined, opts: Transfe
     const op = Number(cs.opacity);
     if (!Number.isNaN(op)) {
       opacity *= op;
+      if (op < faintest.ink) {
+        faintest = {el: n, ink: op};
+      }
     }
   }
   // AN END INSIDE A FULL-SCREEN OVERLAY is never a flight end (ledger HC, the monkey's day2 table: X lifted Fish into
@@ -232,7 +242,7 @@ export function transferEndVerdict(el: Element | null | undefined, opts: Transfe
     return {visible: false, why: 'leaving', by: surfaceName(leaver)};
   }
   if (opacity < TRANSFER_END_MIN_OPACITY) {
-    return {visible: false, why: 'faded'};
+    return {visible: false, why: 'faded', by: `${wordOf(faintest.el, 5)} at ${faintest.ink.toFixed(2)}`};
   }
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
