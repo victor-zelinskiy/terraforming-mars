@@ -207,6 +207,8 @@ const LEVY_BREATH_MS = 260;
 const RECEIPT_DWELL_MS = 1500;
 /** A reward page that only READS (a resolution with no payout): long enough for the sentence to be read. */
 const QUIET_REWARD_DWELL_MS = 900;
+/** A payout the rail told before the sitting was opened: nothing flies, and the whole formula is read — as long as the verdict's line is. */
+const TOLD_REWARD_DWELL_MS = VERDICT_READ_MS;
 /** A compact beat (resume / review) runs at half length, no dwell. */
 const COMPACT = 0.5;
 /** A beat's hold ceiling — above the longest beat (the renewal ≈ 2.4 s, the enactment's phrase ≈ 2.4 s) by a wide margin. */
@@ -1095,6 +1097,13 @@ function beatReward(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
     // end, because the dwell is part of the beat's own timeline.
     if (root.querySelector('[data-parl-band-quiet]') !== null) {
       at += s(QUIET_REWARD_DWELL_MS) * k;
+    }
+    // …AND A PAYOUT TOLD BEFORE THE DOOR WAS OPENED (the player stayed in a screen of their own, or before the plate): its tokens have
+    // nothing left to say, and the band's formula is the only place that says what the rail has long counted. With the crossfade alone the
+    // page stood 0.4 s, and on the couch the line was never seen (`console-parliament-shut-door`, 2026-12-26).
+    if (parliamentRewardState.toldAhead) {
+      parliamentRewardState.toldAhead = false;
+      at += s(TOLD_REWARD_DWELL_MS) * k;
     }
     // …AND A LEDGER IS A READING TOO (Colonial Affairs): a row per tile with its state — when it stands in the zone
     // with no hosted step over it (the steps are over, the rows read what they paid), the page dwells long enough
