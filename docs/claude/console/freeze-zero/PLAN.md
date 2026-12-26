@@ -3131,8 +3131,32 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   *Stage 9, measured:* over the thirty readings the crumb, the landing and the twin said nothing at all, the cursor three words, all true.
   Whether they had LOOKED was not told: each judge counts its looks at rest now (`looked/<judge>` among the shadows); after a pass that
   shows them the three silent ones become lines. The subject's word (300 times, nearly all of them the sitting's) is no law yet.
-  Open: `promise/stock/plants` of 305002;
-  `held/megacredits` 307 over an applied 317 for six seconds inside the sitting (game 305004, the player's run).
+  *Two that were the readers' own:* `promise/stock/plants` of 305002 was the desk's popover over the cell under the cursor, which the console's
+  style sheet never paints and the bottle has no sheet to know (`bottleTruth.ts`); `held/megacredits` 307 over 317 in 305004 was a beat of
+  6.1 s against the reader's bound of 6 s.
+- **The census of the faults (2026-12-26; the owner: «find as many as possible of those we have not found yet»).** Stage 4's ledger counted two
+  keys open in the browser and hid what mattered: forty-three more were declared, with a reason, and walked by no pilot, and among the
+  honest ones (playgrounds, a pointer's surfaces) stood the roads of a broken wire. A fault had been tried on scenes somebody thought of.
+  Now the atlas of the questions gives the scenes and the pilot's own hands answer them: every KIND of question × the seven ways a request
+  breaks (`faultCensus.bottle.ts`, `faultWalk.ts`). A walk is clean when the same hands answer the question again on the screen and no judge of
+  the page has a word. The door's answers are held against the same hands with no fault: what they cannot do then is theirs.
+  *The first 68 kinds, 136 walks, 31 with a finding:*
+  1. *One lost answer, and the question is deaf for good.* The attack's target, the Venus bonus, Ares' thresholds, the production to lose, the
+     heat to spend, everything the task host asks (a purchase, a resource's card, a distribution): each surface wrote «sent» on itself and
+     lowered it on the next VIEW, which a move that was not made never brings. A was lit and took nothing. The law of 2026-11-28 («a latch
+     of a press is the submit's», `pressState`) had been given to the three presses it was found on, and fourteen locks beside them stood on
+     a plain `ref`. They are its own now, and `pressDoors.spec` holds EVERY lock of the client to it, or to a road back named by hand.
+     Naming those roads found two more with none: the start's order step (an empty bar over the ceremony) and its gain's claim.
+     `replayLostAnswerIsAnsweredAgain.bottle.ts`, red before.
+  2. *A colony's live stage* (a tile of the roster, a city, a track): past its boundary for a press, with no way back. The arbiter took it down
+     after five deaf seconds. `colony-stage-commit` returns it to its door.
+  3. *Two waits for one thing* (`transport/promptMoved.ts`): the deck pick gave its cards back a second and a half after the press, while the
+     answer was still on its way, and stood that long over a refusal already said. The drawn cards' wait, which hears the answer's own end,
+     is both surfaces' now.
+  After the cures the same questions are clean under the same faults.
+- **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
+  owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
+  bar. A net that fires under such a screen still says its line.
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
   readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
   brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long
