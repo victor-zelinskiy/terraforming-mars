@@ -2192,10 +2192,19 @@ export function transferHomePainted(spec: ResourceTransferSpec): boolean {
   return targetPointFor(spec) !== undefined;
 }
 
-/** …and if not, is it THERE and only faded — an interface on its way back in (or out), a moment from being a place? */
-export function transferHomeFading(spec: ResourceTransferSpec): boolean {
+/**
+ * …and the same asked of a RUN: the end its host named (a seat's plaque in the strip, a card's own row), else the spec's home.
+ * `faded` — it stands and is only on its way in or out; `hidden` — covered, or nowhere at all.
+ */
+export function transferHomeState(run: ResourceTransferRun, spec: ResourceTransferSpec, index: number): 'painted' | 'faded' | 'hidden' {
   const skipped: Array<SkippedEnd> = [];
-  return targetPointFor(spec, skipped) === undefined && skipped.some((s) => !s.verdict.visible && s.verdict.why === 'faded');
+  const explicit = run.destinationOf?.(spec, index) ?? run.destination;
+  const at = explicit === undefined ? targetPointFor(spec, skipped) :
+    measureEndRef(explicit, spec, 'destination', skipped) ?? (run.homeStandIn === true ? targetPointFor(spec, skipped) : undefined);
+  if (at !== undefined) {
+    return 'painted';
+  }
+  return skipped.some((s) => !s.verdict.visible && s.verdict.why === 'faded') ? 'faded' : 'hidden';
 }
 
 /** Say it once per run in a dev build: an end the player would have seen a token come from / go to nothing for. */
