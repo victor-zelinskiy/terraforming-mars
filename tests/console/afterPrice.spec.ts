@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '../../src/common/models/ActionPreviewModel';
-import {effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, stockPriceOfBatch, withPlayedCard} from '../../src/client/console/afterPrice';
+import {effectsAfterOwnTarget, effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, stockPriceOfBatch, withPlayedCard} from '../../src/client/console/afterPrice';
 import {chipPromiseOf} from '../../src/client/components/actions/actionEffectReading';
 
 /*
@@ -21,6 +21,21 @@ describe('afterPrice — the price leaves first', () => {
     const [read] = effectsAfterPrice([chip({})], {megacredits: 15});
     expect(reads([read])).to.deep.equal(['65 → 70 chained']);
     expect(chipPromiseOf(read)).to.deep.equal({pool: 'stock/megacredits', step: 5, end: 70});
+  });
+
+  it('a card that takes from ITSELF puts back what it took: the gain and its points go on from what the loss has left (Predators, Ants)', () => {
+    const animal = chip({icon: 'animal', amount: 1, current: 2, resulting: 3, note: 'on this card'});
+    const vp = chip({icon: 'vp', amount: 1, current: 2, resulting: 3});
+    expect(reads(effectsAfterOwnTarget([animal, vp], {icon: 'animal', amount: 1, points: {from: 2, to: 1}}))).to.deep.equal(['1 → 2 chained', '1 → 2 chained']);
+    // Ants, a point for two: 3 → 2 → 3 keeps its one point, and «one more to the next» was counted from 4.
+    const short = effectsAfterOwnTarget([chip({icon: 'microbe', amount: 1, current: 3, resulting: 4, note: 'on this card'}), chip({icon: 'vp', amount: 1, current: 1, resulting: 2, note: 'x'})],
+      {icon: 'microbe', amount: 1, points: {from: 1, to: 1}});
+    expect(reads(short)).to.deep.equal(['2 → 3 chained', '1 → 1 chained']);
+    expect([short[1].amount, short[1].note]).to.deep.equal([0, undefined]);
+    // Another card's unit, another resource, no removal: the list as it stands.
+    const both = [animal, vp];
+    expect(effectsAfterOwnTarget(both, undefined)).to.equal(both);
+    expect(effectsAfterOwnTarget(both, {icon: 'microbe', amount: 1})).to.equal(both);
   });
 
   it('titanium paid for a space card that brings titanium', () => {
