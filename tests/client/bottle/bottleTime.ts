@@ -51,6 +51,11 @@ export type BottleClock = FlowClock & {
    * one process — which makes the server a little slower than a real one would be here, never faster.
    */
   advanceUnpainted(ms: number): Promise<void>,
+  /**
+   * THE MACHINE STOOD STILL for `ms` — the lid closed, the handheld asleep: the clock is that much later and NOTHING ran, no timer and no
+   * frame. Everything that came due meanwhile runs at once, late, when the world moves on (`advance`).
+   */
+  leap(ms: number): void,
   /** Let every pending microtask run (no time passes). */
   drain(): Promise<void>,
   /** Timers armed + frame callbacks queued. */
@@ -150,6 +155,9 @@ export function takeTime(start: number): BottleClock {
       return () => {
         frames.delete(id);
       };
+    },
+    leap: (ms) => {
+      now += Math.max(0, ms);
     },
     drain,
     pending: () => timers.size + frames.size,
