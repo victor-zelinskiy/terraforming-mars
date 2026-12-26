@@ -42,6 +42,7 @@ import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supe
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 import {initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
+import {initialHiddenSpell, observeHiddenCards, readHiddenCards} from '@/client/console/supervisor/hiddenCardWitness';
 import {noteLooked, noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
@@ -146,6 +147,15 @@ export type SupervisorPort = {
   yieldAnnounceInCycle(ask?: 'whose-time'): string,
 };
 
+/**
+ * NOTHING MOVES ON THE SURFACE THAT STANDS: the board gliding to its framing UNDER a workspace is out of sight, and is no unrest of it. The
+ * witnesses of a screen at rest counted it, and on a page whose glide found no rest they never looked at all (the bottle's synthetic layout,
+ * 2026-12-26: one look in ten seconds of a standing question).
+ */
+export function stillOverTheBoard(flights: string): boolean {
+  return flights.split('+').every((flight) => flight === '' || flight.startsWith('flow:ceiling:board-glide:'));
+}
+
 export function createSupervisorController(shell: SupervisorPort) {
   // ── state ────────────────────────────────────────────────────────────────────────────────────────────────────────
   /**
@@ -210,6 +220,8 @@ export function createSupervisorController(shell: SupervisorPort) {
   let landingSpell = initialLandingSpell();
   /** One surface painted twice (`twinWitness.ts`) — the same. */
   let twinSpell = initialTwinSpell();
+  /** A card left hidden (`hiddenCardWitness.ts`) — the same. */
+  let hiddenSpell = initialHiddenSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -375,6 +387,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     crumbSpell = initialCrumbSpell();
     landingSpell = initialLandingSpell();
     twinSpell = initialTwinSpell();
+    hiddenSpell = initialHiddenSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -692,7 +705,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
     if (shadowsWatched() && cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
-        flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null &&
+        stillOverTheBoard(flightsInTheAir()) && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null &&
         // (A look at the board from under the workspace: it recedes by opacity, by design.)
         boardPeekState.peek === undefined;
       const cursors = readCursors(cursorRoot);
@@ -752,6 +765,17 @@ export function createSupervisorController(shell: SupervisorPort) {
       }
       if (twinLook.say !== undefined) {
         noteShadow(`stage/twice/${twinLook.say.kind}`, twinLook.say.what);
+      }
+      //  · WHAT THE SCREEN OFFERS IS THERE TO BE SEEN (`hiddenCardWitness.ts` — stage 9): a card still hidden for a flight, or thrown away.
+      const hiddenLook = observeHiddenCards(hiddenSpell, {
+        screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}|${asked}`, cards: readHiddenCards(cursorRoot), rest,
+      });
+      hiddenSpell = hiddenLook.state;
+      if (rest) {
+        noteLooked('hidden-card');
+      }
+      if (hiddenLook.say !== undefined) {
+        noteShadow(`card/${hiddenLook.say.kind}/${cursorFrame.kind}:${cursorFrame.phase}`, `${hiddenLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
       }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
