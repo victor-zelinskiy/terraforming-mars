@@ -3079,7 +3079,10 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   `displayTruth.ts` stands in the browser's autopilot and in the bottle (`bottleTruth.ts`: text needs no layout). First two games: the
   rail read some 2 400 times a row with no word; one money row stood at 132 over a view of 123 for 12 s (game 300004), at a PASS by every sign: the bot's run is
   presented turn by turn (`marsBotStagedCommits`) and the view is applied with its last — the reader learns that window.
-  *Open of stage 9:* a pass read with these witnesses, then the shadows' tier. Every row of the stage has its judge now.
+  *The shadows' tier (2026-12-26).* The line, the landing and the twin are laws of the screen: `[invariant] flow-line · flow-landing · stage-twice`, a
+  defect, on every page. Measured before: about 23 000 looks at rest of the line and of the stage and some 400 past a commit (four freeze gates, a
+  whole E2E, eleven whole games), and every word they said was the finale's, which is a ceremony (`CEREMONIES`). The cursor and the hidden
+  card stay shadows until a browser's pass is read with them.
 - **A flight proves its own starvation** (CI's E2E 51873630526 — the second pass of the nine, red on ONE record of 1 956 green tests: `token:law-bill`
   of `console-board-of-directors` F at 4K, one frame of 595 ms in a wave of 2.3 s). The safety carried the second token to its end, as designed,
   and the story's watch read the page a hair over its share. The flight knows it exactly: more wall time since it left than the whole of
@@ -3168,7 +3171,11 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   twenty seconds and breaks nothing.
   *The storm of the bottle's whole games* (26.12, three games, some eighty broken answers): every game went on, no door, no question lost. Its
   answers broke wherever they fell, a draft's pick over and over and a trade never, so the storm asks the wire by WHAT an answer is now
-  (`bottleNet` · `storm`): each kind of answer in every way it has not been broken in yet, and the game's file names them all.
+  (`bottleNet` · `storm`): each kind of answer in every way it has not been broken in yet, and the game's file names them all. Eight games of it:
+  139 broken answers, seven kinds of answer broken in at least six of the seven ways, no door. The nightly census plays eight more (job `storm`).
+  *A slow server* (`late`, 159 kinds of question): no question was lost, and nothing was said of the screen.
+  *A player who goes aside* (`faultWalk.ts` · `ASIDES`): nine ways more of the same census. The question is put aside and taken back, at leisure and in
+  a flick; left for the viewer, the source, the journal, the information; answered twice; answered on another device.
   *Said by the same night and cured beside it:* a page put to sleep before a token could leave files its own numbers instead of a story untold
   (#517, `transferBehindTheWall.spec`); the import cycle behind a landing's wait for the board is cut by a leaf
   (`remoteBoardWaitKeeper.ts`: which spec loaded first decided whether the module stood); the finale's one centred title is its own line for the
