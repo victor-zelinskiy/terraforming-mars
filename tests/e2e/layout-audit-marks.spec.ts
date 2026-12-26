@@ -1,5 +1,6 @@
 import {test, expect} from './consoleTest';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
+import {underAnotherLayer} from './layoutAuditJudge';
 
 /**
  * POSITIVE CONTROL of the layout audit's reading «A MARK PARTS TWO THINGS OF ONE LINE» (`text/hang`, `layoutAudit.ts`): where a
@@ -73,19 +74,47 @@ const COLUMN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width:
 
 /**
  * …AND OF A PLATE PINNED TO A CARD: a line of words placed over a card and wider than it hangs over its edge. Not: the same line where the card
- * has the room, a small mark on the card's corner, a tab that stands across the whole edge of a card it was centred on.
+ * has the room, a small mark on the card's corner, a tab that stands across the whole edge of a card it was centred on, a head in the card's
+ * own flow that hangs into its margin.
  */
 const PINNED = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
   <style>.con-card { position: relative; width: 240px; height: 300px; margin: 30px; padding: 10px; background: #124; display: inline-block; vertical-align: top }
     .con-tag { position: absolute; left: 10px; top: 10px; padding: 2px 8px; white-space: nowrap; box-shadow: inset 0 0 0 1px #a8f; color: #fff }</style>
   <div class="con-card"><div class="con-tag con-wide">СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ</div></div>
   <div class="con-card"><div class="con-tag con-fits">КЛЕТКИ</div><div class="con-tag con-mark" style="left: auto; right: -30px; width: 44px">×2</div></div>
+  <div class="con-card"><div class="con-tag con-head" style="position: static; margin-right: -20px">НАГРАДЫ · ДОСТУПНО</div></div>
 </body></html>`;
 
 test('a line of words pinned over a card and wider than it is read off the page — one that fits and a mark on the corner are not', async ({page}) => {
   await page.setContent(PINNED);
   const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
   expect((read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`), JSON.stringify(read.jutting)).toEqual(['div.con-tag.con-wide ← div.con-card']);
+});
+
+/**
+ * …AND OF THE PAGE UNDER A MODAL'S VEIL: the command bar gone dim under the card viewer said «Выбрать» a line below the viewer's own. Named as
+ * under another layer: the page's words, with the dialog open over a veil. Not: the dialog's words, and the same page once it is closed.
+ */
+const VEILED = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
+  <style>dialog::backdrop { background: none }</style>
+  <div class="veil" style="position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 10, .9)"></div>
+  <span class="page" style="position: absolute; left: 40px; top: 240px">Выбрать</span>
+  <dialog style="position: fixed; left: 40px; top: 200px; margin: 0; border: 0; padding: 0"><span class="own">Выбрать</span></dialog>
+</body></html>`;
+
+test('the words of a page under a modal\'s veil are read as under another layer — the dialog\'s own, and the page without it, are not', async ({page}) => {
+  await page.setContent(VEILED);
+  const under = async (): Promise<Array<string>> => {
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return read.texts.filter(underAnotherLayer).map((t) => t.sig);
+  };
+  await page.evaluate(() => document.querySelector('dialog')!.showModal());
+  expect(await under()).toEqual(['span.page']);
+  await page.evaluate(() => {
+    document.querySelector('dialog')!.close();
+    document.querySelector('.veil')!.remove();
+  });
+  expect(await under(), 'CONTROL — no dialog, no veil').toEqual([]);
 });
 
 test('a plate that runs past the edge of its column is read off the page — a wrapped, a moved, a placed and a scrolled one are not', async ({page}) => {
