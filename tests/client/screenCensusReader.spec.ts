@@ -289,6 +289,15 @@ describe('the screen census\'s page reader — a screen is read at rest, and aga
     expect(frames(40)).to.have.length(0);
   });
 
+  it('…and a state that comes BY ITSELF, with no key and no motion, is stood on while the rest goes on', () => {
+    key();
+    frames(60);
+    document.querySelector('.con-root')!.insertAdjacentHTML('beforeend', '<div class="cmap__load cmap__load--error"></div>');
+    const seen = frames(40);
+    expect(seen.map((v) => [v.moving, v.states]), 'the refusal in the place of its waiting line').to.deep.equal([[false, ['cmap__load', 'cmap__load--error']]]);
+    expect(frames(200), 'and once').to.have.length(0);
+  });
+
   describe('A SCENARIO LETS ITS SCREEN BE SEEN — before it presses on, the census says whether it still owes this screen a look', () => {
     // (The journey of the points explorer opened an award's dossier on the couch, read it and pressed B inside the second a slow machine
     // needs for twelve quiet frames: the map listed the whole dossier as never stood on, 2026-12-25.)
