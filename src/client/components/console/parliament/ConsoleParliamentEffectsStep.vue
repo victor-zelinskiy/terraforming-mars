@@ -80,7 +80,7 @@ const root = useTemplateRef<HTMLElement>('root');
 function fit(): void {
   const rootNow = root.value;
   fitActionCanvases(rootNow);
-  fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc'});
+  fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc', group: '.con-cardactions__group'});
 }
 onMounted(() => void nextTick(fit));
 watch(() => [props.groups, consoleLayoutState.profile, roomy.value], () => void nextTick(fit));

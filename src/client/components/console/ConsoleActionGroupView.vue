@@ -102,7 +102,7 @@
                quietly disables the line clamp on it). -->
           <div v-if="ruleText(tile) !== ''" class="con-cardactions__desc-slot">
             <p class="con-cardactions__desc"
-               :class="'con-cardactions__desc--' + descTier(ruleText(tile))">{{ ruleText(tile) }}</p>
+               :class="'con-cardactions__desc--' + descTier">{{ ruleText(tile) }}</p>
           </div>
         </div>
 
@@ -158,7 +158,8 @@ import {computed, PropType} from 'vue';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {CardResource} from '@/common/CardResource';
 import {ReduxParty, ResolutionId} from '@/common/parliament/ParliamentTypes';
-import {ConsoleActionGroup, ConsoleActionTile, ParliamentActionSource, actionDescTier, ActionDescTier} from '@/client/console/consoleCardActions';
+import {ConsoleActionGroup, ConsoleActionTile, ParliamentActionSource} from '@/client/console/consoleCardActions';
+import {ActionDescTier, groupDescTier} from '@/client/console/descTier';
 import {
   readonlyTileVerdict, SlotMeta, slotMeta, slotRuleText, sourceUsesFigure, sourceUsesText, TILE_STATUS_LABEL, tileFutile, TileVerdict, tileVerdict,
 } from '@/client/console/actionTileView';
@@ -206,9 +207,8 @@ function readonlyStatus(tile: ConsoleActionTile): string {
 function ruleText(tile: ConsoleActionTile): string {
   return slotRuleText(tile);
 }
-function descTier(text: string): ActionDescTier {
-  return actionDescTier(text);
-}
+/** One rung for the slots of one card (`groupDescTier`). */
+const descTier = computed((): ActionDescTier => groupDescTier(props.group.tiles.map((tile) => ruleText(tile))));
 function metaOf(tile: ConsoleActionTile): SlotMeta {
   return slotMeta(tile, props.readonly);
 }
