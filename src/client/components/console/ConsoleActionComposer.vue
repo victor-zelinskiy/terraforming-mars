@@ -6,6 +6,7 @@
                 'con-composer--ledgerresumed': ledgerPaying && ledgerResumed}"
        :data-colony-ledger-flow="ledgerPaying ? ledgerFlowStage : undefined"
        :data-colony-ledger-degraded="ledgerDegraded ? '' : undefined"
+       :data-chip-receipt="commitSent ? '' : undefined"
        :data-composer-source="politicalEntry !== undefined ? (politicalEntry.source.kind === 'party' ? 'party:' + politicalEntry.source.party : 'law:' + politicalEntry.source.resolution) : undefined"
        role="region" :aria-label="$t('Action setup')" data-motion-surface="action-composer">
     <div class="con-composer__panel con-composer__panel--act con-composer__panel--stage" data-motion-panel>
