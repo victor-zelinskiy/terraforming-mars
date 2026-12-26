@@ -2837,6 +2837,14 @@ export function workspaceFrameStand(kind: WorkspaceFrameKind): number {
   return runtime !== undefined && runtime.scope.ended === undefined ? runtime.stand : 0;
 }
 
+/**
+ * WHICH STACK STANDS NOW — its frames, each in its stand. Two looks a second apart that read one word saw ONE stack; a stack
+ * folded and taken back between them is another (the detector's counts: a hand-over is counted over the stack it belongs to).
+ */
+export function workspaceStackStand(): string {
+  return workspaceStackState.frames.map((frame) => `${frame.kind}#${frameRuntimes.get(toRaw(frame))?.stand ?? 0}`).join('/');
+}
+
 /** What a set-aside decided NOW is decided for: the top frame of the live stack, in its stand (`undefined` — none stands). */
 export function workspaceSetAsideAsked(): {kind: WorkspaceFrameKind, stand: number} | undefined {
   const top = workspaceStackTop();

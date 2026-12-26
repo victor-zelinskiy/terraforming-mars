@@ -6,7 +6,7 @@ import {setMandatoryGateHeld, resetMandatoryGate} from '@/client/console/console
 import {expireActiveAnimationHolds, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
 import {resetGovScaleFocus} from '@/client/console/consoleGovScaleFocus';
 import {resetConsoleHandPick} from '@/client/console/consoleHandPick';
-import {enterWorkspace, resetWorkspaceStack, yieldStackToBoard} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack, yieldStackToBoard} from '@/client/console/consoleWorkspaceStack';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {sittingRiseState, sittingRiseStood} from '@/client/console/parliament/sittingRise';
 
@@ -79,6 +79,23 @@ describe('consoleLeakDetector — stranded-guard debounce', () => {
     runLeakDetection(undefined); // no prompt → clears + resets streak
     runLeakDetection(view); // streak back to 1
     expect(leakDetectorState.stranded, 'the reset prevents a 2-pass confirm').to.eq(undefined);
+  });
+
+  /*
+   * TWO LOOKS ARE ONE HAND-OVER ONLY OVER ONE STACK (the bottle's opening 500065, 2026-12-26): the player folded the sitting and
+   * took it back inside one second, twice. Each look, a second apart, met the zone a moment after it opened with its step not
+   * mounted yet; the two openings were added up, and «unavailable in console mode» flashed over a question that worked.
+   */
+  it('a stack folded and taken back between two looks begins the count anew; one that stays still strands', () => {
+    const view = handSelectView();
+    enterWorkspace('colonies');
+    runLeakDetection(view);
+    collapseWorkspaceStack();
+    restoreWorkspaceStack();
+    runLeakDetection(view);
+    expect(leakDetectorState.stranded, 'the first look over the stack that came back').to.eq(undefined);
+    runLeakDetection(view);
+    expect(leakDetectorState.stranded, 'the second over the same one').to.not.eq(undefined);
   });
 
   it('clears once the prompt goes away', () => {
