@@ -132,6 +132,9 @@ describe('the census\'s coverage map', () => {
       .map((state) => declaredState(state))).to.deep.equal(Array(7).fill('unreachable'));
     expect(['con-zoom__status', 'con-zoom__status--source', 'con-zoom__prov'].map((state) => declaredState(state)), 'the viewer\'s own states stay a worklist').to.deep.equal([undefined, undefined, undefined]);
     expect(readFileSync('src/client/console/consoleRevealPresentation.ts', 'utf8')).to.match(/^export const LONE_REWARD_CARD_FULLSCREEN = false;$/m);
+    // A net for a card the game does not have yet — never the box around it.
+    expect(['con-composer__graphic-text', 'con-task__warning', 'con-tender__emblem'].map((state) => declaredState(state))).to.deep.equal(['net', 'net', 'net']);
+    expect(['con-composer__graphic', 'con-task__stepper', 'con-tender__name'].map((state) => declaredState(state))).to.deep.equal([undefined, undefined, undefined]);
     // THE REASON ITSELF: a rule of the creator that turns the initial draft on makes these screens a worklist, not an exception.
     expect(readFileSync('src/client/components/create/defaultCreateGameModel.ts', 'utf8')).to.match(/\binitialDraft: false\b/);
     const RULES = 'src/client/components/create/premium/';
