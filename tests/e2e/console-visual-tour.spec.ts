@@ -2,7 +2,7 @@ import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {createCampaign, campaignModelAs, devCommit, launchMission, openMapAs} from './campaignFixtures';
 import {
   answerPrompt, bootFixtureSeats, cinematicBeat, createGameWithCards, fetchPlayerModel, finiteMotion, focusInfoZone, openConsole, openQuickWheel, press, seedGameOverApi, settle,
-  soloGameConfig,
+  soloGameConfig, startStepCount,
 } from './consoleStart';
 import {createTable, drive, getModel, journeyToEndgame, terraformed} from './consoleEndgameHarness';
 import {connectionWasReset} from './replaySafe';
@@ -182,14 +182,14 @@ async function walkOpening(page: Page, request: APIRequestContext, {id, mission,
       launched = true;
       continue;
     }
-    // A STEP SAYS HOW MANY IT WANTS («Выбрано 1 из 2»): a pick is A on the card under the cursor, and the NEXT pick is
+    // A STEP SAYS HOW MANY IT WANTS («1 из 2»): a pick is A on the card under the cursor, and the NEXT pick is
     // another card (A on the same one takes the pick back) — so the cursor steps on after every pick; a step that
     // has what it asked for (two of an «up to ten» are enough for a reader) is advanced by RT.
     // (A step that takes no pick — a purse that buys nothing — is advanced all the same: two presses that picked
     // nothing are the step's answer, and a reader goes on.)
-    const said = /Выбрано\s*(\d+)\s*из\s*(\d+)/.exec(crumb);
-    const picked = Number(said?.[1] ?? 0);
-    const wanted = Math.min(Number(said?.[2] ?? 1), 2);
+    const said = await startStepCount(page);
+    const picked = said?.picked ?? 0;
+    const wanted = Math.min(said?.of ?? 1, 2);
     refused = crumb === stoodOn ? refused + 1 : 0;
     stoodOn = crumb;
     if (picked < wanted && refused < 2) {

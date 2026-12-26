@@ -660,6 +660,16 @@ export async function focusedCard(page: Page): Promise<string> {
   });
 }
 
+/**
+ * HOW MANY PICKS THE STEP OF THE START HAS, AND HOW MANY IT TAKES — read off its counter («1 из 2»), never off a word beside it: two walkers read
+ * «Выбрано N из M», and when the word left the head (2026-12-26) they picked and unpicked one corporation for thirty steps.
+ */
+export async function startStepCount(page: Page): Promise<{picked: number, of: number} | undefined> {
+  const text = await page.evaluate(() => document.querySelector('.con-start__count')?.textContent ?? '');
+  const said = /(\d+)\D+(\d+)/.exec(text);
+  return said === null ? undefined : {picked: Number(said[1]), of: Number(said[2])};
+}
+
 /** The summary pane is SHOWN (parked `v-show` — visibility, never count). */
 export async function summaryVisible(page: Page): Promise<boolean> {
   return page.locator('.con-start > .con-start__frame .con-start__summary').isVisible().catch(() => false);

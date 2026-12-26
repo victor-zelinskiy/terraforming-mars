@@ -1,6 +1,6 @@
 import {test, expect, APIRequestContext} from './consoleTest';
 import {createCampaign, campaignModelAs, devCommit, launchMission} from './campaignFixtures';
-import {answerPrompt, cinematicBeat, fetchPlayerModel, openConsole, press, settle} from './consoleStart';
+import {answerPrompt, cinematicBeat, fetchPlayerModel, openConsole, press, settle, startStepCount} from './consoleStart';
 import {auditLayout} from './layoutAudit';
 import {readSettled} from './settledRead';
 import {connectionWasReset} from './replaySafe';
@@ -99,9 +99,9 @@ test.describe('console · the start\'s tight queue on the Deck: a merger candida
         await press(page, 'Enter', 900);
         continue;
       }
-      const said = /Выбрано\s*(\d+)\s*из\s*(\d+)/.exec(crumb);
-      const picked = Number(said?.[1] ?? 0);
-      const wanted = Math.min(Number(said?.[2] ?? 1), 2);
+      const said = await startStepCount(page);
+      const picked = said?.picked ?? 0;
+      const wanted = Math.min(said?.of ?? 1, 2);
       refused = crumb === stoodOn ? refused + 1 : 0;
       stoodOn = crumb;
       if (picked < wanted && refused < 2) {
