@@ -16,7 +16,7 @@ import {readTransient, recordTransient} from './transientRecorder';
  *       rail names the table's answer ONCE before the press (+1 plant — the card's own Microbe tag); A → +3 off the
  *       printed «3 [plant]» into the plants row, P61 RISES ON ITS SHELF «РАЗЫГРАНО» (never a second instance at the
  *       reaction stage), its +1 born on its effect row lands in the plants row — the row ticks 0 → 3 → 4, two touchdowns,
- *       never one jump; the search «ВСКРЫТО 4 · ПОЛУЧЕНО 2 · СБРОШЕНО 2 — с меткой микроба», Ants + Tardigrades taken;
+ *       never one jump; the search «ВСКРЫТО 4 · ПОЛУЧЕНО 2 · СБРОШЕНО 2 — с меткой бактерий», Ants + Tardigrades taken;
  *   (D) a reload after A: the rail and the hand equal the server, the reaction is not told again;
  *   (B) the hand (fixture `soil-bacteria-table`): Ants → «Сработает» +1 plant → A → the reactor out of its place on the
  *       table, the token in the plants row (10 → 11); Advanced Ecosystems → «+2» (11 → 13); Power Plant → no row, no rise;

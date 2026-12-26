@@ -14963,7 +14963,7 @@ for (const [name, reserve] of [['rise-to-power-wg', undefined], ['rise-to-power-
 //    answering a TAG INTO THE RAIL (plants, «including this»).
 //      · `soil-bacteria-start` — the deployment queue (Teractor played, P61 + Donation kept), the deck SEEDED Power Plant ·
 //        Ants · Asteroid · Tardigrades: A on P61 → +3 plants off the card, its OWN +1 (the prelude's Microbe tag), the
-//        named search «ВСКРЫТО 4 · ПОЛУЧЕНО 2 · СБРОШЕНО 2 — с меткой микроба» (stand A);
+//        named search «ВСКРЫТО 4 · ПОЛУЧЕНО 2 · СБРОШЕНО 2 — с меткой бактерий» (stand A);
 //      · `soil-bacteria-table` — the action phase, P61 on the table with Lichen (plant) + Small Animals (animal) beside it,
 //        10 plants, 40 M€, 4 % oxygen and 3 oceans; in hand Ants (microbe → +1) · Moss (plant → +1) · Advanced Ecosystems
 //        (plant + microbe + animal → +2) · Power Plant (nothing) (stand B);
