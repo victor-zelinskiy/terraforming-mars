@@ -27,6 +27,7 @@ import {GameIdLedger} from '../../../../src/server/database/IDatabase';
 import {LogMessageDataType} from '../../../../src/common/logs/LogMessageDataType';
 import {IGame} from '../../../../src/server/IGame';
 import {Game} from '../../../../src/server/Game';
+import {BotTurnScheduler} from '../../../../src/server/automa/BotTurnScheduler';
 import {GameOptions} from '../../../../src/server/game/GameOptions';
 import {SerializedGame} from '../../../../src/server/SerializedGame';
 import {bootFixtureGame} from '../../../../src/server/routes/devFixtureBoot';
@@ -105,7 +106,13 @@ class BottleGameLoader implements IGameLoader {
     this.games.delete(gameId);
     return Promise.resolve();
   }
+  /** Each table's LAST SAVE, as the database would hold it (`keepSaves` — a save costs its serialization, and few walks go back to one). */
+  public readonly saves = new Map<GameId, string>();
+  public savesKept = false;
   saveGame(game: IGame): Promise<void> {
+    if (this.savesKept) {
+      this.saves.set(game.id, JSON.stringify(game.serialize()));
+    }
     this.notifyGameStateChanged(game);
     return Promise.resolve();
   }
@@ -227,6 +234,28 @@ export function bootQuestion(seed: number, step: number): BottleTable {
   game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
   loader.games.set(game.id, game);
   return tableOf(game);
+}
+
+/** From here on the server keeps every table's last save (asked BEFORE the table is stood up: a question's table saves as it is played). */
+export function keepSaves(): void {
+  loader.savesKept = true;
+}
+
+/**
+ * THE SERVER IS RESTARTED: the table is what its last save says, by the loader's own road — whatever was answered since is gone, and the
+ * questions are asked anew. Nothing is told to the page (a server that went down says no farewell).
+ */
+export function restart(gameId: string): void {
+  const save = loader.saves.get(gameId as GameId);
+  if (save === undefined) {
+    throw new Error(`the bottle's server has no save of ${gameId} (keepSaves() before the table is stood up)`);
+  }
+  const game = Game.deserialize(JSON.parse(save) as SerializedGame);
+  loader.games.set(game.id, game);
+  // (The bot's turn that was pending went with the process: the loader's own recovery.)
+  BotTurnScheduler.getInstance().recoverIfNeeded(game);
+  // (As in `bootQuestion`: the atlas's games were played with nobody looking at what they drew.)
+  game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
 }
 
 /** The questions `bootQuestion` can stand on: one page of every kind the games of `seeds` asked — the turn's own menu and the ends of games aside. */
@@ -684,6 +713,8 @@ export function armServerTimer(ms: number): () => number | undefined {
 /** Forget every table (between specs) — and every campaign (the manager keeps them in its own cache: the database is the fake). */
 export function reset(): void {
   loader.games.clear();
+  loader.saves.clear();
+  loader.savesKept = false;
   loader.invalidations.length = 0;
   CampaignManager.resetForTesting();
 }

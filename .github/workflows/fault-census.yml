@@ -30,7 +30,7 @@ on:
         required: false
         default: ''
       kinds:
-        description: 'The ways by name, a comma between (network refused stale error500 silent lost malformed late · fold flick look glance source journal info twice elsewhere); empty — four a question, in turn'
+        description: 'The ways by name, a comma between (network refused stale error500 silent lost malformed late · fold flick look glance source journal info twice elsewhere restart away); empty — four a question, in turn'
         required: false
         default: ''
 
