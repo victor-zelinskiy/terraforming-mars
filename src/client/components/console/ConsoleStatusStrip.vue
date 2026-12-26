@@ -419,6 +419,16 @@ const gameOver = computed((): boolean => {
 const crowdedSeats = computed((): boolean => {
   return players.value.length >= 5;
 });
+/**
+ * HOW MANY WORDS THE STRIP HAS ROOM FOR beside whole names and every scale (Venus' too): five seats — two, six — one. A sitting is the whole
+ * table's act: «ЗАСЕДАНИЕ» ×6 cut every name to «fuz…» and laid the last two plates over the planet, the temperature and the oxygen.
+ */
+const wordRoom = computed((): number => {
+  return players.value.length >= 6 ? 1 : crowdedSeats.value ? 2 : Infinity;
+});
+const actingSeats = computed((): number => {
+  return players.value.filter((p) => presentation(p).category === 'active').length;
+});
 const players = computed((): ReadonlyArray<PublicPlayerModel> => {
   return props.playerView.players;
 });
@@ -593,6 +603,10 @@ function presentation(p: PublicPlayerModel): StatusPresentation {
 /** Whether the pill says its state in a word, or by its glyph alone. */
 function speaksWord(p: PublicPlayerModel): boolean {
   const {textKey, category} = presentation(p);
+  // (More act than there is room for: the viewer's seat says it; another's pill is lit, which is what the strip answers — whose move it is.)
+  if (category === 'active' && actingSeats.value > wordRoom.value && p.color !== thisPlayerColor.value) {
+    return false;
+  }
   return textKey !== '' && (category === 'active' || !(crowdedSeats.value || (denseSeats.value && category === 'waiting')));
 }
 function statusGlyph(p: PublicPlayerModel): string {
