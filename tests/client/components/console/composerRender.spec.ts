@@ -157,6 +157,9 @@ describe('ConsoleActionComposer — premium render', () => {
     expect(chips).to.have.length(2);
     expect(chips[0].text().replace(/\s/g, '')).to.contain('47→45');
     expect(chips[1].text().replace(/\s/g, '')).to.contain('0→1');
+    // The rule is printed ONCE: the plate above says the operation, and the dial under it says what it dials — never the prompt's own sentence again.
+    expect(w.findAll('.con-composer__rule--rule'), 'the rule plate stands').to.have.length(1);
+    expect(w.find('.con-composer__stepper').element.previousElementSibling?.textContent?.trim()).to.eq('Amount');
     // The row carries the PREMIUM operation preview now (the shared
     // ConsoleAmountOperation): both sides' current→after with the live price —
     // strictly more than the old one-line «Cost: 2» note it replaces.
