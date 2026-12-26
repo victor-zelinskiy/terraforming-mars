@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {flightNotBegun, FlightStage, runToldTransfers, VEIL_LIFT_MS} from '@/client/console/resourceTransfer/toldTransfers';
+import {flightNotBegun, FlightStage, LOOK_PATIENCE_MS, runToldTransfers, VEIL_LIFT_MS} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {remoteVpOrigin} from '@/client/console/tilePlacement/consoleRemotePlacement';
@@ -69,15 +69,50 @@ describe('a told flight at the moment the player changes the screen', () => {
       veil.remove();
       await motion.drive(flight, 'the flight after the veil');
       expect((asked ?? 0) - started, 'asked in the moment it lifted').to.be.within(200, 400);
-      // A look that STAYS: the flight goes on without it, and says what it says.
+      // A veil of nobody's that STAYS (a plate of the game): the flight goes on without it, and says what it says.
       document.body.appendChild(veil);
       asked = undefined;
       const again = motion.now();
-      await motion.drive(fly(), 'the flight under a standing look');
+      await motion.drive(fly(), 'the flight under a standing veil');
       expect((asked ?? 0) - again).to.be.within(VEIL_LIFT_MS, VEIL_LIFT_MS + 200);
     } finally {
       doc.elementsFromPoint = own;
       veil.remove();
+    }
+  });
+
+  it('A LOOK THE PLAYER OPENED is waited for as long as a glance lasts; whoever reads on has cut the tokens with their own press', async () => {
+    const look = document.createElement('div');
+    look.className = 'con-zoom';
+    const veil = look.appendChild(document.createElement('div'));
+    veil.className = 'con-zoom-veil';
+    document.body.appendChild(look);
+    const doc = document as unknown as {elementsFromPoint?: (x: number, y: number) => Array<Element>};
+    const own = doc.elementsFromPoint;
+    doc.elementsFromPoint = () => look.isConnected ? [veil, look, rail] : [rail];
+    let asked: number | undefined;
+    const fly = (): Promise<void> => runToldTransfers(FLIGHT, 'the glance', {specs: [MC], source: {}, arrival: 'auto', onDegrade: () => {
+      asked ??= motion.now();
+    }});
+    try {
+      const started = motion.now();
+      const flight = fly();
+      await motion.advance(1_500);
+      expect(asked, 'a glance of a second and a half: nothing has left').to.equal(undefined);
+      look.remove();
+      await motion.drive(flight, 'the flight after the glance');
+      expect((asked ?? 0) - started, 'the tokens leave as it closes').to.be.within(1_500, 1_700);
+      document.body.appendChild(look);
+      asked = undefined;
+      const again = motion.now();
+      const before = {untold: untold(), cut: tally()?.cut ?? 0};
+      await motion.drive(fly(), 'the flight under a card that is read');
+      // (…and the engine's own look for a home that shows itself, on top.)
+      expect((asked ?? 0) - again, 'the game never waits for a reader').to.be.within(LOOK_PATIENCE_MS, LOOK_PATIENCE_MS + 800);
+      expect({untold: untold() - before.untold, cut: (tally()?.cut ?? 0) - before.cut}).to.deep.equal({untold: 0, cut: 1});
+    } finally {
+      doc.elementsFromPoint = own;
+      look.remove();
     }
   });
 
