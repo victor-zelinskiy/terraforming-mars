@@ -926,7 +926,9 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     try {
       if (page !== undefined && !page.isClosed()) {
         const {auditLayout} = await import('./layoutAudit');
-        const audit = await auditLayout(page, 'the screen the test ended on', {settle: false, timeoutMs: 4000});
+        // (Longer than a read minds finite motion — five seconds, `settledRead.ts`: a notice's own bar runs as long as the notice stands, and with
+        //  four the last screen of twenty-one questions was never read. 2026-12-26.)
+        const audit = await auditLayout(page, 'the screen the test ended on', {settle: false, timeoutMs: 9000});
         census.layout = {texts: audit.read.texts.length, skipped: audit.read.skipped, viewport: audit.read.viewport, findings: audit.findings};
       }
     } catch (e) {
