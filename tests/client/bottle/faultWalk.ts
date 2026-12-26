@@ -76,7 +76,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
     // (The door answers what the hands could not: before the fault it is the pilot's gap, after it the screen's.)
     played.doors.forEach((door) => findings.push(`${row.taken ? 'door' : 'unreached/door'}: ${door.slice(0, 240)}`));
     played.findings.forEach((finding) => findings.push(`${finding.cls}: ${finding.text.slice(0, 200)}`));
-    bottle.liveness().defects.filter((defect) => !defect.text.includes(INJECTED)).forEach((defect) => findings.push(`${defect.cls}: ${defect.text.slice(0, 260)}`));
+    bottle.liveness().defects.filter((defect) => !defect.text.includes(INJECTED)).forEach((defect) => findings.push(`${defect.cls}: ${defect.text.slice(0, 900)}`));
     if (bottle.rebuildsAsked() > 0) {
       findings.push(`rebuilt ×${bottle.rebuildsAsked()}`);
     }
