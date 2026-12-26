@@ -1,5 +1,7 @@
 import {expect} from 'chai';
-import {CURSOR_LOST_LOOKS, CursorLook, initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
+import {gsap} from 'gsap';
+import {setStoryWorld} from '@/client/console/story/storyBook';
+import {CURSOR_LOST_LOOKS, CURSOR_MOVING_LOOKS, CursorLook, initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 
 /*
  * A CURSOR THAT WAS THERE IS THERE, AND IS SEEN (FREEZE ZERO, stage 9). Judged against the very screen's own past — a stage with no
@@ -42,6 +44,13 @@ describe('the cursor of a standing screen', () => {
 
   it('one that nobody can see is said even where none was seen before', () => {
     expect(said(times(5, BELOW))).to.deep.eq(['unseen hand:browse · div.con-hand__slot--focused carries it (clipped)']);
+  });
+
+  /* E2E 51986358220, 2026-12-26: two words in 9 156 looks, and both of a panel still fading in on a page whose frames took seconds. */
+  it('one that is still being MOVED is given the time of the longest motion, and is said when it is stuck', () => {
+    const FADING = {marked: 1, painted: 0, unseen: {why: 'faded' as const, what: 'div.con-start__firstact-cta--focused', moving: true as const}};
+    expect(said([...times(CURSOR_MOVING_LOOKS - 1, FADING), {}])).to.deep.eq([]);
+    expect(said(times(CURSOR_MOVING_LOOKS, FADING)).length).to.eq(1);
   });
 
   it('a screen that never had one owes none; a screen that moves is not judged; a cursor back in time starts the count again', () => {
@@ -93,12 +102,23 @@ describe('the cursor of a standing screen', () => {
       list.style.opacity = '0.2';
       expect(readCursors(root).unseen).to.deep.include({why: 'faded'});
       expect(readCursors(root).unseen?.by).to.match(/ 0\.20$/);
+      expect(readCursors(root).unseen?.moving, 'nobody moves it').to.eq(undefined);
+      list.className = 'con-start-firstact-enter-active';
+      expect(readCursors(root).unseen?.moving, 'its own transition is on the way').to.eq(true);
+      list.className = '';
+      const tween = gsap.to(list, {opacity: 1, duration: 5});
+      expect(readCursors(root).unseen?.moving, 'a tween is').to.eq(true);
+      tween.kill();
       list.style.opacity = '';
       at(row, 10, 5_000, 100, 40);
       expect(readCursors(root).unseen?.why).to.eq('off-screen');
+      setStoryWorld({layout: false});
+      expect(readCursors(root), 'a page whose boxes are made up measures none').to.deep.eq({marked: 1, painted: 1});
+      setStoryWorld({layout: true});
       at(row, 10, 10, 0, 0);
       expect(readCursors(root)).to.deep.eq({marked: 1, painted: 0, unseen: {why: 'no-box', by: '', what: 'div.con-sheet__row--focused'}});
     } finally {
+      setStoryWorld({layout: true});
       root.remove();
     }
   });

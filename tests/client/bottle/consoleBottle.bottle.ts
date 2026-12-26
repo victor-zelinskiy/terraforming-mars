@@ -25,6 +25,7 @@
  *
  * The numbers these tests print (boot, presses per second, tasks) are the spike's measurements — read them in the log.
  */
+import {HIDDEN_SOURCE_CLASS} from '@/client/console/cardFlight/hiddenSources';
 import {expect} from 'chai';
 import fc from 'fast-check';
 import {bootBottle, BOTTLE_KEYS, BottleKey, ConsoleBottle, seededRandom} from './consoleBottle';
@@ -692,39 +693,45 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(bottle.rebuildsAsked(), 'asked once').to.equal(1);
   });
 
-  it('15b · A CURSOR THAT WAS THERE AND IS NOT is named by the shadow, a line gone and a stage painted twice by the law — once each; a screen left alone is silent', async () => {
+  it('15b · THE LAWS OF THE SCREEN: a cursor that was there and is not, a line gone, a stage painted twice, a card left hidden — each named once; a screen left alone is silent', async () => {
     const table = await bottleServer().bootFixture(FIXTURE);
-    // (A shadow is counted on a pilot's page alone — `coverage=1` — and prints no line.)
-    bottle = await bootBottle(table, {query: 'coverage=1'});
+    // (On a player's page, as on a pilot's: no `coverage=1`.)
+    bottle = await bootBottle(table);
     await bottle.advance(6_000);
-    const shadows = (family: string) => Object.entries((bottle as ConsoleBottle).coverage()?.shadows ?? {}).filter(([cls]) => cls.startsWith(family)).map(([cls, row]) => `${cls} ×${row.n}`);
-    const cursors = () => shadows('cursor/');
+    const laws = () => (bottle as ConsoleBottle).journal().map((entry) => entry.cause?.cls ?? '').filter((cls) => /cursor-lost|flow-line|stage-twice|flow-landing|card-hidden/.test(cls))
+      .map((cls) => cls.replace('invariant/broken/', ''));
     await bottle.press('KeyQ');
     await bottle.advance(8_000);
     expect(bottle.frames().at(-1), 'the milestones stand').to.match(/^milestones:/);
     const carriers = () => [...document.querySelectorAll('.con-ma [class*="--focused"]')];
     expect(carriers().length, 'the premise: a cursor stands in them').to.be.greaterThan(0);
-    expect(cursors(), 'a screen with its cursor is silent').to.deep.equal([]);
+    expect(laws(), 'a screen with its cursor, its line and its cards is silent').to.deep.equal([]);
     // THE PLANT: the class goes, and nothing else — the surface has no reason to paint it again.
     for (const el of carriers()) {
       el.className = el.className.split(/\s+/).filter((name) => !name.endsWith('--focused')).join(' ');
     }
     await bottle.advance(12_000);
-    expect(cursors(), 'named ONCE for the screen').to.deep.equal(['cursor/lost/gone/milestones:browse ×1']);
-    // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow — a
-    // law by now, so its word is a defect of the journal, on a player's page as on a pilot's.
-    const laws = () => (bottle as ConsoleBottle).journal().map((entry) => entry.cause?.cls ?? '').filter((cls) => /flow-line|stage-twice|flow-landing/.test(cls));
-    expect(laws(), 'a flow with its line is silent').to.deep.equal([]);
+    const said = ['cursor-lost:gone:milestones:browse'];
+    expect(laws(), 'named ONCE for the screen').to.deep.equal(said);
+    // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow.
     document.querySelectorAll<HTMLElement>('.con-ma .con-wshead').forEach((head) => head.style.setProperty('display', 'none'));
     await bottle.advance(12_000);
-    expect(laws()).to.deep.equal(['invariant/broken/flow-line:gone:milestones:browse']);
+    said.push('flow-line:gone:milestones:browse');
+    expect(laws()).to.deep.equal(said);
     // …AND ONE STAGE HAS ONE INSTANCE (`twinWitness.ts`): a second copy of the surface stands beside it.
     const copy = (document.querySelector('.con-ma') as HTMLElement).cloneNode(true) as HTMLElement;
     document.body.appendChild(copy);
     await bottle.advance(12_000);
-    expect(laws(), 'one surface for one frame was silent, two are not').to.deep.equal(['invariant/broken/flow-line:gone:milestones:browse', 'invariant/broken/stage-twice:milestones']);
+    said.push('stage-twice:milestones');
+    expect(laws(), 'one surface for one frame was silent, two are not').to.deep.equal(said);
     copy.remove();
-    expect(bottle.journal().filter((entry) => /cursor/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
+    // …AND WHAT THE SCREEN OFFERS IS THERE TO BE SEEN (`hiddenCardWitness.ts`): a place whose card a flight hid and never gave back.
+    const place = document.createElement('div');
+    place.innerHTML = `<div data-zoom-slot="Comet"><i class="${HIDDEN_SOURCE_CLASS}"></i></div>`;
+    document.querySelector('.con-ma')?.append(place);
+    await bottle.advance(12_000);
+    said.push('card-hidden:hidden:milestones:browse');
+    expect(laws()).to.deep.equal(said);
   });
 
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {
