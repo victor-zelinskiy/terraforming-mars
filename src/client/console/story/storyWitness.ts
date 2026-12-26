@@ -30,7 +30,12 @@ const TOLD: unique symbol = Symbol('a story told — minted by a witness');
 /** «It was shown as promised» — by WHICH witness, and whether a catch-up had to finish it (`late`). Minted here alone. */
 export type Told = {readonly [TOLD]: true, readonly by: WitnessKind, readonly late?: true};
 /** «It was not» — why, and what the player was shown instead (`what`: the particulars, for the line). */
-export type Untold = {readonly untold: UntoldReason, readonly shown: StoryInstead, readonly what?: string};
+export type Untold = {
+  readonly untold: UntoldReason, readonly shown: StoryInstead, readonly what?: string,
+  /** THE ENGINE'S OWN PROOF that the page did not give this flight its time (`TransferFlightReport.behindTheWall`) — read off a report here
+   *  alone, never a teller's word (diagnostics law 23). */
+  readonly starved?: string,
+};
 /** What a witness answers — the only value a story's unit takes. */
 export type StoryVerdict = Told | Untold;
 
@@ -93,7 +98,10 @@ export function transferTouchdown(report: TransferFlightReport, safetyFired: boo
     return {untold: 'unlanded', shown: 'ticked', what: 'absorbed in the air: its destination was gone on the approach'};
   }
   if (report.caughtUp === 'arc') {
-    return {untold: 'safety', shown: 'snapped', what: 'in the air when its safety rendered it to its end'};
+    return {
+      untold: 'safety', shown: 'snapped', what: 'in the air when its safety rendered it to its end',
+      ...(report.behindTheWall === undefined ? {} : {starved: report.behindTheWall}),
+    };
   }
   if (report.resolvedBy === 'ceiling') {
     return {untold: 'safety', shown: 'ticked', what: 'its touchdown never ran: the flight\'s guard resolved it at its ceiling'};

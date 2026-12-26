@@ -330,6 +330,25 @@ describe('story book', () => {
       balanced('after three stories of units');
     });
 
+    it('A FLIGHT\'S OWN PROOF of a page that gave it no time is read (planned, with its numbers) — and never covers a token lost otherwise', () => {
+      const behind = 'the page gave the flight 640 of the 1900 ms since it left, and the whole of it is 700 ms';
+      const caught = {born: 'painted', end: 'live', caughtUp: 'arc'} as const;
+      const slow = WAVE.open({units: 2});
+      slow.unit(transferTouchdown({born: 'painted', end: 'live'}, false));
+      slow.unit(transferTouchdown({...caught, behindTheWall: behind}, false));
+      expect(slow.ended).to.deep.include({is: 'untold', reason: 'safety', shown: 'snapped', page: 'starved', planned: behind});
+      expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:spec-wave/safety', tier: 'planned'});
+      // No proof (it was late to leave): the defect it was.
+      const late = WAVE.open({units: 1});
+      late.unit(transferTouchdown(caught, false));
+      expect(late.ended).to.deep.include({is: 'untold', reason: 'safety', page: 'painted'});
+      // One the page could not fly, and one whose place was gone: the second is the story's word.
+      const both = WAVE.open({units: 2});
+      both.unit(transferTouchdown({...caught, behindTheWall: behind}, false));
+      both.unit(transferTouchdown({born: 'painted', end: 'lost'}, false));
+      expect(both.ended).to.deep.include({is: 'untold', reason: 'unlanded', page: 'painted'});
+    });
+
     it('A RE-PROMISE under one key while the story is OWED is the same story — once it tells, or is over, a new one', () => {
       const first = WAVE.open({key: 'bonus-gain', units: 2});
       const again = WAVE.open({key: 'bonus-gain', units: 1});

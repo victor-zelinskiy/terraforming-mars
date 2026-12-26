@@ -608,8 +608,9 @@ class StoryRecord implements Story {
     this.unitsEnded++;
     if (isTold(word)) {
       this.noteTold(word, 1);
-    } else {
-      this.unitUntold ??= word;
+    } else if (this.unitUntold === undefined || (this.unitUntold.starved !== undefined && word.starved === undefined)) {
+      // (The first one lost names the story — but a token the PAGE could not fly never speaks for one that was lost otherwise.)
+      this.unitUntold = word;
     }
     if (this.unitsEnded >= this.units) {
       this.endByUnits();
@@ -750,16 +751,20 @@ class StoryRecord implements Story {
       return this.settle({is: 'told', by: this.unitWitness ?? 'edge', ...(this.unitLate ? {late: true as const} : {})});
     }
     const what = lost.what ?? '';
-    return this.endUntold(lost.untold, lost.shown, this.units > 1 ? `${this.unitsTold} of ${this.units} units told${what === '' ? '' : ` — ${what}`}` : what);
+    return this.endUntold(lost.untold, lost.shown, this.units > 1 ? `${this.unitsTold} of ${this.units} units told${what === '' ? '' : ` — ${what}`}` : what, undefined, true, 'measured', lost.starved);
   }
 
-  private endUntold(reason: UntoldReason, shown: StoryInstead, what: string, net?: string, print = true, on: StoryWaitedOn = 'measured'): StoryEnd {
+  private endUntold(reason: UntoldReason, shown: StoryInstead, what: string, net?: string, print = true, on: StoryWaitedOn = 'measured',
+    starved?: string): StoryEnd {
     // THE GAME SCREEN IS LEAVING: a teller taken down by the session's pass says its own words («aborted», «let go») —
     // they are true, and it is the PLAYER who left: `cut left`, in silence (REVIEW · L3), whichever of the two speaks first.
     if (leaving) {
       return this.settle({is: 'cut', by: 'left'});
     }
-    const verdict = this.pageOf(reason, on);
+    // (THE FLIGHT'S OWN PROOF IS THE NEARER ONE: the story's watch reads its whole telling, and a token of two chained behind one long
+    //  frame — 595 ms of 2.3 s, CI's E2E 51873630526 — stood a hair over its share: «painted», a defect.)
+    const read = this.pageOf(reason, on);
+    const verdict: PageVerdict = starved !== undefined && read.page === 'painted' ? {page: 'starved', planned: starved} : read;
     if (verdict.page === 'blind') {
       return this.settle({is: 'blind', reason});
     }
