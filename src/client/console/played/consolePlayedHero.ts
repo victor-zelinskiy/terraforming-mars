@@ -1403,10 +1403,7 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
   noteTransferTrail('hero:seed', {card: playedHeroState.card, rewards: pendingRewards.length, rail: pendingRail !== undefined});
   // ONE ANSWER (P82 · H1): the reactors this play's scene raises are THIS block's — never a group an earlier press left.
   heroReactionBlock = reactionDeclarationBlock();
-  pendingRewards = rewardsThisAnswerCarries(pendingRewards, before, after);
-  if (rewardsAgainstAnswer && pendingRewards.length > 0) {
-    pendingRewards = rewardsTheAnswerPaid(pendingRewards, before, after);
-  }
+  pendingRewards = rewardsOfThisAnswer(before, after);
   if (pendingRewards.length > 0) {
     heldRewards = [...pendingRewards];
     beginPanelRewardHold(pendingRewards);
@@ -1422,6 +1419,12 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
     heldRailKey = playedHeroRailKey(card);
     heldRailAnswerTags = rail.answerTags;
   }
+}
+
+/** The gains the press promised that THIS answer paid. */
+function rewardsOfThisAnswer(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): ReadonlyArray<ResourceTransferSpec> {
+  const carried = rewardsThisAnswerCarries(pendingRewards, before, after);
+  return rewardsAgainstAnswer && carried.length > 0 ? rewardsTheAnswerPaid(carried, before, after) : carried;
 }
 
 /**
@@ -1708,7 +1711,7 @@ async function shipPrice(mine: () => boolean): Promise<void> {
   const stock = shipStockSpends(mine);
   const cards = shipCardPrice(price, mine);
   const alloys = shipAlloyPrice(mine);
-  const target = shipTargetSpends(mine, price);
+  const target = shipTargetSpends(mine);
   // THE ONE-PLAY CLASS (TR49): an armed effect this play spends is drawn into the card, and what the card arms
   // leaves its printed glyph for the dock — in the same beat, while the card stands in its composer.
   const armed = shipArmedEffects(standingSourceEl(), beforeView, landingView, mine);
@@ -1806,12 +1809,11 @@ function cardCountIn(view: PlayerViewModel | undefined, card: string): number | 
  * born on the answered target row's resource icon AS PAINTED (the row stands in the composer until the lift — the
  * visible double of a counter that lives on another seat's card), absorbed into the standing card's PRINTED icons of
  * that resource (the k-th token on the k-th icon — the action commit's icon grammar). Checked against the two views
- * first: the holder must have moved by exactly the promise beside what ELSE the play moves on it — its own gains, the
- * table's answer it holds (TR05 answering this card's own Science tag; Decomposers answering Soil Enrichment, #386),
- * the card's price paid with card resources; a holder that moved otherwise flies nothing and
- * `playedHeroState.targetSpend` names why. Undefined — nothing to fly. Never rejects.
+ * first: the holder must have moved by exactly the promise beside what ELSE the play moves on it (`cardMovesOfThisAnswer`
+ * — TR05 answering this card's own Science tag; Decomposers answering Soil Enrichment, #386; the card's price paid with card
+ * resources); a holder that moved otherwise flies nothing and `playedHeroState.targetSpend` names why. Undefined — nothing to fly. Never rejects.
  */
-function shipTargetSpends(mine: () => boolean, price: PlayCardPrice | undefined): Promise<void> | undefined {
+function shipTargetSpends(mine: () => boolean): Promise<void> | undefined {
   const specs = pendingTargetSpends;
   pendingTargetSpends = [];
   const card = playedHeroState.card;
@@ -1822,14 +1824,11 @@ function shipTargetSpends(mine: () => boolean, price: PlayCardPrice | undefined)
     playedHeroState.targetSpend = 'reduced';
     return undefined;
   }
-  // What ELSE the play moves on the same holder is a known move beside the price: its own gains and the table's answer
-  // it holds (`heldRewards` carries both — the answer's verified holders are pushed there), and the card's price paid
-  // with card resources (#386 · #387: the price off Decomposers, which answers the same play, moved its counter by +1).
-  const others = addCardRows(addCardRows({}, heldRewards), (price?.reward.cause ?? []).map(asLoss));
+  const moves = cardMovesOfThisAnswer();
   const verified = specs.filter((spec) => {
     const a = cardCountIn(beforeView, spec.targetCard ?? '');
     const b = cardCountIn(landingView, spec.targetCard ?? '');
-    const besides = others[`${railRowKey(spec)}@${spec.targetCard}`] ?? 0;
+    const besides = (moves[`${railRowKey(spec)}@${spec.targetCard}`] ?? 0) + spec.amount;
     const ok = a !== undefined && b !== undefined && b - a === besides - spec.amount;
     if (!ok) {
       playedHeroState.targetSpend = `mismatch: ${spec.targetCard} ${a ?? '?'} → ${b ?? '?'} (promised −${spec.amount}${besides !== 0 ? `, besides ${besides >= 0 ? '+' : ''}${besides}` : ''})`;
@@ -1891,7 +1890,9 @@ function shipCardPrice(price: PlayCardPrice | undefined, mine: () => boolean): P
     playedHeroState.price = 'reduced';
     return undefined;
   }
-  const verdict = verifyRailReward(price.reward, beforeView, landingView);
+  // (…with its own part of those moves taken back out: what is left stands beside it.)
+  const known = addCardRows(cardMovesOfThisAnswer(), price.reward.cause.map((spec) => ({...spec, direction: 'gain' as const})));
+  const verdict = verifyRailReward({...price.reward, known}, beforeView, landingView);
   if (verdict.cause.length === 0) {
     playedHeroState.price = `mismatch: ${verdict.mismatches.join('; ')}`;
     PLAYED_PRICE_STORY.untold('mismatch', 'ticked', `${card}: ${verdict.mismatches.join('; ')}`);
@@ -2947,6 +2948,21 @@ const asLoss = (spec: ResourceTransferSpec): ResourceTransferSpec => ({...spec, 
  */
 function knownCardRows(): Record<string, number> {
   return addCardRows(addCardRows({}, pendingRewards), knownCardSpends);
+}
+
+/**
+ * ALL THIS PLAY'S ANSWER MOVES ON THE CARDS' COUNTERS — the one reading for the prices the scene ships off cards, by the
+ * verifier's row key: the play's own gains and the table's answer, and every price it takes off a card (`knownCardSpends`).
+ *
+ * A PRICE LEAVES BEFORE THE COMMIT, and what the scene HOLDS (`heldRewards` — the gains and the verified answers) is written in
+ * the commit's block: until then the two are still the press's promise. Asked only for what was held, the check of a price
+ * off the chosen card knew of no answer, read 3 → 4 against «−1», and Soil Enrichment's microbe left Decomposers with no
+ * token (the bottle's opening 500009, 2026-12-26 — #386 · #387 from the price's side). The card's price in card resources
+ * knew the answer and not the other price: Psychrophiles paying for Soil Enrichment and giving its microbe is one counter too.
+ */
+function cardMovesOfThisAnswer(): Record<string, number> {
+  const promised = rewardHoldSeeded ? heldRewards : [...rewardsOfThisAnswer(beforeView, landingView), ...pendingReactions.map((reaction) => reaction.spec)];
+  return addCardRows(addCardRows({}, promised), knownCardSpends);
 }
 
 /**
