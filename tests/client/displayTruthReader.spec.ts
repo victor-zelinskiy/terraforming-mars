@@ -307,6 +307,15 @@ describe('the display-truth reader — a figure on the screen against the server
       expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1, the answer brought +2 · pressed: Immigrant City · 34');
     });
 
+    it('THE BOT\'S TURN INSIDE THE ANSWER: what the viewer has after it is not the press\'s alone — a turn of its own later hides nothing', async () => {
+      const turn = (id: number | undefined, plants: number) => ({...view({plants}), game: {...(view() as {game?: object}).game, automa: id === undefined ? {} : {lastTurn: {id}}}});
+      chips([['stock/plants', 5, 7]]);
+      expect((await press(turn(4, 3) as never, turn(3, 5) as never)).map((l) => l.instrument), 'the cell paid two, a meteor shower took four').to.deep.equal([]);
+      chips([['stock/plants', 5, 7]]);
+      expect((await press(turn(3, 3) as never, turn(3, 5) as never)).map((l) => [l.instrument, l.shown, l.applied]), 'CONTROL — the same turn as before the press')
+        .to.deep.equal([['promise/stock/plants', '+2', '-2']]);
+    });
+
     it('A SCREEN PUT AWAY PROMISES NOTHING — in a document with no layout too: `v-show` writes its word on the element, and the bottle reads it there', async () => {
       const under = (hide: string) => {
         document.body.innerHTML = `<div class="con-boardwrap"${hide}><span data-chip-pool="stock/megacredits" data-chip-step="2"></span></div>`;
