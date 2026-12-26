@@ -135,6 +135,8 @@
  * (the decision-surface-rearm contract).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {awaitPromptMoved, catchSubmitSettle} from '@/client/console/transport/promptMoved';
+import type {SettleHeard} from '@/client/console/transport/promptMoved';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {gsap} from 'gsap';
 import Card from '@/client/components/card/CardFace.vue';
@@ -177,9 +179,6 @@ import {
   markIntakeDealt, rollbackExternalDrawSend, shouldDealIntake,
 } from '@/client/console/externalDraw/consoleExternalDraw';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {onSubmitSettled, transportState} from '@/client/console/transport/gameTransport';
-import {SUBMIT_NO_RESPONSE_MS, SUBMIT_PRESENT_MAX_MS} from '@/client/console/transport/submitMachine';
 import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 // `console-source-dock` is the lazy binding of `asyncComponents.ts` (async on purpose: it renders the real premium card
@@ -189,9 +188,6 @@ import {ConsoleSourceDock} from '@/client/components/asyncComponents';
 /** Bounded retry while the row has no layout yet (JSDOM / mid-reload). */
 const FIT_RETRIES = 20;
 
-/** How long a slow server may take before an unchanged prompt reads as a
- *  refusal (the deck-pick constant, same reasoning). */
-const REFUSAL_GRACE_MS = 1500;
 
 /** The survivors' FLIP after a landing — a calm re-seat, never a jump. */
 const REFLOW_FLIP_MS = 240;
@@ -243,7 +239,6 @@ const flow = externalDrawState;
  * answered by the unmount itself, and every waiter on it is released at once.
  */
 const unmounting = ref(false);
-const goneWaiters: Array<() => void> = [];
 
 const view = computed((): PlayerViewModel => {
   return props.playerView;
@@ -706,20 +701,12 @@ function take(names: ReadonlyArray<CardName>): void {
   emit('submit', cardsResponse([...names]));
   void runTakeBeats(names, settle);
 }
-/** The first submit settle from now on (the take's own: the funnel takes one submit at a time). */
-function catchSubmitSettle(): {status: () => string | undefined, stop: () => void} {
-  let status: string | undefined;
-  const stop = onSubmitSettled((settled) => {
-    status ??= settled.status;
-  });
-  return {status: () => status, stop};
-}
-async function runTakeBeats(names: ReadonlyArray<CardName>, settle: ReturnType<typeof catchSubmitSettle>): Promise<void> {
+async function runTakeBeats(names: ReadonlyArray<CardName>, settle: SettleHeard): Promise<void> {
   const key = promptKey.value;
   try {
     await flyToHand(names);
   } finally {
-    await awaitPromptMoved(key, settle);
+    await awaitAnswered(key, settle);
     // An unmounted surface is a question the server has moved past (the last take answered) — never a refusal:
     // waiting for a dead watcher read every final take as REFUSED after the grace, and held `committing` (every
     // gate that asks it — the frame's close, the sitting's receipt) for the whole 1.5 s.
@@ -819,80 +806,13 @@ function settleTaken(names: ReadonlyArray<CardName>): void {
     }
   });
 }
-function awaitPromptMoved(key: string, early?: ReturnType<typeof catchSubmitSettle>): Promise<void> {
-  // (The take's own settle, caught at its press: a refusal already said is the end of the wait before it begins.)
-  const already = early?.status();
-  early?.stop();
-  if (unmounting.value || meta.value === undefined || promptKey.value !== key || typeof window === 'undefined' ||
-      already === 'refused' || already === 'failed' || already === 'silent' || already === 'rejected') {
-    return Promise.resolve();
-  }
-  // The wait has to wait: a node of the wait graph, its grace ending it said (`ceilingWait.ts`). WHAT IT WAITS FOR
-  // IS THE SERVER'S WORD ON THE ANSWER, APPLIED, so its bound is the submit's own: the transport's minute of silence
-  // and its presentation's ceiling, then the grace for an answer that came, was applied and left the prompt standing.
-  const wait = beginCeilingWait({
-    id: 'external-draw:prompt-moved', owner: 'ConsoleExternalDrawWorkspace', what: 'the server moving off the answered prompt',
-    maxMs: SUBMIT_NO_RESPONSE_MS + SUBMIT_PRESENT_MAX_MS + motionMs(REFUSAL_GRACE_MS), target: 'server',
-    detail: `answered intake · ${remaining.value.length} cards still on it: ${remaining.value.slice(0, 3).join(', ')}`,
-  });
-  return new Promise<void>((resolve) => {
-    let done = false;
-    const finish = () => {
-      if (!done) {
-        done = true;
-        stop();
-        cancelGrace();
-        offSettled();
-        resolve();
-      }
-    };
-    // THE ANSWER'S OWN END SAYS A REFUSAL (ticket-first): a submit the server refused, the network lost or nobody
-    // answered did not move the prompt and will not — the wait is over at the transport's settle, with nothing to
-    // say (the transport said it). The grace below is for what is left: an answer that was TAKEN and a prompt that
-    // stands all the same.
-    const offSettled = onSubmitSettled((settle) => {
-      if (settle.status === 'refused' || settle.status === 'failed' || settle.status === 'silent') {
-        wait.end();
-        finish();
-      }
-    });
-    const stop = watch(
-      () => meta.value === undefined || promptKey.value !== key,
-      (moved: boolean) => {
-        if (moved) {
-          wait.met();
-          finish();
-        }
-      });
-    // PACING: the grace's end is SAID (the ceiling line) — a surface that leaves lets the wait go silently
-    // (`goneWaiters`, below), never through this timer.
-    // THE GRACE IS FOR A SERVER THAT ANSWERED AND STAYED ON THE PROMPT (a refusal), and until the SUBMIT HAS ENDED the
-    // page cannot know that. On the wire the server has said nothing yet — its silence is the transport's to bound (its
-    // minute). An answer that came is PRESENTED before it is applied: the transport holds its commit through the
-    // answer's cinematic gates (a landing, a draw, a rival's paced turn — the presentation's own ceiling bounds them),
-    // and the view keeps the answered question until then. So the grace starts over while the submit stands
-    // (`requestInProgress` is raised from the press to the applied view). FREEZE ZERO, stage 4 — the fault pass: this
-    // wait ended on its 1.5 s under a request the server took a minute not to answer. #363 — the Autopilot's bottle,
-    // Solar Logistics' take of «Cryo-Sleep»: the answer in, its gates playing, the take called unanswered after the
-    // grace and the move applied a moment later.
-    let cancelGrace = (): void => {};
-    const armGrace = (): void => {
-      cancelGrace = flowScope.after(motionMs(REFUSAL_GRACE_MS), 'the server moving off the answered prompt', () => {
-        if (transportState.requestInProgress) {
-          armGrace();
-          return;
-        }
-        wait.update(`answered intake still standing · ${remaining.value.length} cards on it · the answer applied`);
-        wait.ceiling();
-        finish();
-      });
-    };
-    armGrace();
-    goneWaiters.push(() => {
-      wait.end();
-      finish();
-    });
-  });
+/** The question this take answered: left by the server, or still asked (`transport/promptMoved.ts`). */
+function awaitAnswered(key: string, settle: SettleHeard): Promise<void> {
+  return awaitPromptMoved({
+    id: 'external-draw:prompt-moved', owner: 'ConsoleExternalDrawWorkspace', scope: flowScope,
+    stands: () => !unmounting.value && meta.value !== undefined && promptKey.value === key,
+    detail: () => `answered intake · ${remaining.value.length} cards still on it: ${remaining.value.slice(0, 3).join(', ')}`,
+  }, settle);
 }
 async function flyToHand(names: ReadonlyArray<CardName>): Promise<void> {
   if (!handDockReachable()) {
@@ -1009,7 +929,6 @@ onMounted((): void => {
 onBeforeUnmount((): void => {
   absorbOff?.();
   unmounting.value = true;
-  goneWaiters.splice(0).forEach((release) => release());
   clearPanelCommands('externalDraw');
   handle?.kill();
   handle = undefined;

@@ -227,6 +227,8 @@ import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
+import {awaitPromptMoved, catchSubmitSettle} from '@/client/console/transport/promptMoved';
+import type {SettleHeard} from '@/client/console/transport/promptMoved';
 import Card from '@/client/components/card/CardFace.vue';
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleWsStageHead from '@/client/components/console/foundation/ConsoleWsStageHead.vue';
@@ -301,10 +303,6 @@ import {useFlowScope} from '@/client/console/session/useFlowScope';
 /** Bounded retry while the row has no layout yet (JSDOM / mid-reload). */
 const FIT_RETRIES = 20;
 
-/** How long a slow server is given to answer before an unchanged prompt is
- *  read as a refusal. Generous next to the ~1.6 s of beats it follows, and
- *  short enough that a genuine refusal gives the screen back promptly. */
-const REFUSAL_GRACE_MS = 1500;
 
 /** The read beat between the pick LIFTING off its slot and the rest starting to tumble (PL-207) — one thing at a
  *  time for the eye, never the whole intake tail. Motion-scaled by `applyDiscardExit`. */
@@ -1469,6 +1467,8 @@ function confirm(): void {
   const answer = variantAnswer(played);
   variantCard.value = undefined;
   variantChosen.value = undefined;
+  // (Heard from the press: an answer refused within 30 ms has settled before the beats are over.)
+  const settle = catchSubmitSettle();
   // …and the price's payment (PL-1562), ADDRESSED to the payment the server raises behind the pick (its `cause` is the
   // source card) — a foreign question that jumps the queue never consumes it.
   if (answer !== undefined || payment !== undefined) {
@@ -1477,15 +1477,15 @@ function confirm(): void {
     emit('submit', cardsResponse(kept));
   }
   payStage.value = false;
-  void runOutgoing(kept);
+  void runOutgoing(kept, settle);
 }
-async function runOutgoing(kept: ReadonlyArray<CardName>): Promise<void> {
+async function runOutgoing(kept: ReadonlyArray<CardName>, settle: SettleHeard): Promise<void> {
   const key = promptKey.value;
   if (frozen.value?.play === true) {
     try {
       await runPreludeExit(kept[0]);
     } finally {
-      await awaitPromptMoved(key);
+      await awaitAnswered(key, settle);
       endOutgoing(key);
     }
     return;
@@ -1536,7 +1536,7 @@ async function runOutgoing(kept: ReadonlyArray<CardName>): Promise<void> {
     // bounded grace for a slow answer, the move did not happen — roll the
     // flow back to `choosing` (the surface is still mounted by the ordinary
     // gate) instead of unmounting a screen that is still owed an answer.
-    await awaitPromptMoved(key);
+    await awaitAnswered(key, settle);
     // Named in the flights' trail: the surface lets go only once the server moved on (`__conReady().transfer`).
     noteTransferTrail('deck-pick:prompt-moved');
     endOutgoing(key);
@@ -1792,51 +1792,12 @@ async function waitUntil(cond: () => boolean, maxMs: number, wait: {id: string, 
 }
 /** The slow re-read of a caller's condition, for a term computed outside Vue. */
 const UNTIL_REREAD_MS = 100;
-/** Wait (bounded) for the server to move off `key`. Resolves at once when
- *  it already has — the common case, since the answer normally lands long
- *  before the cards reach the dock. */
-function awaitPromptMoved(key: string): Promise<void> {
-  if (model.value === undefined || promptKey.value !== key || typeof window === 'undefined') {
-    return Promise.resolve();
-  }
-  // The wait has to wait: a node of the wait graph, its grace ending it said (`ceilingWait.ts`).
-  const wait = beginCeilingWait({
-    id: 'deck-pick:prompt-moved', owner: 'ConsoleDeckPick', what: 'the server moving off the answered prompt', maxMs: motionMs(REFUSAL_GRACE_MS), target: 'server',
-    detail: `answered ${key}`,
-  });
-  return new Promise<void>((resolve) => {
-    let done = false;
-    let cancelGrace: () => void = () => {};
-    let forgetGone: () => void = () => {};
-    const finish = () => {
-      if (!done) {
-        done = true;
-        stop();
-        cancelGrace();
-        forgetGone();
-        resolve();
-      }
-    };
-    const stop = watch(
-      () => model.value === undefined || promptKey.value !== key,
-      (moved: boolean) => {
-        if (moved) {
-          wait.met();
-          finish();
-        }
-      });
-    // PACING, not a guarantee: the grace's end is SAID (the ceiling line), so it must not come due when the surface
-    // leaves — there the wait is abandoned silently and whoever awaits it goes on (the scope's own cleanup).
-    cancelGrace = flowScope.after(motionMs(REFUSAL_GRACE_MS), 'the server moving off the answered prompt', () => {
-      wait.update(`answered ${key} · the live prompt is still that key`);
-      wait.ceiling();
-      finish();
-    });
-    forgetGone = flowScope.defer(() => {
-      wait.end();
-      finish();
-    });
-  });
+/** The question this commit answered: left by the server, or still asked (`transport/promptMoved.ts`). */
+function awaitAnswered(key: string, settle: SettleHeard): Promise<void> {
+  return awaitPromptMoved({
+    id: 'deck-pick:prompt-moved', owner: 'ConsoleDeckPick', scope: flowScope,
+    stands: () => model.value !== undefined && promptKey.value === key, detail: () => `answered ${key}`,
+  }, settle);
 }
 /**
  * The picks physically become the player's hand. `runHandIntake` owns the
