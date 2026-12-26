@@ -106,6 +106,17 @@ describe('consoleHydroSection — «Back to plan» only while a plan can stand a
     wrapper.unmount();
   });
 
+  it('…nor where the cursor already stands on the stage it walks to — a plan with no preview to go by', async () => {
+    const wrapper = mountSection({...viewerPlayer(), energy: 0, deltaProject: {position: 5, stops: []}});
+    await wrapper.vm.$nextTick();
+    (wrapper.vm as unknown as {handleIntent(intent: unknown): void}).handleIntent({kind: 'press', button: 'confirm'});
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.$nextTick();
+    expect(hydroNetworkState.selectedPosition, 'the first A walks there').to.equal(6);
+    expect(confirmLabels(), 'and a second would be taken for nothing').to.not.include('Back to plan');
+    wrapper.unmount();
+  });
+
   it('…and short of it, on the stage the seat stands on, it does', async () => {
     const wrapper = mountSection({...viewerPlayer(), energy: 0, deltaProject: {position: 5, stops: []}});
     await wrapper.vm.$nextTick();
