@@ -3176,6 +3176,16 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   *A slow server* (`late`, 159 kinds of question): no question was lost, and nothing was said of the screen.
   *A player who goes aside* (`faultWalk.ts` · `ASIDES`): nine ways more of the same census. The question is put aside and taken back, at leisure and in
   a flick; left for the viewer, the source, the journal, the information; answered twice; answered on another device.
+  *What the first hours of it named (26.12, some 750 walks):*
+  1. *A table of two humans and MarsBot* (question 44). The answer to a move that ends the turn hands control to the other human, and was buffered
+     behind the bot's card with the result of the player's own move in it: plants flew over a rail of the old numbers, a city's points had
+     no token. An answer with a scene of the player's own on it commits at once (`presentFreshBotTurns` · `ownScene`, `replayOwnMoveBeforeTheBot`).
+  2. *A prelude pick set aside and taken back* (question 52) had lost its previews: they were asked with the deal (`replayVerdictOwnPrice`).
+  *What the page ASKS had never been broken* (only what the player sends). One look of the poll that failed put a system error over the game and stopped
+  the chain until somebody pressed A. It is asked again, an outage is said after eight seconds, and the word goes with the first answer
+  (`transport/newsOutage.ts`, `replayNewsBroken`).
+  *A regression of our own, caught by the gate* (E2E 51975654839): the owner's «skipped by their choice» was read of a workspace whose own action was
+  still on stage, since its frame says `browse` all through the commit (`replayRatingWaitsForItsBoard`).
   *Said by the same night and cured beside it:* a page put to sleep before a token could leave files its own numbers instead of a story untold
   (#517, `transferBehindTheWall.spec`); the import cycle behind a landing's wait for the board is cut by a leaf
   (`remoteBoardWaitKeeper.ts`: which spec loaded first decided whether the module stood); the finale's one centred title is its own line for the
