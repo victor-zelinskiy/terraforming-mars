@@ -940,6 +940,7 @@ import type {PlayComposerDraft} from '@/client/console/stagedPlay';
 import {setWorkspaceFrameStage} from '@/client/console/consoleWorkspaceStack';
 import {handStageReveal} from '@/client/console/consoleHandStageMotion';
 import {takeHandPlayPreview, storeHandPlayPreview, playPreviewUrl} from '@/client/console/consoleHandPlayPrewarm';
+import {fetchPreview} from '@/client/utils/previewFetch';
 import {activePlayPickReserve} from '@/client/console/consolePlayPick';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
 import ConsolePlayedTargetLink from '@/client/components/console/played/ConsolePlayedTargetLink.vue';
@@ -2666,6 +2667,10 @@ const focusedOpensPicker = computed((): boolean => {
     (row.choice.kind === 'card' || row.choice.kind === 'player' || row.choice.kind === 'or' || row.choice.kind === 'venusBonus');
 });
 const footHints = computed((): Array<FootHint> => {
+  // WHILE THE PREVIEW IS ON ITS WAY the sheet takes B alone (`onReviewPress`), and the bar says so.
+  if (loading.value) {
+    return [{control: 'confirm', label: 'Loading', enabled: false}, {control: 'back', label: 'Cancel'}];
+  }
   // THE VENUS BONUS'S INNER STEP owns the bar — the pure model's reading (P89 · EM).
   if (sub.value?.kind === 'venus') {
     return venusFootHints.value;
@@ -2959,10 +2964,9 @@ function passLineText(line: PassLine): string {
  *  the player has done is reset — and only when its shape matches. */
 function refreshPreview(): void {
   const cardName = props.cardName;
-  fetch(playPreviewUrl(props.playerView.id, cardName))
-    .then((r) => (r.ok ? r.json() : undefined))
-    .then((p) => {
-      const next = p as ActionPreview | undefined;
+  void fetchPreview<ActionPreview>(playPreviewUrl(props.playerView.id, cardName))
+    .then((next) => {
+      // (None came: the standing preview stays — nothing to roll back.)
       if (next === undefined || props.cardName !== cardName || submitting.value) {
         return;
       }
@@ -2971,8 +2975,7 @@ function refreshPreview(): void {
         preview.value = next;
         reseatSeeds();
       }
-    })
-    .catch(() => { /* the standing preview stays — nothing to roll back */ });
+    });
 }
 /**
  * A refetched preview of the SAME shape keeps every answer — but a SEED is a reading of the server's candidate set
@@ -3062,34 +3065,29 @@ function arriveLateContent(): void {
   last.onfinish = arrive;
   last.oncancel = arrive;
 }
-function fetchPreview(): void {
+function askPreview(): void {
   const cardName = props.cardName;
   // ONE URL builder with the prewarm — the warmed request and the live
-  // request can never drift apart.
-  fetch(playPreviewUrl(props.playerView.id, cardName))
-    .then((r) => (r.ok ? r.json() : undefined))
+  // request can never drift apart. (Asked by the ONE preview fetch: a request that
+  // failed is asked again, one that is silent ends — the sheet stood «Загрузка…»
+  // for good under a lit «Разыграть карту»; the storm of 2026-12-26.)
+  void fetchPreview<ActionPreview>(playPreviewUrl(props.playerView.id, cardName))
     .then((p) => {
       // Feed the prewarm cache too: a pick-bridge return or a re-open in
       // the same game state remounts content-complete.
-      storeHandPlayPreview(props.playerView, cardName, p as ActionPreview | undefined);
+      storeHandPlayPreview(props.playerView, cardName, p);
       if (props.cardName === cardName) {
         // The content mounts in THIS flush — the cursor's pose is held before it can paint with it (PL-510).
         const late = loading.value;
         if (late) {
           holdCursor(lateCursor.value);
         }
-        preview.value = p as ActionPreview | undefined;
+        preview.value = p;
         loading.value = false;
         applyPreview();
         if (late) {
           nextTick(() => arriveLateContent());
         }
-      }
-    })
-    .catch(() => {
-      if (props.cardName === cardName) {
-        loading.value = false;
-        applyPreview();
       }
     });
 }
@@ -6028,7 +6026,7 @@ watch(() => props.cardName, () => {
   }
   preview.value = undefined;
   loading.value = true;
-  fetchPreview();
+  askPreview();
 }, {immediate: true});
 watch(() => props.playerView, () => {
   // A view past the prompt this commit answered means the play was TAKEN: the composer never fires it again (it
