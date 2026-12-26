@@ -7,6 +7,7 @@ import {
 } from './consoleStart';
 import {campaignBase, campaignModelAs, createCampaign, devCommit, launchMission, seedIdentity} from './campaignFixtures';
 import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
+import {readSettled} from './settledRead';
 import {armWitness} from './witness';
 
 /**
@@ -938,6 +939,9 @@ test.describe('rare states · the reveals', () => {
       '.con-task__kicker-mark': 'its mark',
       '.con-reveal__revealed--miss': 'the card that was not it',
     }, 60_000);
+    const edges = await readSettled(page, () => page.evaluate(() => ['.con-reveal__card', '.con-reveal .con-verdict']
+      .map((s) => Math.round(document.querySelector(s)?.getBoundingClientRect().bottom ?? 0))), {message: 'the frame\'s edge and the verdict\'s'});
+    expect(edges[1], 'the verdict stands inside its frame, beside the cards').toBeLessThan(edges[0]);
     await standOn(page, 'the verdict of a reveal nobody hosts');
     expect(await pressUntilGone(page, 'Enter', '.con-reveal', {tries: 4, settleMs: 1_200}), 'A leaves it').toBe(true);
   });

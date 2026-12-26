@@ -908,32 +908,35 @@
                  own deltas under its name, the excluded 2 VP named, a declined
                  pick named (no silent loss — the console-wide rule). -->
             <div v-if="commitRec.traversal !== undefined" class="con-hydro__result-stages">
-              <div v-for="seg in commitRec.traversal" :key="seg.position" class="con-hydro__result-stagerow"
+              <div v-for="(seg, si) in commitRec.traversal" :key="seg.position" class="con-hydro__result-stagerow"
                    :class="{'con-hydro__result-stagerow--excl': seg.kind === 'excluded'}">
                 <span class="con-hydro__result-stagename"><b>{{ seg.position }}</b> {{ $t(seg.stageNameKey) }}</span>
-                <span v-if="seg.kind === 'excluded'" class="con-hydro__result-note">
-                  {{ $t('Excluded — claimed only by stopping there') }}
-                </span>
-                <template v-else>
-                  <span v-for="(l, i) in seg.rewardLines" :key="i" class="con-hydro__delta" :class="{'con-hydro__delta--zero': l.delta === 0}">
-                    <span class="con-hydro__delta-ico" :class="{'con-hydro__delta-ico--prod': l.production}">
-                      <span class="con-hydro__delta-img" :class="deltaIconClass(l)" aria-hidden="true"></span>
-                    </span>
-                    <span class="con-hydro__beforeafter"><b>{{ l.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ l.after }}</b></span>
-                    <span v-if="l.delta !== 0" class="con-hydro__plus">+{{ l.delta }}</span>
+                <!-- WHAT the stage gave, in one column of its own: a long note takes a second line there, never the first column under the name. -->
+                <span class="con-hydro__result-what">
+                  <span v-if="seg.kind === 'excluded'" class="con-hydro__result-note">
+                    {{ $t('Excluded — claimed only by stopping there') }}
                   </span>
-                  <span v-if="seg.kind === 'deck-draw'" class="con-hydro__result-note">{{ $t('Cards drawn and chosen') }}</span>
-                  <span v-else-if="seg.kind === 'repeat' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ repeatNote(seg.selectedCard) }}</span>
-                  <span v-else-if="seg.kind === 'card-resource' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ resourcesOntoNote(seg.selectedCard) }}</span>
-                  <span v-else-if="seg.waived === true" class="con-hydro__result-note">{{ $t(seg.position === 7 ? 'Action copy declined' : 'Animal placement declined') }}</span>
-                  <!-- …and one that had nothing to go to: said by its reason, never an empty row under the stage's name. -->
-                  <span v-else-if="seg.skippedKey !== undefined" class="con-hydro__result-note" data-hydro-result-skipped>{{ $t(seg.skippedKey) }}</span>
-                </template>
+                  <template v-else>
+                    <span v-for="(l, i) in seg.rewardLines" :key="i" class="con-hydro__delta" :class="{'con-hydro__delta--zero': l.delta === 0}">
+                      <span class="con-hydro__delta-ico" :class="{'con-hydro__delta-ico--prod': l.production}">
+                        <span class="con-hydro__delta-img" :class="deltaIconClass(l)" aria-hidden="true"></span>
+                      </span>
+                      <span class="con-hydro__beforeafter"><b>{{ l.before }}</b> <span aria-hidden="true">→</span> <b class="con-hydro__after">{{ l.after }}</b></span>
+                      <span v-if="l.delta !== 0" class="con-hydro__plus">+{{ l.delta }}</span>
+                    </span>
+                    <span v-if="seg.kind === 'deck-draw'" class="con-hydro__result-note">{{ $t('Cards drawn and chosen') }}</span>
+                    <span v-else-if="seg.kind === 'repeat' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ repeatNote(seg.selectedCard) }}</span>
+                    <span v-else-if="seg.kind === 'card-resource' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ resourcesOntoNote(seg.selectedCard) }}</span>
+                    <span v-else-if="seg.waived === true" class="con-hydro__result-note">{{ $t(seg.position === 7 ? 'Action copy declined' : 'Animal placement declined') }}</span>
+                    <!-- …and one that had nothing to go to: said by its reason, never an empty row under the stage's name. -->
+                    <span v-else-if="seg.skippedKey !== undefined" class="con-hydro__result-note" data-hydro-result-skipped>{{ $t(seg.skippedKey) }}</span>
+                  </template>
+                  <span v-if="commitRec.vp !== undefined && si === commitRec.traversal.length - 1" class="con-hydro__vpline">
+                    <span class="con-hydro__stage-vp">{{ commitRec.vp }} {{ $t('VP') }}</span>
+                    <span>{{ $t('at game end') }}</span>
+                  </span>
+                </span>
               </div>
-              <span v-if="commitRec.vp !== undefined" class="con-hydro__vpline">
-                <span class="con-hydro__stage-vp">{{ commitRec.vp }} {{ $t('VP') }}</span>
-                <span>{{ $t('at game end') }}</span>
-              </span>
             </div>
             <div v-else class="con-hydro__result-rows">
               <span v-for="(l, i) in commitRec.rewardLines" :key="i" class="con-hydro__delta" :class="{'con-hydro__delta--zero': l.delta === 0}">
