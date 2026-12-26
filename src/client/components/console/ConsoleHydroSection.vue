@@ -3747,7 +3747,9 @@ const footCommands = computed((): ReadonlyArray<ConsoleCommand> => {
     // …only while a plan can stand AHEAD (#360 — the scheduled Autopilot 48382632700, game 235015: «Back to plan» offered
     // at the network's last stage, taken three times, nothing moved — `onPrimary`'s walk clamps to the last stage, where
     // the player already stands). At the end there is nothing to plan: the browse is a read, its A offers nothing.
-    if (model.value.currentPosition < model.value.stages.length - 1) {
+    // …and only while the walk to it MOVES something: with no preview to plan by (none came) the stage ahead is read as «details» too, the cursor
+    // stands on it already, and A was offered over it and taken for nothing (the storm over what the page asks, 2026-12-26).
+    if (model.value.currentPosition < model.value.stages.length - 1 && planAhead.value !== hydroNetworkState.selectedPosition) {
       cmds.push({control: 'confirm', label: 'Back to plan'});
     }
   } else if (railFocusedDecision.value !== undefined) {
@@ -4217,9 +4219,11 @@ function selectPosition(position: number): void {
   sceneFocus.value = railOwes ? railSeat as HydroSceneFocus : 'track';
 }
 /** A — the smart primary: open the pending pre-select, else commit. */
+/** Where «Back to plan» walks: the stage the default advance reaches. */
+const planAhead = computed((): number => Math.min(model.value.stages.length - 1, model.value.currentPosition + Math.max(1, model.value.defaultSpend)));
 function onPrimary(): void {
   if (model.value.mode !== 'plan') {
-    selectPosition(model.value.currentPosition + Math.max(1, model.value.defaultSpend));
+    selectPosition(planAhead.value);
     return;
   }
   const blocking = reasons.value.filter((r) => r.blocking);
