@@ -27,10 +27,12 @@ const expected = (finding: string, fault: Way | undefined): boolean =>
  * WHAT A PLAYER DOES BESIDE A QUESTION, before the answer: puts it aside and takes it back (at leisure, and in a flick), looks at the object, at
  * its source, into the journal, into the information; presses the answer twice — and `elsewhere`: the same seat answers it on another device,
  * `restart`: the server is restarted under it and comes back on its last save, with the page still open; `away`: this page was left open
- * and asleep, and the seat went on with the game on another device — it wakes `AWAY_MOVES` answers of the table later.
+ * and asleep, and the seat went on with the game on another device — it wakes `AWAY_MOVES` answers of the table later. `lid`: the machine
+ * itself is put to sleep for hours, nothing happens at the table, and it wakes on the same question — and once more in the middle of the
+ * scenes the answer began.
  * Each is made as the question's surface has opened, and once more over the answer half laid out (after the pilot's second press).
  */
-export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away'] as const;
+export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away', 'lid'] as const;
 export type Aside = typeof ASIDES[number];
 export type Way = WireFault | Aside;
 const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray<string>).includes(way ?? '');
@@ -39,7 +41,7 @@ const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray
  * and the A after it answers the question from where it stands, and the walk has walked nothing. With no name (the journal, the information:
  * open everywhere, on no bar) the bar has to CHANGE, or the way back is not pressed.
  */
-const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
+const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
   fold: {out: 'Escape', pause: 1_600, back: 'Enter', offers: /Minimize/i},
   flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
   look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
@@ -50,6 +52,7 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away'>, {out:
   twice: {out: 'Enter', pause: 40, back: 'Enter', offers: /./},
 };
 
+const LID_MS = 3 * 3_600_000;
 /** …the answers a table gives while the page sleeps: a couple of generations, by the way the seats play here. */
 const AWAY_MOVES = 30;
 /** …and how long a page that woke may take to stand where the server does (the scenes it owes the player play first). */
@@ -82,10 +85,23 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       bottle.wire.faultNext((method, url) => method === 'POST' && url.startsWith('/player/input'), fault);
     }
     let waited = false;
+    let sleptInTheScene = false;
+    /** The page was replaced under the pilot's hands: its walk is over, and what stands now is judged by itself. */
+    let anotherPage = false;
     /** The server went past the question, and the page stands where the server does. */
     const caughtUp = (): boolean => {
       const truth = server.seatTruth(page.seat);
       return truth.promptId !== asked && bottle.view()?.waitingFor?.promptId === truth.promptId;
+    };
+    /** The lid closed and opened hours later. A page that slept in the middle of a scene opens anew (`session/sessionSleep.ts`). */
+    const sleepAndWake = async (): Promise<void> => {
+      await bottle.sleep(LID_MS);
+      await bottle.advance(2_000);
+      if (bottle.navigationsAsked() > 0) {
+        bottle = live = await bottle.reload();
+        anotherPage = true;
+      }
+      await bottle.advance(6_000);
     };
     /** The player goes aside from the question, if it still stands. */
     let gone = 0;
@@ -113,6 +129,15 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         const shown = bottle.view()?.waitingFor;
         if (shown?.promptId !== truth.promptId || shown?.type !== truth.waitingFor) {
           findings.push(`restart/not-followed: the server asks ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'}, the page shows ${shown?.type ?? 'nothing'}#${shown?.promptId ?? '-'}`);
+        }
+        return;
+      }
+      if (fault === 'lid') {
+        gone++;
+        await sleepAndWake();
+        const shown = bottle.view()?.waitingFor?.promptId;
+        if (server.seatTruth(page.seat).promptId === asked && shown !== asked) {
+          findings.push(`lid/question-gone: the server asks #${asked}, the page that woke shows #${shown ?? '-'}`);
         }
         return;
       }
@@ -166,6 +191,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       }
       await goAside();
     }
+    anotherPage = false; // (…replaced before the pilot sat down: it plays on the new one)
     let presses = 0;
     const struck = (): boolean => isAside(fault) ? gone > 0 : fault === undefined || bottle.wire.faulted.length > 0;
     const played: AutopilotResult = await autopilotGame(bottle, table.seats, `faults:${page.seed}:${page.step}:${fault}${stream}`, {
@@ -173,8 +199,12 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       // (One question, answered twice: twice a game's own patience, and a little.)
       questionBudget: 110,
       // (An aside nobody could make is no reason to play on: the question answered ends the walk, and it says «not reached».)
-      done: () => (struck() || isAside(fault)) && caughtUp(),
+      done: () => anotherPage || ((struck() || isAside(fault)) && caughtUp()),
       afterPress: async () => {
+        if (fault === 'lid' && !sleptInTheScene && server.seatTruth(page.seat).promptId !== asked) {
+          sleptInTheScene = true;
+          await sleepAndWake();
+        }
         if (++presses === 2 && fault !== 'elsewhere' && fault !== 'restart' && fault !== 'away') {
           await goAside();
         }
@@ -184,18 +214,23 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         }
       },
     });
-    row.end = played.end;
+    if (anotherPage && !await bottle.until(() => bottle.view()?.waitingFor?.promptId === server.seatTruth(page.seat).promptId, 30_000, 500)) {
+      findings.push(`${fault}/not-woken: the server asks #${server.seatTruth(page.seat).promptId ?? '-'}, the page that opened anew shows #${bottle.view()?.waitingFor?.promptId ?? '-'}`);
+    }
+    // (The pilot calls a page that left a walk cut short; here it was to leave, and the new one is judged below.)
+    const leftToOpenAnew = (what: string): boolean => anotherPage && what.startsWith('bottle/page-left');
+    row.end = anotherPage && played.end === 'left' ? 'done' : played.end;
     row.taken = fault !== undefined && struck();
     row.presses = played.presses;
     row.log = played.log.join(' ').slice(-1_500);
     await bottle.advance(9_000);
     // (…or the answer was the game's last: it is over, and its finale was walked.)
-    if (row.taken && played.end !== 'done' && played.end !== 'finished') {
+    if (row.taken && row.end !== 'done' && row.end !== 'finished') {
       findings.push(`walk/${played.end}: ${played.stuckWhy ?? `frames ${bottle.frames().join('>') || 'none'} · bar «${bottle.bar().replace(/\s+/g, ' ').slice(0, 140)}»`}`);
     }
     // (The door answers what the hands could not: before the fault it is the pilot's gap, after it the screen's.)
     played.doors.forEach((door) => findings.push(`${row.taken ? 'door' : 'unreached/door'}: ${door.slice(0, 240)}`));
-    played.findings.forEach((finding) => findings.push(`${finding.cls}: ${finding.text.slice(0, 200)}`));
+    played.findings.filter((finding) => !leftToOpenAnew(finding.cls)).forEach((finding) => findings.push(`${finding.cls}: ${finding.text.slice(0, 200)}`));
     bottle.liveness().defects.filter((defect) => !defect.text.includes(INJECTED)).forEach((defect) => findings.push(`${defect.cls}: ${defect.text.slice(0, 900)}`));
     if (bottle.rebuildsAsked() > 0) {
       findings.push(`rebuilt ×${bottle.rebuildsAsked()}`);
