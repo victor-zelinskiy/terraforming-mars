@@ -1,5 +1,6 @@
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {Message} from '@/common/logs/Message';
+import {CardResource} from '@/common/CardResource';
 
 /**
  * A RESOURCE NAMED RIGHT AFTER A NUMBER IS COUNTED. The engine's prompts name it by its own word — «Select card to remove ${0} ${1}» with `2`
@@ -20,4 +21,13 @@ export function countedSlots(message: Message): ReadonlyMap<number, string> {
     }
   }
   return slots;
+}
+
+/**
+ * A RESOURCE WHOSE NAME IS A TAG'S NAME TOO. One English word is the key of both, and the dictionary holds the tag's: «Microbe» is «Бактерия»
+ * there, while the cube on a card is «микроб» (`ru-translation-standard.md` § 3) — Ecotec asked «Выберите карту: +1 · Бактерия». The resource
+ * has a key of its own; a language without it keeps the shared word (`translateResource`).
+ */
+export function resourceWordKey(resource: string): string {
+  return resource === CardResource.MICROBE ? 'resource: Microbe' : resource;
 }
