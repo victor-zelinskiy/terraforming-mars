@@ -13,7 +13,8 @@ import * as path from 'path';
  */
 type Entry = {issue?: unknown, accepted?: unknown};
 const file = path.resolve(__dirname, '..', 'e2e', 'censusScreensBaseline.json');
-const baseline = JSON.parse(fs.readFileSync(file, 'utf8')) as {classes: Record<string, Entry>};
+const TEXT = fs.readFileSync(file, 'utf8');
+const baseline = JSON.parse(TEXT) as {classes: Record<string, Entry>};
 /**
  * The kinds the audit's judge writes — read from the judge itself (`layoutAuditJudge.ts`, `cls: \`<family>/<kind>/…\``). The list copied here by hand
  * fell behind it by two, and a class the census had filed was refused by its own baseline (2026-12-25).
@@ -36,6 +37,12 @@ describe('the screen census\'s baseline', () => {
 
   it('every class is one the judge writes', () => {
     expect(entries.map(([cls]) => cls).filter((cls) => !KINDS.test(cls))).to.deep.equal([]);
+  });
+
+  it('a class stands in the file once — a parser keeps the last of two and says nothing', () => {
+    const keys = [...TEXT.matchAll(/^ {4}"([^"]+)": \{/gm)].map((m) => m[1]);
+    expect(keys.length, 'the keys are read off the text').to.be.greaterThan(entries.length - 1);
+    expect(keys.filter((key, i) => keys.indexOf(key) !== i)).to.deep.equal([]);
   });
 
   it('a class is held by a ticket OR accepted with its reason — exactly one of the two', () => {
