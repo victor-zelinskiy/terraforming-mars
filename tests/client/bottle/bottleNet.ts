@@ -68,7 +68,7 @@ export type BottleWire = {
   files: Map<string, string>,
   /** THE NEXT request that matches breaks this way (one shot; a later call replaces a fault still armed). */
   faultNext(match: (method: string, url: string) => boolean, fault: WireFault): void,
-  /** A STORM: asked of every submit, by what it answers (`answerIn`) — a fault, or nothing. One asker; `undefined` ends it. */
+  /** A STORM: asked of every submit, by what it answers (`answerIn`), and of every other request, by its path (`GET action-preview`) — a fault, or nothing. One asker; `undefined` ends it. */
   storm: ((answer: string) => WireFault | undefined) | undefined,
   /** Is a fault armed and not yet taken? */
   faultArmed(): boolean,
@@ -169,7 +169,7 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
       if (wire.latencyMs > 0) {
         await new Promise<void>((resolve) => clock.setTimeout(resolve, wire.latencyMs));
       }
-      const stormy = armed === undefined && isInputPost(method, path) ? wire.storm?.(answerIn(body).answer ?? '?') : undefined;
+      const stormy = armed === undefined ? wire.storm?.(isInputPost(method, path) ? answerIn(body).answer ?? '?' : `${method} ${path.split('?')[0].replace(/^\/(?:api\/)?/, '')}`) : undefined;
       if (stormy !== undefined || (armed !== undefined && armed.match(method, path))) {
         const fault = stormy ?? armed!.fault;
         armed = undefined;

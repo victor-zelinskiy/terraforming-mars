@@ -17,14 +17,14 @@
  *   name in the seeds: `<name>:<n>`, default `ap0`) · TM_BOTTLE_AUTOPILOT_PRESSES (the cap, default 4000) ·
  *   TM_BOTTLE_AUTOPILOT_LAYOUT (`synthetic` — measured ends are non-empty; default `none`: jsdom's 0×0, the border the gate is measured on) ·
  *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: at most every n-th
- *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet — the roads that begin on the turn's own menu, which the census
+ *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet, and every fourth of the page's other requests — the roads that begin on the turn's own menu, which the census
  *   of the faults, over single questions, never walks).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
-import {INJECTED, WIRE_FAULTS} from './bottleNet';
+import {INJECTED, WIRE_FAULTS, WireFault} from './bottleNet';
 import type {BottleTable} from './server/bottleServerHost';
 import {dealFor, modulesOfOptions, SCENARIO_TARGETS, scenarioFor, DealSource} from '../../testing/autopilotDeal';
 import {cardsWithProvenance} from '../../testing/cardProvenance';
@@ -41,7 +41,9 @@ const SILENCE_MS = 61_000;
 /** What the page says of a fault because it happened. */
 /** The pairs of an answer and a way this run has broken (its games in turn). */
 const STRUCK = new Set<string>();
-const OF_THE_WEATHER = /transport\/server-silent|caught by the submit: SyntaxError/;
+/** How a request that carries no answer breaks (a refusal by the rules is an answer's). */
+const ASKED_FAULTS: ReadonlyArray<WireFault> = ['network', 'error500', 'malformed', 'silent'];
+const OF_THE_WEATHER = /transport\/server-silent|caught by [^:]*: SyntaxError|not a waiting-for model|Error getting game data/;
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /** The untouched spell after a game: past the arbiter's grace and the loop's twenty looks — the page's last word. */
 const IDLE_MS = 25_000;
@@ -145,8 +147,22 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // where it happens to fall breaks the draft's picks a hundred times and a trade never.
         let since = 0;
         let waited = 0;
+        let sinceAside = 0;
         if (WEATHER > 0) {
           page.wire.storm = (answer) => {
+            // …AND WHAT THE PAGE ASKS BESIDE THE ANSWERS (a preview, the journal, the news): every fourth, by its path. (The field's own log is
+            // nobody's screen.)
+            if (/^(?:GET|POST) /.test(answer)) {
+              if (/field-log/.test(answer) || ++sinceAside < 4) {
+                return undefined;
+              }
+              const way = ASKED_FAULTS.map((_, i) => ASKED_FAULTS[(n + i) % ASKED_FAULTS.length]).find((one) => !STRUCK.has(`${answer} ${one}`));
+              if (way !== undefined) {
+                STRUCK.add(`${answer} ${way}`);
+                sinceAside = 0;
+              }
+              return way;
+            }
             since++;
             const fault = since < WEATHER ? undefined : WIRE_FAULTS.map((_, i) => WIRE_FAULTS[(n + i) % WIRE_FAULTS.length]).find((way) => !STRUCK.has(`${answer} ${way}`));
             if (fault !== undefined) {
@@ -317,7 +333,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           shapes: played.shapes, sent: played.sent,
           // (THE STORM, counted: which way each answer broke, and what it was — a storm that broke nothing proves nothing.)
           ...(WEATHER > 0 ? {
-            storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? '?'}`),
+            storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? `${row.method} ${row.url.split('?')[0].replace(/^\/(?:api\/)?/, '')}`}`),
             // (…and in the words the report sums the browser's storms by.)
             weather: {
               faults: bottle?.wire.faulted.length ?? 0, said: weatherSaid,
