@@ -97,7 +97,7 @@ describe('PL-197 — the «resources here» reason names the count, the need and
     expect(render(ru[mech], 1, 2, 'ru')).eq('1 из 2 мехов на этой карте');
     expect(render(ru[mech], 3, 5, 'ru')).eq('3 из 5 мехов на этой карте');
     const microbe = resourcesHereShortMessage(CardResource.MICROBE);
-    expect(render(ru[microbe], 1, 2, 'ru')).eq('1 из 2 бактерий на этой карте');
+    expect(render(ru[microbe], 1, 2, 'ru')).eq('1 из 2 микробов на этой карте');
     const data = resourcesHereShortMessage(CardResource.DATA);
     expect(render(data, 1, 2, 'en')).eq('1 of 2 data on this card');
     expect(render(ru[data], 1, 2, 'ru')).eq('1 из 2 единиц данных на этой карте');

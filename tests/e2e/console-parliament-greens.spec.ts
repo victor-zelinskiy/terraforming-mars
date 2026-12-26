@@ -253,7 +253,7 @@ test.describe('Greens Budget · standard-1080', () => {
       const rules = zoom.locator('.con-zoom-sidecol');
       await expect(rules, 'the printed text: the levy first').toContainText(/Потеряйте 10 M€|Lose 10 M€/);
       await expect(rules, '…the tags').toContainText(/метку растений, бактерий и животных|plant, microbe and animal tag/);
-      await expect(rules, '…and the two portions').toContainText(/2 животных на одну свою карту и 3 бактерии|2 animals to one of your cards and 3 microbes/);
+      await expect(rules, '…and the two portions').toContainText(/2 животных на одну свою карту и 3 микроба|2 animals to one of your cards and 3 microbes/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, '03-fullscreen-breakdown');
       await closeZoomViewer(page);
