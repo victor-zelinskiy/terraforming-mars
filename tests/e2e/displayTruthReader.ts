@@ -269,7 +269,7 @@ export function plantViewWitness(): void {
 
 /** The page's look — self-contained. `null`: nothing new to say. */
 export function displayTruthReader(args: TruthConfig): TruthLie | null {
-  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string};
+  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string, run?: number};
   const w = window as unknown as TruthWindow & {__tmTruthState?: State, __tmMotion?: {live?: {size: number}}};
   const now = performance.now();
   const s = (w.__tmTruthState ??= {at: -Infinity, apart: {}, said: 0});
@@ -456,11 +456,23 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   s.beat = beat;
 
   type Ready = {
+    botRun?: number,
     holds?: Array<string>, playedHero?: {phase?: string, shipment?: string}, actionCommitRail?: {card?: string, phase?: string}, railReward?: {pending?: ReadonlyArray<unknown>},
     scaleStory?: {camera?: string}, remoteLanding?: {queued?: number, active?: boolean, behind?: boolean, geometry?: boolean},
     transfer?: {trail?: ReadonlyArray<{t: number, ev: string}>},
   };
   const ready = (): Ready => (window as unknown as {__conReady?: () => Ready}).__conReady?.() ?? {};
+  // THE BOT'S RUN IS TOLD TURN BY TURN (a pass, and the round played out without the viewer): the page shows the turn on the board and
+  // applies the server's view with the last one. The clock of a difference is the TURN's then, as a sitting's is its beat's: the
+  // next turn begins it anew, and what stands under one turn longer than any of them plays is a lie. (The M€ of game 300004,
+  // 2026-12-26: 132 over a view of 123, 12 s of a run.)
+  const run = ready().botRun ?? 0;
+  if (run > 0 && run !== s.run) {
+    for (const at of Object.values(s.apart)) {
+      at.stood = 0;
+    }
+  }
+  s.run = run;
   const holds = (): Array<string> => (ready().holds ?? []).slice(0, 5);
   /** Read only when a held figure is said: the scenes of the moment, in the page's own words. */
   const story = (): string => {

@@ -29,6 +29,7 @@
 import {handRevealState} from '@/client/console/handDock/handRevealState';
 import {handRevealRunningSince, isHandRevealEpisodeRunning, runningHandRevealKind} from '@/client/console/handDock/handRevealDirector';
 import {remoteLandingBehindScreen, remotePlacementState} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
 import {boardGeometryStable} from '@/client/console/boardSpaceGeometry';
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 import {transportDiagFacts} from '@/client/console/transport/gameTransport';
@@ -122,6 +123,11 @@ export type ConsoleReadinessSnapshot = {
    */
   remoteLanding: {queued: number, active: boolean, waiting: boolean, behind: boolean, geometry: boolean, calm: boolean};
   /**
+   * THE BOT'S RUN (`marsBotStagedCommits`): its turns still to be shown. While any is, the page shows the state of the turn on the
+   * board — the server's view is applied with the last of them, and a figure behind it is the run's story, never a lie.
+   */
+  botRun: number;
+  /**
    * THE HAND's REVEAL EPISODE — the album's phase, whether an episode runs and of which kind, and whether a close is
    * being prepared. (A running episode OWNS B — «mid-close it is swallowed»: an episode that never ends is a B that
    * does nothing under a bar that offers it.)
@@ -178,6 +184,7 @@ export function consoleReadinessSnapshot(): ConsoleReadinessSnapshot {
       queued: remotePlacementState.queued, active: remotePlacementState.active, waiting: remotePlacementState.waitingForBoard,
       behind: remoteLandingBehindScreen(), geometry: remotePlacementState.awaitingGeometry, calm: boardGeometryStable(),
     },
+    botRun: botStagingState.pendingCount,
     colonyFirstFocus: colonyFirstFocus(),
     at: Date.now(),
   };

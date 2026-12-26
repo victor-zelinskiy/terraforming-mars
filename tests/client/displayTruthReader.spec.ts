@@ -108,6 +108,23 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(6_000).map((l) => l.instrument), 'the sitting is over').to.deep.equal(['strip/generation']);
   });
 
+  it('THE BOT\'S RUN is told turn by turn: the clock of a difference is the turn\'s — and one turn that stands is a lie', () => {
+    let turns = 9;
+    page.__conReady = () => ({botRun: turns});
+    try {
+      rail({plants: '14'});
+      served(view());
+      const lies: Array<TruthLie> = [];
+      for (; turns > 1; turns--) {
+        lies.push(...run(2_000));
+      }
+      expect(lies, 'sixteen seconds of a run: the figure waits for its last turn').to.deep.equal([]);
+      expect(run(6_000).map((l) => l.instrument), 'one turn of it stands').to.deep.equal(['rail/plants']);
+    } finally {
+      delete page.__conReady;
+    }
+  });
+
   it('A SITTING is told beat by beat: the clock of a difference is the beat\'s — and one beat that stands is a lie', () => {
     served(view({terraformRating: 24}));
     rail();
