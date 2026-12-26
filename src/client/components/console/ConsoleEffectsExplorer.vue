@@ -77,11 +77,11 @@
                   <span class="con-efx__fq-value">
                     <span v-if="q.recipient !== undefined && q.recipient.kind !== 'you'" class="con-efx__owner-dot" :class="'player_bg_color_' + q.recipient.color" aria-hidden="true"></span>
                     <template v-if="q.chips !== undefined && q.chips.length > 0">
-                      <ActionEffectChip v-for="(eff, k) in q.chips" :key="'q' + k" :effect="eff" :skipped="q.skipped === true" />
+                      <ActionEffectChip v-for="(eff, k) in q.chips" :key="'q' + k" :effect="eff" :own="ofViewer(q.recipient)" :skipped="q.skipped === true" />
                     </template>
                     <template v-for="(alt, a) in (q.alternatives ?? [])" :key="'a' + a">
                       <span class="con-efx__fq-or" v-i18n>or</span>
-                      <ActionEffectChip v-for="(eff, k) in alt.chips" :key="'alt' + a + k" :effect="eff" />
+                      <ActionEffectChip v-for="(eff, k) in alt.chips" :key="'alt' + a + k" :effect="eff" :own="ofViewer(q.recipient)" />
                       <span v-if="alt.chips.length === 0" class="con-efx__fq-text">{{ alt.label }}</span>
                     </template>
                     <span v-if="q.state !== undefined" class="con-efx__fq-state" :class="'con-efx__fq-state--' + q.state" v-i18n>{{ stateLabel(q.state) }}</span>
@@ -178,10 +178,10 @@
                     <span :key="ftileMetaKey(tile)" class="con-efx__meta-line con-efx__meta-line--fx" :class="'con-efx__meta-line--fx-' + tile.group">
                       <template v-if="tile.item.kind === 'fact'">
                         <span v-if="tile.item.fact.recipient.kind !== 'you'" class="con-efx__owner-dot" :class="'player_bg_color_' + tile.item.fact.recipient.color" aria-hidden="true"></span>
-                        <ActionEffectChip v-for="(eff, k) in ftileMeta(tile).chips" :key="'m' + k" :effect="eff" :skipped="tile.item.fact.certainty === 'skipped'" />
+                        <ActionEffectChip v-for="(eff, k) in ftileMeta(tile).chips" :key="'m' + k" :effect="eff" :own="ofViewer(tile.item.fact.recipient)" :skipped="tile.item.fact.certainty === 'skipped'" />
                         <template v-if="ftileMeta(tile).alternative !== undefined">
                           <span class="con-efx__fq-or" v-i18n>or</span>
-                          <ActionEffectChip v-for="(eff, k) in ftileMeta(tile).alternative!.chips" :key="'ma' + k" :effect="eff" />
+                          <ActionEffectChip v-for="(eff, k) in ftileMeta(tile).alternative!.chips" :key="'ma' + k" :effect="eff" :own="ofViewer(tile.item.fact.recipient)" />
                           <span v-if="ftileMeta(tile).alternative!.chips.length === 0" class="con-efx__meta-text">{{ textOf(ftileMeta(tile).alternative!.label) }}</span>
                         </template>
                         <span v-if="ftileMeta(tile).label !== undefined" class="con-efx__meta-text" v-i18n>{{ ftileMeta(tile).label }}</span>
@@ -353,11 +353,11 @@
                   <span class="con-efx__fq-value">
                     <span v-if="q.recipient !== undefined && q.recipient.kind !== 'you'" class="con-efx__owner-dot" :class="'player_bg_color_' + q.recipient.color" aria-hidden="true"></span>
                     <template v-if="q.chips !== undefined && q.chips.length > 0">
-                      <ActionEffectChip v-for="(eff, k) in q.chips" :key="'q' + k" :effect="eff" :skipped="q.skipped === true" />
+                      <ActionEffectChip v-for="(eff, k) in q.chips" :key="'q' + k" :effect="eff" :own="ofViewer(q.recipient)" :skipped="q.skipped === true" />
                     </template>
                     <template v-for="(alt, a) in (q.alternatives ?? [])" :key="'a' + a">
                       <span class="con-efx__fq-or" v-i18n>or</span>
-                      <ActionEffectChip v-for="(eff, k) in alt.chips" :key="'alt' + a + k" :effect="eff" />
+                      <ActionEffectChip v-for="(eff, k) in alt.chips" :key="'alt' + a + k" :effect="eff" :own="ofViewer(q.recipient)" />
                       <span v-if="alt.chips.length === 0" class="con-efx__fq-text">{{ alt.label }}</span>
                     </template>
                     <span v-if="q.state !== undefined" class="con-efx__fq-state" :class="'con-efx__fq-state--' + q.state" v-i18n>{{ stateLabel(q.state) }}</span>
@@ -1306,6 +1306,10 @@ function recipientText(recipient: EffectForecastRecipient): string {
 /** The dossier's five questions in their fixed order — every answer is
  *  the SERVER's (`reason`, `condition`, `recipient`, `timing`), only
  *  worded here. */
+/** Does the figure speak of the viewer's own pools? (A rival's «20 → 24» is told beside their dot: it promises nothing of the viewer's 28.) */
+function ofViewer(recipient: ForecastQuestion['recipient']): boolean {
+  return recipient === undefined || recipient.kind === 'you';
+}
 function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
   const item = tile.item;
   const out: Array<ForecastQuestion> = [];
@@ -1324,7 +1328,7 @@ function ftileQuestions(tile: ForecastTileVm): Array<ForecastQuestion> {
     what.notes = [
       ...(comes && factBeyondOwnEffect(fact) ? [translateText('Beyond its own effect')] : []),
       ...(fact.note !== undefined ? [textOf(fact.note)] : []),
-    ];
+    ].filter((said) => said !== what.text); // («Не рассчитано» was the answer and its own note)
     out.push(what);
     out.push({id: 'why', label: 'Why', ...whyText(textOf(fact.reason, fact.reasonTag), fact.reasonTag), tag: fact.reasonTag});
     if (fact.condition !== undefined) {
