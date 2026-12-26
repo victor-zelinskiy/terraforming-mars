@@ -3094,6 +3094,26 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   3. *An interface that is coming back* (CI's E2E 51885217601, one record of 1 956 green tests — `token:scale-step-rating` of
      `console-amazonis-planitia`): the terraformed scene's flag falls by its beat, the rail's fade starts when the page paints. A home that stands
      and is only faded is waited for a moment (`toldTransfers` · `fading`), as a lifting look is.
+- **What twelve fresh games named (2026-12-26, Autopilot 51904951597, `where=all`, on 29ef267678: 30 readings of 12 games, 22 without a defect).**
+  1. *A gain with an amount and no resource* (game 305000, browser and player): Air-Scrapping Expedition's preview said «+3» and not of
+     what, so the play promised its floaters to no card and they ticked unseen. Five cards of the scope did so. `selectCardStep` names
+     the resource by itself — one kind as the step's own, several as the marker's map; `gainingPickNamesItsResource.spec.ts` asks every
+     play and every action (red: the five by name). `resourceTransferModel.spec` had held the reading on a model carrying a
+     `resourceType` the server never sends.
+  2. *Stage 7 pays a card nobody sees* (game 305003): a copied «add 1 microbe to this card» had no face on the network to land on. The
+     stop presents the card its closing wave pays, as stage 9 does (`presentReceiver`, `hydroMarkerState.receiving`). Behind it a worse
+     one, silent on every instrument: `-1` is the number of an UNAVAILABLE branch as well as of the only one that can be played, and
+     the first in order answered — the repeat was named «remove 2 microbes, raise oxygen», and nothing was promised at all
+     (`previewBranchByIndex`). Both in `replayGainLandsOnItsCard.bottle.ts`, red without the cures.
+  3. *A place the host names itself* (games 305011, 305004): the wait for an interface that is coming back, or for a look that lifts, knew
+     the player's rail alone; a rival's chip in the strip was asked once (`transferHomeState`). The wire's alert is waited for as a look.
+  4. *An offer that moves nothing* (games 305002, 305003, six times): RT «Farthest stage» with the cursor on it.
+  5. *A sitting that has paid before a door nobody opens* (display truth, the seven `held/…` lies of three games in the bottle; two of the
+     three replayed, the sitting owed and unopened in both): the rows waited for the walk for as long as the player looked at the board, the wheel, the played cards. Ten quiet seconds, then the rail tells the truth.
+  6. *The bottle's reader* took a reactor's warm face, unpainted by a style sheet the bottle has not, for a shown one.
+  Open: a «Select» on the colonies' grid that moved nothing three times (game 305011, bottle, once); `promise/stock/plants` of 305002;
+  `held/megacredits` 307 over an applied 317 for six seconds inside the sitting (game 305004, the player's run);
+  a cursor on a card of the draft that is still fading in (shadow, three times).
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
   readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
   brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long
