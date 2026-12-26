@@ -305,12 +305,11 @@ for (const preset of PRESETS) {
       expect(plates.length, 'the plate was sampled').toBeGreaterThan(0);
       expect(plates.some((s) => s.plate !== 'none' && /matrix/.test(s.plate!)), `the plate unfolds out of the item (${dump})`).toBe(true);
       expect(plates[plates.length - 1].plate === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(plates[plates.length - 1].plate!), 'the plate lands at rest').toBe(true);
-      // The cards come in a WAVE: each surfaces after the plate opened, and not all in one sample.
-      const surfacedAt = (k: number) => phrase.find((s) => (s.cards[k] ?? 0) > 0.5)?.t;
-      const first = surfacedAt(0);
-      const last = surfacedAt(phrase[phrase.length - 1].cards.length - 1);
-      expect(first, `the first card surfaced (${dump})`).toBeDefined();
-      expect(last!, `the cards surface in turn, never in one frame (${dump})`).toBeGreaterThan(first!);
+      // The cards come in a WAVE: in every frame that caught them on their way the first is ahead of the last. (Never «in two
+      // frames»: a page that paints three frames of the whole phrase shows the wave INSIDE one of them — 1.00 · 0.99 · 0.92 · 0.70.)
+      expect(phrase.some((s) => (s.cards[0] ?? 0) > 0.5), `the first card surfaced (${dump})`).toBe(true);
+      const onTheirWay = phrase.filter((s) => s.cards.length > 1 && s.cards.some((o) => o > 0.02 && o < 0.98));
+      expect(onTheirWay.filter((s) => s.cards[0] <= s.cards[s.cards.length - 1]), `the cards surface in turn (${dump})`).toEqual([]);
       // B — the same phrase back, the cursor on the same item.
       await press(page, 'Escape', 200);
       await expect(page.locator('.cm-screen')).toHaveCount(0, {timeout: 10_000});
