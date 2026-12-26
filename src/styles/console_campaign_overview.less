@@ -338,9 +338,12 @@
 
   &__stage { position: relative; padding: 1.1rem 0.4rem 0.4rem; }
   &__lane {
+    /* From the middle of the first card to the middle of the last: the cards are 13.4rem at the most, 1.1 apart, in the middle of the stage —
+       or share it, where it is narrower than they want. */
+    --cov-lane-in: max(~"calc((100% - (var(--cov-missions, 4) - 1) * 1.1rem) / var(--cov-missions, 4) / 2)", ~"calc(50% - (var(--cov-missions, 4) - 1) * 7.25rem)");
     position: absolute;
-    left: 2.4rem;
-    right: 2.4rem;
+    left: var(--cov-lane-in);
+    right: var(--cov-lane-in);
     top: 5.4rem;
     height: 0.14rem;
     border-radius: 0.1rem;

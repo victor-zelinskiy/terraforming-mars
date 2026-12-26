@@ -7,7 +7,8 @@
  *  1. THE SIZE OF A QUEUE CARD IS SOLVED FROM THE BOX (S1). The queue cards stood at a fixed `0.62 × uiScale` zoom —
  *     two small cards in a column of empty glass on a 4K TV. The size is the album's law (`consoleHandAlbum`): the
  *     column's box and a ROW CAPACITY, never the hand of the moment — one to four cards share one geometry (a card that
- *     leaves never makes the rest grow), five and more take a second row. The ceiling is the natural frame × uiScale,
+ *     leaves never makes the rest grow), five and more stand in ONE line or in TWO — whichever holds them larger
+ *     (`startQueueRowChoices`). The ceiling is the natural frame × uiScale,
  *     the floor the old short-viewport notch; the room under every card (the A pill, the reading line) is reserved, so
  *     nothing the row carries is ever clipped.
  *     ⚠ THE FLOOR IS A SIZE THE CARD HOLDS WHILE IT FITS, never a size it holds INSTEAD of fitting. On a low screen
@@ -81,17 +82,32 @@ export type StartQueueLayout = {
   tight: boolean;
 };
 
-/** Solve the queue card's zoom for `count` cards in `box`, at `remPx` px per root rem and the profile's `uiScale`. */
-export function startQueueLayout(box: StartQueueBox, count: number, remPx: number, uiScale: number): StartQueueLayout {
+/** The rows `count` cards may stand in, the first being the one a tie goes to. */
+export function startQueueRowChoices(count: number): ReadonlyArray<1 | 2> {
+  return Math.floor(count) <= QUEUE_ROW_CAPACITY ? [1] : [1, 2];
+}
+
+/**
+ * ONE LINE OR TWO — the plan that holds the cards larger. Five cards and more always took two rows, solved for half the height each: on the couch
+ * a finale's six (two corporations to merge, three preludes) stood at the hard minimum, 125 px wide in a line of their own in the middle of 1600
+ * empty ones — the sheet wraps by width, and cards that small never wrapped. (A hair of advantage does not turn a line into two.)
+ */
+export function largerQueuePlan<T extends StartQueueLayout>(plans: ReadonlyArray<T>): T {
+  return plans.reduce((best, plan) => plan.zoom > best.zoom * 1.03 ? plan : best);
+}
+
+/** Solve the queue card's zoom for `count` cards in `box`, at `remPx` px per root rem and the profile's `uiScale`, standing in `asked` rows. */
+export function startQueueLayout(box: StartQueueBox, count: number, remPx: number, uiScale: number, asked?: 1 | 2): StartQueueLayout {
   const s = uiScale > 0 ? uiScale : 1;
   const n = Math.max(1, Math.floor(count));
-  const rows = n <= QUEUE_ROW_CAPACITY ? 1 : 2;
+  const rows = n <= QUEUE_ROW_CAPACITY ? 1 : asked ?? 2;
   // The width a row is solved for is its CAPACITY, never the cards of the moment (the album's law).
-  const cols = rows === 1 ? QUEUE_ROW_CAPACITY : Math.ceil(n / 2);
+  const cols = rows === 1 ? Math.max(QUEUE_ROW_CAPACITY, n) : Math.ceil(n / 2);
   const gap = QUEUE_GAP_REM * remPx;
   const availW = Math.max(1, box.width - box.othersWidth - (cols - 1 + box.others) * gap);
   const availH = Math.max(1, box.height - rows * (QUEUE_CARD_FOOT_REM + QUEUE_CARD_HEAD_REM) * remPx - (rows - 1) * gap);
-  const widthZoom = availW / (cols * CARD_NATURAL_W);
+  // (A line of more than the capacity is solved to the last pixel of its width: the focused card's step up needs its hair of it.)
+  const widthZoom = availW / (cols * CARD_NATURAL_W) * (rows === 1 && n > QUEUE_ROW_CAPACITY ? QUEUE_LINE_SLACK : 1);
   const heightZoom = (availH * QUEUE_AIR) / (rows * CARD_NATURAL_H);
   let zoom = Math.max(QUEUE_MIN_ZOOM * s, Math.min(QUEUE_MAX_ZOOM * s, widthZoom, heightZoom));
   // A BOX TOO LOW FOR THE FLOOR CARD: the card takes what the box holds (no air — the reserves are its room), down to
@@ -133,13 +149,13 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
  */
 export function startQueuePlan(
   box: {width: number, height: number, others: number, othersComfortable: number, othersTight: number},
-  count: number, remPx: number, uiScale: number,
+  count: number, remPx: number, uiScale: number, rows?: 1 | 2,
 ): StartQueueLayout {
-  const decided = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersComfortable}, count, remPx, uiScale);
+  const decided = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersComfortable}, count, remPx, uiScale, rows);
   if (!decided.tight) {
     return decided;
   }
-  const fitted = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersTight}, count, remPx, uiScale);
+  const fitted = startQueueLayout({width: box.width, height: box.height, others: box.others, othersWidth: box.othersTight}, count, remPx, uiScale, rows);
   return {...fitted, tight: true};
 }
 
