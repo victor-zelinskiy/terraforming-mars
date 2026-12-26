@@ -5,6 +5,9 @@
  * One answer charges two prices: the verdict's 12 M€ and the prelude's printed 5. The bill's check knew the first alone, read the row as a move
  * nobody had declared, and neither price flew: the rail fell by seventeen with nothing in the air. The start's queue flies the very
  * same «Pay 5 M€» off the same preview; the pick reads it now, and each price is a known move of the other's check.
+ *
+ * …and the same after the pick was SET ASIDE and taken back (the census of the asides, question 52 — Donation: expected −12, applied +9): what the
+ * candidates pay was asked with their deal, and a pick that comes back is not dealt again.
  */
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
@@ -26,8 +29,8 @@ describe('THE VERDICT\'S PRICE AND THE PRELUDE\'S OWN ARE TWO PRICES', function(
     await disposeLiveBottle();
   });
 
-  for (const {prelude, own} of [{prelude: CardName.HUGE_ASTEROID, own: 5}, {prelude: CardName.LOAN, own: -30}]) {
-    it(`${prelude}: 12 M€ for the directors' word, ${own < 0 ? `and ${-own} M€ it brings` : `${own} M€ of its own`} — every price is told`, async () => {
+  for (const {prelude, own, aside} of [{prelude: CardName.HUGE_ASTEROID, own: 5}, {prelude: CardName.LOAN, own: -30}, {prelude: CardName.LOAN, own: -30, aside: true}]) {
+    it(`${prelude}${aside === true ? ', set aside and taken back' : ''}: 12 M€ for the directors' word, ${own < 0 ? `and ${-own} M€ it brings` : `${own} M€ of its own`} — every price is told`, async () => {
       const table = await bottleServer().bootFixture('board-of-directors-loan', (game) => {
         const deck = (game as unknown as {preludeDeck: {drawPile: Array<string>}}).preludeDeck.drawPile;
         const at = deck.indexOf(CardName.LOAN);
@@ -55,6 +58,12 @@ describe('THE VERDICT\'S PRICE AND THE PRELUDE\'S OWN ARE TWO PRICES', function(
       await press('Enter', 2_000);
       expect(await live.until(() => count(`${PICK}[data-flow="choosing"]`) === 1, 40_000, 250), `the verdict stands — ${where()}`).to.equal(true);
       expect(count(`${PICK} [data-deckpick-slot="${prelude}"]`), 'the prelude drawn').to.equal(1);
+      if (aside === true) {
+        await press('Escape', 1_600);
+        expect(count('.con-deckpick'), `put aside — ${where()}`).to.equal(0);
+        await press('Enter', 1_600);
+        expect(await live.until(() => count(`.con-deckpick[data-flow="choosing"] [data-deckpick-slot="${prelude}"]`) === 1, 10_000, 250), `it stands again — ${where()}`).to.equal(true);
+      }
       for (let i = 0; i < 4 && count(`${PICK} [data-verdict-row="play"].con-deckpick__vrow--focused`) === 0; i++) {
         await press('ArrowLeft', 300);
       }

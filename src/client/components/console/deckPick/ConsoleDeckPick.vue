@@ -807,6 +807,12 @@ function slotHeld(name: CardName): boolean {
 function startDeal(): void {
   handle?.kill();
   handle = undefined;
+  // WHAT THE CANDIDATES PAY IS ASKED FOR THE CARDS ON SCREEN, never for their deal: a pick set aside and taken back (or dealt by its host) is not
+  // dealt again, and it stood without its previews — no «ВАРИАНТ» step, no rewards to fly, and a price the check could not tell from
+  // the card's own gain («expected −12, applied +9» — Donation, the census of the asides, 2026-12-26).
+  if (playMode.value) {
+    prefetchRewards(entries.value.map((e) => e.name));
+  }
   // ADOPT, NEVER RE-DEAL — two distinct reasons, one behaviour:
   //  · the HOST's own execution beat already pulled these cards off the
   //    pile at confirm (the hand-play door): they are standing in these
@@ -868,7 +874,6 @@ function startDeal(): void {
     // THE PRELUDE DECK is this surface's own object: its number is held at the pre-draw value and ticks card by
     // card as each one leaves its pile — the project deck's HUD counter is never touched (it drew nothing).
     heldDeckCount.value = (props.playerView.game.preludeDeckSize ?? 0) + names.length;
-    prefetchRewards(names);
   } else if (meta.value?.origin !== 'discard') {
     holdDeckDisplay(props.playerView.game.deckSize + names.length);
   }
