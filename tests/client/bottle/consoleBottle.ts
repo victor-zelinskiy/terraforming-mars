@@ -51,6 +51,7 @@ import {fileStories, isStoryRead, StoriesFiled, StoryRead} from '../../testing/s
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
 import type {FlowCoverageReport} from '@/client/console/flowCoverageProbe';
+import {BottleTruth, takeTruth} from './bottleTruth';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /** The keys of the console key bridge (`CONSOLE_KEY_NAV` / `CONSOLE_KEY_BUTTON`) — the pad's verbs as the monkey presses them. */
@@ -291,6 +292,8 @@ export type ConsoleBottle = {
   offered(): Array<{key: BottleKey, hot: boolean, label: string}>,
   /** How much of the kernel's state space this page walked (`__conCoverage()` — only when booted with `coverage=1`). */
   coverage(): FlowCoverageReport | undefined,
+  /** Every instrument of this page against the server's last view (`bottleTruth.ts`). */
+  truth(): BottleTruth,
   /** THE ONE FUNCTION's measure (`__conServingOwner()` — stage 2): how often `servingOwnerOf` agreed with what painted. */
   servingOwner(): {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>} | undefined,
   /**
@@ -366,6 +369,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     {offscreen: options.offscreen ?? [], onscreen: options.onscreen ?? []});
   const clock = takeTime(options.startMs ?? START_MS);
   const wire = takeWire(server, clock);
+  // (Over the wire, under the page: the reader hears every view the page's own requests bring back.)
+  const truth = takeTruth();
   const lines: Array<string> = [];
   const loaded = await loadPage();
   const leaves: Array<PageLeave> = [];
@@ -383,6 +388,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     });
   } catch (error) {
     loaded.restore();
+    truth.giveBack();
     wire.giveBack();
     clock.giveBack();
     dom.giveBack();
@@ -537,6 +543,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     },
     bar,
     offered,
+    truth: () => truth.book(),
     coverage: () => (window as unknown as {__conCoverage?: () => FlowCoverageReport}).__conCoverage?.(),
     servingOwner: () => (window as unknown as {__conServingOwner?: () => {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>}}).__conServingOwner?.(),
     stories: () => {
@@ -571,6 +578,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       const conflicts = dom.premiseConflicts();
       endStates();
       await page.close();
+      truth.giveBack();
       wire.giveBack();
       clock.giveBack();
       dom.giveBack();

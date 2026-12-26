@@ -80,6 +80,7 @@ type Globals = Record<string, unknown>;
 /** What the product reads of a `fetch` response. */
 type WireResponse = {
   ok: boolean,
+  clone: () => WireResponse,
   status: number,
   statusText: string,
   headers: {get(name: string): string | null},
@@ -203,14 +204,17 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
       exchange(method, url, typeof init?.body === 'string' ? init.body : undefined),
       new Promise<never>((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(aborted()))),
     ]);
-    return {
+    const response: WireResponse = {
       ok: answer.status >= 200 && answer.status < 300,
       status: answer.status,
       statusText: String(answer.status),
       headers: {get: (name) => answer.headers[name.toLowerCase()] ?? null},
       json: () => Promise.resolve().then(() => JSON.parse(answer.body) as unknown),
       text: () => Promise.resolve(answer.body),
+      // (The body is a string: every reader has its own — the display-truth reader takes one beside the page.)
+      clone: () => response,
     };
+    return response;
   };
 
   /** The slice of `XMLHttpRequest` the transport's poll uses (`open` · `send` · `onload` · `onerror` · `ontimeout`). */
