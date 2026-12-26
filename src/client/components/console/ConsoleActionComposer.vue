@@ -605,7 +605,7 @@
                 </div>
               </template>
               <template v-else-if="item.choice.kind === 'amount'">
-                <div class="con-composer__row-label">{{ choiceTitle(item.choice) }}</div>
+                <div class="con-composer__row-label">{{ amountTitle(item.choice) }}</div>
                 <div class="con-composer__stepper">
                   <i v-if="amountIcon(item.choice)" class="con-composer__stepper-icon" :class="iconClass(amountIcon(item.choice))" aria-hidden="true"></i>
                   <span class="con-composer__stepper-value">{{ amountFor(item.choice.id) }}</span>
@@ -3927,6 +3927,14 @@ function choiceTitle(c: ComposerChoice): string {
     return t;
   }
   return translateText(c.kind === 'or' ? optionalPickVerb(c) : (CHOICE_KIND_LABEL[c.kind] ?? 'Choose an option'));
+}
+/**
+ * A dial's label. The sheet's RULE plate has already printed the operation («spend N floaters from here to gain N titanium») and the table under
+ * the dial counts both its sides: the prompt's own title said the same sentence again, two lines below, in other letters (Titan Shuttles,
+ * 2026-12-26). There the dial says what it dials; where no rule is printed the title keeps its place.
+ */
+function amountTitle(c: ComposerChoice): string {
+  return rules.value?.lines.some((line) => line.kind === 'rule') === true && amountOperation(c) !== undefined ? translateText('Amount') : choiceTitle(c);
 }
 /** «Колония · Титан» — a step asked BY A COLONY (its `choiceContext` source), else ''. */
 function colonyAskerOf(c: ComposerChoice): string {

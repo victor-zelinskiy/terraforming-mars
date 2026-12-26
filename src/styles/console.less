@@ -22751,6 +22751,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
 
         &--gain b { color: @con-mint; }
         &--cost b { color: #ffb0a6; }
+        &--cost b[data-trade-free] { color: @con-mint; } /* (nothing leaves: «free» in the colour of a fee read as one) */
         &--target { font-size: .72rem; }
         &--big b { font-size: 1.5rem; line-height: 1.1; }
         /* A COMPOSITION line reads NAME … AMOUNT: the payer on the left, its
