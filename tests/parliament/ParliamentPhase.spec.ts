@@ -1117,6 +1117,8 @@ describe('ParliamentPhase', () => {
       expect(game.phase, 'the end waits for the confirmation').eq(Phase.PARLIAMENT);
       expect(marker(human)).deep.include({stage: 'close', final: false});
       expect(bot.getWaitingFor()).is.undefined;
+      // …and the results are told so: a renewed table is no promise of a vote (`parliamentResultsModel`).
+      expect(getParliamentModel(game, human)?.phase?.summary).deep.include({final: false, endsGame: true});
 
       const live = reload(game);
       const seat = live.getPlayerById(human.id);

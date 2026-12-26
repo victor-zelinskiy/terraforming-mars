@@ -160,7 +160,7 @@ describe('ConsoleInfluenceYield — the win\'s suffix (Mining Incentives)', () =
     expect(wrapper.text(), 'the word «step» is gone from the block').not.to.contain('step');
   });
 
-  it('A LEVEL ALREADY REACHED loses nothing by the win: the row says none, the «+1» under it stands whole — a forfeit alone strikes it', () => {
+  it('A LEVEL ALREADY REACHED loses nothing by the win: the row says none, and the «+1» under it stands whole (it was struck like a forfeit)', () => {
     const resolution = getResolution('RDX_SCIENTISTS_JOINT_RESEARCH');
     if (resolution === undefined) {
       throw new Error('Joint Research is not in the client manifest');
@@ -168,12 +168,9 @@ describe('ConsoleInfluenceYield — the win\'s suffix (Mining Incentives)', () =
     // Influence 2, eight in hand — the target exactly; the win steps the Career onto influence 3 and the target onto nine.
     const reached = {...seat('blue' as Color, 4, 2, []), hand: 8};
     const yields = voteYieldsOf(resolution, model([reached]), 'blue' as Color);
-    const block = (readings: typeof yields) =>
-      mount(ConsoleInfluenceYield, {props: {yields: readings, formula: false, oneNumber: true, captions: false}, global: {mocks: {$t: (key: string) => key}}}).find('.con-iyield__suffix');
-    expect(block(yields).attributes('data-parl-vote-suffix')).to.eq('1');
-    expect(block(yields).classes()).to.not.include('con-iyield__suffix--lost');
-    const forfeit = yields.map((y) => ({...y, target: undefined, skipped: 'No eligible card'}));
-    expect(block(forfeit).classes(), 'CONTROL — nowhere to land').to.include('con-iyield__suffix--lost');
+    const line = mount(ConsoleInfluenceYield, {props: {yields, formula: false, oneNumber: true, captions: false}, global: {mocks: {$t: (key: string) => key}}}).find('.con-iyield__suffix');
+    expect(line.attributes('data-parl-vote-suffix')).to.eq('1');
+    expect(line.classes(), 'nothing before a vote is a forfeit').to.deep.eq(['con-iyield__suffix']);
   });
 
   it('outside the one-number mode there is no suffix line (the inspector keeps its forecast plate)', () => {

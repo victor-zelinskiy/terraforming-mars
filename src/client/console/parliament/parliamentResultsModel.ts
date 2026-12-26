@@ -541,9 +541,12 @@ export function resultsReadingOf(
   for (const entry of summary.support) {
     gained.set(entry.party, (gained.get(entry.party) ?? 0) + entry.gained);
   }
+  // NO VOTE COMES AFTER THE LAST SITTING: the stocks and the seats without a delegate are the next vote's facts, and under its name they
+  // promised one that will not be («Следующее голосование · Народная поддержка» over a finished game, 2026-12-26). Nothing is left to say there.
+  const last = summary.final || summary.endsGame === true;
   const reading: ResultsReading = {
     payouts,
-    table: {
+    table: last ? {fresh: [], support: [], noDelegate: [], ...rulingEffectOf(summary)} : {
       fresh: summary.refreshed.map((f) => ({instance: f.instance, resolution: f.resolution, party: f.party})),
       // The party that rules by the enacted card is left out: its plaque stands in the government's zone,
       // two hand-spans away from this row, and draws whatever stock it holds (zero unless a card paid it).
