@@ -20,7 +20,6 @@
   "src/client/components/board/markerPlacementAnimation.ts": 2,
   "src/client/components/board/scaleBonusClaimState.ts": 1,
   "src/client/components/board/scaleTooltipState.ts": 2,
-  "src/client/components/board/specialCellHoverState.ts": 2,
   "src/client/components/board/tilePlacementAnimation.ts": 4,
   "src/client/components/boot/bootWarmupState.ts": 1,
   "src/client/components/card/liveCardResources.ts": 2,

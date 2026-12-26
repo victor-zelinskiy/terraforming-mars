@@ -5,6 +5,7 @@ import {
   bootSeededGame, commitFocusedSpace, createGameWithCards, fetchPlayerModel, openBotBoardDetail, press, settle,
   soloGameConfig, walkToSpace,
 } from './consoleStart';
+import {inspectCell, leaveInspection} from './boardCellBonus';
 import {armLeakWitness, strandedReports} from './parliamentDrive';
 import {readSettled} from './settledRead';
 
@@ -100,12 +101,12 @@ for (const profile of PROFILES) {
       // frame of 2026-11-02 — the «i» on 33 read as focused on a board the player had never entered).
       await expect.poll(() => page.locator('.special-cell-marker--active').count(), {message: 'no marker lights up for an invisible cursor'}).toBe(0);
 
-      // The centre, hovered: the popover names its rule (the engine's own `restricted` fact).
-      await page.locator(`[data_space_id="${RESTRICTED}"]`).hover();
-      await expect.poll(async () => (await page.locator('.board-cell-popover').innerText().catch(() => '')).replace(/\s+/g, ' '),
-        {timeout: 15_000, message: 'the centre\'s popover names the restricted-area rule'}).toMatch(/Запретная зона/);
+      // The centre, inspected: its dossier names its rule (the engine's own `restricted` fact).
+      await inspectCell(page, RESTRICTED);
+      await expect(page.locator('.con-context'), 'the centre\'s dossier names the restricted-area rule').toContainText(/Запретная зона/i, {timeout: 15_000});
       await settle(page);
-      await shoot(page, '01-centre-hover');
+      await shoot(page, '01-centre-dossier');
+      await leaveInspection(page);
       const centreBox = await readSettled(page, () => page.locator(`[data_space_id="${RESTRICTED}"]`).boundingBox(),
         {message: 'the restricted centre\'s box'});
       if (centreBox !== null) {

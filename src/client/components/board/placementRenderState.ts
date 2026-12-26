@@ -54,8 +54,8 @@ type PlacementRenderState = {
   // BRD-3 (docs/PERFORMANCE_AUDIT.md): a reactive mirror of "`.board-space--available`
   // currently exists on the board". ConsoleBoardInput is the ONLY source of that class
   // (bulk-added in `animateSpaces`, bulk-removed in `disableAnimation`), so it
-  // sets this flag at those exact points. Board.vue's `placementActive()` and
-  // BoardCellInfoPopover read it INSTEAD of a `document.querySelector` on every
+  // sets this flag at those exact points. Board.vue's `placementActive()`
+  // reads it INSTEAD of a `document.querySelector` on every
   // mouseover (a full-DOM scan on the hot hover path).
   highlightActive: boolean;
   /**

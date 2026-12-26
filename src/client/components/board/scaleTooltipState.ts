@@ -12,8 +12,7 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
  * tooltip, so they couldn't share a look and — critically — couldn't viewport-
  * clamp or dodge the bottom toolbar / sidebars (the bottom OCEAN scale's chips
  * sit right above the bar). Routing them all through one teleported, fixed-
- * position host (the same pattern as `BoardCellInfoPopover` / `PlacementReason
- * Popover`) gives a single premium look + JS-driven safe-zone positioning.
+ * position host (the same pattern as `PlacementReasonPopover`) gives a single premium look + JS-driven safe-zone positioning.
  *
  * The store survives PlayerHome's `:key` remount (module-level, like
  * `boardInfoState` / `journalState`). Content rows are ALREADY-TRANSLATED

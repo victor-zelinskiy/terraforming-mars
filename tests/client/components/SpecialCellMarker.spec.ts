@@ -35,7 +35,7 @@ describe('SpecialCellMarker', () => {
 
   it('the idle console selection warms the facts but never lights the marker', async () => {
     const wrapper = marker();
-    hoverBoardCell(CENTRE, undefined, {quiet: true});
+    hoverBoardCell(CENTRE, {quiet: true});
     await wrapper.vm.$nextTick();
     expect(boardInfoState.spaceId, 'the facts are still warmed for the cell').eq(CENTRE);
     expect(wrapper.find('.special-cell-marker').classes()).to.not.include('special-cell-marker--active');
@@ -43,7 +43,7 @@ describe('SpecialCellMarker', () => {
 
   it('an inspection opening on the same cell lights it; closing it quiets it again', async () => {
     const wrapper = marker();
-    hoverBoardCell(CENTRE, undefined, {quiet: true});
+    hoverBoardCell(CENTRE, {quiet: true});
     setBoardCellHoverQuiet(false);
     await wrapper.vm.$nextTick();
     expect(wrapper.find('.special-cell-marker').classes()).to.include('special-cell-marker--active');

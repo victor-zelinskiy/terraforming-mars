@@ -5,6 +5,7 @@ import {
   NO_PAYMENT, bootFixture, bootFixtureSeats, bootSeededGame, cinematicBeat, commitFocusedSpace, createGameWithCards, fetchPlayerModel,
   openBotBoardDetail, press, sendPlayerInput, settle, soloGameConfig, takeRevealCard, walkToSpace,
 } from './consoleStart';
+import {inspectCell, leaveInspection} from './boardCellBonus';
 import {recordTransient, stopTransient} from './transientRecorder';
 import {armLeakWitness, strandedReports} from './parliamentDrive';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
@@ -147,14 +148,14 @@ for (const profile of PROFILES) {
       await expect.poll(() => page.locator('.special-cell-marker--active').count(), {message: 'no marker lights up for an invisible cursor'}).toBe(0);
       expect(board.coves, 'the empty coves are drawn as coves').toBeGreaterThan(0);
 
-      // A named volcano, hovered: the popover carries the name the board printed.
+      // A named volcano, inspected: its dossier carries the name the board printed.
       const NAMES: Record<string, RegExp> = {'20': /Тихонравов/, '55': /Ладон/, '58': /Фложерг/, '63': /Харибда/};
       const named = expected[0];
-      await page.locator(`[data_space_id="${named}"]`).hover();
-      await expect.poll(async () => (await page.locator('.board-cell-popover').innerText().catch(() => '')).replace(/\s+/g, ' '),
-        {timeout: 15_000, message: `the popover names the place on ${named}`}).toMatch(NAMES[named]);
+      await inspectCell(page, named);
+      await expect(page.locator('.con-context'), `the dossier names the place on ${named}`).toContainText(NAMES[named], {timeout: 15_000});
       await settle(page);
-      await shoot(page, '01-volcano-hover');
+      await shoot(page, '01-volcano-dossier');
+      await leaveInspection(page);
 
       // ── AN OCEAN ON A COVE ─────────────────────────────────────────────────
       await startStandardProject(page, request, playerId, /^\s*океан\s*$/i, 'Океан');
