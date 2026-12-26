@@ -42,6 +42,7 @@ import {ExitSource, runDraftPickToTray, DraftPickHandle} from '@/client/console/
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 
 export const draftTrayState = reactive({
   /** Optimistic additions (hero in flight / landed, not yet in the server list). */
@@ -218,7 +219,7 @@ export function runDraftPickBeat(args: DraftPickBeatArgs): void {
     }
   }
   if (consoleReducedMotionActive()) {
-    args.commit();
+    commitPick(args.commit);
     names.forEach((n) => noteTrayLanding(n));
     // No flights: the beat settles on the next microtask so the submit's
     // response handling still sees a consistent "beat" ordering.
@@ -232,7 +233,7 @@ export function runDraftPickBeat(args: DraftPickBeatArgs): void {
   pickHandle = runDraftPickToTray({
     picks: args.picks,
     resolveSlot: (name) => resolveTraySlot(name),
-    onLift: args.commit,
+    onLift: () => commitPick(args.commit),
     onLanded: (name) => {
       releaseSlot(name);
       noteTrayLanding(name);
@@ -243,6 +244,20 @@ export function runDraftPickBeat(args: DraftPickBeatArgs): void {
       settlePickBeat();
     },
   });
+}
+
+/**
+ * THE PICK IS SENT NOW — and a pick the server refused, or whose answer was lost, is taken back AT ONCE: the round stands, its card is
+ * the player's to choose. It came back by the six-second safety alone, with a disabled A under the alert's «OK» all that while
+ * (Autopilot 51904951597, game 305004: seven presses into a dead grid).
+ */
+function commitPick(commit: () => void): void {
+  if (!pressArm.mayArm()) {
+    recoverDraftBeat(); // (another submit is on its way by now: this one would be refused — it is taken back)
+    return;
+  }
+  pressArm.raise(); // (for THIS press — pressUnwind.ts)
+  commit();
 }
 
 /** Any input mid-pick jumps to the final state (the press is consumed). */
@@ -267,6 +282,7 @@ export function recoverDraftBeat(): void {
   draftTrayState.tableView = false;
   draftTrayState.recoverNonce++;
 }
+const pressArm = onPressUnlanded('draft-pick', recoverDraftBeat, 152);
 
 // ── the research-rise arming (the draft → research transition) ────────
 

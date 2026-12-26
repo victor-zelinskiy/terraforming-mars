@@ -145,8 +145,8 @@ export function runKeepingPressesBack(): FlowScope | undefined {
 }
 
 /** Declare what a module unwinds when a press it armed for does not land (once; raise it beside the arm). */
-export function onPressUnlanded(label: string, unwind: () => void, at: number): PressArm {
-  return declare({label, unwind, at, answerWaits: false, withoutPress: false, owner: undefined});
+export function onPressUnlanded(label: string, unwind: () => void, at: number, options: {withoutPress?: boolean} = {}): PressArm {
+  return declare({label, unwind, at, answerWaits: false, withoutPress: options.withoutPress === true, owner: undefined});
 }
 
 /**
