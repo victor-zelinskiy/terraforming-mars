@@ -180,6 +180,12 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
   console.error = tap('error', realError);
 
   // ── the application, as `main.ts` builds it ──
+  // THE BOTTLE HAS NO STYLE SHEET, and one rule of the console's is read back by a judge of its own: a reactor's WARM face stands in the
+  // page before its rise, made ready and never painted (`console_card_reaction.less`). Over invented boxes it read as a card in plain view
+  // (`reaction-identity/foreign-face/warm-painted` — the census of the restarts, question 153, and two storms before it).
+  const sheet = document.createElement('style');
+  sheet.textContent = '.con-reaction__face--warm { visibility: hidden; opacity: 0; }';
+  document.head.appendChild(sheet);
   const host = document.createElement('div');
   host.id = 'app';
   document.body.appendChild(host);
@@ -249,6 +255,7 @@ export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean
       }
       await clock.drain();
       host.remove();
+      sheet.remove();
       // THE SUITE'S OWN REGISTRY LETS THE PAGE GO. The unit bundle's `vue` remembers every component a Vapor render
       // created (`tests/client/testing/vaporTree.ts` — what `findComponent` reads) and forgets them after each TEST.
       // A bottle is a whole application: a test that stands several (a reload, a shrink's sixty replays) kept every
