@@ -141,7 +141,8 @@ describe('revealSourceReading — where the cards came from, in the player\'s wo
 
   it('a cell the board does not describe (no spaceId, no printable bonus) falls back to the honest generic', () => {
     expect(revealSourceReading({type: 'tile'})).deep.eq({labelKey: 'Source', nameKey: 'Tile bonus', icons: [], inspectable: false});
-    expect(revealSourceReading({type: 'tile', spaceId: '07'}, [SpaceBonus.OCEAN])?.nameKey).eq('Tile bonus');
+    expect(revealSourceReading({type: 'tile', spaceId: '07'}, [SpaceBonus._RESTRICTED])?.nameKey).eq('Tile bonus');
+    expect(revealSourceReading({type: 'tile', spaceId: '61'}, [SpaceBonus.OCEAN])?.icons, 'the South Pole has a face of its own').deep.eq(['resource_icon--bonus-ocean-6mc']);
   });
 
   it('the Venus 8 % and Amazonis Planitia\'s oxygen 7 % name their scale; a party\'s action / a law take the host\'s translated name; nothing invented', () => {
