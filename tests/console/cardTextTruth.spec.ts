@@ -20,7 +20,7 @@ import {inPremiumScope} from '@/common/cards/premiumScope';
  *  ④ THE JOURNAL KEEPS EVERY SLOT — a line that drops one drops a fact: «поторговал с Ганимедом» never said what was paid.
  *  ⑤ A FLOATER IS «АЭРОСТАТ» (`docs/claude/ru-translation-standard.md` § 3) — on every surface, the bot's and the playground's too.
  *  ⑥ A MICROBE IS «МИКРОБ», AND ONLY ITS TAG IS «МЕТКА БАКТЕРИЙ» (the same § 3): ninety lines called the resource by the tag's word, a
- *    hundred by its own — one card said «добавьте 2 бактерии» and the panel beside it «микробы».
+ *    hundred by its own, thirty the tag by the resource's — one card said «добавьте 2 бактерии» and the panel beside it «микробы».
  */
 
 /** The things a line may name: the English, the Russian. */
@@ -160,9 +160,10 @@ describe('A card\'s Russian says what its English says', () => {
   });
 
   it('⑥ a microbe is «микроб», its tag alone is «бактерий»', () => {
-    const TAGGED = /\bmicrobes?(?:-|\s*\+\s*|\/|,?\s+)(?:(?:or|and|an?|plant|animal|science)\b[\s,/]*)*(?:tags?|card was played)\b/gi;
+    const TAGGED = /\bmicrobes?(?:-|\s*\+\s*|\/|,?\s+)(?:(?:or|and|an?|plant|animal|science)\b[\s,/]*)*(?:tags?|cards|card was played)\b/gi;
     // (One word for the tag and for the resource, wherever a name alone is asked: it stays the tag's.)
-    const BOTH = new Set(['Microbe']);
+    // (…and one line of the bot's says «a microbe» of the tag it has just named.)
+    const BOTH = new Set(['Microbe', 'A plant or animal tag on this track pays MarsBot 2 M€ — a microbe pays nothing']);
     const wrong: Array<string> = [];
     for (const [en, ru] of russian()) {
       if (BOTH.has(en) || /bacteri|bactoviral/i.test(en)) {
@@ -171,7 +172,9 @@ describe('A card\'s Russian says what its English says', () => {
       // («Bio tag» is three tags in one word, and the Russian names them.)
       const tag = en.search(TAGGED) !== -1 || /\bbio tag/i.test(en);
       const resource = /\bmicrobes?\b/i.test(en.replace(TAGGED, ''));
-      if ((resource && !/микроб/i.test(ru)) || (resource && !tag && /бактери/i.test(ru))) {
+      // (…and the number agrees: «1 микроб», «2 микроба» — «1 микроба» and «2 микробов» stood on five cards of Venus.)
+      if ((resource && !/микроб/i.test(ru)) || (resource && !tag && /бактери/i.test(ru)) ||
+        (tag && !/бактери|био-метк|биологическ/i.test(ru)) || (tag && !resource && /микроб/i.test(ru)) || /(?<!\d)1 микроба|(?<!(?:до|из) )(?<!\d)[2-4] микробов/i.test(ru)) {
         wrong.push(`${en} => ${ru}`);
       }
     }

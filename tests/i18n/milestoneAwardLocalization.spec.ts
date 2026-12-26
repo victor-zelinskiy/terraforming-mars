@@ -90,7 +90,7 @@ const TAG_TERMS: ReadonlyArray<{tag: string, en: RegExp, ru: RegExp}> = [
   {tag: 'building', en: /\bbuilding\b/i, ru: /здани/i},
   {tag: 'city', en: /\bcity\b/i, ru: /город/i},
   {tag: 'plant', en: /\bplant\b/i, ru: /растени/i},
-  {tag: 'microbe', en: /\bmicrobe\b/i, ru: /микроб/i},
+  {tag: 'microbe', en: /\bmicrobe\b/i, ru: /бактери/i},
   {tag: 'animal', en: /\banimal\b/i, ru: /животн/i},
   {tag: 'science', en: /\bscience\b/i, ru: /наук/i},
   {tag: 'space', en: /\bspace\b/i, ru: /космос/i},
