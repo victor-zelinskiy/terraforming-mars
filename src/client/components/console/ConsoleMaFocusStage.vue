@@ -1,5 +1,6 @@
 <template>
   <div ref="root" class="con-mafocus"
+       :data-chip-receipt="heldView !== undefined ? '' : undefined"
        :class="['con-mafocus--' + kind, {
          'con-mafocus--committing': phase === 'committing',
          'con-mafocus--cere': ceremonyUp,

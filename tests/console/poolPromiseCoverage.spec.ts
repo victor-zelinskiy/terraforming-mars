@@ -44,7 +44,6 @@ const NOT_THE_VIEWERS: Readonly<Record<string, string>> = {
   'parliament/ConsoleParliamentSitting.vue': SITTING,
   'parliament/ConsoleParliamentSupportMode.vue': PLACES,
   'parliament/ConsoleParliamentTableAnswer.vue': 'places on the Agenda',
-  'parliament/ConsoleParliamentVoteMode.vue': PLACES,
   'parliament/ConsoleParliamentParties.vue': PLACES,
   'parliament/ConsolePartyPlaque.vue': PLACES,
   'parliament/ConsoleResolutionStatus.vue': 'a state and the next one, in words',

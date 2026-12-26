@@ -279,7 +279,7 @@
                   <template v-else>
                     <span>{{ $t('from the reserve') }}</span>
                     <span class="con-parl__info-src-sep" aria-hidden="true">·</span>
-                    <b class="con-parl__info-src-num">{{ voteInfo.vote.cost }}</b>
+                    <b class="con-parl__info-src-num" v-bind="votePricePromise">{{ voteInfo.vote.cost }}</b>
                     <i class="con-parl__info-src-mc resource_icon resource_icon--megacredits" aria-hidden="true"></i>
                   </template>
                 </span>
@@ -336,6 +336,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentModel} from '@/common/models/ParliamentModel';
 import {SelectPaymentModel, VotePaymentMeta} from '@/common/models/PlayerInputModel';
 import {PARLIAMENT_VOTE_COST, ReduxParty} from '@/common/parliament/ParliamentTypes';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import ConsoleInfluenceYield from '@/client/components/console/parliament/ConsoleInfluenceYield.vue';
 import ConsoleColonyLedger from '@/client/components/console/parliament/ConsoleColonyLedger.vue';
 import ConsoleTileGrant from '@/client/components/console/parliament/ConsoleTileGrant.vue';
@@ -782,6 +783,9 @@ const ctaCost = computed((): CtaCost => {
   }
   return {kind: 'cost', amount: votePayment.value?.cost ?? props.voteTile?.cost ?? PARLIAMENT_VOTE_COST};
 });
+/** …and the price as a PROMISE of this press (`poolPromise.ts`): while the vote is still the player's to send, and theirs to pay. */
+const votePricePromise = computed(() => promiseAttrs(flow.stage !== 'vote' || !props.canVoteNow || ctaCost.value.kind !== 'cost' ? undefined :
+  poolStep('megacredits', -ctaCost.value.amount)));
 /** A paid vote's BILL stands — the server's own marker, never a title (the vote mode hosts it). */
 const votePayment = computed((): VotePaymentMeta | undefined => {
   const wf = props.playerView.waitingFor;
