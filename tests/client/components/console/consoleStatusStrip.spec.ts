@@ -205,6 +205,27 @@ describe('ConsoleStatusStrip — the status pill stands while a phase lasts (its
     expect(w.findAll('.con-status__pstatus'), 'four pills').to.have.length(4);
     expect(w.findAll('[data-status-sizer]')).to.have.length(0);
   });
+
+  it('A CROWDED TABLE HAS ROOM FOR SO MANY WORDS (five seats — two, six — one): more act at once — a sitting — and the viewer alone says it, the others by a lit pill', () => {
+    const seated = (count: number, acting: ReadonlyArray<number>, me: number) => {
+      const seats = ['red', 'green', 'blue', 'yellow', 'purple', 'orange'].slice(0, count)
+        .map((color, i) => ({color, name: `P${i}`, actionsTakenThisRound: 0, isActive: acting.includes(i), isWaitingForInput: acting.includes(i)}));
+      const w = mount(ConsoleStatusStrip, {
+        global: {...globalConfig.global, stubs: {AnimatedMetricValue: true, ConsoleFlipValue: true, ConsoleProjectDeck: true}},
+        props: {playerView: {...view(), thisPlayer: seats[me], players: seats} as unknown as PlayerViewModel, attentionPending: false, attentionEngageMs: 5},
+      });
+      return w.findAll('.con-status__pstatus').map((pill) => [pill.classes().includes('con-status__pstatus--active'), pill.find('.con-status__pstatus-text').exists()]);
+    };
+    const lit = (rows: Array<Array<boolean>>) => rows.flatMap(([active], i) => active ? [i] : []);
+    const worded = (rows: Array<Array<boolean>>) => rows.flatMap(([, word], i) => word ? [i] : []);
+    const two = seated(6, [0, 5], 5);
+    expect([lit(two), worded(two)], 'both are lit, the viewer says the word').to.deep.equal([[0, 5], [5]]);
+    expect(worded(seated(6, [0], 5)), 'a lone actor keeps the word, whoever it is').to.deep.equal([0]);
+    expect(worded(seated(5, [0, 4], 4)), 'five seats have room for two').to.deep.equal([0, 4]);
+    const sitting = seated(5, [0, 1, 2, 3, 4], 2);
+    expect([lit(sitting), worded(sitting)], 'five in one sitting').to.deep.equal([[0, 1, 2, 3, 4], [2]]);
+    expect(worded(seated(4, [0, 1, 2, 3], 2)), 'four keep every word').to.deep.equal([0, 1, 2, 3]);
+  });
 });
 
 describe('ConsoleStatusStrip generation label', () => {
