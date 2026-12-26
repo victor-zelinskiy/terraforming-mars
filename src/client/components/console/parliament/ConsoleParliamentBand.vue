@@ -145,7 +145,7 @@
                 <span v-for="tile in chip.tiles" :key="tile.colony" class="con-band__track" :class="{'con-band__track--max': tile.atMax}"
                       data-parl-band-track :data-parl-band-track-colony="tile.colony" :data-parl-band-track-steps="tile.steps">
                   <span class="con-band__planet" :class="planetClass(tile.colony)" aria-hidden="true"></span>
-                  <span v-if="tile.atMax" class="con-band__text con-band__text--quiet">{{ $t('track at its maximum') }}</span>
+                  <span v-if="tile.atMax" class="con-band__text con-band__text--quiet" :data-text-short="$t('Max.')">{{ $t('track at its maximum') }}</span>
                   <template v-else>
                     <b class="con-band__num">{{ tile.before }}</b>
                     <span class="con-band__text con-band__text--dim">→</span>

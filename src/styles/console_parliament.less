@@ -1447,6 +1447,8 @@
        PROFILE rule:
          1  the inputs of a plate («1 + 2 + 2 + 2 →») — what made the result is the vote panel's and the dossier's; and a kicker
             that has a short form takes it («НАГРА…» of «Награда победителю голосования» — the crumb over the line says the rest);
+            …and so does a track that stood at its end («Макс.» beside its planet, for «трек на максимуме»: the sentence of the line
+            — «ВСЕ ТРЕКИ КОЛОНИЙ +2» — lost its end to it on 4K);
          2  a reaction's party name — its emblem says the party;
          3  what a WAIT means for the viewer («· Вас ещё могут спросить») — the bar's «Закрыть заседание» says it;
          4  the CAPTION of a seat («Победитель голосования» before its figure and its name — the verdict of a tie);
@@ -1462,6 +1464,11 @@
         flex-shrink: 0;
         font-size: 0;
         &::after { content: attr(data-kicker-short); font-size: var(--band-kicker-size, .74rem); }
+    }
+    &__line[data-band-fit]:not([data-band-fit="0"]) &__text[data-text-short] {
+        flex-shrink: 0;
+        font-size: 0;
+        &::after { content: attr(data-text-short); font-size: .76rem; }
     }
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in,
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in + .con-iyield__arrow { display: none; }
