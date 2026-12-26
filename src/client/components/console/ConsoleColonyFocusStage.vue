@@ -581,7 +581,7 @@
                     :data-colony-track-end="end.key">
                 <span v-if="trackFixedBenefit !== undefined" class="con-colfocus__trackread-fixed">
                   <BenefitGlyph :benefit="trackFixedBenefit" :idx="0" :cardResources="cardResourceKinds" />
-                  <span aria-hidden="true">+</span>
+                  <span v-if="!end.end.levy && end.end.quantity > 0" aria-hidden="true">+</span>
                 </span>
                 <b v-if="end.end.quantity > 1 || unitOnce || (end.end.levy && end.end.quantity > 0)"
                    :class="{'con-colfocus__trackread-qty--levy': end.end.levy}">{{ end.end.levy ? '−' : '' }}{{ end.end.quantity }}</b>

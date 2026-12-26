@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {actionDescTier, DESC_FIT_ATTR, fitDescTiers, nextDescTier, renderedDescTier, ROOMY_MAX_ROWS, roomyCaptions} from '@/client/console/descTier';
+import {actionDescTier, DESC_FIT_ATTR, fitDescTiers, groupDescTier, nextDescTier, renderedDescTier, ROOMY_MAX_ROWS, roomyCaptions} from '@/client/console/descTier';
 
 /*
  * THE CAPTION'S TIER, FITTED TO ITS COLUMN (PL-123). jsdom has no layout, so
@@ -91,6 +91,41 @@ describe('descTier — the ladder starts, the column decides (PL-123)', () => {
     const twoSteps = caption('brief', {brief: 3, regular: 3, dense: 3});
     fit(rootOf(fits, oneStep, twoSteps));
     expect([fits, oneStep, twoSteps].map((el) => renderedDescTier(el, PREFIX))).deep.eq(['brief', 'dense', 'dense']);
+  });
+
+  describe('the slots of one card stand on one rung', () => {
+    const PLANT = 'Потратьте 1 растение, чтобы получить 7 М€.';
+    const STEEL = 'Потратьте 1 сталь, чтобы получить 7 М€.';
+    const HEAT = 'Обменяйте 8 тепла на 1 РТ';
+
+    it('they start together: a rung above the densest, never above the largest', () => {
+      expect([PLANT, STEEL, HEAT].map(actionDescTier), 'the premise: three letters apart, two rungs').deep.eq(['dense', 'regular', 'brief']);
+      expect(groupDescTier([PLANT, STEEL])).eq('regular');
+      expect(groupDescTier([STEEL, HEAT])).eq('brief');
+      expect(groupDescTier([PLANT, HEAT])).eq('regular');
+      expect(groupDescTier([PLANT, PLANT]), 'both are dense').eq('dense');
+      expect(groupDescTier([HEAT]), 'a lone slot keeps its own').eq('brief');
+      expect(groupDescTier(['', HEAT]), 'a slot without words says nothing').eq('brief');
+      expect(groupDescTier([])).eq('dense');
+    });
+
+    it('…and step down together: what one of them cannot hold, neither keeps — another card\'s slot is not asked', () => {
+      const plate = (...els: Array<HTMLElement>) => {
+        const box = document.createElement('div');
+        box.className = 'plate';
+        els.forEach((el) => box.appendChild(el));
+        return box;
+      };
+      const [long, short, alone] = [caption('regular', {brief: 4, regular: 3, dense: 3}), caption('regular', {brief: 2, regular: 2, dense: 2}), caption('brief', {brief: 2, regular: 2, dense: 2})];
+      const root = rootOf(plate(long, short), plate(alone));
+      const fitGroups = () => fitDescTiers(root, {selector: `.${PREFIX}`, classPrefix: PREFIX, group: '.plate'});
+      fitGroups();
+      expect([long, short, alone].map((el) => renderedDescTier(el, PREFIX))).deep.eq(['dense', 'dense', 'brief']);
+      fitGroups();
+      expect([long, short, alone].map((el) => renderedDescTier(el, PREFIX)), 'the steady state').deep.eq(['dense', 'dense', 'brief']);
+      fit(root, true);
+      expect([long, short].map((el) => renderedDescTier(el, PREFIX)), 'without a group each has its own need').deep.eq(['dense', 'regular']);
+    });
   });
 
   it('a standing step stays without `regrow` (the steady state is one read); `regrow` lets a wider column grow it back', () => {

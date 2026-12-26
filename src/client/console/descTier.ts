@@ -61,6 +61,16 @@ export function actionDescTier(text: string): ActionDescTier {
 
 const TIERS: ReadonlyArray<ActionDescTier> = ['brief', 'regular', 'dense'];
 
+/**
+ * THE SLOTS OF ONE CARD READ AS EQUALS — «spend 1 plant» and «spend 1 steel», joined by an «or», stood at two sizes: three letters apart in length. The
+ * slots of a group start on ONE rung, a rung above the densest of them (never above the largest), and the column has the last word on all of them
+ * together (`DescFitOptions.group`).
+ */
+export function groupDescTier(texts: ReadonlyArray<string>): ActionDescTier {
+  const rungs = texts.filter((text) => text !== '').map((text) => TIERS.indexOf(actionDescTier(text)));
+  return rungs.length === 0 ? 'dense' : TIERS[Math.max(Math.min(...rungs), Math.max(...rungs) - (new Set(rungs).size > 1 ? 1 : 0))];
+}
+
 /** The rows of tiles that stand with their captions WHOLE (`roomyCaptions`) — on the couch's list, six lines each. */
 export const ROOMY_MAX_ROWS = 3;
 /**
@@ -101,6 +111,8 @@ export type DescFitOptions = {
   selector: string,
   /** Their ladder class prefix (`con-cardactions__desc` → `--brief` …). */
   classPrefix: string,
+  /** The box whose captions share one rung (a card's plate with its slots): what one of them steps down to, all of them do. */
+  group?: string,
   /**
    * Clear the previous steps first, so a WIDER column grows them back (a resize, a profile flip). Off in the
    * steady state: the host re-fits on every render, and a step only ever goes DOWN, so the common pass is one
@@ -134,9 +146,33 @@ export function fitDescTiers(root: HTMLElement | undefined | null, opts: DescFit
   for (let pass = 0; pass < TIERS.length - 1; pass++) {
     const over = captions.filter((el) => renderedDescTier(el, opts.classPrefix) !== 'dense' && clippedByClamp(el));
     if (over.length === 0) {
-      return;
+      break;
     }
     const steps = over.map((el) => nextDescTier(renderedDescTier(el, opts.classPrefix)));
     over.forEach((el, i) => el.setAttribute(DESC_FIT_ATTR, steps[i]));
+    shareRung(captions, opts);
+  }
+  shareRung(captions, opts);
+}
+
+/** Every caption of a group on the densest rung of the group (a reading of attributes: it asks the page for no layout). */
+function shareRung(captions: ReadonlyArray<HTMLElement>, opts: DescFitOptions): void {
+  if (opts.group === undefined) {
+    return;
+  }
+  const groups = new Map<Element, Array<HTMLElement>>();
+  for (const el of captions) {
+    const host = el.closest(opts.group);
+    if (host !== null) {
+      groups.set(host, [...(groups.get(host) ?? []), el]);
+    }
+  }
+  for (const slots of groups.values()) {
+    const rung = Math.max(...slots.map((el) => TIERS.indexOf(renderedDescTier(el, opts.classPrefix))));
+    for (const el of slots) {
+      if (TIERS.indexOf(renderedDescTier(el, opts.classPrefix)) !== rung) {
+        el.setAttribute(DESC_FIT_ATTR, TIERS[rung]);
+      }
+    }
   }
 }
