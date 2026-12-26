@@ -1,6 +1,7 @@
 import {Page} from './consoleTest';
 import {cinematicBeat, press, settle} from './consoleStart';
 import {nextPress, Scene} from './noveltyWalkPlan';
+import {GLYPH_SETS} from '../../src/client/gamepad/glyphSets';
 
 /*
  * THE WALK THAT LOOKS ROUND — a hand that has never seen this console: on every screen it presses what it has not pressed on such a
@@ -31,8 +32,11 @@ async function sceneOf(page: Page): Promise<Scene> {
   }
 }
 
+/** The control a drawn badge names: the pages of the suite wear the first set. */
+const CONTROL_OF: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(GLYPH_SETS.xbox).map(([control, {label}]) => [label, control]));
+
 function readScene(page: Page): Promise<Scene> {
-  return page.evaluate(() => {
+  return page.evaluate((controlOf) => {
     const word = (selector: string): string => (document.querySelector(selector)?.textContent ?? '').replace(/[\d\s]+/g, ' ').trim();
     const drawn = (el: Element): boolean => {
       const box = el.getBoundingClientRect();
@@ -48,13 +52,17 @@ function readScene(page: Page): Promise<Scene> {
     // (A dialog over the screen — the card viewer — is a screen of its own: the verbs are ITS, the bar under it answers nobody.)
     const dialog = Array.from(document.querySelectorAll('dialog[open]')).pop();
     const verbs = dialog === undefined ? '.con-cmdbar__cmd[data-cmd]:not(.con-cmdbar__cmd--disabled)' : '[data-cmd]';
+    // (…and most of the viewer's verbs name themselves by their BADGE alone: the source behind L3, the discard pile behind R3, the pages behind
+    //  the bumpers. A hand that read the hooks only never opened them — the census stood on none of the three.)
+    const badges = Array.from(dialog?.querySelectorAll('.con-zoom__cmd .gp-glyph, .con-zoom__swap .gp-glyph') ?? [])
+      .map((el) => ({control: controlOf[(el.textContent ?? '').trim()] ?? '', label: `${el.textContent} ${((el.parentElement?.querySelector('.con-zoom__swap-label') ?? el.parentElement)?.textContent ?? '').replace(/[\d\s/]+/g, ' ')}`.trim()}));
     return {
       kind: [word('.con-wshead__root'), word('.con-wshead__step'), word('.con-cmdbar__context'), ...(dialog === undefined ? [] : [dialog.classList[0]])].join(' › '),
       offers: Array.from((dialog ?? document).querySelectorAll(verbs))
-        .map((el) => ({control: el.getAttribute('data-cmd') ?? '', label: el.getAttribute('data-cmd-label') ?? ''})),
+        .map((el) => ({control: el.getAttribute('data-cmd') ?? '', label: el.getAttribute('data-cmd-label') ?? ''})).concat(badges),
       states: Array.from(states),
     };
-  });
+  }, CONTROL_OF);
 }
 
 /** Walk for `ms` (a table's share of the runner), standing still wherever the page draws something new. */

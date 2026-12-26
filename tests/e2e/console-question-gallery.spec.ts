@@ -78,7 +78,12 @@ async function openSheet(page: Page, card: string | undefined, what: string): Pr
     return;
   }
   await openCardActions(page);
-  const focused = () => page.evaluate(() => document.querySelector('.con-cardactions__tile--focused')?.getAttribute('data-action-card') ?? '');
+  // (A card of two actions is two tiles, and the one the rules keep shut answers no A: «Automated Convoys» without the energy of its first.)
+  const focused = () => page.evaluate(() => {
+    const tile = document.querySelector('.con-cardactions__tile--focused');
+    const open = !['rules', 'activated'].includes(tile?.getAttribute('data-action-verdict') ?? '');
+    return `${tile?.getAttribute('data-action-card') ?? ''}${open ? '' : ' (shut)'}`;
+  });
   const tiles = await page.locator('.con-cardactions__tile[data-action-card]').count();
   expect(await walkGrid(page, async () => await focused() === card, focused, tiles), `«${card}» is focused among the actions`).toBe(true);
   await openActionFocus(page);
