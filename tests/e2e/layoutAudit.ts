@@ -1246,6 +1246,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       if (c.shut === true || (paged !== '' && c.el.matches(paged)) || c.el.hasAttribute('data-whole-or-none')) {
         break;
       }
+      // (Its own shape is its own: a stamp turned on its corner is not «cut» by the outline it draws.)
+      if (c.el === el) {
+        continue;
+      }
       c.room.forEach((room, side) => {
         scrolled[side] ||= room > 1;
       });

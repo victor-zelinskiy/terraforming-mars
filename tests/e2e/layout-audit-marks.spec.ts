@@ -201,6 +201,7 @@ test('a panel cut by its stage is named, though none of its words is — one tha
   expect(await out(staged(`${centred} height: 260px`)), 'CONTROL — it fits').toEqual([]);
   expect(await out(staged('height: 340px', 'overflow-y: auto')), 'CONTROL — the list scrolls to its foot').toEqual([]);
   expect(await out(staged('position: absolute; left: 640px; top: 0; height: 200px')), 'CONTROL — a drawer put away').toEqual([]);
+  expect(await out(staged('position: absolute; left: 100px; top: 60px; height: 100px; transform: rotate(-12deg); clip-path: inset(0)')), 'CONTROL — a stamp turned on its corner').toEqual([]);
   // The frame around a list that scrolls: its edge is a hair inside the list's, and the row under the fold is the list's.
   expect(await out(`<!doctype html><html><body style="margin: 0"><div class="con-frame" style="position: relative; width: 600px; height: 300px; overflow: hidden">
     <div class="con-list" style="height: 304px; overflow-y: auto">${['a', 'b', 'c'].map((n) =>
