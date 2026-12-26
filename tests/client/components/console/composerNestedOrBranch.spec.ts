@@ -110,6 +110,44 @@ describe('ConsoleActionComposer — a nested-input or-branch', () => {
     w.unmount();
   });
 
+  it('pointed at ITSELF, the gain goes on from what the removal left: «1 → 2», never the «2 → 3» of another card\'s animal', async () => {
+    const own = {...PLAYER_VIEW.thisPlayer, tableau: [{name: 'Predators', resources: 2}]};
+    const view = {...PLAYER_VIEW, thisPlayer: own, players: [own, {color: 'red', name: 'victor', tableau: [{name: 'Birds', resources: 4}]}]};
+    const branch = {
+      ...predatorsPreview([]).branches[0],
+      effects: [
+        {direction: 'gain', icon: 'animal', amount: 1, current: 2, resulting: 3, note: 'on this card'}, {direction: 'gain', icon: 'vp', amount: 1, current: 2, resulting: 3},
+      ],
+      steps: [{
+        kind: 'input', amount: -1, cardResource: 'animal', vpBox: {'Birds': {from: 4, to: 3}, 'Predators': {from: 2, to: 1}},
+        input: {type: 'card', title: 'Select card to remove 1 animal', buttonLabel: 'Remove resource(s)', cards: [{name: 'Birds', resources: 4}, {name: 'Predators', resources: 2}], min: 1, max: 1},
+      }],
+    };
+    const w = factory({...predatorsPreview([]), branches: [branch]}, 'Predators', view);
+    await w.vm.$nextTick();
+    const vm = w.vm as any;
+    const gains = () => vm.heroGain.map((e: {current: number, resulting: number}) => `${e.current} → ${e.resulting}`);
+    expect(gains(), 'no target yet').to.deep.eq(['2 → 3', '2 → 3']);
+    vm.openChoice(vm.allChoices[0]);
+    await w.vm.$nextTick();
+    const seat = (name: string) => {
+      const owners = vm.playedTargetModel.owners as ReadonlyArray<{id: string, candidates: ReadonlyArray<{cardName: string}>}>;
+      const owner = owners.find((o) => o.candidates.some((c) => c.cardName === name))!;
+      vm.sub = {...vm.sub, focus: {ownerId: owner.id, index: owner.candidates.findIndex((c) => c.cardName === name)}};
+    };
+    seat('Birds');
+    await w.vm.$nextTick();
+    expect(gains(), 'the cursor on another card').to.deep.eq(['2 → 3', '2 → 3']);
+    seat('Predators');
+    await w.vm.$nextTick();
+    expect(gains(), 'the cursor on this very card').to.deep.eq(['1 → 2', '1 → 2']);
+    vm.confirmPlayedTarget();
+    await w.vm.$nextTick();
+    expect(vm.captured[0]).to.deep.eq({type: 'card', cards: ['Predators']});
+    expect(gains(), 'the answered target').to.deep.eq(['1 → 2', '1 → 2']);
+    w.unmount();
+  });
+
   it('picking it DESCENDS into the embedded played-target step and nests the answer', async () => {
     const w = factory(predatorsPreview([{name: 'Birds', resources: 4}]), 'Predators', viewWithOpponentCard('Birds', 4));
     await w.vm.$nextTick();

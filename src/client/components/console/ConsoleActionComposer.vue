@@ -1148,7 +1148,7 @@ import {buildOrItems, orItemResponse, nestedPickHostable, ConsoleOrItem} from '@
 import {TableTargetStand, isTableTargetStand, tableTargetBotStand, tableTargetCardPick, tableTargetOf} from '@/client/console/played/tableTargetZone';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, optionalPickInputOf} from '@/client/console/optionalChoice';
-import {effectsAfterPrice, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf, withPlayedCard} from '@/client/console/afterPrice';
+import {effectsAfterOwnTarget, effectsAfterPrice, OwnTargetMove, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf, withPlayedCard} from '@/client/console/afterPrice';
 import {paymentLanes, megacreditsAvailable, paymentCovers, paymentFromCounts, initialCounts, dialLaneCount, buildPaymentView, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow} from '@/client/console/paymentPlan';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
@@ -2900,7 +2900,26 @@ const heroGain = computed((): ReadonlyArray<ActionEffect> => {
   }
   // A gain over a pool this very action pays from counts on from what the price left — the dialled payment, then the cost
   // chips beside it.
-  return effectsAfterPrice([...heroCostLive.value, ...out], stockPrice.value).slice(heroCostLive.value.length);
+  return effectsAfterOwnTarget(effectsAfterPrice([...heroCostLive.value, ...out], stockPrice.value).slice(heroCostLive.value.length), takenFromItself.value);
+});
+/** What a removal of this press takes off the acting card ITSELF — the target under the cursor, or the answered one (Predators pointed at Predators). */
+const takenFromItself = computed((): OwnTargetMove | undefined => {
+  const name = heroCardName.value;
+  if (name === undefined) {
+    return undefined;
+  }
+  for (const c of allChoices.value) {
+    const step = stepOfChoice(props.preview, selectedBranch.value, c);
+    if (step?.kind !== 'input' || step.cardResource === undefined || (step.amount ?? 0) >= 0) {
+      continue;
+    }
+    const open = sub.value?.kind === 'playedTarget' && sub.value.choiceId === c.id ? sub.value : undefined;
+    const target = open === undefined ? playedTargetResults.value[c.id]?.cardName : playedTargetAt(open.focus, playedTargetModel.value?.owners ?? [])?.cardName;
+    if (target === name) {
+      return {icon: step.cardResource, amount: Math.abs(step.amount ?? 0), points: step.vpBox?.[name]};
+    }
+  }
+  return undefined;
 });
 /** A gain that waits for a CHECK is promised with its condition: «ВЫ ПОЛУЧИТЕ +1 в руку · 12 → 17» stood over an action that
  *  pays only when the revealed card fits — a miss pays nothing. */

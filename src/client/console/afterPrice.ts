@@ -113,6 +113,37 @@ export function effectsAfterPrice(effects: ReadonlyArray<ActionEffect>, price: S
   return changed ? out : effects;
 }
 
+/** What a step of this very press takes off the card that acts, when the player points at it. */
+export type OwnTargetMove = {icon: string, amount: number, points?: {from: number, to: number}};
+
+/**
+ * A CARD THAT TAKES FROM ITSELF PUTS BACK WHAT IT TOOK («remove 1 animal from ANY card and add it here» pointed at Predators): the server writes the gain
+ * over the count as it is now — it is the same for every other candidate — so «you will receive 2 → 3 · 2 → 3 VP» stood over a press that leaves the
+ * card at 2. The unit leaves first, and the gain goes on from there: «1 → 2», and its points from what the loss has left of them.
+ */
+export function effectsAfterOwnTarget(effects: ReadonlyArray<ActionEffect>, taken: OwnTargetMove | undefined): ReadonlyArray<ActionEffect> {
+  if (taken === undefined || !effects.some((e) => e.note === 'on this card' && e.icon === taken.icon && e.direction === 'gain')) {
+    return effects;
+  }
+  return effects.map((e): ActionEffect => {
+    if (e.direction !== 'gain' || e.current === undefined || e.resulting === undefined) {
+      return e;
+    }
+    if (e.note === 'on this card' && e.icon === taken.icon) {
+      return {...e, current: Math.max(0, e.current - taken.amount), resulting: Math.max(0, e.resulting - taken.amount), chained: true};
+    }
+    // (The points of the same count — counted again only where the gain brings back exactly what was taken: the card's two readings are then the
+    //  loss's own, in reverse.)
+    if (e.icon === 'vp' && e.host === undefined && taken.points !== undefined &&
+        effects.some((own) => own.note === 'on this card' && own.icon === taken.icon && own.amount === taken.amount)) {
+      const {note: _note, noteParams: _params, ...own} = e;
+      const {from, to} = taken.points;
+      return {...own, amount: from - to, current: to, resulting: from, chained: true};
+    }
+    return e;
+  });
+}
+
 /** The stock a later question of the same press stands on (the Venus spread's «current → resulting»). */
 export function stockAfterPrice(stock: Readonly<Partial<Record<string, number>>>, price: StockPrice): Partial<Record<string, number>> {
   return Object.fromEntries(Object.entries(stock).map(([key, value]) =>

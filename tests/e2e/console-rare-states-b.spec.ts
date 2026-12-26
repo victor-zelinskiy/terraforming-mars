@@ -444,12 +444,21 @@ test.describe('rare states · the target step', () => {
     await expectOffered(request, playerId, 'card', 'Predators');
     await openActionOf(page, 'Predators');
     await openTargetStep(page);
+    // Another card's animal lands on Predators: «2 → 3». Its OWN goes and comes back: the gain goes on from what the removal left.
+    const gains = page.locator('.con-composer__hero-side .con-composer__hero-chips');
     await walkToTarget(page, 'Birds');
+    await expect(gains, 'an animal of another card').toContainText(/2\s*→\s*3/);
     await expectDrawn(page, {'.con-ptsel__railwarn': 'the rail warns: this is your own card'});
     await look(page, 'the target step on a card of one\'s own');
     await openZoomViewer(page);
     await expectDrawn(page, {'[data-target-dossier] .con-tdossier__warn': 'the dossier warns too'});
     await look(page, 'the dossier of a card of one\'s own under attack');
+    expect(await pressUntilGone(page, 'Escape', '[data-target-dossier]', {tries: 3, settleMs: 900}), 'B closes the dossier').toBe(true);
+    const self = page.locator('[data-ptsel-self]');
+    expect(await walkGrid(page, async () => /--focused/.test(await self.getAttribute('class') ?? ''), () => target(page), 24), 'the cursor reached the acting card itself').toBe(true);
+    await expect(gains, 'its own animal: taken and put back').toContainText(/1\s*→\s*2/);
+    await expect(gains, 'nothing is promised over what the card holds').not.toContainText(/2\s*→\s*3/);
+    await look(page, 'the attack pointed at the acting card itself');
   });
 });
 
