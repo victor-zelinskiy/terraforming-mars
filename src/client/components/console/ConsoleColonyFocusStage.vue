@@ -727,7 +727,7 @@
                   <BenefitGlyph :benefit="nextBuildBenefit" :idx="0" :cardResources="cardResourceKinds" />
                 </span>
               </span>
-              <em v-if="buildReading !== undefined" data-unfold-late v-bind="promiseAttrs(poolPromise(buildReading.icon, buildReading.now, buildReading.then, buildReading.production))">{{ buildReading.now }} → {{ buildReading.then }}</em>
+              <em v-if="buildReading !== undefined" data-unfold-late v-bind="promiseAttrs(buildReading.chained ? poolStep(buildReading.icon, buildReading.then - buildReading.now, false, buildReading.then) : poolPromise(buildReading.icon, buildReading.now, buildReading.then, buildReading.production))">{{ buildReading.now }} → {{ buildReading.then }}</em>
             </div>
             <div v-else class="con-colfocus__muted" data-unfold-late>{{ $t('No placement bonus') }}</div>
             <!-- WHAT THE TABLE ANSWERS to the build — the berth's bonus AND the colony itself («when any colony is
@@ -847,7 +847,7 @@
  * back. The bar mirrors через consoleColoniesUi.
  */
 import {priceWithCosts, stockAfterPrice} from '@/client/console/afterPrice';
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {useResizeObserver} from '@vueuse/core';
@@ -1093,6 +1093,8 @@ type HeldView = {
   buildSlot: number,
   /** What the build was paid with (`placementContext.price`) — the prompt that said it is gone with the answer. */
   buildPrice?: StockPrice,
+  /** …and what the card that builds it was paid with. */
+  cardPrice?: StockPrice,
 };
 
 defineOptions({name: 'ConsoleColonyFocusStage'});
@@ -1140,6 +1142,8 @@ const props = defineProps({
   thisPlayer: {type: Object as PropType<PublicPlayerModel | undefined>, default: undefined},
   /** What the pick charges for a build (a standard project's price), by stock row. */
   duePrice: {type: Object as PropType<StockPrice | undefined>, default: undefined},
+  /** What the card behind a STAGED door takes from the stock with the same press (its composer showed it): the berth's bonus counts on from it. */
+  cardPrice: {type: Object as PropType<StockPrice | undefined>, default: undefined},
   viewerColor: {type: String as PropType<Color | undefined>, default: undefined},
   /** The viewer's versioned view — the R3 «Эффекты» layer asks the reacting seats' effect stats with it (PL-066). */
   statsView: {type: Object as PropType<VersionedView | undefined>, default: undefined},
@@ -2427,15 +2431,17 @@ const buildPrice = computed((): StockPrice => {
 const buildPayRows = computed(() => Object.entries(buildPrice.value).flatMap(([icon, amount]) => amount === undefined || amount <= 0 ? [] :
   [{icon, amount, iconClass: payIconClass(icon), now: receiptBase.value.stocks[icon]}]));
 /** The berth's bonus over a pool of the viewer's, «now → then» — counted from what the price has left of it. */
-const buildReading = computed((): {icon: string, now: number, then: number, production: boolean} | undefined => {
+const buildReading = computed((): {icon: string, now: number, then: number, production: boolean, chained: boolean} | undefined => {
   const {type, quantity, resource} = buildBenefitAt(metadata.value, nextBuildSlot.value);
   const production = type === ColonyBenefit.GAIN_PRODUCTION;
   if (resource === undefined || (!production && type !== ColonyBenefit.GAIN_RESOURCES)) {
     return undefined;
   }
   const base = (production ? receiptBase.value.production : receiptBase.value.stocks)[resource];
-  const now = base === undefined ? undefined : production ? base : base - (buildPrice.value[resource] ?? 0);
-  return now === undefined ? undefined : {icon: resource, now, then: now + quantity, production};
+  // (A card not yet paid takes its titanium with this very press: «1 → 4» on Triton stood over a stock that came to 3.)
+  const card = production ? 0 : (pinnedConfig.value !== undefined ? pinnedConfig.value.cardPrice : props.cardPrice)?.[resource] ?? 0;
+  const now = base === undefined ? undefined : production ? base : base - (buildPrice.value[resource] ?? 0) - card;
+  return now === undefined ? undefined : {icon: resource, now, then: now + quantity, production, chained: card > 0};
 });
 const outcome = computed((): {cost: Array<TradeOutcomeChip>, gains: Array<TradeOutcomeChip>} => {
   return tradeOutcome({
@@ -3316,6 +3322,7 @@ function pinConfig(): void {
     receipt: boundaryReceipt(),
     buildSlot: nextBuildSlot.value,
     ...(props.duePrice === undefined ? {} : {buildPrice: props.duePrice}),
+    ...(props.cardPrice === undefined ? {} : {cardPrice: props.cardPrice}),
   };
   pinnedConfig.value = heldView.value;
 }

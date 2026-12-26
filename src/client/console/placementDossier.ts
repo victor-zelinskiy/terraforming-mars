@@ -201,6 +201,8 @@ export type StagedPlayPlate = {
   flow: 'play' | 'action';
   /** The price the one POST charges, when the arm knows it (an amount and its icon). */
   price?: {amount: number, icon: string};
+  /** …and what that POST takes from the viewer's stock rows, unit by unit (`stockPriceOfBatch`): the cell's own readings stand on what it leaves. */
+  paid?: StockPrice;
 };
 
 export function stagedPlayPlate(opts: {
@@ -208,6 +210,7 @@ export function stagedPlayPlate(opts: {
   card: CardName | undefined,
   flow: 'play' | 'action' | 'law',
   receipt?: {amount: number, icon: string},
+  paid?: StockPrice,
 }): StagedPlayPlate | undefined {
   if (opts.card === undefined) {
     return undefined;
@@ -217,6 +220,7 @@ export function stagedPlayPlate(opts: {
     card: opts.card,
     flow,
     ...(opts.receipt !== undefined && opts.receipt.amount > 0 ? {price: {amount: opts.receipt.amount, icon: opts.receipt.icon}} : {}),
+    ...(opts.paid !== undefined && Object.keys(opts.paid).length > 0 ? {paid: opts.paid} : {}),
   };
 }
 

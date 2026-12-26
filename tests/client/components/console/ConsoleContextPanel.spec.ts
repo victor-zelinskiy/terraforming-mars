@@ -354,6 +354,21 @@ describe('ConsoleContextPanel', () => {
       expect(mountPanel({preview, info, selectedLegal: true}).findComponent(SourceDockStub).exists(), 'nobody asked').to.be.false;
     });
 
+    it('THE CELL COUNTS ON FROM WHAT THE PAYMENT LEAVES: a city of 21 M€ paid with one steel leaves 13 of 32 — never the 11 of its price alone', () => {
+      // (Domed Crater beside Tharsis Republic, the gallery of the presses, 2026-12-26: the panel said «11 → 14», the rail came to 16.)
+      const tharsis: BoardFact = {...oxygenGain, id: 'tharsis', title: 'M€', tableAnswer: true,
+        delta: {icon: 'megacredits', amount: 3, direction: 'gain', current: 32, resulting: 35}} as BoardFact;
+      const plate = {card: CardName.DOMED_CRATER, flow: 'play', price: {amount: 21, icon: 'megacredits'}};
+      const read = (stagedPlate: object | undefined) => {
+        const w = mountPanel({preview: {...preview, costFacts: [], immediateFacts: [tharsis]}, info, selectedLegal: true, stagedPlate});
+        const row = w.findAllComponents(ConsolePlacementFactRow).map((each) => each.props('row')).find((each) => each.key === 'tharsis');
+        return [row?.delta?.current, row?.delta?.resulting];
+      };
+      expect(read({...plate, paid: {megacredits: 19, steel: 1}})).to.deep.eq([13, 16]);
+      expect(read({...plate, paid: {megacredits: 21}}), 'paid in M€ alone').to.deep.eq([11, 14]);
+      expect(read(undefined), 'CONTROL — nothing is staged').to.deep.eq([32, 35]);
+    });
+
     it('a STANDARD PROJECT is paid for by the pick: its price stands by its name, a token per row it is paid from', () => {
       const sourceView = {kindKey: 'Standard project', inspectable: false};
       const due = mountPanel({preview, info, selectedLegal: true, sourceView, duePrice: {megacredits: 20, heat: 3}});

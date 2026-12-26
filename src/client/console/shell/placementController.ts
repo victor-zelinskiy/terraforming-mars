@@ -66,7 +66,7 @@ import {translateMessage, translateText} from '@/client/directives/i18n';
 import {AdmissionSignals, PromptSurface, promptAdmissionBlock, setConsolePlacementHeld} from '@/client/console/consolePromptAdmission';
 import {ScreenHandoffOptions, screenHandoffOwed, waitScreenOwedQuiet} from '@/client/console/screenHandoff';
 import {guardedAdmissionSignals} from '@/client/console/consoleForegroundWatchdog';
-import {stagedPlayState, stagedPinState, beginStagedPin, resolveStagedPinLanded, resolveStagedPinDropped, stagedPlayActive, stagedPlacementOf, stagedVoteOf, stagedColonyOf, armStagedPlay, clearStagedPlay} from '@/client/console/stagedPlay';
+import {stagedPlayState, stagedPinState, beginStagedPin, resolveStagedPinLanded, resolveStagedPinDropped, stagedPlayActive, stagedPlacementOf, stagedVoteOf, stagedColonyOf, stagedPaidOf, armStagedPlay, clearStagedPlay} from '@/client/console/stagedPlay';
 import type {StagedPlayArm} from '@/client/console/stagedPlay';
 import type {StagedPlacementModel} from '@/common/models/ActionPreviewModel';
 import {colonyTrackMoveFlow, playOwedColonyTrackMove} from '@/client/console/colonyTrade/colonyTrackMove';
@@ -542,7 +542,7 @@ export function createPlacementController(shell: PlacementPort) {
     if (placementStagedBar.value === undefined || arm === undefined) {
       return undefined;
     }
-    return stagedPlayPlate({card: arm.cardName, flow: arm.flow, receipt: arm.receipt});
+    return stagedPlayPlate({card: arm.cardName, flow: arm.flow, receipt: arm.receipt, paid: stagedPaidOf(arm)});
   });
 
   /** What a LIVE pay-on-commit prompt charges with the pick (a standard project's own price — `placementContext.price`). */

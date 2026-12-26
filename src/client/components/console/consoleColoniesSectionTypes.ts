@@ -56,6 +56,8 @@ export type ConsoleColonyPick = {
   buildProjected?: boolean,
   /** What the pick itself charges (`placementContext.price` — the standard project's own price, unpaid until a colony is chosen). */
   price?: StockPrice,
+  /** …and what the CARD behind a staged door takes with the same press (its payment, unit by unit). */
+  cardPrice?: StockPrice,
   /**
    * The pick is a STAGED door (TR07's staged colony): nothing is on the wire
    * yet — the stage's A is the PLAY's one submit and B walks one level back.

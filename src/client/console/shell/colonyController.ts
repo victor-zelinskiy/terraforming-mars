@@ -66,7 +66,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {MandatoryBeat, acknowledgeMandatoryBeat} from '@/client/console/consoleMandatoryGate';
 import {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {waitScreenHandoff} from '@/client/console/screenHandoff';
-import {stagedPlayState, stagedColonyOf, stagedStepHost, clearStagedPlay} from '@/client/console/stagedPlay';
+import {stagedPlayState, stagedColonyOf, stagedPaidOf, stagedStepHost, clearStagedPlay} from '@/client/console/stagedPlay';
 import type {StagedPlayArm} from '@/client/console/stagedPlay';
 import type {StagedColonyModel} from '@/common/models/ActionPreviewModel';
 import {clearColonyTrackMove, colonyTrackMoveAnswered, colonyTrackMoveFlow, playOwedColonyTrackMove, promiseColonyTrackMove} from '@/client/console/colonyTrade/colonyTrackMove';
@@ -348,7 +348,8 @@ export function createColonyController(shell: ColonyPort) {
       } : {}),
       ...(model.placementContext?.price !== undefined ? {price: model.placementContext.price} : {}),
       // …and whether it is the STAGED door (nothing on the wire yet) or a live server prompt.
-      ...(shell.playerView.waitingFor?.type !== 'colony' && stagedColonyModel.value !== undefined ? {staged: true} : {}),
+      ...(shell.playerView.waitingFor?.type !== 'colony' && stagedColonyModel.value !== undefined ?
+        {staged: true, ...(stagedPlayState.arm === undefined ? {} : {cardPrice: stagedPaidOf(stagedPlayState.arm)})} : {}),
       // A BOARD CELL asked for this colony (Terra Cimmeria's MSL Curiosity): the head names it — the source plate.
       ...(model.choiceContext?.source.kind === 'space' ? {cellGiver: {source: model.choiceContext.source, boardName: shell.game.gameOptions.boardName}} : {}),
     };
