@@ -46,6 +46,11 @@ export function noteShadow(cls: string, first: string): void {
   }
 }
 
+/** …and a judge LOOKED, with something in front of it to judge: «it said nothing» is told from «it never saw». */
+export function noteLooked(judge: string): void {
+  noteShadow(`looked/${judge}`, 'a look at rest');
+}
+
 export function shadowBook(): Record<string, ShadowRow> {
   return Object.fromEntries([...rows].map(([cls, row]) => [cls, {...row}]));
 }
