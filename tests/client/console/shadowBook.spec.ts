@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {noteShadow, resetShadowBook, shadowBook, shadowsWatched, watchShadows} from '@/client/console/supervisor/shadowBook';
+import {noteLooked, noteShadow, resetShadowBook, shadowBook, shadowsWatched, watchShadows} from '@/client/console/supervisor/shadowBook';
 
 /*
  * THE SHADOW BOOK (FREEZE ZERO, stage 9): a law of the screen that is still being measured counts its words, and prints none — a
@@ -34,6 +34,15 @@ describe('the shadow book', () => {
       'cursor/lost/gone/hand:browse': {n: 3, first: 'before the reload'}, 'crumb/broken/gone/hand:browse': {n: 1, first: 'a new one'},
     });
     expect(printed).to.equal(0);
+  });
+
+  it('a judge that looked and said nothing is told from one that never looked', () => {
+    noteLooked('crumb');
+    expect(shadowBook(), 'closed: nobody measures').to.deep.equal({});
+    watchShadows();
+    noteLooked('crumb');
+    noteLooked('crumb');
+    expect(shadowBook()).to.deep.equal({'looked/crumb': {n: 2, first: 'a look at rest'}});
   });
 
   it('it is bounded: a word that is another class every time cannot fill the page', () => {

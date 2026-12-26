@@ -42,7 +42,7 @@ import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supe
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 import {initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
-import {noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
+import {noteLooked, noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
@@ -695,8 +695,12 @@ export function createSupervisorController(shell: SupervisorPort) {
         flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null &&
         // (A look at the board from under the workspace: it recedes by opacity, by design.)
         boardPeekState.peek === undefined;
+      const cursors = readCursors(cursorRoot);
+      if (rest && cursors.painted > 0) {
+        noteLooked('cursor');
+      }
       const cursorLook = observeCursor(cursorSpell, {
-        ...readCursors(cursorRoot),
+        ...cursors,
         screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
         // (A screen owes a cursor where A would act on it: an empty list, a verdict to read offer none.)
         rest: rest && bar.some((verb) => verb.control === 'confirm' && verb.enabled),
@@ -708,8 +712,12 @@ export function createSupervisorController(shell: SupervisorPort) {
       //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past. A shadow too.
       const flowFrames = workspaceStackState.frames.slice(Math.max(0, workspaceStackState.frames.findLastIndex((frame) => frame.overlay)));
       const flowSurface = [...document.querySelectorAll(workspaceFrameSelector(flowFrames[0].kind))].at(-1);
+      const crumb = flowSurface === undefined ? {lines: 0, root: '', subject: '', stage: ''} : readCrumb(flowSurface);
+      if (rest && crumb.lines > 0) {
+        noteLooked('crumb');
+      }
       const crumbLook = observeCrumb(crumbSpell, {
-        ...(flowSurface === undefined ? {lines: 0, root: '', subject: '', stage: ''} : readCrumb(flowSurface)),
+        ...crumb,
         flow: `${flowFrames[0].kind}#${workspaceFrameStand(flowFrames[0].kind)}`, cls: `${flowFrames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
         committed: cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing', rest,
       });
@@ -723,6 +731,9 @@ export function createSupervisorController(shell: SupervisorPort) {
         ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', free: taskFor(shell.playerView) === undefined, rest,
       });
       landingSpell = landingLook.state;
+      if (rest && (cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing')) {
+        noteLooked('landing');
+      }
       if (landingLook.say !== undefined) {
         noteShadow(`landing/on-its-list/${landingLook.say.cls}`, `${landingLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
       }
@@ -736,6 +747,9 @@ export function createSupervisorController(shell: SupervisorPort) {
         })),
       });
       twinSpell = twinLook.state;
+      if (rest) {
+        noteLooked('twin');
+      }
       if (twinLook.say !== undefined) {
         noteShadow(`stage/twice/${twinLook.say.kind}`, twinLook.say.what);
       }
