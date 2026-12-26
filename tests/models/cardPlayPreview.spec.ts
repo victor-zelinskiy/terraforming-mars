@@ -1288,20 +1288,16 @@ describe('cardPlayPreview', () => {
       expect(reasons).to.include('Not enough to steal');
     });
 
-    it('Atmoscoop: a temperature/Venus OrOptions step BEFORE the +2 floater pick (defer order)', () => {
+    it('Atmoscoop: temperature OR Venus is two variants, the +2 floater pick a step of each', () => {
       const [/* game */, player] = testGame(2);
       player.playedCards.push(new Dirigibles()); // a floater-holding card → the +2 floater pick is offered
 
-      const branch = new Atmoscoop().cardPlayPreview(player).branches[0];
-      // The +2 floater "to a card" gain chip (from behavior).
-      expect(branch.effects.some((e) => e.note === 'to a card' && e.amount === 2)).is.true;
-      // Both global parameters open in a fresh game → a temp/Venus OrOptions step.
-      const orIdx = branch.steps.findIndex((s) => s.kind === 'input' && s.input.type === 'or');
-      const cardIdx = branch.steps.findIndex((s) => s.kind === 'input' && s.input.type === 'card');
-      expect(orIdx, 'a temp/Venus OrOptions step').is.greaterThan(-1);
-      expect(cardIdx, 'a floater pick step').is.greaterThan(-1);
-      // The parameter choice defers (DEFAULT) before the floater add (GAIN_*).
-      expect(orIdx).is.lessThan(cardIdx);
+      const branches = new Atmoscoop().cardPlayPreview(player).branches;
+      expect(branches.map((b) => b.index)).deep.eq([0, 1]);
+      for (const branch of branches) {
+        expect(branch.effects.some((e) => e.note === 'to a card' && e.amount === 2), 'the floaters\' chip').is.true;
+        expect(branch.steps.map((s) => s.kind === 'input' ? s.input.type : s.kind)).deep.eq(['card']);
+      }
     });
 
     it('SponsoredAcademies: −1 card / +3 cards chips + a discard hand pick (excludes itself)', () => {

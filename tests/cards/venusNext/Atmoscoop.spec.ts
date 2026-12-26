@@ -16,6 +16,7 @@ import {testGame} from '../../TestGame';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {cast} from '@/common/utils/utils';
 import {cardPlayPreview} from '../../../src/server/models/cardPlayPreview';
+import {playPreviewWithTableQuestions} from '../../../src/server/models/tableQuestions';
 import {addressVerdict} from '../../../src/common/inputs/preselectAddress';
 import {parkedBatchTailLength, replayBatch} from '../../../src/server/inputs/deferredInputBatch';
 import {InputResponse} from '../../../src/common/inputs/InputResponse';
@@ -169,6 +170,23 @@ describe('Atmoscoop', () => {
     });
   }
 
+  it('TWO VARIANTS where both parameters are open: each says what it raises, its rating and what the ruling Greens pay for it', () => {
+    [game, player] = testGame(2, {venusNextExtension: true, turmoilReduxExpansion: true, coloniesExtension: true});
+    player.playedCards.push(new Research(), new SearchForLife(), dirigibles);
+    player.megaCredits = 60;
+    expect(game.parliament?.rulingParty(), 'the premise').eq(PartyName.GREENS);
+    const preview = playPreviewWithTableQuestions(player, card);
+    expect(preview.branches.map((b) => [b.index, b.effects.map((e) => `${e.icon}:${e.amount}`).sort()])).deep.eq([
+      [0, ['floater:2', 'temperature:4', 'tr:2']], [1, ['floater:2', 'tr:2', 'venus:4']],
+    ]);
+    for (const pos of [0, 1]) {
+      const paid = (preview.forecast?.byBranch?.[pos] ?? []).filter((f) => f.source.name === PartyName.GREENS).flatMap((f) => f.effects ?? []);
+      expect(paid.map((e) => `${e.icon}:${e.amount}`), `variant ${pos}`).deep.eq(['megacredits:4']);
+    }
+    setTemperature(game, constants.MAX_TEMPERATURE);
+    expect(playPreviewWithTableQuestions(player, card).branches.map((b) => b.effects.map((e) => e.icon).sort()), 'one open parameter is no choice').deep.eq([['floater', 'tr', 'venus']]);
+  });
+
   describe('the Venus bonus PRE-SELECT behind the OR (PL-1505)', () => {
     function altTable(venus: number): [IGame, TestPlayer] {
       const [g, p] = testGame(1, {venusNextExtension: true, altVenusBoard: true});
@@ -179,10 +197,9 @@ describe('Atmoscoop', () => {
       p.titanium = 0;
       return [g, p];
     }
-    const bonusSteps = (p: TestPlayer) => cardPlayPreview(p, card).branches[0].steps.flatMap((s, i) => s.kind === 'venusBonus' ? [{s, i}] : []);
-    const orIndex = (p: TestPlayer) => cardPlayPreview(p, card).branches[0].steps.findIndex((s) => s.kind === 'input' && s.input.type === 'or');
+    const bonusSteps = (p: TestPlayer) => cardPlayPreview(p, card).branches[1].steps.flatMap((s, i) => s.kind === 'venusBonus' ? [{s, i}] : []);
 
-    it('the Venus OPTION earns the bonus: a CONDITIONAL step tied to that option, the bonus of the raise counted', () => {
+    it('the Venus VARIANT earns the bonus: a step of its own, the bonus of the raise counted — the temperature\'s has none', () => {
       const [, p] = altTable(16);
       const steps = bonusSteps(p);
       expect(steps).has.lengthOf(1);
@@ -190,7 +207,8 @@ describe('Atmoscoop', () => {
       if (step.kind !== 'venusBonus') {
         return;
       }
-      expect(step.when).deep.eq({step: orIndex(p), option: 1});
+      expect(step.when, 'the variant is the condition').is.undefined;
+      expect(cardPlayPreview(p, card).branches[0].steps.some((s) => s.kind === 'venusBonus')).is.false;
       expect(step.input.venusBonusPrompt).deep.include({kind: 'standard', baseCount: 2, step: {from: 16, to: 20}});
       expect(step.for).deep.eq({role: 'venusBonus', source: {kind: 'card', card: card.name}});
     });
