@@ -40,6 +40,34 @@ export function stockPriceOf(...payments: ReadonlyArray<ReadonlyArray<Pick<Payme
   return price;
 }
 
+/**
+ * What a composed batch takes from the stock — every payment it carries, unit by unit, as the server will read it. A staged pick (the cell, the
+ * colony, the resolution of a card not yet paid) knows its price as ONE sum in M€; a city of 21 M€ paid with one steel leaves 13 of 32, and
+ * the board read «11 → 14» beside it.
+ */
+export function stockPriceOfBatch(batch: ReadonlyArray<unknown>): StockPrice {
+  const price: Partial<Record<string, number>> = {};
+  const walk = (item: unknown): void => {
+    if (typeof item !== 'object' || item === null) {
+      return;
+    }
+    for (const [key, value] of Object.entries(item)) {
+      if (key !== 'payment' || typeof value !== 'object' || value === null) {
+        walk(value);
+        continue;
+      }
+      for (const [unit, used] of Object.entries(value)) {
+        const icon = ROW_OF_UNIT[unit];
+        if (icon !== undefined && typeof used === 'number' && used > 0) {
+          price[icon] = (price[icon] ?? 0) + used;
+        }
+      }
+    }
+  };
+  walk(batch);
+  return price;
+}
+
 /** The price with the cost chips stated beside it (an action that spends energy, a trade's fee and its printed loss). */
 export function priceWithCosts(price: StockPrice, costs: ReadonlyArray<{direction: 'cost' | 'gain', icon?: string, amount: number, production?: boolean, note?: string, host?: string}>): StockPrice {
   const out: Partial<Record<string, number>> = {...price};

@@ -581,8 +581,10 @@ const conversionIconClass = computed((): string => {
 const dossierSpace = computed((): string | undefined => props.preview?.space ?? props.info?.space);
 /** What the same press pays before the cell: the staged card's price (its plate), a standard project's, the plants of an exchange. */
 const pressPrice = computed((): StockPrice => {
-  const out: Partial<Record<string, number>> = {...props.duePrice};
-  for (const row of [props.stagedPlate?.price, props.conversion]) {
+  const plate = props.stagedPlate;
+  const out: Partial<Record<string, number>> = {...props.duePrice, ...plate?.paid};
+  // (The plate's one sum in M€ is a price, never what leaves the stock: steel and titanium pay a part of it.)
+  for (const row of [plate?.paid === undefined ? plate?.price : undefined, props.conversion]) {
     if (row !== undefined) {
       out[row.icon] = (out[row.icon] ?? 0) + row.amount;
     }

@@ -173,6 +173,19 @@ describe('ConsoleColonyFocusStage', () => {
     expect(refused.emitted('build-confirm'), 'a disabled act is never committed').to.eq(undefined);
   });
 
+  it('THE BERTH OF A CARD NOT YET PAID counts on from its payment: Triton\'s three titanium after the two the card takes', () => {
+    const [seat, rival] = players();
+    const read = (over: Record<string, unknown>) => {
+      const stage = mountStage({colony: luna({name: ColonyName.TRITON, colonies: []}), intent: 'build', actionAvailable: true, viewerColor: RED,
+        players: [{...seat, titanium: 2}, rival], thisPlayer: {...seat, titanium: 2}, ...over});
+      const bonus = stage.find('em[data-chip-pool="stock/titanium"]');
+      return [bonus.text(), bonus.attributes('data-chip-now')];
+    };
+    expect(read({cardPrice: {megacredits: 14, titanium: 2}}), 'its «now» is not the rail\'s: a step, checked by where it ends').to.deep.eq(['0 → 3', undefined]);
+    expect(read({cardPrice: {megacredits: 20}}), 'paid in M€ alone').to.deep.eq(['2 → 5', '2']);
+    expect(read({}), 'CONTROL — a live prompt').to.deep.eq(['2 → 5', '2']);
+  });
+
   it('the COMMIT BOUNDARY pins what the stage shows; a refused commit gives the door back', async () => {
     const stage = mountStage(tradeProps());
     stage.vm.holdPresentation();

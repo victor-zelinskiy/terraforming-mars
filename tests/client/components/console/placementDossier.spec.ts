@@ -675,6 +675,13 @@ describe('placementDossier', () => {
         expect(stagedPlayPlate({card: undefined, flow: 'play'}), 'a live pick has no plate').is.undefined;
       });
 
+      it('…and what the press takes from the stock rows, unit by unit: the plate names 21 M€, the cell counts on from what 19 and a steel leave', () => {
+        const plate = stagedPlayPlate({card: CardName.DOMED_CRATER, flow: 'play', receipt: {amount: 21, icon: 'megacredits'}, paid: {megacredits: 19, steel: 1}});
+        expect(plate?.price?.amount).eq(21);
+        expect(plate?.paid).deep.eq({megacredits: 19, steel: 1});
+        expect(stagedPlayPlate({card: CardName.DOMED_CRATER, flow: 'play', paid: {}})?.paid, 'a free play takes nothing').is.undefined;
+      });
+
       it("a law's play reads as a play; a blue card's action as an action", () => {
         expect(stagedPlayPlate({card: CardName.WILDLIFE_DOME, flow: 'law'})?.flow).eq('play');
         expect(stagedPlayPlate({card: CardName.AQUIFER_PUMPING, flow: 'action'})?.flow).eq('action');
