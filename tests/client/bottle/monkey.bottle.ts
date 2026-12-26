@@ -129,6 +129,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
       let status = 'passed';
       let coverageKeys: Array<string> = [];
       let coverage: ReturnType<ConsoleBottle['coverage']>;
+      let truth: ReturnType<ConsoleBottle['truth']> | undefined;
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
       let steps: Array<MonkeyStep> = [];
       let seats = 1;
@@ -184,6 +185,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
           coverage = {keys: [...new Set([...coverageKeys, ...covered.keys])].sort(), machines: covered.machines, frames: covered.frames, shadows: covered.shadows};
         }
         owner = bottle.servingOwner();
+        truth = bottle.truth();
         // THE STORIES OF THE WALK (stage 8): every page's book of this walk — the ones a reload replaced included —
         // read after the last word, filed beside the records (a walk with no tally is a walk whose book nobody read).
         stories = bottle.stories();
@@ -204,6 +206,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         file: 'monkey.bottle.ts', title: `monkey · ${fixture}`, retry: 0, status, records,
         ...(coverage !== undefined ? {coverage} : {}),
         ...(owner !== undefined ? {owner} : {}),
+        ...(truth !== undefined ? {truth} : {}),
         ...(stories !== undefined ? {stories} : {}),
         monkey: {seed, fixture, mode: MODE, layout: LAYOUT, landing: 'boot', duo: false, reload: RELOAD_EVERY !== undefined, hidden: AWAY_EVERY !== undefined, faults, left: left !== undefined, ...(left !== undefined ? {leave: left} : {}), presses: log.filter((l) => !l.startsWith('[')).length, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         walk: log.join(' '),
