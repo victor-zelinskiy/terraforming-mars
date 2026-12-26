@@ -55,6 +55,14 @@ export function systemChoice(kind: 'standardProject' | 'colony' | 'system', trig
   return {source: {kind}, trigger, mode};
 }
 
+/**
+ * A choice the HYDRONETWORK asks: a subsystem of the board — sourced to the system, never to the internal card that carries it (the player is
+ * not to know of one) — by its own name, so the console says who asks and not «game rule».
+ */
+export function hydronetworkChoice(trigger: string | Message): ChoiceContext {
+  return {source: {kind: 'system', name: 'Mars Hydronetwork'}, trigger, mode: 'effect-choice'};
+}
+
 /** A choice produced by a specific named card the caller knows by name (when the
  *  ICard instance isn't on hand, e.g. inside a shared deferred action). */
 export function namedCardEffect(card: CardName, isCorporation: boolean, trigger?: string | Message, mode: ChoiceContext['mode'] = 'optional-effect'): ChoiceContext {
