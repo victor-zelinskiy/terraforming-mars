@@ -57,7 +57,7 @@ describe('the colony trade tells its stories to the book (stage 8)', () => {
     expect(unbalanced(storyBookSnapshot().tally, storyBookSnapshot().open)).to.deep.eq([]);
   });
 
-  it('reduced motion owes no flight: nothing is said; the player\'s own fold for the board is planned', () => {
+  it('reduced motion owes no flight: nothing is said; nor of what the player folded away themselves', () => {
     colonyTradeState.reducedMotion = true;
     tradeCoversNotFlown('no-destination', 'x');
     trackGlideNotShown('x');
@@ -65,7 +65,8 @@ describe('the colony trade tells its stories to the book (stage 8)', () => {
     colonyTradeState.reducedMotion = false;
     workspaceStackState.parked = [{kind: 'colonies'}] as unknown as typeof workspaceStackState.parked;
     trackGlideNotShown('no standing visible track');
-    expect(causeOf(lines()[0], 'warn')?.tier).to.eq('planned');
+    expect(lines()).to.deep.eq([]);
+    expect(storyBookSnapshot().tally['scale:colony-track-glide']?.cut).to.eq(1);
   });
 
   it('a wave is one promise, and each of its ends has one word', () => {

@@ -46,6 +46,9 @@
  * due).
  *
  * ── A PAGE THAT DID NOT PAINT, A STAGE THE PLAYER KEPT COVERED ───────────────────────────────────────────────────────
+ * THE PLAYER WHO LEFT FOR A SCREEN OF THEIR OWN HAS SKIPPED WHAT WAS TO PLAY UNDER IT (the owner, 2026-12-26): the number is true when they
+ * come back, and nothing is replayed. With the proof below a teller's «not told» is their cut (`cut look`), in silence; a NET that fired
+ * under that screen still says its own line, planned.
  * An untold story is a DEFECT in every build. It is `planned` only by a proof the book reads itself over the story's
  * own window and writes into the line: the frame witness says the page did not give the motion its time
  * (`kernel/frameWitness.ts`), or the story's stage answers that the PLAYER's own screen stood over it at every look of
@@ -375,6 +378,8 @@ function forget(story: StoryRecord): void {
 // ── the page's verdict ──────────────────────────────────────────────────────────────────────────────────────────────
 
 type PageVerdict = {page: StoryPage, planned?: string};
+/** Their own screen stood over the story's stage for the whole of its owed life: they chose not to watch. */
+const SKIPPED_BY_PLAYER: StoryEnd = Object.freeze({is: 'cut', by: 'look'});
 
 /**
  * A measured class, a reason a page with no layout produces by itself, a world declared so: not judged. (A net's
@@ -768,6 +773,9 @@ class StoryRecord implements Story {
     if (verdict.page === 'blind') {
       return this.settle({is: 'blind', reason});
     }
+    if (verdict.page === 'cover' && net === undefined) {
+      return this.settle(SKIPPED_BY_PLAYER);
+    }
     const end: StoryEnd = {
       is: 'untold', reason, shown, page: verdict.page,
       ...(net !== undefined ? {net} : {}),
@@ -964,7 +972,7 @@ class StoryRecord implements Story {
     }
     const shown = this.shownIfUntold();
     const verdict = this.pageOf('host-gone');
-    this.ended = verdict.page === 'blind' ? {is: 'blind', reason: 'host-gone'} : {
+    this.ended = verdict.page === 'blind' ? {is: 'blind', reason: 'host-gone'} : verdict.page === 'cover' ? SKIPPED_BY_PLAYER : {
       is: 'untold', reason: 'host-gone', shown, page: verdict.page,
       ...(verdict.planned !== undefined ? {planned: verdict.planned} : {}),
     };
@@ -1042,7 +1050,7 @@ function doorPage(cls: StoryClass, reason: UntoldReason, stage: StoryStage | und
 function countDoor(cls: StoryClass, reason: UntoldReason, shown: StoryInstead, stage?: StoryStage, on?: StoryWaitedOn): PageVerdict {
   const verdict = doorPage(cls, reason, stage, on);
   countOpened(cls.id);
-  countEnd(cls.id, verdict.page === 'blind' ? {is: 'blind', reason} : {is: 'untold', reason, shown, page: verdict.page});
+  countEnd(cls.id, verdict.page === 'blind' ? {is: 'blind', reason} : verdict.page === 'cover' ? SKIPPED_BY_PLAYER : {is: 'untold', reason, shown, page: verdict.page});
   return verdict;
 }
 
@@ -1067,7 +1075,7 @@ export function declareStory(id: StoryId, traits: StoryTraits): StoryClass {
         return reason;
       }
       const verdict = countDoor(cls, reason, shown, opts?.stage);
-      if (verdict.page !== 'blind') {
+      if (verdict.page !== 'blind' && verdict.page !== 'cover') {
         console.warn(`[story] ${storyLine(id, reason, shown, describeUnits(unitsOf(opts?.units), what), verdict.planned)}`);
       }
       return reason;

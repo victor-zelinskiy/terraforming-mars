@@ -30,7 +30,6 @@ import {blockingHoldsPlaying} from '@/client/components/presentation/animationHo
 import {ACTION_MENU_NEXT_TITLE} from '@/common/inputs/actionMenuTitles';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {causeOf} from '@/common/diagnostics/cause';
 
 async function settle(): Promise<void> {
   await nextTick();
@@ -142,7 +141,7 @@ describe('ConsoleShell — the opening folded while «Фора»\'s gain is owed
     setFlowClock(undefined);
   });
 
-  it('B on the returning start with the gain still owed: the parked start STAYS the gain\'s stage — its end names the park, and only then the hold lets go and the frame drops', async () => {
+  it('B on the returning start with the gain still owed: the parked start STAYS the gain\'s stage — its end is the player\'s cut, and only then the hold lets go and the frame drops', async () => {
     // The generation-1 action menu, nothing of the opening on its ledgers: the opening is over by the server's word.
     const menu = fakePlayerViewModel({game: fakeGameModel({gameAge: 1}),
       waitingFor: {type: 'or', title: ACTION_MENU_NEXT_TITLE, options: []} as unknown as PlayerViewModel['waitingFor']});
@@ -177,10 +176,8 @@ describe('ConsoleShell — the opening folded while «Фора»\'s gain is owed
     stop();
     expect(seen[0], 'the press parked the start under the owed gain').to.equal('owed:parked');
     expect(seen.filter((state) => state === 'owed:gone'), `the gain's stage never vanishes while the gain is owed — what stood: ${seen.join(' → ')}`).to.deep.equal([]);
-    const stories = said.filter((line) => line.startsWith('[story]'));
-    expect(stories, `one end, naming the park — what stood: ${seen.join(' → ')}`).to.have.length(1);
-    expect(stories[0]).to.match(/^\[story\] untold token:start-bonus — covered, shown ticked — the player set the start workspace aside \(planned: /);
-    expect(causeOf(stories[0], 'warn')?.tier).to.equal('planned');
+    expect(said.filter((line) => line.startsWith('[story]')), `the player set the start aside: skipped by their choice — what stood: ${seen.join(' → ')}`).to.deep.equal([]);
+    expect(storyBookSnapshot().tally['token:start-bonus']?.cut, 'one end').to.equal(1);
     expect(storyBookSnapshot().open, 'the story is over').to.deep.equal({});
     // …and only then the hold lets go: the anchor dies, the park's rule drops the frame.
     expect(startSceneHeld(), 'the hold went after the gain').to.equal(false);

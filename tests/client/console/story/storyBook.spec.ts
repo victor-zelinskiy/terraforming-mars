@@ -131,17 +131,15 @@ describe('story book', () => {
       balanced('after a design and a tail');
     });
 
-    it('THE STAGE\'S OWN PROOF: the player\'s screen over it is planned — a stage that is open, or a proof that throws, is not', () => {
+    it('THE STAGE\'S OWN PROOF: under the player\'s screen it is their cut, in silence — a stage that is open, or a proof that throws, is a defect', () => {
       WAVE.untold('covered', 'ticked', 'the hand stood over the opening', {stage: {coveredByPlayer: () => 'hand'}});
-      expect(stories()[0]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening ' +
-        '(planned: the player\'s own screen stands over its stage — hand)');
-      expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:spec-wave/covered', tier: 'planned'});
+      expect(stories(), 'they left for a screen of their own: nothing is said').to.deep.eq([]);
       WAVE.untold('covered', 'ticked', 'a foreign surface', {stage: {coveredByPlayer: () => undefined}});
       WAVE.untold('covered', 'ticked', 'a proof that broke', {stage: {coveredByPlayer: () => {
         throw new Error('no stack');
       }}});
-      expect(stories().slice(1).map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['defect', 'defect']);
-      expect(book().tally['token:spec-wave'].untold, 'the cover is its own column').to.deep.eq({'covered@cover': 1, 'covered@painted': 2});
+      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['defect', 'defect']);
+      expect(book().tally['token:spec-wave']).to.deep.eq(count({opened: 3, cut: 1, untold: {'covered@painted': 2}}));
     });
 
     it('A PAGE THAT IS NOT PAINTING is the frame witness\'s word — planned, in its own column', () => {
@@ -671,9 +669,8 @@ describe('story book', () => {
       let cover: string | undefined = 'hand';
       const stage = {coveredByPlayer: () => cover};
       const covered = WAVE.open({stage});
-      expect(covered.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({is: 'untold', page: 'cover'});
-      expect(stories()[0]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening ' +
-        '(planned: the player\'s own screen stood over its stage at every look from the promise to the end — hand)');
+      expect(covered.untold('covered', 'ticked', 'the hand stood over the opening'), 'skipped by the player').to.deep.eq({is: 'cut', by: 'look'});
+      expect(stories()).to.deep.eq([]);
       // Open at the promise: the story could have been told before the player opened their screen.
       cover = undefined;
       const openAtFirst = WAVE.open({stage});
@@ -687,7 +684,7 @@ describe('story book', () => {
       const openAtLast = WAVE.open({stage});
       cover = undefined;
       expect(openAtLast.untold('ceiling', 'ticked', 'x')).to.deep.include({page: 'painted'});
-      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['planned', 'defect', 'defect', 'defect']);
+      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['defect', 'defect', 'defect']);
     });
 
     it('…and the cover is LOOKED AT over the whole owed life: a stage the player opened in between is no proof (law 23)', () => {
@@ -702,11 +699,11 @@ describe('story book', () => {
       clock.advance(2_000);
       expect(opened.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'painted'});
       expect(causeOf(stories()[0], 'warn')?.tier).to.eq('defect');
-      // Covered at every look: the player's own time, said with the cover it read.
+      // Covered at every look: the player's own time, and their cut.
       const kept = WAVE.open({stage});
       clock.advance(5_000);
-      expect(kept.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'cover'});
-      expect(causeOf(stories()[1], 'warn')?.tier).to.eq('planned');
+      expect(kept.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.eq({is: 'cut', by: 'look'});
+      expect(stories()).to.have.length(1);
       // The look is the story's own row of the wait table — and it ends with the story.
       const looked = WAVE.open({stage});
       expect(waitTable().filter((row) => row.owner === looked.scope.id).map((row) => row.what)).to.include(STORY_COVER_LOOK);
@@ -731,11 +728,8 @@ describe('story book', () => {
       clock.advance(500);
       waits = undefined;
       clock.advance(1_000);
-      expect(under.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({is: 'untold', page: 'cover'});
-      expect(stories()[0]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening ' +
-        '(planned: the player\'s own screen stood over its stage at every look of its owed life — beside the time it waited on ' +
-        'somebody else\'s: a scene of the same press holds the screen: tile-placement — hand)');
-      expect(causeOf(stories()[0], 'warn')).to.deep.include({cls: 'story/untold/token:spec-wave/covered', tier: 'planned'});
+      expect(under.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.eq({is: 'cut', by: 'look'});
+      expect(stories()).to.deep.eq([]);
       // ITS TURN CAME ON AN OPEN STAGE before the player's screen stood over it: the story could have been told — no proof.
       cover = undefined;
       waits = 'a scene of the same press holds the screen: tile-placement';
@@ -759,8 +753,9 @@ describe('story book', () => {
       expect(said.filter((line) => line.startsWith('[flow]') && line.includes('whose time the story waits on'))).to.have.length(1);
       expect(waitTable().filter((row) => row.owner === throwing.scope.id).map((row) => row.what)).to.not.include(STORY_COVER_LOOK);
       throwing.told(ownersWord());
-      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['planned', 'defect', 'defect']);
-      expect(book().tally['token:spec-wave'].untold).to.deep.eq({'covered@cover': 1, 'covered@painted': 2});
+      expect(stories().map((line) => causeOf(line, 'warn')?.tier)).to.deep.eq(['defect', 'defect']);
+      expect(book().tally['token:spec-wave'].untold).to.deep.eq({'covered@painted': 2});
+      expect(book().tally['token:spec-wave'].cut).to.eq(1);
     });
 
     /*
@@ -794,21 +789,20 @@ describe('story book', () => {
       expect(atOnce.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'painted'});
       expect(stories()[1]).to.eq('[story] untold token:spec-wave — covered, shown ticked — the hand stood over the opening — no proof of a cover: ' +
         'its stage stood open at the promise');
-      // A PROOF THAT STOOD says nothing of a look (its line is the planned one); a stage that never broke says nothing either.
+      // A PROOF THAT STOOD says nothing at all (the player's cut); a stage that never broke says nothing either.
       turn = {waits: 'a scene of the same press holds the screen: planet-focus'};
       const kept = WAVE.open({stage});
       clock.advance(500);
-      expect(kept.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.include({page: 'cover'});
-      expect(stories()[2]).to.not.include('no proof of a cover');
+      expect(kept.untold('covered', 'ticked', 'the hand stood over the opening')).to.deep.eq({is: 'cut', by: 'look'});
       const told = WAVE.open({stage});
       told.told(ownersWord());
-      expect(stories()).to.have.length(3);
+      expect(stories()).to.have.length(2);
       // …and a story that began to TELL lost its proof to its motion, not to a look: its line names no look.
       const telling = WAVE.open({stage});
       telling.telling();
       clock.advance(1_000);
       telling.untold('interrupted', 'snapped', 'killed mid-air');
-      expect(stories()[3]).to.eq('[story] untold token:spec-wave — interrupted, shown snapped — killed mid-air');
+      expect(stories()[2]).to.eq('[story] untold token:spec-wave — interrupted, shown snapped — killed mid-air');
       balanced('after the named looks');
     });
 
