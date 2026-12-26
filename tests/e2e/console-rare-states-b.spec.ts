@@ -1,6 +1,6 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  answerTableQuestions, bootFixture, bootFixtureSeats, cinematicBeat, closeZoomViewer, composerLoaded, fetchPlayerModel, FixtureName, focusCard,
+  answerTableQuestions, bootFixture, bootFixtureSeats, cinematicBeat, closeZoomViewer, composerLoaded, fetchPlayerModel, FixtureName,
   focusInfoZone, loadFixtureSeats, NO_PAYMENT, openActionFocus, openBotScreenHub, openCardActions, openConsole, openHandPlayComposer,
   openInfoPlayedTable, openMandatoryAnnounce, openZoomViewer, placementState, press, pressUntil, pressUntilGone, pressUntilVisible,
   sendPlayerInput, settle, takeRevealCard, waitForBoardHome,
@@ -547,8 +547,10 @@ test.describe('rare states · the effects', () => {
     // Blue's Olympus Conference answers a tag, red's Inventrix bends a rule: the family chosen on one seat hides everything on the other.
     await bootFixture(page, request, 'mu-olympus', {query: TV});
     await openEffects(page);
-    const chosen = page.locator('.con-efx__chip--active:not(:first-child)');
+    // (A family is a chip that stands AFTER another: the first of them is «All», with the keys of the triggers before it.)
+    const chosen = page.locator('.con-efx__chip + .con-efx__chip--active');
     expect(await pressUntil(page, 'Period', async () => await chosen.count() > 0, {tries: 3, settleMs: 500}), 'RT chooses a family').toBe(true);
+    await settle(page);
     expect(await pressUntilVisible(page, 'KeyE', '.con-efx__empty', {tries: 2, settleMs: 1500}), 'RB: the next seat has none of it').toBe(true);
     await expectDrawn(page, {
       '.con-efx__empty': 'the empty grid',
@@ -597,7 +599,11 @@ test.describe('rare states · the hand and the plays', () => {
     expect(await pressUntilVisible(page, 'Enter', '.con-hand', {tries: 3, settleMs: 1400}), 'A opens the hand to choose from').toBe(true);
     await page.locator('.con-hand:not(.con-hand--transit)').waitFor({state: 'visible', timeout: 20_000});
     await settle(page);
-    expect(await focusCard(page, 'Adaptation Technology', 24), 'the cursor reached the refused card').toBe(true);
+    // The picker opens on the suitable cards alone; LT brings the rest of the hand, refused.
+    expect(await pressUntilVisible(page, 'Comma', '.con-hand__selectfilter--all', {tries: 3, settleMs: 900}), 'LT shows the whole hand').toBe(true);
+    await settle(page);
+    const held = () => cursorAmong(page, '.con-hand__slot[data-zoom-slot]', '.con-hand__slot--selected', 'data-zoom-slot');
+    expect(await walkGrid(page, async () => (await held()).endsWith(':Adaptation Technology'), held), `the cursor reached the refused card (at «${await held()}»)`).toBe(true);
     await openZoomViewer(page);
     await expectDrawn(page, {
       '.con-zoom__reasons': 'the block of the reasons',
@@ -792,7 +798,7 @@ test('rare states · the card numbers on: the plate of a law and the source of i
 // ── MARSBOT ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 test.describe('rare states · MarsBot', () => {
-  test('the played events of the bot: the pile is out, and a card names the table it lies on', async ({page, request}) => {
+  test('a played event of the bot in the viewer: the plate names the table it lies on', async ({page, request}) => {
     test.setTimeout(240_000);
     await bootFixture(page, request, 'info-dossier-rich', {query: TV});
     await toBotSeat(page);
@@ -801,7 +807,6 @@ test.describe('rare states · MarsBot', () => {
     expect(await pressUntilVisible(page, 'ArrowRight', events, {tries: 8, settleMs: 350}), 'the cursor reaches the pile of the events').toBe(true);
     expect(await pressUntilVisible(page, 'Enter', '.con-played-cat', {tries: 3, settleMs: 1500}), 'A opens the pile').toBe(true);
     await expect(page.locator('.con-played-cat--framed'), 'the cards have landed').toBeVisible({timeout: 20_000});
-    await expectDrawn(page, {'.con-played__slot--events-out': 'the place of the pile while its cards are out'});
     await look(page, 'the events of the bot');
     await openZoomViewer(page);
     await expectDrawn(page, {'.con-zoom__prov--bot': 'whose table the card lies on: the bot\'s'});

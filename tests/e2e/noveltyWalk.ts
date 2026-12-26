@@ -65,13 +65,31 @@ function readScene(page: Page): Promise<Scene> {
   }, CONTROL_OF);
 }
 
+/**
+ * A DOSSIER THAT GOES ON UNDER THE FOLD IS READ TO ITS END. A player turns it with the stick, and the keyboard has none: the lower half of every
+ * overflowing panel stood on no pass's screen. The panel is moved as the stick moves it (`stickScrollBy`), looked at, and led back.
+ */
+async function readUnderTheFold(page: Page, what: string): Promise<void> {
+  const panel = page.locator('.con-inspector--more').first();
+  await panel.evaluate((el) => el.scrollBy({top: el.scrollHeight, behavior: 'auto'}), undefined, {timeout: 3_000}).catch(() => undefined);
+  await settle(page, {timeoutMs: 8_000}).catch(() => undefined);
+  await cinematicBeat(page, 1_500, `${what}: the dossier under its fold — the census reads a screen at rest`);
+  await page.locator('.con-inspector--scrolled').first().evaluate((el) => el.scrollTo({top: 0, behavior: 'auto'}), undefined, {timeout: 3_000}).catch(() => undefined);
+}
+
 /** Walk for `ms` (a table's share of the runner), standing still wherever the page draws something new. */
 export async function noveltyWalk(page: Page, memory: WalkMemory, what: string, ms: number): Promise<{presses: number, looks: number}> {
   const end = Date.now() + ms;
   let presses = 0;
   let looks = 0;
+  let turned = false;
   while (Date.now() < end) {
     let scene = await sceneOf(page);
+    if (!turned && scene.states.includes('con-inspector--more')) {
+      turned = true; // (once a table: the next one has a dossier of its own)
+      await readUnderTheFold(page, what);
+      looks++;
+    }
     if (scene.states.some((state) => !memory.stood.has(state))) {
       await settle(page, {timeoutMs: 8_000}).catch(() => undefined);
       await cinematicBeat(page, 1_500, `${what}: a state nobody has stood on — the census reads a screen at rest`);
