@@ -126,6 +126,8 @@ const stateLabel = computed((): string => {
   switch (props.mission.state) {
   case 'committed': return 'Mission complete';
   case 'active': return 'Mission in progress';
+  // (The card's own word — `CampaignMissionCard`: the route said «next mission», its dossier «ahead».)
+  case 'ready': return props.mission.isCurrent ? 'Next mission' : 'Ahead';
   default: return 'Ahead';
   }
 });
