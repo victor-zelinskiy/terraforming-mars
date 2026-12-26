@@ -65,6 +65,8 @@
     <!-- RAW_STRING is intentionally untranslated; everything else (incl.
          STRING, SPACE_BONUS) gets a translation pass like the legacy UI. -->
     <span v-else-if="token.type === LogMessageDataType.RAW_STRING" class="journal-em">{{ token.value }}</span>
+    <!-- A STRING may be a card resource's own name: «Microbe» there is the cube, never the tag of the same word. -->
+    <span v-else-if="token.type === LogMessageDataType.STRING" class="journal-em">{{ translateResource(String(token.value)) }}</span>
     <span v-else class="journal-em" v-i18n>{{ token.value }}</span>
     <span v-if="tail !== ''" class="journal-text" data-token-tail>{{ tail }}</span>
   </span>
@@ -79,6 +81,7 @@
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {computed, PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
+import {translateResource} from '@/client/directives/i18n';
 import {vI18n} from '@/client/directives/vDirectives';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
