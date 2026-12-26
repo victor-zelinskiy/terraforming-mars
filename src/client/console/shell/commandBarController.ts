@@ -34,7 +34,7 @@ import {consoleStartUi} from '@/client/console/consoleStartUi';
 import {panelCommands} from '@/client/console/consolePanelUi';
 import {consoleActionComposerUi} from '@/client/console/consoleActionComposerUi';
 import {focusKicker} from '@/client/console/consoleActionFlow';
-import {effectForecastOpen, forecastExplorerUi, forecastStageText} from '@/client/console/consoleEffectForecast';
+import {effectForecastOpen, forecastBarText, forecastExplorerUi} from '@/client/console/consoleEffectForecast';
 import {forecastLayerAvailable} from '@/client/console/effectForecastModel';
 import {armedEffectsOf} from '@/client/console/armedEffects';
 import {PresentedArmedEffect, presentedArmedEffects} from '@/client/console/armedEffectFlight';
@@ -497,7 +497,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       // the breadcrumb above already says which workspace and which card, and
       // repeating that in the footer is the duplication the one-bar rule
       // exists to prevent. Standalone (no descent) it still names itself.
-      return shell.handStage !== undefined ? shell.handStage.name : 'Play project card';
+      return shell.handStage !== undefined ? shell.handStage.bar ?? shell.handStage.name : 'Play project card';
     }
     if (shell.corpFirstActionOpen) {
       return 'First action';
@@ -511,7 +511,7 @@ export function createCommandBarController(shell: CommandBarPort) {
     if (consoleState.confirm !== undefined) {
       // The R3 «Эффекты» layer is a level INSIDE the confirm: the context gains «· ЭФФЕКТЫ» (+ the source card at
       // its detail) — a composed, pre-translated string (PL-394).
-      return forecastStageText('confirm', 'Confirmation') ?? 'Confirmation';
+      return forecastBarText('confirm', 'Confirmation') ?? 'Confirmation';
     }
     if (shell.journalPanelVisible) {
       return 'Journal';
@@ -551,9 +551,8 @@ export function createCommandBarController(shell: CommandBarPort) {
       // A SENT action with no outcome stage of its own reads «Выполнение» here exactly as in the crumb (PL-062).
       const phase = focusKicker(consoleActionComposerUi.revealClaim !== '' ? 'reveal' :
         consoleActionComposerUi.executing ? 'executing' : 'setup');
-      // The composer's R3 «Эффекты» layer — one voice with the crumb's
-      // composed tail (pre-translated; `$t` passes an unknown key through).
-      return forecastStageText('action', phase) ?? phase;
+      // The composer's R3 «Эффекты» layer — the crumb's composed tail without its source (pre-translated; `$t` passes an unknown key through).
+      return forecastBarText('action', phase) ?? phase;
     }
     // A SHEET standing INSIDE a section that yielded its scene (the
     // Parliament's door into the action workspace — Turmoil Redux): the bar

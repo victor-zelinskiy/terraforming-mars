@@ -97,6 +97,8 @@ export type ConsoleHandStage = {
   subject: string,
   /** The step's own name (i18n key), handed UP by the embedded surface. */
   name: string,
+  /** The same place as the command bar says it — without the source of an effect under its dossier (`forecastBarText`); absent = `name`. */
+  bar?: string,
   /** Past the commit boundary — the stage marker goes amber. */
   committed: boolean,
   /**

@@ -10,7 +10,8 @@ import * as path from 'path';
  * with an ellipsis on three of them it kept a stump of each — «⚡ В… [art] Эксперты-экологи [ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ] Т… до
  * следующего розыгрыша» (2026-12-12). So the members that give room give ALL of it (`.con-whole-or-none()`: whole, or not
  * drawn): the formula first — it repeats the plate in words — the kicker after it, by the grow weight. Whose effect it is
- * and what it does are rigid. The kicker and the formula are the only words of the strip that may be missing.
+ * and what it does are never missing: rigid, they ran 207 px out of the frame beside a filter of ten tags (2026-12-26), so the name
+ * breaks onto the pill's second line, then the struck plate does, then the picture narrows (`.con-takes-room()`).
  *
  * What a browser shows is the contract's (`console-wg-play-from-hand.spec.ts` asks the audit of the hand's head).
  */
@@ -49,14 +50,20 @@ describe('the armed strip never cuts a member: what gives room is whole or is no
     expect(plate.trimEnd(), 'and it is closed before the formula').to.match(/<\/template> <\/span> <span v-if="formulas !== ''" class="$/);
   });
 
-  it('the plate, the badge and the source are rigid — they are what the line is for', () => {
-    for (const member of ['&__badge', '&__struck', '&__source', '&__effect']) {
+  it('the badge is rigid; the name, the struck plate and the picture are never left out — each gives room in its turn, between its words', () => {
+    for (const member of ['&__badge', '&__spark']) {
       expect(rule(sheet, member), member).to.match(/flex:\s*0 0 auto;/);
     }
+    const weight = (member: string): number => Number(/\.con-takes-room\((\d+)\);/.exec(rule(sheet, member))?.[1]);
+    expect(weight('&__art'), 'the picture takes its room first: it is the last to give it').to.be.greaterThan(100 * weight('&__effect'));
+    expect(weight('&__effect')).to.be.greaterThan(100 * weight('&__source'));
+    expect(weight('&__source'), '…and the kicker gives all of its own before the name breaks').to.be.greaterThan(100);
+    const mixin = sheet.slice(sheet.indexOf('.con-takes-room(@grow)'), sheet.indexOf('\n}', sheet.indexOf('.con-takes-room(@grow)')));
+    expect(mixin).to.match(/flex:\s*@grow 1 0;/).and.to.match(/min-width:\s*min-content;/).and.to.match(/max-width:\s*max-content;/).and.to.match(/white-space:\s*normal;/);
   });
 
   it('the formula gives its room first, the kicker after it — and no member keeps a stump', () => {
-    expect(wholeOrNone(sheet)).to.deep.equal(['kicker 1000', 'formula 1']);
+    expect(wholeOrNone(sheet)).to.deep.equal(['kicker 1', 'formula 1']);
     const strip = sheet.slice(sheet.indexOf('\n.con-armed {'), sheet.indexOf('\n}', sheet.indexOf('\n.con-armed {')));
     expect(strip).to.not.match(/text-overflow:\s*ellipsis/);
   });
