@@ -2192,6 +2192,12 @@ export function transferHomePainted(spec: ResourceTransferSpec): boolean {
   return targetPointFor(spec) !== undefined;
 }
 
+/** …and if not, is it THERE and only faded — an interface on its way back in (or out), a moment from being a place? */
+export function transferHomeFading(spec: ResourceTransferSpec): boolean {
+  const skipped: Array<SkippedEnd> = [];
+  return targetPointFor(spec, skipped) === undefined && skipped.some((s) => !s.verdict.visible && s.verdict.why === 'faded');
+}
+
 /** Say it once per run in a dev build: an end the player would have seen a token come from / go to nothing for. */
 function warnCoveredEnds(skipped: ReadonlyArray<SkippedEnd>, end: 'source' | 'destination'): void {
   const covered = coveredEnds(skipped);

@@ -8,7 +8,7 @@
  * scene whose surface folded); a cut kills no token, and it lands all the same. So the units and the close hang on the
  * flight alone — a host hands its own callbacks in as it always did, and they stay the host's to guard.
  */
-import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomePainted} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomeFading, transferHomePainted} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
 import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -48,6 +48,15 @@ function veiled(run: ResourceTransferRun): boolean {
     document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_LOOK_SELECTOR}`) !== null && run.specs.some((spec) => !transferHomePainted(spec));
 }
 
+/**
+ * …or a home STANDS and is only faded: the interface is coming back (the terraformed ceremony's return is a transition the page starts
+ * when it paints, and its flag a beat of the clock — on a page that dropped 690 ms the flag was down and the rail at half its ink:
+ * the last step's rating had nowhere to land, CI's E2E 51885217601). The same short wait; a home that stays away is said so.
+ */
+function fading(run: ResourceTransferRun): boolean {
+  return run.destination === undefined && run.destinationOf === undefined && run.specs.some(transferHomeFading);
+}
+
 /** …and it is the PLAYER's own: a view they opened to read (`PLAYER_LOOK_SELECTOR`), never a plate of the game. */
 function underPlayersLook(run: ResourceTransferRun): boolean {
   return veiled(run) && document.querySelector(PLAYER_LOOK_SELECTOR) !== null;
@@ -60,7 +69,7 @@ function underPlayersLook(run: ResourceTransferRun): boolean {
  * wide pass left untold (CI 51839136792) had left under a card the player was glancing at.
  */
 async function lookLifted(run: ResourceTransferRun): Promise<void> {
-  for (let ms = 0; veiled(run) && ms < (underPlayersLook(run) ? LOOK_PATIENCE_MS : motionCeilingMs(VEIL_LIFT_MS)); ms += VEIL_LOOK_MS) {
+  for (let ms = 0; (veiled(run) || fading(run)) && ms < (underPlayersLook(run) ? LOOK_PATIENCE_MS : motionCeilingMs(VEIL_LIFT_MS)); ms += VEIL_LOOK_MS) {
     if (!await consoleSessionScope().sleep(VEIL_LOOK_MS)) {
       return;
     }
@@ -94,7 +103,7 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
     return;
   }
   // (Asked first: with no look over the rail the tokens leave in the caller's own step, as they always did.)
-  if (veiled(run)) {
+  if (veiled(run) || fading(run)) {
     await lookLifted(run);
   }
   const units = waveUnits(story, run.specs, subject);
