@@ -113,7 +113,7 @@ describe('the census\'s coverage map', () => {
     const {declaredState} = await import('../../scripts/ci/censusCoverage.mjs' as string) as {declaredState(state: string): string | undefined};
     expect(['con-stdp__card--pressing', 'con-hydro__landflash', 'con-parl--warm', 'con-status__pstatus-sizer-text'].map((state) => declaredState(state)))
       .to.deep.equal(['beat', 'beat', 'aside', 'mirror']);
-    expect(['con-colcity--landed', 'con-parl__place--void', 'con-task__buysum-detail', 'con-hydro__landing', 'con-x--pressing-hint'].map((state) => declaredState(state)))
+    expect(['con-x--landed', 'con-x__place--void', 'con-task__buysum-detail', 'con-hydro__landing', 'con-x--pressing-hint'].map((state) => declaredState(state)))
       .to.deep.equal([undefined, undefined, undefined, undefined, undefined]);
   });
 
@@ -127,8 +127,10 @@ describe('the census\'s coverage map', () => {
     expect(declaredState('con-ptsel__tab--active')).to.equal('deck');
     expect([false, true].map((handheld) => planPlayedTargetLayout({owners: crowd, availW: 1500, ui: 1, handheld}).mode), 'the couch · the Deck').to.deep.equal(['board', 'tabs']);
     // A lone received card as the fullscreen viewer: declared for as long as its switch is off.
-    expect(['con-reveal--headless', 'con-zoom__count', 'con-zoom__count-num', 'con-zoom__swap--static'].map((state) => declaredState(state))).to.deep.equal(Array(4).fill('unreachable'));
-    expect(declaredState('con-zoom__swap'), 'the swap itself is a state of the game').to.equal(undefined);
+    // (Its two bridges too — the L3 swap with the source and the verb over a card already received: `singleSwapBridge` · `singleReceiveBridge`.)
+    expect(['con-reveal--headless', 'con-zoom__count', 'con-zoom__count-num', 'con-zoom__swap--static', 'con-zoom__swap', 'con-zoom__swap-name', 'con-zoom__status--received']
+      .map((state) => declaredState(state))).to.deep.equal(Array(7).fill('unreachable'));
+    expect(['con-zoom__status', 'con-zoom__status--source', 'con-zoom__prov'].map((state) => declaredState(state)), 'the viewer\'s own states stay a worklist').to.deep.equal([undefined, undefined, undefined]);
     expect(readFileSync('src/client/console/consoleRevealPresentation.ts', 'utf8')).to.match(/^export const LONE_REWARD_CARD_FULLSCREEN = false;$/m);
     // THE REASON ITSELF: a rule of the creator that turns the initial draft on makes these screens a worklist, not an exception.
     expect(readFileSync('src/client/components/create/defaultCreateGameModel.ts', 'utf8')).to.match(/\binitialDraft: false\b/);
