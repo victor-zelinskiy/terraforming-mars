@@ -9540,10 +9540,11 @@ html.con-section-leaving .con-strat {
         min-height: 0;
     }
     &__result-stagerow {
-        display: flex;
-        align-items: center;
+        display: grid;
+        /* (The longest stage name — «Орбитальные контракты» — and what every stage gave, in one column under one another.) */
+        grid-template-columns: 12rem minmax(0, 1fr);
+        align-items: baseline;
         gap: .6rem 1rem;
-        flex-wrap: wrap;
         padding: .3rem .6rem;
         border-radius: .5rem;
         background: rgba(12, 20, 30, 0.42);
@@ -9551,11 +9552,11 @@ html.con-section-leaving .con-strat {
     &__result-stagerow--excl {
         opacity: .75;
     }
+    &__result-what { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem 1rem; min-width: 0; }
     &__result-stagename {
         display: inline-flex;
         align-items: baseline;
         gap: .4rem;
-        min-width: 12rem; /* the longest stage name («Орбитальные контракты») — the deltas of every row start on ONE line */
         font-size: .8rem;
         color: @con-text-dim;
         b { color: @con-text; font-size: .85rem; }
