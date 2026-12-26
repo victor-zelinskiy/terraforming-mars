@@ -649,6 +649,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
    * such a pair is met (the page's fixed boxes, once a read).
    */
   let pageVeils: Array<{el: Element, z: number}> | undefined;
+  const modals = Array.from(document.getElementsByTagName('dialog')).filter((d) => d.open && d.matches(':modal'));
   const zOf = (el: Element): number => (el === document.body ? 0 : (parseInt(getComputedStyle(el).zIndex, 10) || 0));
   const veiledUnderModal = (upper: Element, lower: Element): boolean => {
     const dialog = upper.closest('dialog');
@@ -774,6 +775,13 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       // of the words after it, the box of the two lines taking the chip in — the screen census, 2026-12-08.)
       const seen: Box = m.clip === undefined ? ink : meet(ink, m.clip);
       if (seen[2] < 6 || seen[3] < 6) {
+        continue;
+      }
+      // (UNDER A MODAL'S VEIL. The page a modal dialog stands over is inert, and no point's stack lists it or the veil: «Выбрать» of a command
+      //  bar gone dim under the card viewer was read as said again beside the viewer's own «Выбрать». The page is asked in the looks where
+      //  no dialog stands over it.)
+      if (modals.some((dialog) => veiledUnderModal(dialog, el))) {
+        m.under = [1];
         continue;
       }
       const covers = new Map<Element, number>();
@@ -1131,14 +1139,18 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     }
     let card: HTMLElement | null = el.parentElement;
     let clipped = false;
+    // (Pinned: the plate, or what carries it on the card, is placed. One in the FLOW is the rule above's, which knows a negative margin —
+    //  the armed head of a rail's zone hangs into its margin by design.)
+    let pinned = own.position === 'absolute';
     for (let up = 0; up < 6 && card !== null && card !== document.body; up++, card = card.parentElement) {
       const cs = getComputedStyle(card);
       clipped ||= cs.overflowX !== 'visible';
       if (clipped || framed(cs) || /inset/.test(cs.boxShadow)) {
         break;
       }
+      pinned ||= cs.position === 'absolute';
     }
-    if (card === null || card === document.body || clipped) {
+    if (card === null || card === document.body || clipped || !pinned) {
       continue;
     }
     const c = card.getBoundingClientRect();
