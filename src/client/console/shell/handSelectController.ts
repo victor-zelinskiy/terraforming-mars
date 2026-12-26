@@ -4,6 +4,7 @@
  * THE HANDSELECT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {onPressUnanswered} from '@/client/console/transport/pressUnwind';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
@@ -997,10 +998,33 @@ export function createHandSelectController(shell: HandSelectPort) {
     submitHandSelect([...picked]);
   }
 
+  /**
+   * THE HAND LEFT WITH ITS ANSWER, AND THE ANSWER DID NOT LAND (the census of the faults, 2026-12-26 — «Select cards to reveal»): the hand
+   * folds at the press, the server still asks, and nothing served the question until the leak detector stood the hand up again two seconds
+   * later, with every chosen card forgotten. The hand comes back at once, as it was answered.
+   */
+  let answeredWith: {promptId: number | undefined, cards: Array<string>, suitableOnly: boolean} | undefined;
+  const answerArm = onPressUnanswered('hand-answer', () => {
+    const left = answeredWith;
+    answeredWith = undefined;
+    const task = shell.shellTask;
+    if (left === undefined || task?.kind !== 'handSelect' || shell.playerView.waitingFor?.promptId !== left.promptId) {
+      return;
+    }
+    shell.openShellTaskSurface(task);
+    consoleState.select.selected = left.cards;
+    consoleState.select.suitableOnly = left.suitableOnly;
+  }, 148);
+
   /** Submit the mandatory hand-select answer. The TOP-LEVEL SelectCard takes
    *  the BARE {type:'card', cards} (no OR wrapping) — byte-identical to the
    *  desktop hand-select overlay's `onHandSelect`. */
   function submitHandSelect(cards: ReadonlyArray<string>): void {
+    if (!answerArm.mayArm()) {
+      return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+    }
+    answeredWith = {promptId: shell.playerView.waitingFor?.promptId, cards: [...cards], suitableOnly: consoleState.select.suitableOnly};
+    answerArm.raise(); // (for THIS press — pressUnwind.ts)
     // A PARTY'S DISCARD owed to the action workspace (the Reds): the transport takes the prompt DOWN at this submit,
     // and the prompt change would let the voluntary action centre leave before the answer — the one that seeds the
     // payout its plaque flies. The await is armed HERE, before anything moves (`payoutOwed`; the workspace pays and
