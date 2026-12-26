@@ -3,6 +3,7 @@ import {test, expect, Page} from './consoleTest';
 import {cinematicBeat, composerLoaded, openActionFocus, openCardActions, openConsole, openHandPlayComposer, press, settle, waitForBoardHome, walkFocusUntil} from './consoleStart';
 import {noveltyWalk, walkMemory} from './noveltyWalk';
 import {openColoniesSection} from './cardTradeDoor';
+import {seedIdentity} from './campaignFixtures';
 
 /**
  * THE GALLERY OF THE QUESTIONS — every KIND of question the server can ask, opened on the couch's layout and looked at (the screen census's
@@ -16,6 +17,9 @@ import {openColoniesSection} from './cardTradeDoor';
  * …AND EVERY KIND OF SHEET A TURN OPENS ITSELF (`tests/fuzz/pressAtlas.ts`): a card played from the hand, an action of a card on the table, the
  * plan of the Hydronetwork, the stage of a colony. The seat stands at its menu, and the sheet is opened by the suite's own hands.
  *
+ * …AND EVERY KIND OF SCREEN A CAMPAIGN HAS (`tests/fuzz/campaignAtlas.ts`): its map between two missions, the end of a mission with its lots and
+ * its cards to carry, the start of a mission that begins with a legacy.
+ *
  * It asserts that the console stands over the question — never a stranded one — and nothing more: the census is the judge of what it saw.
  *
  * OPT-IN — `TM_E2E_ATLAS=<the atlas's file>` with the atlas's server as the shared one (`TM_E2E_SHARED_SERVER=1 BASE_URL=…`) and
@@ -25,7 +29,7 @@ import {openColoniesSection} from './cardTradeDoor';
 const ATLAS = process.env.TM_E2E_ATLAS ?? '';
 const memory = walkMemory();
 
-type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string};
+type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string, name?: string};
 
 /** The sheets a turn opens itself (`pressAtlas.ts`). */
 const isSheet = (kind: string): boolean => /^(?:play|action|hydro|colony) /.test(kind);
@@ -96,9 +100,22 @@ if (ATLAS !== '') {
       test(`the question ${at} · ${asked.card === undefined ? '' : `${asked.card} · `}${asked.kind.slice(0, 90)}`, async ({page, request}) => {
         test.setTimeout(300_000);
         await page.setViewportSize({width: 1920, height: 1080});
-        const stood = await request.post(`/atlas/stand?page=${at}`);
+        // (A campaign is played again up to its page: its missions one after another.)
+        const stood = await request.post(`/atlas/stand?page=${at}`, {timeout: 180_000});
         expect(stood.ok(), `the table stands on its question: ${stood.ok() ? '' : await stood.text()}`).toBe(true);
         test.info().annotations.push({type: 'question', description: `${asked.kind} · seed ${asked.seed}, answer ${asked.step}`});
+        if (asked.name !== undefined) {
+          await seedIdentity(page, asked.name);
+        }
+        if (asked.kind.startsWith('campaign map ')) {
+          await page.goto(`/campaign?id=${asked.seat}&consoleProfile=tv`);
+          await page.locator('.cmap__card').first().waitFor({timeout: 60_000});
+          await page.locator('.boot-loader').waitFor({state: 'detached', timeout: 60_000}).catch(() => undefined);
+          await settle(page, {timeoutMs: 12_000}).catch(() => undefined);
+          await cinematicBeat(page, 1_500, 'the map as it stands — the census reads a screen at rest');
+          await noveltyWalk(page, memory, `campaign ${at}`, 25_000);
+          return;
+        }
         await openConsole(page, asked.seat, '&consoleProfile=tv&realtime=0');
         await settle(page, {timeoutMs: 12_000}).catch(() => undefined);
         await cinematicBeat(page, 1_500, 'the question as it stands — the census reads a screen at rest');

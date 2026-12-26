@@ -124,8 +124,27 @@ export function campaignDraw(seed: number, maxSteps: number = 4000, viewEvery: n
   }};
 }
 
+/**
+ * A MOMENT of a campaign, by its name: `b<n>` — the n-th look between two missions (before a launch, after every choice of a seat);
+ * `m<mission>:<answer>` — inside a mission, after that answer (`campaignAtlas.ts` keeps the places of what it wants to see again).
+ */
+export type CampaignMoment = {at: string, manager: CampaignManager, document: SerializedCampaign, mission: number, game?: IGame};
+export type CampaignLimits = {
+  maxSteps?: number, reload?: number, viewEvery?: number,
+  look?: (moment: CampaignMoment) => void,
+  /** Stop at this moment and LEAVE THE WORLD STANDING: its database, its games, its manager are what a server then serves. */
+  stand?: string,
+};
+
+/** Leave the world a stopped campaign stands in (`CampaignLimits.stand`). */
+export function leaveCampaign(): void {
+  CampaignManager.resetForTesting();
+  restoreTestGameLoader();
+  restoreTestDatabase();
+}
+
 /** (`viewEvery` — as a game's own (`FuzzConfig`): the seat's whole view is built before every answer, unless the run asks for less.) */
-export async function playCampaign(seed: number, limits: {maxSteps?: number, reload?: number, viewEvery?: number} = {}): Promise<CampaignResult> {
+export async function playCampaign(seed: number, limits: CampaignLimits = {}): Promise<CampaignResult> {
   const {table, options, rng} = campaignDraw(seed, limits.maxSteps ?? 4000, limits.viewEvery ?? 1);
   const choose = <T>(list: ReadonlyArray<T>): T => list[rng.nextInt(list.length)];
   const out: CampaignResult = {
@@ -153,6 +172,7 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
     }
   };
 
+  let standing = false;
   setTestDatabase(new CampaignDatabase());
   const realRandom = Math.random;
   Math.random = () => rng.next();
@@ -180,9 +200,24 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
       return source?.playerIds?.[seat];
     };
 
+    let looks = 0;
+    /** A look between two missions; true — this is where the campaign is to stand. */
+    const between = async (mission: number): Promise<boolean> => {
+      if (limits.look === undefined && limits.stand === undefined) {
+        return false;
+      }
+      const at = `b${looks++}`;
+      limits.look?.({at, manager, document: await campaign(), mission});
+      standing = limits.stand === at;
+      return standing;
+    };
+
     const missions = (await campaign()).missions.length;
     for (let mission = 0; mission < missions; mission++) {
       let document = await campaign();
+      if (await between(mission)) {
+        return out;
+      }
       // ── THE CHOICES BETWEEN MISSIONS ─────────────────────────────────────────────────────────────────────────────
       for (let step = 0; mission > 0 && step < 40; step++) {
         document = await campaign();
@@ -205,6 +240,9 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
           break;
         }
         out.choices.bids++;
+        if (await between(mission)) {
+          return out;
+        }
       }
       document = await campaign();
       if (document.carryover !== undefined) {
@@ -239,6 +277,9 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
           }
           if (!carried) {
             violate('K-choice', mission, `seat ${seat} can't carry its cards over: none of four choices was taken`, ['carryover']);
+          }
+          if (await between(mission)) {
+            return out;
           }
         }
       }
@@ -275,12 +316,18 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
       const hooks: FuzzHooks = {
         game: () => missionGame,
         ...((limits.reload ?? 0) > 0 ? {reload: {every: limits.reload!}} : {}),
+        ...(limits.look === undefined ? {} : {afterAnswer: (played: IGame, step: number) => limits.look?.({at: `m${mission}:${step}`, manager, document, mission, game: played})}),
       };
+      const stop = limits.stand?.startsWith(`m${mission}:`) === true ? Number(limits.stand.slice(limits.stand.indexOf(':') + 1)) : undefined;
       // (The answers of each mission come out of a stream of its own — and the table's options are the ones it was made with.)
       const result = runFuzzGame({
-        ...table, options: missionGame.gameOptions as FuzzGameOptions, answerSeed: rng.next(), processSeed: rng.next(),
+        ...table, options: missionGame.gameOptions as FuzzGameOptions, answerSeed: rng.next(), processSeed: rng.next(), ...(stop === undefined ? {} : {maxSteps: stop + 1}),
       }, hooks);
       out.missions.push(result);
+      if (stop !== undefined) {
+        standing = true;
+        return out;
+      }
       if (missionGame.phase !== Phase.END) {
         break;
       }
@@ -302,12 +349,13 @@ export async function playCampaign(seed: number, limits: {maxSteps?: number, rel
       }
       out.finished = document.phase === 'finished';
     }
+    await between(missions);
     return out;
   } finally {
     Math.random = realRandom;
-    CampaignManager.resetForTesting();
-    restoreTestGameLoader();
-    restoreTestDatabase();
+    if (!standing) {
+      leaveCampaign();
+    }
   }
 }
 
