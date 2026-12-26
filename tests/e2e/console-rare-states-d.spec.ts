@@ -587,14 +587,17 @@ test.describe('rare states · the Parliament', () => {
     test.setTimeout(420_000);
     // THE ARRANGEMENT: red leads the vote for Aquifer Contest and opens the sitting (it is the first player), and the nine oceans lie on Mars. Red is
     // paid before blue: while it chooses the ocean is still to come, and once it has chosen the ocean is a skip on the record.
-    const {playerId, seats} = await bootFixtureSeats(page, request, 'parliament-aquifer-assembly', {query: TV, arrange: arranged((game) => {
+    // (The door hands the seats back in the order of the generation: red's stands first now, and the page is the other's.)
+    const [winner, playerId] = await loadFixtureSeats(request, 'parliament-aquifer-assembly', arranged((game) => {
       layEveryOcean(game);
       game.first = RED;
       game.parliament.slots[0].votes = [{owner: RED, seq: 1}];
       game.parliament.lobby = [BLUE];
-    })});
+    }));
+    await openConsole(page, playerId, TV);
+    await waitForBoardHome(page, 25);
     await enterSittingByPass(page, request, playerId);
-    await expect.poll(() => askedOf(request, seats[1]), {timeout: 60_000, message: 'the winner is asked where its animals go'}).toBe('card');
+    await expect.poll(() => askedOf(request, winner), {timeout: 60_000, message: 'the winner is asked where its animals go'}).toBe('card');
     await expectDrawn(page, {
       '.con-band .con-wreward__param--max': 'the parameter that cannot move',
       '.con-band .con-wreward__max': 'said in a word',
@@ -602,7 +605,7 @@ test.describe('rare states · the Parliament', () => {
     await waitSittingAtRest(page, 60_000);
     await look(page, 'the winner\'s ocean at the maximum');
 
-    await sendPlayerInput(request, seats[1], {type: 'card', cards: ['Birds']});
+    await sendPlayerInput(request, winner, {type: 'card', cards: ['Birds']});
     await expect.poll(() => askedOf(request, playerId), {timeout: 60_000, message: 'then the viewer is asked'}).toBe('card');
     const skipped = (await wireOf(request, playerId)).game.parliament?.phase?.outcomes?.find((o) => o.part === 'winner');
     expect(skipped?.kind, 'the premise: the winner\'s part is a skip on the record').toBe('skipped');
