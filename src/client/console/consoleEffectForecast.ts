@@ -108,3 +108,11 @@ export function forecastStageText(host: EffectForecastHost, baseKey: string): st
   }
   return parts.join(' · ');
 }
+
+/**
+ * The same place in the COMMAND BAR — without the source: the crumb over the screen says it whole, and the bar's left zone ends where the hand
+ * dock begins («РОЗЫГРЫШ · ЭФФЕКТЫ · ЕСЛИ ВЫБЕРЕТЕ «УВЕЛИЧЬТЕ ПРОИЗВОДСТ…» ran under it).
+ */
+export function forecastBarText(host: EffectForecastHost, baseKey: string): string | undefined {
+  return consoleEffectForecastUi.host !== host ? undefined : `${translateText(baseKey)} · ${translateText('Effects')}`;
+}

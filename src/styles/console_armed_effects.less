@@ -39,6 +39,15 @@
     > * { flex: 0 0 auto; white-space: nowrap; }
 }
 
+/* …AND A MEMBER THAT IS NEVER LEFT OUT takes the line's room up to its own words, and breaks between them when there is less: from its
+   longest word (the floor) to one line (the ceiling). The greater weight takes first, as above — an order, never a share. */
+.con-takes-room(@grow) {
+    flex: @grow 1 0;
+    min-width: min-content;
+    max-width: max-content;
+    white-space: normal;
+}
+
 /* A KIND BEFORE A NAME, OR THE NAME ALONE — the same law for a pair whose SECOND word is the subject. Two members of a line, the
    kicker claiming its room by a grow weight: with the kicker not drawn its room stood empty BEFORE the name, and «Перенаправленные
    исследования» hung at the far end of its plate from its own emblem (the census, 4K). Here the pair is one box that wraps UPWARD:
@@ -107,7 +116,7 @@
     }
     &--chip &__spark { font-size: .78rem; }
     &__kicker {
-        .con-whole-or-none(1.9rem, 1000);
+        .con-whole-or-none(1.9rem);
         font-size: .64rem;
         font-weight: 800;
         letter-spacing: .1rem;
@@ -115,7 +124,9 @@
         color: lighten(@con-mint, 10%);
     }
     &__art {
-        flex: 0 0 auto;
+        .con-takes-room(1000000000);
+        min-width: 0;
+        max-width: 2.3rem;
         width: 2.3rem;
         height: 1.4rem;
         border-radius: .28rem;
@@ -124,18 +135,20 @@
         box-shadow: 0 0 0 .06rem fade(@con-mint, 55%), 0 .1rem .25rem rgba(0, 0, 0, 0.5);
     }
     &__source {
-        flex: 0 0 auto;
+        .con-takes-room(1000);
+        line-height: 1.05;
         font-size: .86rem;
         font-weight: 750;
         letter-spacing: .02rem;
         color: #f2fbff;
     }
-    /* The badge / the struck plate: never yields (a plate cut by its neighbour read «ГЛОБА» on the 4K frame). */
+    /* The badge never yields; the struck plate may break its two words onto two lines — cut by its neighbour it read «ГЛОБА» on the 4K frame. */
     &__effect {
+        .con-takes-room(1000000);
         display: inline-flex;
         align-items: center;
-        flex: 0 0 auto;
     }
+    &--strip &__struck { flex: 0 1 auto; line-height: 1; text-align: center; }
     &__badge {
         flex: 0 0 auto;
         padding: .08rem .42rem;
@@ -183,8 +196,10 @@
         flex: 0 0 auto;
         &--chip { --pprq-size: .85rem; }
     }
-    /* Two members give room, and each gives ALL of it (`.con-whole-or-none()`): the formula first — it repeats in words
-       what the plate draws — and the kicker after it. Whose (the art, the name) and what (the plates) are rigid. It was three members with an ellipsis each, and
+    /* The formula gives its room first — it repeats in words what the plate draws — and the kicker after it, each ALL of it
+       (`.con-whole-or-none()`). Then the name breaks onto a second line of the pill, then the struck plate, then the picture narrows
+       (`.con-takes-room()`: who takes the room first gives it last): beside a filter of ten tags the rigid three ran 207 px out of their
+       frame, and «ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ» read «ГЛ». Before that it was three members with an ellipsis each, and
        on the hand's head of the couch's 4K, a five-tag filter beside it, the strip read «⚡ В… [art] Эксперты-экологи
        [ГЛОБАЛЬНЫЕ ПАРАМЕТРЫ] Т… до следующего розыгрыша» (the screen census, 2026-12-12). */
     &__formula {
