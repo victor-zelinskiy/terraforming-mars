@@ -493,13 +493,12 @@ function resolutionsPlaygroundTarget(): {handleIntent?: (intent: GamepadIntent) 
 function tendersPlaygroundTarget(): {handleIntent?: (intent: GamepadIntent) => boolean} | undefined {
   return tendersPg.value ?? undefined;
 }
-function showAlert(title: string, message: string, cb: () => void = () => {}): void {
+function showAlert(title: string, message: string, cb: () => void = () => {}): void | (() => void) {
   // Console mode: the native <dialog> OK button is unreachable by the pad,
   // so a server error froze the shell. Route to the pad-navigable
   // console-native alert instead (dismiss with A/B).
   if (consoleModeState.enabled) {
-    showConsoleAlert(title, message, cb);
-    return;
+    return showConsoleAlert(title, message, cb);
   }
   const dialogElement: HTMLElement | null = document.getElementById('alert-dialog');
   const buttonElement: HTMLElement | null = document.getElementById('alert-dialog-button');
@@ -516,7 +515,7 @@ function showAlert(title: string, message: string, cb: () => void = () => {}): v
     showModal(dialogElement);
   } else {
     // (Never the browser's own `alert`: a blocking dialog no pad reaches — `nativeDialogGuard.spec`.)
-    showConsoleAlert(title, message, cb);
+    return showConsoleAlert(title, message, cb);
   }
 }
 function setVisibilityState(targetVar: string, isVisible: boolean) {

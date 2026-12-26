@@ -32,7 +32,7 @@ import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.v
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import ConsoleParliamentSection from '@/client/components/console/ConsoleParliamentSection.vue';
 import ConsoleInfoMode from '@/client/components/console/ConsoleInfoMode.vue';
-import {dismissConsoleAlert, isConsoleAlertActive} from '@/client/console/consoleSystemAlertState';
+import {dismissConsoleAlert, isConsoleAlertActive, swallowPressOfWithdrawnAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleTaskHost from '@/client/components/console/ConsoleTaskHost.vue';
 import ConsoleGovernmentSupport from '@/client/components/console/ConsoleGovernmentSupport.vue';
 import ConsoleEffectDecision from '@/client/components/console/ConsoleEffectDecision.vue';
@@ -519,6 +519,11 @@ export function createPadRouterController(shell: PadRouterPort) {
       if (intent.kind === 'press' && (action === 'primary' || action === 'back')) {
         dismissConsoleAlert();
       }
+      return true;
+    }
+    // …and an alert that went BY ITSELF (the server answers again) leaves the A that was on its way to it to nobody.
+    if (intent.kind === 'press' && (action === 'primary' || action === 'back') && swallowPressOfWithdrawnAlert()) {
+      notePadRung('alert');
       return true;
     }
     // SURFACE MOTION — a COMMITTED submit is awaiting its answer (the

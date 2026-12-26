@@ -1,8 +1,9 @@
 import {expect} from 'chai';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {
-  __resetGameTransportForTesting, startGameTransport, submitInput, TransportRoot, undeliveredQuestionSince,
+  __resetGameTransportForTesting, startGameTransport, stopGameTransport, submitInput, TransportRoot, undeliveredQuestionSince,
 } from '@/client/console/transport/gameTransport';
+import {OUTAGE_SAID_AFTER_MS, OUTAGE_SAID_AGAIN_MS} from '@/client/console/transport/newsOutage';
 import {Phase} from '@/common/Phase';
 import {ViewModel} from '@/common/models/PlayerModel';
 import {WaitingForModel} from '@/common/models/WaitingForModel';
@@ -14,7 +15,8 @@ import {WaitingForModel} from '@/common/models/WaitingForModel';
  * The chain is the game's fallback liveness: off the player's own turn it is the ONLY thing that ever brings their
  * next question. Its re-arm was the last statement of the answer's handler — any throw above it (a body that is not
  * a model, a refresh that threw), or a request with no terminal event at all, ended the chain for good, in silence,
- * and a player watched «the other seat's turn» for ever. The properties below are what can no longer happen.
+ * and a player watched «the other seat's turn» for ever. A look that FAILED ended it too, in plain view: it belonged to an alert until the
+ * player pressed A. The properties below are what can no longer happen.
  */
 describe('the poll chain', () => {
   /** The slice of `XMLHttpRequest` the transport's poll uses — every request made is kept, and ended by the spec. */
@@ -46,7 +48,7 @@ describe('the poll chain', () => {
   }
 
   let clock: ManualFlowClock;
-  let root: TransportRoot & {updates: number, alerts: Array<{title: string, dismiss: () => void}>, updateThrows: boolean};
+  let root: TransportRoot & {updates: number, alerts: Array<{title: string, dismiss: () => void, withdrawn: boolean}>, updateThrows: boolean};
   let realXhr: typeof XMLHttpRequest;
   let realFetch: typeof fetch;
   let warn: typeof console.warn;
@@ -89,7 +91,11 @@ describe('the poll chain', () => {
         }
       },
       showAlert(title: string, _message: string, cb: () => void = () => {}) {
-        this.alerts.push({title, dismiss: cb});
+        const alert = {title, dismiss: cb, withdrawn: false};
+        this.alerts.push(alert);
+        return () => {
+          alert.withdrawn = true;
+        };
       },
     };
     startGameTransport(root);
@@ -149,19 +155,85 @@ describe('the poll chain', () => {
     expect(FakeXhr.sent).to.have.length(2);
   });
 
-  it('the request\'s own TIMEOUT asks again at once, and an ERROR hands the chain to the alert — a wait on the player, in plain view', () => {
+  it('the request\'s own TIMEOUT asks again at once', () => {
     last().ontimeout?.();
     expect(FakeXhr.sent).to.have.length(2);
-    last().onerror?.();
-    expect(root.alerts.map((a) => a.title)).to.deep.eq(['Error fetching state']);
-    // The alert owns the chain: nothing asks behind it (no second alert piles up while the player reads the first)…
-    clock.advance(120_000);
-    expect(FakeXhr.sent).to.have.length(2);
-    expect(warned).to.deep.eq([]);
-    // …and its dismissal re-arms.
-    root.alerts[0].dismiss();
-    clock.advance(1_000);
-    expect(FakeXhr.sent).to.have.length(3);
+    expect(root.alerts).to.deep.eq([]);
+  });
+
+  describe('a look that FAILS (`newsOutage.ts`)', () => {
+    /** Every look fails, for this long. */
+    const silence = (ms: number, how: 'cut' | 'refused' = 'cut'): void => {
+      let taken = 0;
+      for (let t = 0; t < ms; t += 100) {
+        if (FakeXhr.sent.length > taken) {
+          taken = FakeXhr.sent.length;
+          if (how === 'cut') {
+            last().onerror?.();
+          } else {
+            last().status = 500;
+            last().onload?.();
+          }
+        }
+        clock.advance(100);
+      }
+    };
+
+    for (const how of ['cut', 'refused'] as const) {
+      it(`A HICCUP is nobody's alert: one look ${how}, asked again in half a second, and the page goes on by itself`, () => {
+        silence(100, how);
+        expect(root.alerts, 'a second of lost network is no system error').to.deep.eq([]);
+        clock.advance(500);
+        expect(FakeXhr.sent, 'the chain asked again').to.have.length(2);
+        last().answer(answer('GO'));
+        expect(root.updates).to.eq(1);
+        expect(root.alerts).to.deep.eq([]);
+      });
+    }
+
+    it('AN OUTAGE is said once, the chain asks on under its alert, and the first answer takes the alert down', () => {
+      silence(OUTAGE_SAID_AFTER_MS - 1_000);
+      expect(root.alerts, 'not yet').to.deep.eq([]);
+      silence(12_000);
+      expect(root.alerts.map((a) => a.title)).to.deep.eq(['Error fetching state']);
+      const asked = FakeXhr.sent.length;
+      silence(20_000);
+      expect(FakeXhr.sent.length, 'nobody has pressed anything').to.be.greaterThan(asked + 2);
+      expect(root.alerts, 'no second alert piles up while the player reads the first').to.have.length(1);
+      clock.advance(5_000);
+      last().answer(answer('GO'));
+      expect(root.alerts[0].withdrawn, 'what it said is over').to.eq(true);
+      expect(root.updates, 'the table is fetched').to.eq(1);
+      clock.advance(1_000);
+      silence(100);
+      expect(root.alerts, 'the next hiccup is a hiccup').to.have.length(1);
+    });
+
+    it('DISMISSED while the server is still silent, it asks at once and is said again only after a while', () => {
+      silence(12_000);
+      expect(root.alerts).to.have.length(1);
+      const asked = FakeXhr.sent.length;
+      root.alerts[0].dismiss();
+      expect(FakeXhr.sent.length, 'the player asked: so does the page').to.eq(asked + 1);
+      silence(OUTAGE_SAID_AGAIN_MS - 2_000);
+      expect(root.alerts, 'not a wall of alerts to press away').to.have.length(1);
+      silence(10_000);
+      expect(root.alerts).to.have.length(2);
+    });
+
+    it('a look that fails after the game screen is left asks nothing, and says nothing', () => {
+      const out = last();
+      stopGameTransport();
+      expect(() => out.onerror?.()).to.not.throw();
+      clock.advance(60_000);
+      expect(FakeXhr.sent).to.have.length(1);
+      expect(root.alerts).to.deep.eq([]);
+    });
+
+    it('the refusal\'s status is on record once an outage, not once a look', () => {
+      silence(20_000, 'refused');
+      expect(warned.filter((line) => line.includes('the poll — the server answered 500'))).to.have.length(1);
+    });
   });
 
   describe('the server\'s word, kept apart from the view', () => {

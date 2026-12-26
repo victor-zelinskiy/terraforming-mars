@@ -339,8 +339,10 @@ describe('the law of the input gates — a swallowed press is judged by what mov
     it('a named pause has a bound a player can wait out', () => {
       const bounds = sources.flatMap(({file, text}) => file === 'console/inputAbsorb.ts' ? [] :
         [...text.matchAll(/by: 'pause'[^}]*maxMs: ([A-Z_]+|[0-9_]+)/g)].map((m) => ({file, bound: m[1]})));
-      // (The settle window of a decision, and the lock of a cell: 280 ms between the press that chooses it and the one that places.)
-      expect(bounds, 'two pauses, each a fraction of a second').to.deep.eq([
+      // (A press on its way to an alert that went by itself, 400 ms; the settle window of a decision; the lock of a cell: 280 ms between the
+      // press that chooses it and the one that places.)
+      expect(bounds, 'three pauses, each a fraction of a second').to.deep.eq([
+        {file: 'console/consoleSystemAlertState.ts', bound: 'ALERT_WITHDRAWN_SETTLE_MS'},
         {file: 'console/promptSequence.ts', bound: 'SETTLE_SHIFT_MS'},
         {file: 'console/tilePlacement/placementFlow.ts', bound: 'LOCK_COMMIT_DWELL_MS'},
       ]);

@@ -42,6 +42,8 @@ import {onRealtimeWake} from '@/client/components/realtime/realtimeSync';
 import {realtimePollIntervalMs} from '@/client/components/realtime/realtimeService';
 import {midPromptRefreshEnabled, serverAheadOfView, viewLagIsALie, viewLagOf} from '@/client/components/realtime/viewFreshness';
 import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/deferredViewRefresh';
+import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
+import {flowClock} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire} from '@/client/console/transport/viewDelivery';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
@@ -229,7 +231,8 @@ export interface TransportRoot {
   playersWaitingFor: Array<Color>;
   isServerSideRequestInProgress: boolean;
   updatePlayer(): void;
-  showAlert(title: string, message: string, cb?: () => void): void;
+  /** Returns the way to take it down again by the page itself (`consoleSystemAlertState.showConsoleAlert`). */
+  showAlert(title: string, message: string, cb?: () => void): void | (() => void);
 }
 
 /** The console cinematic-gate holds — the windows in which a server response
@@ -408,6 +411,9 @@ let animationFrame = 0;
 let pollStopped = true;
 /** A poll is on the wire (sent, no terminal event yet) — the freshness witness reads it: a lag being paid is owned. */
 let pollOnWire = false;
+/** Looks that fail in a row (`newsOutage.ts`), and the way to take their alert down. */
+let newsOutage: NewsOutage | undefined;
+let withdrawOutage: (() => void) | undefined;
 /**
  * THE SERVER'S WORD THE VIEW HAS NOT HEARD (`viewDelivery.ts`): the poll said «you are being waited on» while the
  * applied view asked nothing — since when, and of which view. Spent by the view that replaces that one, by a question
@@ -636,6 +642,7 @@ export function stopGameTransport(): void {
   stopTitleSpinner = () => {};
   pollStopped = true;
   pollOnWire = false;
+  newsHeard();
   disarmPoll();
   disarmPoll = () => {};
   // The transport's scope ends with the game screen — a submit still standing is over with it (its funnel reopens,
@@ -2036,13 +2043,39 @@ function takePollAnswer(result: WaitingForModel | null): void {
   }
 }
 
+/** A look came to nothing: the chain goes on, and the player is told when it has been an outage for a while (`newsOutage.ts`). */
+function lookFailed(message: string): void {
+  // (The game screen has been left with the look still out.)
+  if (pollStopped || root === undefined) {
+    return;
+  }
+  const now = flowClock().now();
+  const step = lookFailedAt(newsOutage, now);
+  newsOutage = step.outage;
+  if (step.say) {
+    withdrawOutage = theRoot().showAlert('Error fetching state', message, () => {
+      withdrawOutage = undefined;
+      newsOutage = newsOutage === undefined ? undefined : outageDismissed(newsOutage, flowClock().now());
+      waitForUpdate(true);
+    }) ?? undefined;
+  }
+  waitForUpdate(false, step.askInMs);
+}
+
+/** The server answered (or the game is left): no outage, and no alert of one. */
+function newsHeard(): void {
+  newsOutage = undefined;
+  withdrawOutage?.();
+  withdrawOutage = undefined;
+}
+
 /**
  * (Re-)arm the guarded update check. `immediate` fires it NOW — used by the
  * visibility/focus wakes, the realtime (WS) wake and the post-submit re-ask;
  * otherwise the chain re-arms on the poll interval (stretched while the WS
  * is strictly healthy — see realtimePollIntervalMs).
  */
-export function waitForUpdate(immediate = false): void {
+export function waitForUpdate(immediate = false, inMs?: number): void {
   // The transport has stopped (left the game screen) — do NOT re-arm.
   if (pollStopped || root === undefined) {
     return;
@@ -2053,7 +2086,6 @@ export function waitForUpdate(immediate = false): void {
   if ((root.playerView as PlayerViewModel | undefined)?.game === undefined) {
     return;
   }
-  const r = theRoot();
   disarmPoll();
   // The game is over — there is nothing left to poll for. Stopping the chain
   // here keeps the board from being re-fetched every tick after END; the
@@ -2094,10 +2126,7 @@ export function waitForUpdate(immediate = false): void {
     };
     xhr.onerror = function() {
       pollOnWire = false;
-      // (The alert owns the chain from here — a wait on the player, in plain view; its dismissal re-arms.)
-      disarmPoll();
-      disarmPoll = () => {};
-      r.showAlert('Error fetching state', CANNOT_CONTACT_SERVER, () => waitForUpdate());
+      lookFailed(CANNOT_CONTACT_SERVER);
     };
     xhr.onload = () => {
       pollOnWire = false;
@@ -2105,17 +2134,17 @@ export function waitForUpdate(immediate = false): void {
         return;
       }
       if (xhr.status !== statusCode.ok) {
-        // (The alert owns the chain from here — a wait on the player, in plain view; its dismissal re-arms.)
-        disarmPoll();
-        disarmPoll = () => {};
         // (The player's own language: a line built with the status in it had no translation and stood in English on the couch. The
-        // status goes where it is read — the journal.)
-        requestRefused('the poll', xhr.status, xhr.statusText);
-        r.showAlert('Error fetching state', 'Unexpected response from server. Please try again.', () => waitForUpdate());
+        // status goes where it is read — the journal, once an outage.)
+        if (newsOutage === undefined) {
+          requestRefused('the poll', xhr.status, xhr.statusText);
+        }
+        lookFailed('Unexpected response from server. Please try again.');
         return;
       }
       try {
         takePollAnswer(xhr.response as WaitingForModel | null);
+        newsHeard();
       } catch (err) {
         // THE CHAIN OUTLIVES ITS ANSWER: the re-arm below used to be the LAST statement of this handler — any throw
         // above it (a body that is not a model, a refresh that threw) ended the chain for good, in silence.
@@ -2162,7 +2191,7 @@ export function waitForUpdate(immediate = false): void {
     // strictly healthy (and reduction is enabled); otherwise the safe
     // `waitingForTimeout`. Re-evaluated every re-arm, and a WS drop wakes
     // an immediate re-arm so we fall back to the safe interval fast.
-    disarmPoll = transportScope().guarantee(realtimePollIntervalMs(raw_settings.waitingForTimeout), 'the poll\'s next look', askForUpdate);
+    disarmPoll = transportScope().guarantee(inMs ?? realtimePollIntervalMs(raw_settings.waitingForTimeout), 'the poll\'s next look', askForUpdate);
   }
 }
 
