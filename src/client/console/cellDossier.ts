@@ -89,6 +89,13 @@ const STANDING_IDS: ReadonlyArray<string> = ['hazard-adjacency', 'ocean-neighbou
 const ZONE_RULE_ID = 'deflection-zone';
 const ZONE_STATUS_PREFIX = 'deflection-status-';
 
+/**
+ * What a printed bonus LEADS TO (the North Pole's degree, its rating, the step it crosses — the engine's `printed-*` ids) is
+ * said with the bonus, under «when placing here»: by its category it stood among the FIELD RULES, two sections below the
+ * press that brings it.
+ */
+const PRINTED_PREFIX = 'printed-';
+
 function sectionOf(fact: BoardFact): DossierSectionKey {
   if (EFFECT_IDS.includes(fact.id)) {
     return 'effect';
@@ -102,7 +109,7 @@ function sectionOf(fact: BoardFact): DossierSectionKey {
   if (fact.category === 'uncovered-bonus') {
     return 'uncovers';
   }
-  if (fact.category === 'printed-placement-bonus' || fact.category === 'hazard-cleanup' ||
+  if (fact.category === 'printed-placement-bonus' || fact.id.startsWith(PRINTED_PREFIX) || fact.category === 'hazard-cleanup' ||
       (fact.category === 'ocean-adjacency-bonus' && fact.timing !== 'rule')) {
     return 'gain';
   }

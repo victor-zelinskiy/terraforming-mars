@@ -8,6 +8,7 @@ import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
 import {Space} from '../../src/server/boards/Space';
 import {TileType} from '../../src/common/TileType';
 import {CardName} from '../../src/common/cards/CardName';
+import {BoardName} from '../../src/common/boards/BoardName';
 import {Message} from '../../src/common/logs/Message';
 import {addCity, addGreenery} from '../TestingUtils';
 import {
@@ -59,6 +60,17 @@ describe('cellDossier — the inspection on the placement\'s chassis (TR67)', ()
     const mine = sections[0].rows.find((r) => r.label === 'Next to an ocean')!;
     expect(mine.delta).deep.eq(placement[0].delta);
     expect(cellIdentity(info, en, msg).title).eq('Land with a bonus');
+  });
+
+  it('the North Pole: the degree and the rating its bonus brings stand WITH the bonus, never among the field rules', () => {
+    const [polar, seat] = testGame(2, {boardName: BoardName.VASTITAS_BOREALIS_NOVA}) as [IGame, TestPlayer, TestPlayer];
+    const pole = polar.board.spaces.find((s) => s.bonus.includes(SpaceBonus.TEMPERATURE_4MC))!;
+    const info = boardCellInfo(seat, pole);
+    const brought = info.facts.filter((f) => f.id.startsWith('printed-temperature-'));
+    expect(brought.length, 'the engine tells what the degree brings').greaterThan(1);
+    const sections = cellDossierSections(info, seat.color);
+    expect(sections.map((s) => s.key)).deep.eq(['gain']);
+    expect(sections[0].rows.length).eq(brought.length + 1);
   });
 
   it('the ring lights the paying ocean with what ONE ocean pays — and the field lights exactly the same neighbours', () => {

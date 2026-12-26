@@ -35,14 +35,6 @@ describe('a printed cell bonus has a face and a story on every board', () => {
   }
 
   /**
-   * Kinds with NO icon of their own in the portrait, each with its reason. A row that is no longer needed fails the
-   * last test below.
-   */
-  const NO_FACE: ReadonlyMap<SpaceBonus, string> = new Map([
-    [SpaceBonus.OCEAN, 'Hellas\' South Pole — a pay-to-use offer, named by its marker and its dossier row, not a resource'],
-  ]);
-
-  /**
    * How a printed kind is TOLD at the landing, when it is not a token of the printed beat: the scene that owns it.
    */
   const OWN_SCENE: ReadonlyMap<SpaceBonus, string> = new Map([
@@ -55,7 +47,6 @@ describe('a printed cell bonus has a face and a story on every board', () => {
     [SpaceBonus.ANIMAL, 'the board pays a card (`space-bonus`)'],
     [SpaceBonus.DATA, 'the board pays a card (`space-bonus`)'],
     [SpaceBonus.SCIENCE, 'the board pays a card (`space-bonus`)'],
-    [SpaceBonus.ASTEROID, 'the board pays a card (`space-bonus`)'],
     [SpaceBonus.STANDARD_RESOURCE, 'the cell asks (its source plate), the token of the answer leaves the cell (`cellResourceBeat`)'],
   ]);
 
@@ -66,12 +57,16 @@ describe('a printed cell bonus has a face and a story on every board', () => {
     it(`${boardName}: every printed kind has a portrait icon, a board sprite and a landing story`, () => {
       const bonusVue = readFileSync('src/client/components/Bonus.vue', 'utf8');
       const boardLess = readFileSync('src/styles/board.less', 'utf8');
+      const resourcesLess = readFileSync('src/styles/resources.less', 'utf8');
       for (const kind of printedKinds(boardName)) {
         seen.add(kind);
         const name = SpaceBonus[kind];
-        // 1. The portrait / source-plate face.
-        if (!NO_FACE.has(kind)) {
-          expect(cellBonusIcons([kind]), `${name}: no icon in the cell's portrait (revealStageHead BONUS_ICON)`).to.have.length(1);
+        // 1. The portrait / source-plate face — of EVERY kind (the South Pole was excused here, and its portrait stood empty).
+        const face = cellBonusIcons([kind]);
+        expect(face, `${name}: no icon in the cell's portrait (revealStageHead BONUS_ICON)`).to.have.length(1);
+        if (face[0].includes('--bonus-')) {
+          // A pole's plate is a rule of its own (the plain resources come out of one nested family).
+          expect(resourcesLess, `${name}: resources.less paints no .${face[0]}`).to.include(`.${face[0]} {`);
         }
         // 2. The board's own sprite: Bonus.vue names a css suffix for the kind, and board.less paints it.
         const suffix = new RegExp(`\\[SpaceBonus\\.${name}\\]: '([a-z0-9-]+)'`).exec(bonusVue)?.[1];
@@ -92,10 +87,8 @@ describe('a printed cell bonus has a face and a story on every board', () => {
     expect(rules.filter((r) => /assets\/pathfinders\//.test(r)).map((r) => r.slice(0, r.indexOf('{')).trim())).deep.eq([]);
   });
 
-  it('the allow-lists hold only kinds a board really prints', () => {
+  it('the list of scenes holds only kinds a board really prints', () => {
     // (Runs after the per-board walk: `seen` is every kind the eleven boards print.)
-    for (const kind of NO_FACE.keys()) {
-      expect(seen.has(kind), `NO_FACE: ${SpaceBonus[kind]} is printed nowhere`).is.true;
-    }
+    expect([...OWN_SCENE.keys()].filter((kind) => !seen.has(kind)).map((kind) => SpaceBonus[kind])).deep.eq([]);
   });
 });

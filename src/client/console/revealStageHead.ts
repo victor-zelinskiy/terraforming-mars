@@ -114,6 +114,8 @@ const BONUS_ICON: Partial<Record<SpaceBonus, string>> = {
   [SpaceBonus.ASTEROID]: 'asteroid',
   [SpaceBonus.DELEGATE]: 'delegate',
   [SpaceBonus.COLONY]: 'colony-tile',
+  // Hellas' South Pole — the board's own premium plate (the ocean · −6), the North Pole's twin.
+  [SpaceBonus.OCEAN]: 'bonus-ocean-6mc',
   // Vastitas Borealis' North Pole — the board's own premium plate (thermometer · −4), never a bare thermometer.
   [SpaceBonus.TEMPERATURE_4MC]: 'bonus-temperature-4mc',
   // Amazonis Planitia's «a standard resource of your choice» — the board's own premium face (`resources/wild.png`).

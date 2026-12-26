@@ -734,7 +734,7 @@ function printedBonusFacts(player: IPlayer, space: Space, covering: boolean, mul
       title: d.title,
       ...(multiplier > 1 ?
         {description: 'The printed bonus counts ×${0}', params: [String(multiplier)]} :
-        {description: d.description}),
+        {description: d.description, ...(d.params === undefined ? {} : {params: d.params})}),
       delta: d.delta,
       source: {type: 'board-cell', label: 'Cell bonus'},
     });
@@ -841,7 +841,8 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number,
       severity: 'info',
       recipient: {kind: 'current-player'},
       title: 'Raise temperature',
-      description: 'Pay M€ to raise temperature one step (+1 TR)',
+      description: 'Pay ${0} M€ to raise the temperature one step (+1 TR)',
+      params: offerParams(bonus),
       source,
     }, ...temperatureRaiseFacts(player, 'printed-temperature', count, warmed)];
   }
@@ -873,7 +874,12 @@ function contextualBonusFacts(player: IPlayer, bonus: SpaceBonus, count: number,
   return undefined;
 }
 
-type BonusDescription = {title: string, delta?: BoardFactDelta, deferred: boolean, description?: string};
+type BonusDescription = {title: string, delta?: BoardFactDelta, deferred: boolean, description?: string, params?: Array<string>};
+
+/** The words of a pay-to-use print name its PRICE — the bill `PRINTED_OFFER` knows, never a bare «pay M€». */
+function offerParams(bonus: SpaceBonus): Array<string> {
+  return [String(PRINTED_OFFER.get(bonus)?.price ?? 0)];
+}
 
 function describeSpaceBonus(bonus: SpaceBonus, count: number): BonusDescription {
   const gain = (icon: string, production = false): BoardFactDelta => ({icon, amount: count, direction: 'gain', production});
@@ -894,9 +900,9 @@ function describeSpaceBonus(bonus: SpaceBonus, count: number): BonusDescription 
   case SpaceBonus.DATA: return {title: 'Add to a card', deferred: true, delta: gain('data')};
   case SpaceBonus.SCIENCE: return {title: 'Add to a card', deferred: true, delta: gain('science')};
   case SpaceBonus.ASTEROID: return {title: 'Add to a card', deferred: true, delta: gain('asteroid')};
-  case SpaceBonus.OCEAN: return {title: 'Place an ocean tile', deferred: true, description: 'Pay M€ to place an ocean tile from this bonus'};
-  case SpaceBonus.TEMPERATURE_4MC: return {title: 'Raise temperature', deferred: true, description: 'Pay M€ to raise temperature one step (+1 TR)'};
-  case SpaceBonus.COLONY: return {title: 'Build a colony', deferred: true, description: 'Pay M€ to build a colony'};
+  case SpaceBonus.OCEAN: return {title: 'Place an ocean tile', deferred: true, description: 'Pay ${0} M€ to place an ocean tile', params: offerParams(bonus)};
+  case SpaceBonus.TEMPERATURE_4MC: return {title: 'Raise temperature', deferred: true, description: 'Pay ${0} M€ to raise the temperature one step (+1 TR)', params: offerParams(bonus)};
+  case SpaceBonus.COLONY: return {title: 'Build a colony', deferred: true, description: 'Pay ${0} M€ to build a colony', params: offerParams(bonus)};
   case SpaceBonus.DELEGATE: return {title: 'Send a delegate', deferred: true};
   // Amazonis Planitia's cell asks AFTER the tile lands («a standard resource of your choice») — the dossier names the
   // choice with the board's own «?» face, never a silent «Cell bonus».
