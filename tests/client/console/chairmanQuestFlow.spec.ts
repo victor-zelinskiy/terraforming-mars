@@ -109,6 +109,17 @@ describe('«ПРЕДСЕДАТЕЛЬСТВО» — the chairman-quest flow', () 
     expect(detectChairmanChange(after, after), 'the sitting chairman kept the office').is.undefined;
   });
 
+  it('A REFUSED RATING (RX42) walks the marker and holds nothing: the band strikes it, no token of it is owed', () => {
+    const {before, after} = answerPair('tr');
+    const advance = after.game.parliament!.lastAdvance!;
+    advance.steps = [{to: 2, bonus: 'tr', vetoed: true}];
+    expect(detectChairmanQuestAdvance(before, after)).deep.eq({move: {player: BLUE, from: 1, to: 2}, bonus: 'tr', vetoed: true});
+    armChairmanQuestFlow(before.game.parliament, BLUE);
+    seedChairmanQuestHolds(before, after);
+    expect(chairmanQuestFlow.vetoed).is.true;
+    expect(heldStock(RATING_RAIL_KEY)).eq(0);
+  });
+
   it('THE QUEST\'S STEP CARRIES ITS ANSWER (the walk\'s record — the ruling Greens\' 2 M€): DETECT reads it off the step, the seed holds it with the rating and DECLARES it', () => {
     const {before, after} = answerPair('tr', {stock: {megacredits: 2}});
     expect(detectChairmanQuestAdvance(before, after)).deep.eq({move: {player: BLUE, from: 1, to: 2}, bonus: 'tr', answer: {stock: {megacredits: 2}}});

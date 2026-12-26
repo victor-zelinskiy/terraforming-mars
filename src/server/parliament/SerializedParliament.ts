@@ -377,7 +377,7 @@ export type SerializedPhaseSummary = {
    * The winner's step of the Career. `answer` — what the TABLE paid back on it, measured by the walk (the ruling Greens'
    * 2 M€ for its rating; `AgendaAdvanceStep.answer`); absent when nothing answered and on a save from before this field.
    */
-  agenda?: {player: PlayerId; from: number; to: number; bonus?: 'tr' | 'card'; answer?: StandardMoves};
+  agenda?: {player: PlayerId; from: number; to: number; bonus?: 'tr' | 'card'; vetoed?: true; answer?: StandardMoves};
   /** The enacted resolution's effect, step by step, as it was ACTUALLY applied (absent on older saves and on a resolution with no effect). */
   outcomes?: Array<SerializedEnactOutcome>;
   support: Array<{party: PartyName; gained: number; total: number; reason: 'absent' | 'lost' | 'lost-with-player-vote'}>;

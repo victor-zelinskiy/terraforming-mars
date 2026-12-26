@@ -42,7 +42,7 @@ function outcome(over: Partial<ParliamentEnactOutcomeModel> & {kind: ParliamentE
 }
 
 /** A view; `undefined` is the action phase of generation `generation` with NO sitting yet (the soft gates' baseline). */
-function view(phase: {generation: number, seq?: number, outcomes?: Array<ParliamentEnactOutcomeModel>, agenda?: {player: string, from: number, to: number, bonus?: 'tr' | 'card', answer?: StandardMoves}} | undefined, viewer = BLUE, generation = phase?.generation ?? 3): PlayerViewModel {
+function view(phase: {generation: number, seq?: number, outcomes?: Array<ParliamentEnactOutcomeModel>, agenda?: {player: string, from: number, to: number, bonus?: 'tr' | 'card', vetoed?: true, answer?: StandardMoves}} | undefined, viewer = BLUE, generation = phase?.generation ?? 3): PlayerViewModel {
   return {
     thisPlayer: {color: viewer},
     game: {
@@ -210,6 +210,8 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
       .deep.eq({generation: 3, player: BLUE, step: 7, kind: 'card'});
     expect(detectAgendaBonus(view(undefined), view({generation: 3, agenda: {player: BLUE, from: 0, to: 1}})), 'an influence step pays nothing to carry').is.undefined;
     expect(detectAgendaBonus(view(undefined), view({generation: 3, agenda: {player: RED, from: 1, to: 2, bonus: 'tr'}}))).is.undefined;
+    // (RX42: a rating the law refused never came — a token of it flew, and the rail stood one short until it landed.)
+    expect(detectAgendaBonus(view(undefined), view({generation: 3, agenda: {player: BLUE, from: 1, to: 2, bonus: 'tr', vetoed: true}})), 'a refused rating').is.undefined;
   });
 
   it('the Agenda CARD bonus PARKS the agenda reveal (nothing on the rail) until the director lands the glide; the park is scoped to that batch', () => {

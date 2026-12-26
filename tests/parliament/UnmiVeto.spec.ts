@@ -457,6 +457,21 @@ describe('UnmiVeto', () => {
       expect(refused(game2)).deep.eq([]);
     });
 
+    it('THE WINNER\'S STEP of the next sitting under the veto: the summary and its model say the rating did not come', () => {
+      const [game, p1, , parliament] = enacted();
+      seatResolution(parliament, 0, OPEN_IP_TRADE.id);
+      parliament.placeVote(p1, parliament.slots[0], 'lobby');
+      parliament.placeVote(p1, parliament.slots[0], 'reserve');
+      parliament.agenda.set(p1.id, 1); // the next step (2) pays a rating
+      endGenerationThroughParliament(game);
+      takeAll(p1);
+      runAllActions(game);
+      settleParliamentGates(game);
+      const agenda = parliament.lastPhase?.agenda;
+      expect(agenda).deep.include({player: p1.id, from: 1, to: 2, bonus: 'tr', vetoed: true});
+      expect(getParliamentModel(game, p1)?.phase?.summary?.agenda ?? agenda).deep.include({bonus: 'tr', vetoed: true});
+    });
+
     it('the final greenery of the last generation: the marker names the veto, the tile is seated (no oxygen — the engine\'s own rule), the Redux tile\'s rating refused', () => {
       const [game, p1] = enacted();
       game.phase = Phase.PRODUCTION;

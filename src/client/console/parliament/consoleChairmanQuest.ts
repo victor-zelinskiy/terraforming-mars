@@ -86,6 +86,8 @@ export const chairmanQuestFlow = reactive({
   move: undefined as AgendaMove | undefined,
   /** …and what its step pays, for the band's reading. */
   bonus: undefined as 'tr' | 'card' | undefined,
+  /** The law in force refused the step's rating (RX42): the marker walks, the «+1» is told struck, nothing flies. */
+  vetoed: false,
   /** The stage word of the table's answer to the step (TR78 — «Fighter»), set when the flow holds for it. */
   reactionKey: '',
   /**
@@ -103,7 +105,7 @@ export const chairmanQuestFlow = reactive({
 function freshFlow() {
   return {
     live: false, stage: 'task' as ChairmanQuestStage, beat: '' as ChairmanQuestBeat, sent: false, answered: false,
-    player: undefined, seatWas: undefined, seatSource: 'reserve' as const, move: undefined, bonus: undefined, reactionKey: '',
+    player: undefined, seatWas: undefined, seatSource: 'reserve' as const, move: undefined, bonus: undefined, vetoed: false, reactionKey: '',
     awaitsPlayer: false,
     handedBack: false,
   };
@@ -171,7 +173,7 @@ function parliamentOf(view: PlayerViewModel | undefined): ParliamentModel | unde
 export function detectChairmanQuestAdvance(
   before: PlayerViewModel | undefined,
   after: PlayerViewModel,
-): {move: AgendaMove, bonus?: 'tr' | 'card', answer?: StandardMoves} | undefined {
+): {move: AgendaMove, bonus?: 'tr' | 'card', vetoed?: true, answer?: StandardMoves} | undefined {
   const advance = parliamentOf(after)?.lastAdvance;
   if (advance === undefined || advance.reason !== 'quest' || advance.to === advance.from) {
     return undefined;
@@ -183,10 +185,12 @@ export function detectChairmanQuestAdvance(
   // The quest walks ONE step: its answer is that step's (the server's measure — the ruling Greens' 2 M€ for its rating).
   // (`steps` is the model's own since TR04 — an older payload without it simply has no answer.)
   const steps = advance.steps ?? [];
-  const answer = steps[steps.length - 1]?.answer;
+  const last = steps[steps.length - 1];
+  const answer = last?.answer;
   return {
     move: {player: advance.player, from: advance.from, to: advance.to},
     ...(advance.bonus === undefined ? {} : {bonus: advance.bonus}),
+    ...(last?.vetoed === true ? {vetoed: true as const} : {}),
     ...(answer === undefined ? {} : {answer}),
   };
 }
@@ -229,10 +233,11 @@ export function seedChairmanQuestHolds(before: PlayerViewModel | undefined, afte
   }
   chairmanQuestFlow.move = advance.move;
   chairmanQuestFlow.bonus = advance.bonus;
+  chairmanQuestFlow.vetoed = advance.vetoed === true;
   // The marker stands on its OLD step until the ПОВЕСТКА beat glides it — the
   // very hold `ConsoleParliamentAgenda` already knows how to read and release.
   parliamentHolds.agendaAwaits = advance.move;
-  seedQuestAgendaBonus(after, advance.move.to, advance.bonus, agendaStepAnswerSpecs(advance.answer));
+  seedQuestAgendaBonus(after, advance.move.to, advance.vetoed === true ? undefined : advance.bonus, agendaStepAnswerSpecs(advance.answer));
 }
 
 /**
