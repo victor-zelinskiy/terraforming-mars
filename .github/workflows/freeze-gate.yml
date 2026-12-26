@@ -55,7 +55,9 @@ jobs:
     name: Gate · seed ${{ matrix.seed }}
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    # (Two hours and a half on a runner of the ordinary speed; a slow one needed three and three quarters, 2026-12-26: the ceiling is for a
+    #  gate that hangs, never for a machine.)
+    timeout-minutes: 300
     strategy:
       # One seed red must never cancel the others — each names its own classes.
       fail-fast: false
