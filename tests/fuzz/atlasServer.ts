@@ -21,6 +21,7 @@ import {setTestGameLoader} from '../testing/setup';
 import {AtlasPage, questionAtlas, standOn, tableAfter} from './questionAtlas';
 import {NOTICE, noticeAtlas} from './noticeAtlas';
 import {isPress, pressAtlas, sheetMoved} from './pressAtlas';
+import {CAMPAIGN, campaignAtlas, standOnCampaign} from './campaignAtlas';
 
 /** The table of a page: on its question, one answer before its notice, or at the menu its sheet is opened from. */
 function tableOf(page: AtlasPage, next: boolean): IGame {
@@ -92,17 +93,25 @@ export function serveAtlas(pages: ReadonlyArray<AtlasPage>, port: number): http.
       return;
     }
     const page = pages[Number(url.searchParams.get('page'))];
-    try {
+    const stand = async (): Promise<void> => {
       if (page === undefined) {
         throw new Error(`the atlas has ${pages.length} pages`);
       }
+      // (A campaign brings a world of its own — its database, its games, its manager; every other page is the one table.)
+      if (page.kind.startsWith(CAMPAIGN)) {
+        await standOnCampaign(page);
+        return;
+      }
+      setTestGameLoader(loader);
       loader.table = tableOf(page, url.pathname === '/atlas/next');
+    };
+    stand().then(() => {
       res.writeHead(200, {'content-type': 'application/json'});
       res.end(JSON.stringify({seat: page.seat, kind: page.kind}));
-    } catch (error) {
+    }).catch((error) => {
       res.writeHead(500, {'content-type': 'text/plain'});
       res.end(String(error));
-    }
+    });
   });
   return server.listen(port);
 }
@@ -112,9 +121,12 @@ if (require.main === module) {
   const from = Number(option('from', '5000000'));
   const out = path.resolve(option('out', 'test-results/atlas.json'));
   const seeds = (count: number) => Array.from({length: count}, (_, i) => from + i);
-  const pages = [...questionAtlas(seeds(games)), ...noticeAtlas(seeds(Number(option('notices', '0')))), ...pressAtlas(seeds(Number(option('presses', '0'))))];
-  fs.mkdirSync(path.dirname(out), {recursive: true});
-  fs.writeFileSync(out, JSON.stringify(pages, undefined, 1));
   const port = Number(option('port', '8090'));
-  serveAtlas(pages, port).once('listening', () => console.log(`the atlas: ${pages.length} kinds over ${games} games, on port ${port}`));
+  const count = (name: string) => seeds(Number(option(name, '0')));
+  void campaignAtlas(count('campaigns')).then((campaigns) => {
+    const pages = [...questionAtlas(seeds(games)), ...noticeAtlas(count('notices')), ...pressAtlas(count('presses')), ...campaigns];
+    fs.mkdirSync(path.dirname(out), {recursive: true});
+    fs.writeFileSync(out, JSON.stringify(pages, undefined, 1));
+    serveAtlas(pages, port).once('listening', () => console.log(`the atlas: ${pages.length} kinds over ${process.argv.slice(2).join(' ')}, on port ${port}`));
+  });
 }
