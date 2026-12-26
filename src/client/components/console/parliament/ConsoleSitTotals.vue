@@ -12,6 +12,8 @@
           <i v-else class="con-sit__total-unit" :class="unitClass(total)" aria-hidden="true"></i>
           <!-- A resource onto a card: the card's mini name (one recipient), or each recipient with its share. -->
           <span v-if="total.card !== undefined" class="con-sit__total-card" data-sit-total-card>{{ $t(total.card) }}</span>
+          <!-- (On the ledger's one line a payout spread over cards says HOW MANY: the names ran under the faces of the next vote. The breakdown names each.) -->
+          <span v-else-if="total.cards !== undefined && brief" class="con-sit__total-card" data-sit-total-card>{{ translateTextWithParams('on ${0} card(s)', [String(total.cards.length)]) }}</span>
           <span v-else-if="total.cards !== undefined" class="con-sit__total-card" data-sit-total-card>
             <span v-for="entry in total.cards" :key="entry.card" class="con-sit__total-card-entry">{{ $t(entry.card) }} +{{ entry.amount }}</span>
           </span>
@@ -60,13 +62,15 @@ import ConsoleYieldUnit from '@/client/components/console/parliament/ConsoleYiel
 import ConsoleSitPayoutPart from '@/client/components/console/parliament/ConsoleSitPayoutPart.vue';
 import {OWN_KIND_UNIT, ResultsTotal, ResultsTotalSource, totalSourceKey} from '@/client/console/parliament/parliamentResultsModel';
 import {cardResourceKey} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {$t} from '@/client/directives/i18n';
+import {$t, translateTextWithParams} from '@/client/directives/i18n';
 
 defineOptions({name: 'ConsoleSitTotals'});
 const props = defineProps({
   totals: {type: Array as PropType<ReadonlyArray<ResultsTotal>>, required: true},
   /** The marks row (the card's) — where the totals came from. The breakdown prints its sources as lines instead. */
   marks: {type: Array as PropType<ReadonlyArray<ResultsTotalSource>>, default: () => []},
+  /** The ledger's one line: a payout spread over cards says how many, the breakdown names them. */
+  brief: {type: Boolean, default: false},
   /** The solver's fold: show only this many tokens, count the rest (undefined = all). */
   fold: {type: Number as PropType<number | undefined>, default: undefined},
 });

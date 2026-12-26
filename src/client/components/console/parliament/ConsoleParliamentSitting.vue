@@ -128,7 +128,7 @@
                   </span>
                 </span>
                 <span v-if="row.parts.length === 0" class="con-parl__chip-dim con-sit__payout-none" data-sit-payout-none>{{ $t('No reward') }}</span>
-                <ConsoleSitTotals v-else class="con-sit__payout-totals" :totals="row.totals" :marks="row.marks" :fold="layout?.fold[index]" />
+                <ConsoleSitTotals v-else brief class="con-sit__payout-totals" :totals="row.totals" :marks="row.marks" :fold="layout?.fold[index]" />
               </div>
             </div>
           </div>

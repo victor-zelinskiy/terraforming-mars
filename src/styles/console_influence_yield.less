@@ -724,7 +724,8 @@ html.con-profile-tv .con-parl__info-grant { padding-block: .24rem .28rem; margin
         padding-left: .34rem;
         border-left: .05rem solid rgba(255, 255, 255, 0.14);
         white-space: nowrap;
-        &--none { color: fade(@con-amber, 92%); }
+        /* (A reason is a sentence: it folds inside the plate, never past its edge.) */
+        &--none { color: fade(@con-amber, 92%); white-space: normal; line-height: 1.2; }
     }
     &__stack {
         display: inline-flex;
@@ -783,11 +784,12 @@ html.con-profile-tv .con-parl__info-grant { padding-block: .24rem .28rem; margin
     &--applied { box-shadow: inset 0 0 0 .05rem fade(@con-parl-mint, 38%); }
     &--yours &__caption { color: fade(@con-parl-mint, 92%); }
     /* PASSED OVER by the rule / NOWHERE to build / SKIPPED: the body steps back, the caption carries the amber. */
-    &--passed &__body, &--skipped &__body, &--nowhere &__body { opacity: .55; }
+    /* (Member by member: at the body's own opacity the REASON stepped back with it — amber on dark at half its ink.) */
+    &--passed &__body > *, &--skipped &__body > *, &--nowhere &__body > * { opacity: .55; }
+    &__body > &__cities--none, &__body > &__caption--inline { opacity: 1; }
     &--passed &__caption, &--skipped &__caption { color: fade(@con-amber, 92%); }
     &--skipped { box-shadow: inset 0 0 0 .05rem fade(@con-amber, 50%); }
     &--skipped &__name { text-decoration: line-through; text-decoration-thickness: .06rem; }
-    &--nowhere &__cities { opacity: 1; }
 
     /* SIZES. */
     &--compact {
