@@ -56,6 +56,7 @@ function applied(player: IPlayer, kind: JournalEntry['kind'], answers: ReadonlyA
     throw error;
   }
   answerTaken(player, watch);
+  player.answersTaken++;
   player.game.notifyStateChange();
 }
 

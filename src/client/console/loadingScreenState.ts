@@ -575,11 +575,11 @@ export function dismissStaticBootCurtain(): void {
  * Curtain up → typed context + press timestamp handed to the next page →
  * hard navigate (the deliberate reload). The double-rAF guarantees the
  * curtain actually PAINTS before the browser tears the page down. A repeat
- * command while one navigation is departing is ignored deterministically.
+ * command while one navigation is departing is ignored deterministically: `false`.
  */
-export function navigateWithCurtain(url: string, stage: LoadingStage = 'expedition', context?: TransitionContext): void {
+export function navigateWithCurtain(url: string, stage: LoadingStage = 'expedition', context?: TransitionContext): boolean {
   if (navPending) {
-    return;
+    return false;
   }
   navPending = true;
   const t0 = Date.now();
@@ -600,7 +600,12 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
   // One painted frame under the curtain, then go — BOUNDED: a window that does not paint still navigates (the bare
   // double frame never came there, and the curtain stood over a page that never left).
   const navigate = () => void whenPainted(2, 400, consoleAppScope()).then(() => {
-    window.location.assign(url);
+    // (The page's own address again is a RELOAD, said as one: assigned, an address that carries a `#` only scrolls.)
+    if (url === window.location.href) {
+      window.location.reload();
+    } else {
+      window.location.assign(url);
+    }
   });
   // ELECTRON: raise the persistent overlay curtain (its own renderer process —
   // its animation cannot freeze while THIS document tears down and the next
@@ -613,6 +618,7 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
   } else {
     navigate();
   }
+  return true;
 }
 
 /** The full render recipe of the overlay curtain — everything it needs to be

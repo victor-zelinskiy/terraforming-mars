@@ -193,6 +193,8 @@ export class Player implements IPlayer {
    * which is validated before this is.
    */
   public waitingForSerial: number = 0;
+  /** See IPlayer.answersTaken. */
+  public answersTaken: number = 0;
   // Analytics correlation scope captured when the prompt was set, restored when
   // the response is processed — so an effect resolved across a player-input
   // boundary (e.g. picking a space → tile placed → a passive fires) stays in the
