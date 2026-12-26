@@ -11,6 +11,8 @@ import {setVenusScaleLevel} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {cast} from '@/common/utils/utils';
 import {cardPlayPreview} from '../../../src/server/models/cardPlayPreview';
+import {CardName} from '../../../src/common/cards/CardName';
+import {SelectCardModel} from '../../../src/common/models/PlayerInputModel';
 
 describe('FreyjaBiodomes', () => {
   let card: FreyjaBiodomes;
@@ -90,5 +92,17 @@ describe('FreyjaBiodomes', () => {
     const branch = cardPlayPreview(player, card).branches[0];
     expect(branch.steps.some((s) => s.kind === 'input' && s.input.type === 'card')).is.true;
     expect(branch.steps.some((s) => s.kind === 'note' && s.noteKind === 'warning')).is.false;
+  });
+
+  it('cardPlayPreview: the picker says what each card takes — one kind as the step\'s own, two as the marker\'s map', () => {
+    const steps = () => cardPlayPreview(player, card).branches[0].steps.flatMap((s) => (s.kind === 'input' ? [s] : []));
+    player.playedCards.push(new VenusianAnimals());
+    expect(steps().map((s) => s.cardResource)).to.deep.eq(['animal']);
+    player.playedCards.push(new Extremophiles());
+    const [step] = steps();
+    expect(step.cardResource).is.undefined;
+    expect((step.input as SelectCardModel).resourceGainPrompt).to.deep.include({
+      amount: 2, cardResourceByCard: {[CardName.VENUSIAN_ANIMALS]: 'animal', [CardName.EXTREMOPHILES]: 'microbe'},
+    });
   });
 });
