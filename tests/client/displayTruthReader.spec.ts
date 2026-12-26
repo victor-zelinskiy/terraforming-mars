@@ -470,6 +470,19 @@ describe('the display-truth reader — a figure on the screen against the server
       chips([['production/plants', 3, 4]]);
       expect(run(10_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['chip-now/production/plants', '3', '1']]);
     });
+    it('A RECEIPT SAYS WHAT WAS PRESSED: past its press a stage keeps «before → after» — the same chips on a stage still to be pressed are a stale forecast', () => {
+      window.fetch = (async () => undefined) as unknown as typeof fetch;
+      plantViewWitness();
+      served(view());
+      const stage = (receipt: boolean) => {
+        chips([['production/plants', 3, 4]]);
+        document.body.innerHTML = `<div class="con-colfocus"${receipt ? ' data-chip-receipt' : ''}>${document.body.innerHTML}</div>`;
+      };
+      stage(true);
+      expect(run(10_000), 'the trade plays, its receipt stands').to.deep.equal([]);
+      stage(false);
+      expect(run(10_000).map((l) => l.instrument), 'CONTROL — before the press it is a lie').to.deep.equal(['chip-now/production/plants']);
+    });
     it('A FALL AFTER A RAISE starts at the peak: «THEN 7 → 6» over five oceans is no stale forecast, and the way up to it breaks nothing', async () => {
       const fall = '<span data-phase="Then"></span><i data-chip-pool="global/oceans" data-chip-now="7" data-chip-then="6"></i>';
       const five = view({}, {oceans: 5});
