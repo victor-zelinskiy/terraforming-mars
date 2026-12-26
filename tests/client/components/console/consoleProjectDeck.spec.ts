@@ -85,6 +85,17 @@ describe('ConsoleProjectDeck', () => {
     wrapper.unmount();
   });
 
+  it('a count kept back SAYS it is kept — the element the witness reads', async () => {
+    const wrapper = mount(ConsoleProjectDeck, {props: {deckSize: 120}});
+    expect(wrapper.attributes('data-deck-held')).to.eq(undefined);
+    holdDeckDisplay(121);
+    await wrapper.vm.$nextTick();
+    expect(wrapper.attributes('data-deck-held')).to.eq('');
+    releaseDeckDisplay();
+    await wrapper.vm.$nextTick();
+    expect(wrapper.attributes('data-deck-held')).to.eq(undefined);
+  });
+
   it('an engaged hold keeps the pre-draw count on screen until released', async () => {
     const wrapper = mount(ConsoleProjectDeck, {props: {deckSize: 50}});
     holdDeckDisplay(50);

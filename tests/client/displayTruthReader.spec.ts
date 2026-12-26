@@ -185,6 +185,19 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
+  it('THE DECK KEEPS ITS COUNT until a drawn card leaves it: while it says so it has a hold\'s time — a deck that says nothing is behind, and a hold that stands is named', () => {
+    const deck = (held: boolean) => {
+      document.body.innerHTML = `<div class="con-status"><span class="con-deckstack"${held ? ' data-deck-held' : ''}><span class="con-deckstack__count">33</span></span></div>`;
+    };
+    served({...view(), game: {...view().game, deckSize: 32}} as ReturnType<typeof view>);
+    deck(false);
+    expect(run(5_000).map((l) => [l.instrument, l.shown, l.applied]), 'CONTROL').to.deep.equal([['strip/deck', '33', '32']]);
+    served({...view(), game: {...view().game, deckSize: 32}} as ReturnType<typeof view>);
+    deck(true);
+    expect(run(11_000), 'the scene that earned the draw tells its story first').to.deep.equal([]);
+    expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/deck']);
+  });
+
   it('…AND IT SAYS WHO HELD IT: the animation holds that stood when it was said', () => {
     served(view({plants: 7}));
     rail({plants: '5'});

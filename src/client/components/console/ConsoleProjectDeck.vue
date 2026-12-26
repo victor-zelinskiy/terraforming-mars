@@ -2,6 +2,7 @@
   <span class="con-deckstack"
         :class="[`con-deckstack--${tier}`, {'con-deckstack--low': low, 'con-deckstack--empty': empty}]"
         role="img"
+        :data-deck-held="held ? '' : undefined"
         :aria-label="ariaLabel">
     <!-- A compact PHYSICAL draw pile: real card-back top (the same
          assets/resources/card.webp every console card-back uses), stacked
@@ -44,7 +45,7 @@
  * lands; today it is the identity.
  */
 import {computed} from 'vue';
-import {deckStackTier, DeckStackTier, DECK_TIER_LAYERS, DECK_LOW_THRESHOLD, displayedDeckSize} from '@/client/console/consoleDeckDisplay';
+import {deckStackTier, DeckStackTier, DECK_TIER_LAYERS, DECK_LOW_THRESHOLD, displayedDeckSize, isDeckDisplayHeld} from '@/client/console/consoleDeckDisplay';
 import {translateText} from '@/client/directives/i18n';
 import AnimatedMetricValue from '@/client/components/feedback/AnimatedMetricValue.vue';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
@@ -59,6 +60,10 @@ const props = defineProps({
 
 const shownSize = computed((): number => {
   return displayedDeckSize(props.deckSize);
+});
+/** The count is the pile's own story for a beat (a drawn card has not left it yet) — said on the element, as the rail says it (`data-rail-held`). */
+const held = computed((): boolean => {
+  return isDeckDisplayHeld();
 });
 const tier = computed((): DeckStackTier => {
   return deckStackTier(shownSize.value);
