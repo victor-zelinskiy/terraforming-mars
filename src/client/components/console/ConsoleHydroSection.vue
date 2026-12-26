@@ -792,8 +792,8 @@
                       class="con-hydro__landflash" aria-hidden="true"></span>
               </div>
               <div class="con-hydro__landmeta">
-                <i class="card-resource card-resource-animal" aria-hidden="true"></i>
-                <em>{{ presentedBefore }} → {{ presentedBefore + 2 }}</em>
+                <i class="card-resource" :class="'card-resource-' + presentedResource" aria-hidden="true"></i>
+                <em>{{ presentedBefore }} → {{ presentedBefore + presentedAmount }}</em>
               </div>
             </div>
           </transition>
@@ -1286,7 +1286,7 @@ import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {HydroCommitRecord, HydroTraversalSegmentRecord, closeHydroStep, hydroDraftFresh, hydroFlowIsOwnedByCurrentFrame, hydroFlowSetAside, hydroFlowState, hydroOfferSent, hydroWorkspacePhase, hydroWorkspaceRestorePlan, markHydroCeremonyPlayed, noteHydroDraftTouched, openHydroStep, registerHydroCeremonyStarter, resetHydroFlow, resolutionKindFor, setHydroCeremonyActive} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {hydroActiveStepSourceCard, hydroParkedForeignStop, hydroTraversalPending, noteHydroLandPresence} from '@/client/console/hydroMarker/consoleHydroMarker';
-import {buildHydroTargetModel, hydroPresentedTargetModel} from '@/client/console/hydroFlow/hydroTargetStep';
+import {buildHydroTargetModel, HYDRO_ANIMAL_AMOUNT, hydroPresentedTargetModel} from '@/client/console/hydroFlow/hydroTargetStep';
 import {HydroCeremonyHandle, armHydroSceneOrigin, hydroSceneCancelledHook, hydroSceneEnterHook, hydroSceneLeaveHook, playHydroBridgeReturn, runHydroCeremony} from '@/client/console/hydroFlow/consoleHydroFlowMotion';
 import {PlayedTargetCell, PlayedTargetFocus, PlayedTargetLayout, PlayedTargetModel, PlayedTargetNavDir, findPlayedTargetFocus, planPlayedTargetLayout, playedTargetAt, reseatPlayedTargetFocus, stepPlayedTargetFocus, stepPlayedTargetFocusVia, turnPlayedTargetPageVia, stepPlayedTargetOwner} from '@/client/console/played/consolePlayedTargetModel';
 import {openPlayedTargetZoom} from '@/client/console/played/playedTargetDossier';
@@ -3432,6 +3432,10 @@ const presentedTargetCard = computed((): CardName | undefined => {
   if (c === undefined || c.phase === 'result') {
     return undefined;
   }
+  // (…a copied action's own card, while the stop's closing wave pays it — stage 7 has no pick of a target to read it from.)
+  if (hydroMarkerState.receiving !== undefined) {
+    return hydroMarkerState.receiving.card;
+  }
   // A traversal presents the target card WHILE ITS OWN CELL resolves —
   // the animals land on a face standing on stage, exactly as a landing.
   // FROM THE ARRIVAL, never during the glide TOWARDS the cell: the
@@ -3459,23 +3463,32 @@ const presentedLanded = computed((): number => {
 /** The presented face's frozen pre-commit count, whichever shape froze it. */
 const presentedBefore = computed((): number => {
   const c = flow.commit;
+  const receiving = hydroMarkerState.receiving;
+  if (receiving !== undefined) {
+    // The answer has paid it already: the count the wave found is what stands on it less what the wave brings.
+    const now = props.playerView.thisPlayer.tableau.find((t) => t.name === receiving.card)?.resources ?? 0;
+    return Math.max(0, now - receiving.amount);
+  }
   if (c?.traversal !== undefined) {
     return traversalCurrentSegment.value?.targetBefore ?? 0;
   }
   return c?.targetBefore ?? 0;
 });
 const presentedModel = computed((): CardModel => {
-  const c = flow.commit;
   const card = presentedTargetCard.value as CardName;
   const live = props.playerView.thisPlayer.tableau.find((t) => t.name === card);
-  const before = c?.traversal !== undefined ?
-    (traversalCurrentSegment.value?.targetBefore ?? 0) : (c?.targetBefore ?? 0);
-  return hydroPresentedTargetModel(card, before, live, presentedLanded.value);
+  return hydroPresentedTargetModel(card, presentedBefore.value, live, presentedLanded.value, presentedAmount.value);
 });
+/** What the presented card is paid, and in what: stage 9's two animals, or what the copied action adds. */
+const presentedAmount = computed((): number => hydroMarkerState.receiving?.amount ?? HYDRO_ANIMAL_AMOUNT);
+const presentedResource = computed((): string => hydroMarkerState.receiving?.resource ?? 'animal');
 /** The presented card's own CELL — the identity the presence report and
  *  the leave handshake are keyed on (stable through the whole payout). */
 const presentedLandPosition = computed((): number => {
   const c = flow.commit;
+  if (hydroMarkerState.receiving !== undefined) {
+    return hydroMarkerState.receiving.position;
+  }
   if (c?.traversal !== undefined) {
     return traversalCurrentSegment.value?.position ?? -1;
   }
@@ -3722,7 +3735,8 @@ const footCommands = computed((): ReadonlyArray<ConsoleCommand> => {
   if (railHasDecisions.value) {
     cmds.push({control: 'dpadU', control2: 'dpadD', label: 'Selection', priority: 3});
   }
-  cmds.push({control: 'triggerR', label: 'Farthest stage'});
+  // …lit only while the jump goes somewhere: at the farthest stage RT was offered, taken and moved nothing.
+  cmds.push({control: 'triggerR', label: 'Farthest stage', enabled: farthestAhead.value !== undefined});
   // R3 only when the table's answer has something behind it (iteration 6 — the composers' and the stages' order).
   if (forecastCanOpen.value) {
     cmds.push({control: 'stickR', label: 'Effects'});
@@ -4152,6 +4166,13 @@ function onPaymentConfirm(): void {
   armSceneFromCta();
   emitConfirm();
 }
+/** WHERE RT GOES: the farthest stage the advance may legally pay for. `undefined` — the cursor stands there already, or no
+ *  step is legal: the jump would move nothing, so the bar does not offer it (Autopilot 51904951597, games 305002 and 305003). */
+const farthestAhead = computed((): number | undefined => {
+  const steps = preview.value?.maxLegalSteps ?? 0;
+  const to = Math.min(model.value.stages.length - 1, model.value.currentPosition + steps);
+  return steps > 0 && (sceneFocus.value !== 'track' || to !== model.value.selectedPosition) ? to : undefined;
+});
 function selectPosition(position: number): void {
   const last = model.value.stages.length - 1;
   const next = Math.min(last, Math.max(0, position));
@@ -5636,11 +5657,11 @@ function handleIntent(intent: GamepadIntent): void {
   }
   switch (consoleActionOf(intent)) {
   case 'nextTab': { // RT — jump to the FURTHEST legal+affordable stage.
-    const max = preview.value?.maxLegalSteps ?? 0;
-    if (max > 0) {
+    const to = farthestAhead.value;
+    if (to !== undefined) {
       sceneFocus.value = 'track';
       focusMoved.value = true;
-      selectPosition(model.value.currentPosition + max);
+      selectPosition(to);
     }
     return;
   }
