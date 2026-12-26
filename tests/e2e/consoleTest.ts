@@ -45,6 +45,7 @@ import * as http from 'http';
 import * as net from 'net';
 import * as os from 'os';
 import * as path from 'path';
+import {stripVTControlCharacters} from 'util';
 import {currentTimingBucket, formatTiming, noteTiming, resetTiming, snapshotTiming} from './timing';
 import {armReactionWitnessOn, describeReactionStory, reactionStory} from './reactionWitness';
 import {armHungPageWatch} from './hungPageWatch';
@@ -867,6 +868,8 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     const census: Record<string, unknown> = {
       file: path.basename(testInfo.file), title: testInfo.title, id: testInfo.testId, project: testInfo.project.name,
       path: testInfo.titlePath.slice(1, -1), retry: testInfo.retry, repeat: testInfo.repeatEachIndex, status: testInfo.status,
+      // (A census is no verdict and its job stays green: what the test itself said is kept beside what it saw — `scripts/ci/censusReds.mjs`.)
+      ...(testInfo.errors.length === 0 ? {} : {said: stripVTControlCharacters(testInfo.errors[0].message ?? '').replace(/\s+/g, ' ').trim().slice(0, 400)}),
       // «armed, saw nothing» is told from «never armed»: `armed` says whether a witness stood, `errors` why not.
       armed: witness !== undefined, page: page !== undefined,
     };
