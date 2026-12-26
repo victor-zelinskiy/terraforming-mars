@@ -35,8 +35,7 @@
                               :roll="rollOf(p.party)"
                               :pick="pickOf(p.party)"
                               :supportOutgoing="outgoingOf(p.party, i)"
-                              :supportCounted="rallyCountedPlaces(p.party)"
-                              reason="" />
+                              :supportCounted="rallyCountedPlaces(p.party)" />
         </div>
       </ConsoleTeleport>
     </template>

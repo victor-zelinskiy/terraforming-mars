@@ -1,26 +1,5 @@
 <template>
   <div class="con-hydro__plansteps">
-    <!-- The progress head — ONLY when there is a plan to walk (a «1 из 1»
-         over a single choice is noise, not information). -->
-    <div v-if="progress.total > 1" class="con-hydro__plansteps-head" data-unfold-item>
-      <span class="con-hydro__plansteps-progress">
-        {{ progressText }}
-      </span>
-      <div class="con-hydro__plansteps-rail" role="list">
-        <span v-for="(s, i) in steps" :key="s.id"
-              class="con-hydro__plansteps-chip"
-              role="listitem"
-              :class="{
-                'con-hydro__plansteps-chip--done': s.chosen !== undefined,
-                'con-hydro__plansteps-chip--active': i === activeIdx,
-              }">
-          <span class="con-hydro__plansteps-chip-mark" aria-hidden="true"></span>
-          <span class="con-hydro__plansteps-chip-pos">{{ s.stagePosition }}</span>
-          <span class="con-hydro__plansteps-chip-name">{{ $t(s.stageNameKey) }}</span>
-        </span>
-      </div>
-    </div>
-
     <!-- The ASK, named after the active decision's own stage. -->
     <div class="con-hydro__choice-ask" data-unfold-item>{{ $t('Choose the stage reward') }}</div>
 
@@ -70,36 +49,18 @@
 
 <script setup vapor lang="ts">
 /*
- * THE DECISION STRIP — the reward decisions a movement plan owes, as ONE
- * surface however many there are.
- *
- * Today's production plan is always length 1 (the stage-1/2 reward choice),
- * and this strip IS that step: the single decision renders exactly the
- * physical D-pad row the step always had. A longer plan changes only the
- * DATA: the progress chip appears («Решение K из M»), the other decisions
- * stand as a compact rail of stage chips (made ✓ / open ○, each named after
- * its own stop — a choice never loses the stage it belongs to), and the
- * ACTIVE decision keeps the same one-at-a-time options row. Nothing scrolls:
- * the rail is a shrinkable flex row, the options row is always exactly one
- * decision's, so the strip's height is bounded by construction.
- *
- * (This comment opened the template; the template starts with its root now.)
- */
-/**
- * Presentation only: which decisions a plan holds, which is active and what
- * each offers is decided by the caller (today the hydro workspace's reward
- * step; tomorrow a server-declared movement plan). The strip renders the list
- * and emits the active decision's pick — focus and confirm stay the caller's,
- * exactly as they are for the single-step flow.
+ * THE DECISION STRIP — the reward decision a movement owes now: the physical D-pad row of its options, one decision at a time (a Delta Surge
+ * plan keeps the others on the track's own stops). Presentation only: which decision it is and what each option gives is the caller's, and so
+ * are the focus and the confirm; the strip draws the row and emits the pick.
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {computed, PropType} from 'vue';
 import HydroReward from '@/client/components/hydronetwork/HydroReward.vue';
 import ConsoleForecastReactions from '@/client/components/console/ConsoleForecastReactions.vue';
-import {$t, translateTextWithParams} from '@/client/directives/i18n';
+import {$t} from '@/client/directives/i18n';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
-import {choiceValuesWide, HydroPlanDecision, hydroPlanProgress, HydroPlanProgress} from '@/client/console/hydroFlow/hydroPlanSteps';
+import {choiceValuesWide, HydroPlanDecision} from '@/client/console/hydroFlow/hydroPlanSteps';
 
 defineOptions({name: 'ConsoleHydroPlanSteps'});
 const props = defineProps({
@@ -111,24 +72,8 @@ const props = defineProps({
 });
 defineEmits(['pick']);
 
-const progress = computed((): HydroPlanProgress => {
-  return hydroPlanProgress(props.steps);
-});
-/** The decision the options row shows — the first open one, else the last
- *  (a fully-made plan keeps its final decision reviewable). */
-const activeIdx = computed((): number => {
-  if (progress.value.activeIdx >= 0) {
-    return progress.value.activeIdx;
-  }
-  return props.steps.length - 1;
-});
-const active = computed((): HydroPlanDecision | undefined => {
-  return props.steps[activeIdx.value];
-});
-const progressText = computed((): string => {
-  return translateTextWithParams('Decision ${0} of ${1}',
-    [String(Math.min(activeIdx.value + 1, progress.value.total)), String(progress.value.total)]);
-});
+/** The decision the row shows — a movement owes one at a time (a Delta Surge plan keeps its others on the track's own stops). */
+const active = computed((): HydroPlanDecision | undefined => props.steps[0]);
 function iconClass(l: HydroDeltaLine): string {
   if (l.special === 'jovian-tag') {
     return 'resource-tag tag-jovian';

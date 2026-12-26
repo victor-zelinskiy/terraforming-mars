@@ -30,7 +30,6 @@
              :class="['con-strat__zone--' + z.kind, {
                'con-strat__zone--done': z.composed,
                'con-strat__zone--dense': z.zone.items.length > 5 && !z.composed,
-               'con-strat__zone--ultra': z.zone.items.length > 9 && !z.composed,
              }]">
       <!-- The zone head IS the workspace door: the LB/RB cap the shell already
            answers to, made clickable for the mouse. The glyph must survive

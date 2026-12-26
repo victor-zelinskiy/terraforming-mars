@@ -69,7 +69,6 @@
                   class="con-start__count"
                   :aria-label="`${$t('Selected')} ${picksHere.length} ${ofMaxText}`"
                   :class="{'con-start__count--ready': currentStepComplete, 'con-start__count--nudge': counterNudge > 0}">
-              <span class="con-start__count-label" aria-hidden="true">{{ $t('Selected') }}</span>
               <b aria-hidden="true">{{ picksHere.length }}</b>
               <span aria-hidden="true">{{ ofMaxText }}</span>
             </span>
@@ -160,10 +159,10 @@
                      :data-step-slot="st.id + '|' + card.name"
                      :data-deal-dealing="railPos === si && deal.isHeld(card.name + '#' + i) ? 'yes' : undefined"
                      :class="{
-                       'con-cards__slot--focused': railPos === si && focusIdx === i && !(st.id === 'projects' && tagMode !== undefined),
+                       'con-cards__slot--focused': railPos === si && focusIdx === i,
                        'con-cards__slot--tender': railPos === si && tenderModeLive,
                        'con-cards__slot--picked': stepPicked(st, card.name),
-                       'con-cards__slot--dim': railPos === si && ((dimUnpicked && !stepPicked(st, card.name) && reviewMode === undefined) || tagFocusDims(st, card.name)),
+                       'con-cards__slot--dim': railPos === si && dimUnpicked && !stepPicked(st, card.name) && reviewMode === undefined,
                        'con-cards__slot--release': railPos === si && stripRelease.has(card.name),
                        'con-deal-hold': (railPos === si && deal.isHeld(card.name + '#' + i)) || returningNames.has(st.id + '|' + card.name),
                      }"
@@ -1344,24 +1343,6 @@
                 <span class="con-tplate__name">{{ $t(tenderNameOf(tenderPlate.id)) }}</span>
               </div>
               <span class="con-tplate__divider" aria-hidden="true"></span>
-              <div v-if="tagMode !== undefined" class="con-tplate__tags" data-tender-mode="tag">
-                <!-- Each medallion wears the deck's own number (server-counted): a tag with NO card is disabled with its
-                     reason on the bar, a tag short of three shows what it has. The focused one's NAME is the plate's line. -->
-                <div v-for="(tag, i) in requestTags" :key="tag"
-                     class="con-tagpick__chip con-tagpick__chip--plate"
-                     :class="{
-                       'con-tagpick__chip--focused': focusIdx === i,
-                       'con-tagpick__chip--picked': tagMode.tag === tag,
-                       'con-tagpick__chip--off': requestTagCount(tag) === 0,
-                       'con-tagpick__chip--short': requestTagCount(tag) > 0 && requestTagCount(tag) < 3,
-                     }"
-                     :data-tender-tag="tag" :data-tender-tag-count="requestTagCount(tag)"
-                     :data-tender-tag-off="requestTagCount(tag) === 0 ? 'yes' : undefined"
-                     :data-tender-mode-picked="tagMode.tag === tag ? 'yes' : undefined">
-                  <i class="con-tagpick__icon" :style="tagIconStyle(tag)" aria-hidden="true"></i>
-                  <b class="con-tagpick__count">{{ requestTagCountText(tag) }}</b>
-                </div>
-              </div>
               <span class="con-tplate__reading" :class="{'con-tplate__reading--busy': state.tenderBusy !== undefined}" data-tender-plate-reading>{{ tenderPlate.reading }}</span>
             </div>
           </template>
@@ -1617,7 +1598,7 @@ import ConsoleTenderPortfolio from '@/client/components/console/campaign/Console
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
 import {
-  StartPortfolioContext, TenderPortfolioEntry, TenderStandingPage, tenderDoorList, tenderPageOf, tenderPortfolio,
+  StartPortfolioContext, TenderPortfolioEntry, TenderStandingPage, tenderDoorList, tenderPortfolio,
   tenderPortfolioCounts, tenderReadyHere, tenderCardStateOf, tenderPortfolioName, tenderPressResponse,
   tenderRestructureResponse, tenderExchangeResponse, tenderTagResponse, tenderRestructureKeep,
 } from '@/client/console/campaign/tenderPortfolio';
@@ -1626,7 +1607,7 @@ import {tagIconStyle} from '@/client/components/premiumCard/premiumCardIcons';
 import {tagLabel} from '@/client/cards/tagLabel';
 import {tenderZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {TenderResponse} from '@/common/inputs/InputResponse';
-import {TENDER_COMPENSATION_MC, TENDER_RESTRUCTURING_CANDIDATES, TENDER_TARGETED_REQUEST_CARDS, TenderId, isGambleTender} from '@/common/campaign/tenders';
+import {TENDER_COMPENSATION_MC, TENDER_RESTRUCTURING_CANDIDATES, TenderId, isGambleTender} from '@/common/campaign/tenders';
 import {CloneFlightHandle, flyCardClones, landingRectOf} from '@/client/console/cardFlight/cloneFlights';
 import {LandingRect} from '@/client/console/cardFlight/landingRect';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
@@ -2015,8 +1996,7 @@ const tenderRise = ref<RiseConvoy | undefined>(undefined);
 const tenderFlight = ref<CapturedFlight | undefined>(undefined);
 const tenderPageRestored = ref(false);
 let tenderRestoreTimer: (() => void) | undefined;
-/** The page's cursor before a mode took the d-pad (the request's tags, the restructuring's groups) — given back. */
-const tagFocusReturn = ref(0);
+/** The page's cursor before the restructuring's groups took the d-pad — given back. */
 const restructFocusReturn = ref(0);
 /** THE GLIDE (§20): the page's card boxes as the player last saw them (remembered when the door opened). */
 const pageSlotRects = ref<Map<string, Rect> | undefined>(undefined);
@@ -4778,29 +4758,13 @@ const tenderModeEntry = computed((): TenderPortfolioEntry | undefined => {
 const tenderModeLive = computed((): boolean => {
   return mode.value === 'wizard' && state.tenderMode !== undefined && !tenderViewOwnsScreen.value && !legacyStageOwnsScreen.value;
 });
-/** A CONFIRM mode — a previewed effect standing on its page until A executes it. */
-const confirmMode = computed((): Extract<StartTenderMode, {kind: 'confirm'}> | undefined => {
-  const mode = state.tenderMode;
-  return mode !== undefined && mode.kind === 'confirm' ? mode : undefined;
-});
 const reviewMode = computed((): Extract<StartTenderMode, {kind: 'review'}> | undefined => {
   const mode = state.tenderMode;
   return mode !== undefined && mode.kind === 'review' && currentStep.value?.id === mode.pool ? mode : undefined;
 });
-/**
- * The cards the standing mode sends back to the deck — their band on the deal strip: the exchange's marked cards,
- * or EVERY card of the page under a gamble's confirm (what «пересдать всё» means, seen before the press).
- */
+/** The cards the exchange sends back to the deck — their band on the deal strip. */
 const stripRelease = computed((): ReadonlySet<CardName> => {
-  const review = reviewMode.value;
-  if (review !== undefined) {
-    return new Set(review.release);
-  }
-  const confirm = confirmMode.value;
-  if (confirm !== undefined && isGambleTender(confirm.id) && tenderPageOf(confirm.id) === currentStep.value?.id) {
-    return new Set(stepEntries.value.map((c) => c.name));
-  }
-  return new Set();
+  return new Set(reviewMode.value?.release ?? []);
 });
 /** The most cards the exchange may return — what its pool's deck can still give (the server's `deckLeft`). */
 const reviewDeckLeft = computed((): number => {
@@ -4819,17 +4783,6 @@ const pageCovered = computed((): boolean => {
 });
 const restructureCovers = computed((): boolean => {
   return mode.value === 'wizard' && restructureMode.value !== undefined && !tenderViewCovers.value && !legacyViewCovers.value;
-});
-/** «Целевой запрос»'s mode — the tag medallions on the dock's plate. */
-const tagMode = computed((): Extract<StartTenderMode, {kind: 'tag'}> | undefined => {
-  const mode = state.tenderMode;
-  return mode !== undefined && mode.kind === 'tag' ? mode : undefined;
-});
-/** The deck's numbers the held request was served with (`tagCounts` — the server's; absent = unknown, treated as open). */
-const requestTagCounts = computed((): Partial<Record<Tag, number>> => {
-  const mode = tagMode.value;
-  const live = mode === undefined ? undefined : (wizardInput.value?.tenders ?? []).find((t) => t.instance === mode.instance);
-  return live?.tagCounts ?? {};
 });
 /** The tags a request may name here — the printed card tags of the expansions at the table (never wild / clone / event). */
 const requestTags = computed((): ReadonlyArray<Tag> => {
@@ -4876,11 +4829,7 @@ const tenderDeckUp = computed((): boolean => {
   if (departureActive.value || restructArriving.value.size > 0 || tenderDealArmed.value) {
     return true;
   }
-  const modeNow = state.tenderMode;
-  if (modeNow === undefined || !tenderModeLive.value) {
-    return false;
-  }
-  return modeNow.kind !== 'confirm' || modeNow.id !== 'researchSubsidy';
+  return state.tenderMode !== undefined && tenderModeLive.value;
 });
 const tenderDeckStyle = computed((): Record<string, string> => {
   const pos = tenderDeckPos.value;
@@ -4892,11 +4841,8 @@ const restructureOfferCards = computed((): ReadonlyArray<CardModel> => {
 const restructureLineageCards = computed((): ReadonlyArray<CardModel> => {
   return restructureMode.value === undefined ? [] : campaignLineage.value.map((name) => ({name}) as CardModel);
 });
-/** What the d-pad walks on the current wizard page: the request's tags · the restructuring's two groups · the deal. */
+/** What the d-pad walks on the current wizard page: the restructuring's two groups · the deal. */
 const wizardFocusCount = computed((): number => {
-  if (tagMode.value !== undefined && currentStep.value?.id === 'projects') {
-    return requestTags.value.length;
-  }
   if (restructureMode.value !== undefined) {
     return restructureOfferCards.value.length + restructureLineageCards.value.length;
   }
@@ -4904,7 +4850,7 @@ const wizardFocusCount = computed((): number => {
 });
 /**
  * THE PLATE's facts (§19) — the standing tender on the shelf's row: its identity and WHAT THE PRESS WILL DO, in this
- * page's live numbers (a confirm's effect, the exchange's tally, the request's focused tag, the busy word).
+ * page's live numbers (the exchange's tally, the lineage's count, the busy word).
  */
 const tenderPlate = computed((): {kind: StartTenderMode['kind'], id: TenderId, reading: string} | undefined => {
   const mode = state.tenderMode;
@@ -4923,20 +4869,6 @@ const tenderPlate = computed((): {kind: StartTenderMode['kind'], id: TenderId, r
       read('Mark the cards to return — as many fresh ones come in their place', []) :
       read('Returning ${0} card(s) — as many fresh ones come in their place', [String(n)])};
   }
-  case 'tag': {
-    const focused = requestTags.value[focusIdx.value];
-    const named = mode.tag;
-    if (named !== undefined) {
-      return {kind: mode.kind, id: entry.id, reading: read('Tag named: ${0} — ${1} project cards with it join the deal', [tagLabel(named), String(Math.min(TENDER_TARGETED_REQUEST_CARDS, requestTagCount(named)))])};
-    }
-    if (focused !== undefined) {
-      const count = requestTagCount(focused);
-      return {kind: mode.kind, id: entry.id, reading: count === Number.POSITIVE_INFINITY ?
-        tagLabel(focused) :
-        read('${0}: ${1} in the deck', [tagLabel(focused), String(count)])};
-    }
-    return {kind: mode.kind, id: entry.id, reading: read(entry.reading.key, entry.reading.params)};
-  }
   case 'restructure': {
     if (mode.offer.length === 0) {
       return {kind: mode.kind, id: entry.id, reading: read('Dealing ${0} candidates from the corporation deck…', [String(TENDER_RESTRUCTURING_CANDIDATES)])};
@@ -4945,8 +4877,6 @@ const tenderPlate = computed((): {kind: StartTenderMode['kind'], id: TenderId, r
     return {kind: mode.kind, id: entry.id, reading: read('In the lineage: ${0} / ${1}', [String(st.marked), String(st.total)]) +
       (st.missing !== undefined ? ' · ' + translateText(st.missing) : '')};
   }
-  default:
-    return {kind: mode.kind, id: entry.id, reading: read(entry.reading.key, entry.reading.params)};
   }
 });
 /**
@@ -4982,22 +4912,11 @@ const restructurePickFacts = computed((): {label: string, enabled: boolean} => {
     {label: 'Into the lineage', enabled: true};
 });
 /** The bar's facts while a tender's mode stands on its page. */
-const tenderModeFacts = computed((): {kind: 'confirm' | 'review' | 'restructure' | 'tag', commitLabel: string, canCommit: boolean, pickLabel: string, pickEnabled: boolean} | undefined => {
+const tenderModeFacts = computed((): {kind: 'review' | 'restructure', commitLabel: string, canCommit: boolean, pickLabel: string, pickEnabled: boolean} | undefined => {
   if (!tenderModeLive.value) {
     return undefined;
   }
   const busy = state.tenderBusy !== undefined;
-  if (confirmMode.value !== undefined) {
-    return {kind: 'confirm', commitLabel: 'Execute the tender', canCommit: !busy, pickLabel: '', pickEnabled: false};
-  }
-  const tagModeNow = tagMode.value;
-  if (tagModeNow !== undefined && currentStep.value?.id === 'projects') {
-    const focused = requestTags.value[focusIdx.value];
-    const none = focused !== undefined && requestTagCount(focused) === 0;
-    return {kind: 'tag', commitLabel: 'Request the three cards', canCommit: !busy && tagModeNow.tag !== undefined,
-      pickLabel: none ? 'No card with this tag is left' : focused !== undefined && tagModeNow.tag === focused ? 'Unpick' : 'Choose this tag',
-      pickEnabled: focused !== undefined && !busy && !none};
-  }
   const review = reviewMode.value;
   if (review !== undefined) {
     const focused = stepEntries.value[focusIdx.value]?.name;
@@ -7138,22 +7057,6 @@ function toggleTenderModePick(): void {
     noteInputAbsorbed(TENDER_DOOR_ABSORBER);
     return;
   }
-  if (confirmMode.value !== undefined) {
-    commitTenderMode();
-    return;
-  }
-  const tagModeNow = tagMode.value;
-  if (tagModeNow !== undefined) {
-    const tag = requestTags.value[focusIdx.value];
-    if (tag !== undefined && requestTagCount(tag) === 0) {
-      blockedNudge.value++; // the bar names why (the deck has none) — the press is refused, never silently
-      return;
-    }
-    if (tag !== undefined) {
-      state.tenderMode = {...tagModeNow, tag: tagModeNow.tag === tag ? undefined : tag};
-    }
-    return;
-  }
   const review = reviewMode.value;
   if (review !== undefined) {
     const name = stepEntries.value[focusIdx.value]?.name;
@@ -7190,41 +7093,12 @@ function toggleTenderModePick(): void {
 }
 /**
  * THE COMMIT — the mode's one press, and its scene on the page the player is looking at:
- *  · a CONFIRM: a gamble's cards turn face down and go back to the deck before the new deal comes off it; a deal
- *    that GROWS (+2 preludes, +4 projects) first lets the standing cards GLIDE to their new places (`armDealGlide` —
- *    nothing jumps), then the new cards come off the deck into the places that opened;
  *  · the EXCHANGE: the marked cards go back to the deck, the rest stay where they lie, the fresh ones land in the
  *    freed places (`exchangeInPlace` on the server);
- *  · the REQUEST: its three cards join the deal with the same glide;
  *  · the RESTRUCTURING: the candidate takes the replaced charter's seat.
  */
 function commitTenderMode(): void {
   if (state.tenderBusy !== undefined) {
-    return;
-  }
-  const confirm = confirmMode.value;
-  if (confirm !== undefined) {
-    const response = tenderPressResponse({instance: confirm.instance, id: confirm.id});
-    if (response === undefined) {
-      return;
-    }
-    const page = currentStep.value?.id;
-    tenderLanding.value = {instance: confirm.instance, step: page};
-    if (isGambleTender(confirm.id) && page !== undefined) {
-      void departToDeck(page, stepEntries.value.map((c) => c.name));
-    } else {
-      dealGlideArmed.value = true;
-    }
-    submitTender(response);
-    return;
-  }
-  const tagModeNow = tagMode.value;
-  if (tagModeNow !== undefined) {
-    if (tagModeNow.tag !== undefined) {
-      tenderLanding.value = {instance: tagModeNow.instance, step: 'projects'};
-      dealGlideArmed.value = true;
-      submitTender(tenderTagResponse(tagModeNow.instance, tagModeNow.tag));
-    }
     return;
   }
   const review = reviewMode.value;
@@ -7252,9 +7126,6 @@ function cancelTenderMode(): void {
   }
   if (mode.kind === 'restructure') {
     return; // the cards are drawn — the decision cannot be undone (the owner, 2026-11-09); RT resolves it
-  }
-  if (mode.kind === 'tag') {
-    focusIdx.value = tagFocusReturn.value;
   }
   state.tenderMode = undefined;
 }
@@ -7744,15 +7615,6 @@ function openPortfolioZoom(): void {
 }
 function tenderNameOf(id: TenderId): string {
   return tenderPortfolioName(id);
-}
-/** The medallion's number: the deck's count (unknown reads as nothing — never a client count). */
-function requestTagCountText(tag: Tag): string {
-  const n = requestTagCount(tag);
-  return n === Number.POSITIVE_INFINITY ? '' : String(n);
-}
-/** How many cards of the tag the deck still holds — the server's count; unknown reads as open (never a client count). */
-function requestTagCount(tag: Tag): number {
-  return requestTagCounts.value[tag] ?? Number.POSITIVE_INFINITY;
 }
 /** The dock chip of an executed tender takes the stamp — a one-shot class the CSS keyframe reads. */
 function stampDockChip(instance: string): void {
@@ -8657,15 +8519,6 @@ function stripAvailHeight(strip: HTMLElement): number {
   }
   return Math.max(180 * conUiScale(), bodyNow.clientHeight);
 }
-/** Tag mode: a dealt card WITHOUT the focused tag steps back — the player reads at once what the request would
- *  stack with on this table (the tags are tiny on a grid card; the dim says it at a glance). */
-function tagFocusDims(step: StartWizardStep, name: CardName): boolean {
-  if (step.id !== 'projects' || tagMode.value === undefined || currentStep.value?.id !== 'projects') {
-    return false;
-  }
-  const tag = requestTags.value[focusIdx.value];
-  return tag !== undefined && !(getCard(name)?.tags ?? []).includes(tag);
-}
 /**
  * Size the wizard card strip so N cards ALWAYS fit — BOTH axes (the
  * premium 320×460 face made height the binding constraint). The strip
@@ -8801,10 +8654,9 @@ function onPress(action: ConsoleAction): void {
     }
     return;
   case 'nextSection':
-    // A tender's MODE: RT is its ONE commit — a CONFIRM's commit is A alone (the bar names no RT; a shoulder press
-    // must never execute a tender the player only previewed).
+    // A tender's MODE: RT is its ONE commit.
     if (mode.value === 'wizard' && tenderModeFacts.value !== undefined) {
-      if (tenderModeFacts.value.kind !== 'confirm' && tenderModeFacts.value.canCommit) {
+      if (tenderModeFacts.value.canCommit) {
         commitTenderMode();
       }
       return;
@@ -11282,12 +11134,10 @@ watch(() => wizardInput.value, (input: SelectInitialCardsModel | undefined) => {
     const modeNow = modeBefore;
     if (modeNow !== undefined && !tenders.some((t) => t.instance === modeNow.instance && t.status === 'held')) {
       state.tenderMode = undefined;
-      // The mode's cursor walked ITS rows (the request's tags, the restructuring's two groups) — the page's own
-      // cursor comes back; a confirm / an exchange walked the page itself and keeps it (clamped to the deal).
+      // The restructuring's cursor walked ITS two groups — the page's own cursor comes back; an exchange walked the
+      // page itself and keeps it (clamped to the deal).
       if (modeNow.kind === 'restructure') {
         leaveRestructureLayer();
-      } else if (modeNow.kind === 'tag') {
-        focusIdx.value = tagFocusReturn.value;
       }
       if (modeNow.kind === 'review' && modeNow.release.length > 0) {
         // The returned cards are gone from the deal — a pick that stood on one of them goes with it.

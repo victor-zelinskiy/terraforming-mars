@@ -9022,10 +9022,6 @@ html.con-section-leaving .con-strat {
         font-size: .775rem;
         line-height: 1.3;
 
-        &--todo {
-            background: fade(@con-cyan, 7%);
-            box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 40%);
-        }
         /* The EXECUTION GATE («сейчас не ваш ход» / «завершите действие»): the
            advance is legal, the moment is not. Amber — its tone is the row's
            own kant (no ⏳ glyph since P90 · EG: the words say it). */
@@ -9058,60 +9054,6 @@ html.con-section-leaving .con-strat {
         width: 100%;
         min-width: 0;
         padding: .4rem .6rem;
-    }
-    &__plansteps-head {
-        display: flex;
-        align-items: center;
-        gap: .8rem;
-        min-width: 0;
-        max-width: 100%;
-    }
-    &__plansteps-progress {
-        flex: 0 0 auto;
-        font-size: .75rem;
-        font-weight: 800;
-        letter-spacing: .07rem;
-        text-transform: uppercase;
-        color: fade(@con-cyan, 92%);
-    }
-    /* The other decisions of the plan — a SHRINKABLE chip rail (min-width 0 +
-       ellipsis), so any count of decisions stays one line and never scrolls. */
-    &__plansteps-rail {
-        display: flex;
-        align-items: center;
-        gap: .4rem;
-        min-width: 0;
-    }
-    &__plansteps-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: .3rem;
-        min-width: 0;
-        padding: .25rem .55rem;
-        border-radius: 49.95rem;
-        background: rgba(12, 20, 30, 0.6);
-        box-shadow: inset 0 0 0 .05rem rgba(120, 150, 180, 0.22);
-        font-size: .7rem;
-        font-weight: 700;
-        color: @con-text-dim;
-
-        &--done {
-            box-shadow: inset 0 0 0 .05rem fade(@con-hydro-mint, 45%);
-            color: @con-text;
-            .con-hydro__plansteps-chip-mark { background: @con-hydro-mint; box-shadow: none; }
-        }
-        &--active {
-            box-shadow: inset 0 0 0 .07rem fade(@con-cyan, 70%);
-            color: @con-text;
-        }
-    }
-    &__plansteps-chip-mark { .con-hydro-ring(fade(@con-text-dim, 80%)); }
-    &__plansteps-chip-pos { flex: 0 0 auto; color: @con-text-dim; }
-    &__plansteps-chip-name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
     }
     &__choice-ask {
         font-size: .95rem;
@@ -11653,10 +11595,6 @@ html.console-mode {
         .bar-btn-icon { width: 1.9rem; height: 1.9rem; }
         .resource_icon { display: inline-block; width: 1.75rem; height: 1.75rem; background-size: contain; background-repeat: no-repeat; background-position: center; }
         .std-icon { display: inline-block; width: 1.9rem; height: 1.9rem; }
-    }
-    &__slot-glyph {
-        font-size: 1.55rem;
-        line-height: 1;
     }
     &__slot-label {
         font-size: 1rem;
@@ -15616,17 +15554,6 @@ html.con-profile-handheld .con-mafocus {
         --strat-mo: 1;
 
         &--dense { --strat-medal: 3.3rem; }
-        &--ultra {
-            --strat-medal: 2.05rem;
-
-            /* The extreme pose: the cassette compresses with the medals —
-               its two levels may not out-grow the row pitch. */
-            .con-strat__cassette {
-                --strat-pz: 1.15rem;
-                --strat-sz: 1.6rem;
-                --strat-cas-row: .84rem;
-            }
-        }
     }
     /* The seam between the two exhibits — one fading shelf line inside the
        shared case, never a second panel. */
@@ -20608,9 +20535,6 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         &--me {
             box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 55%);
         }
-        &--none {
-            .con-colonies__fleetchip-count { color: @con-amber; }
-        }
     }
     /* The fleet DOCK — one launch pad per fleet (a physical berth strip). */
     &__fleetdock {
@@ -20668,17 +20592,6 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         color: @con-text-dim;
 
         .con-colonies__fleetchip--me & { color: @con-text; }
-    }
-    &__fleetchip-count {
-        display: inline-flex;
-        align-items: center;
-        gap: .25rem;
-        font-size: .75rem;
-        font-weight: 800;
-        color: @con-mint;
-        font-variant-numeric: tabular-nums;
-
-        .colony-fleet-icon { width: 1.1rem; height: 1.1rem; }
     }
 
     /* ── The stage wrap: the BROWSE surface and the COLONY FOCUS stage share
@@ -26578,7 +26491,6 @@ body.con-start-ceremony {
     /* The header already names the active category. Keep the live quantity
        visually compact (`0 из 10`) so participant readiness remains legible;
        the full `Выбрано 0 из 10` sentence stays on the chip's aria-label. */
-    &__count-label { display: none; }
 
     /* ── Body ──────────────────────────────────────────────────────── *
        FOUNDATION documented exception (CONSOLE_FOUNDATION.md §3.3): the start
@@ -28889,12 +28801,6 @@ html.console-mode .notifications-layer {
         font-size: .82rem;
         line-height: 1.35;
     }
-    &__meta {
-        font-size: .7rem;
-        letter-spacing: .06rem;
-        text-transform: uppercase;
-        color: @con-text-dim;
-    }
     &__line {
         display: inline-flex;
         align-items: center;
@@ -29440,28 +29346,6 @@ html.console-mode .notifications-layer {
         animation: con-notif-arrive-wash calc(1100ms * var(--motion-scale, 1)) ease-out 1;
     }
 
-    /* Prestige (milestone / award): a gold ceremony rim + one-shot shimmer.
-       Wins the cascade over the importance rims (richer, rarer chrome). */
-    &--prestige {
-        box-shadow:
-            inset 0 0 0 .075rem fade(#e8c268, 65%),
-            0 .5rem 1.4rem rgba(0, 0, 0, 0.5);
-
-        .con-notif__type { color: #ffe9b8; }
-
-        /* One-shot arrival shimmer — paint-baseline-safe. */
-        &::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: inherit;
-            pointer-events: none;
-            background: linear-gradient(150deg, fade(#ffe9b8, 30%), fade(#e8c268, 8%) 45%, transparent 70%);
-            opacity: 0;
-            animation: con-notif-arrive-wash calc(1600ms * var(--motion-scale, 1)) ease-out 1;
-        }
-    }
-
     /* Lifetime shrink (reuses the global notif-progress keyframes) — inside the footer's own track. */
     &__progress {
         position: absolute;
@@ -29476,7 +29360,7 @@ html.console-mode .notifications-layer {
     }
 }
 
-/* The one-shot ARRIVAL wash (critical importance / prestige) — announces the
+/* The one-shot ARRIVAL wash (critical importance) — announces the
    card once, then calm. Opacity-only by design: paint-baseline-safe AND
    compositor-friendly. */
 @keyframes con-notif-arrive-wash {
@@ -29494,7 +29378,6 @@ html.console-mode .notifications-layer {
     animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-    .con-notif--prestige::after,
     .con-notif--imp-critical::after { animation: none; }
     /* The hold ring is FUNCTIONAL feedback (input progress): keep the exact timing, swap the sweep for a calm
        in-place brighten of the whole ring. */
@@ -33812,17 +33695,6 @@ html.console-mode {
        wrapped the chips into a vertical stack). `min-height` mirrors the
        deepslot's reserve so the header line cannot jump when the dock lands. */
     &__fleetberth { display: inline-flex; align-items: center; min-height: 1.5rem; }
-
-    /* The PLAYER-CONTEXT chip — rendered ONLY when the workspace is opened
-       on behalf of another player (the future Information-Panel entry);
-       the current player's own visit carries no chip. */
-    &__player {
-        display: inline-flex; align-items: center; gap: .4rem;
-        padding: .25rem .65rem .25rem .5rem; border-radius: 49.95rem;
-        background: rgba(12, 20, 30, 0.7); box-shadow: inset 0 0 0 .05rem rgba(140, 170, 200, 0.28);
-        font-size: .85rem; font-weight: 700;
-    }
-    &__player-dot { width: .6rem; height: .6rem; border-radius: 50%; background: currentColor; box-shadow: none; }
 
     /* ── Filters — two LABELED groups, each carrying its own trigger chips
        (the sanctioned exception to the one-bottom-bar rule). They live in
@@ -39350,7 +39222,6 @@ html.con-profile-handheld {
         &__evq-count { font-size: .75rem; width: .9rem; }
         &__evq-divider { height: .65rem; }
         &__players { gap: .4rem; }
-        &__player { gap: .3rem; padding: .1rem .45rem; font-size: .7rem; }
         &__pname { max-width: 4.4rem; }
         &__pstatus { font-size: .575rem; padding: .05rem .3rem; }
         /* (The pill is one grid cell: its inner air and its counter's size are the FACE's — and the sizers', or a
@@ -39392,7 +39263,6 @@ html.con-profile-handheld {
     .con-strat__list { padding: .3rem .04rem .24rem .08rem; }
     .con-strat__zone { --strat-medal: 2.45rem; --strat-num: .85rem; --strat-num2: .72rem; }
     .con-strat__zone--dense { --strat-medal: 2rem; }
-    .con-strat__zone--ultra { --strat-medal: 1.55rem; }
     .con-strat__zone--milestones.con-strat__zone--done { --strat-medal: 3.2rem; }
     .con-strat__zone--milestones.con-strat__zone--done .con-strat__gem { width: .54rem; height: .54rem; }
     .con-strat__zone--awards.con-strat__zone--done { --strat-medal: 2.7rem; --strat-num: .95rem; --strat-num2: .8rem; }
@@ -40060,7 +39930,6 @@ html.con-profile-handheld {
         &__head { min-height: 2rem; padding: .2rem .7rem .1rem; }
         &__kicker { font-size: .75rem; }
         &__fleetchip { font-size: .6rem; padding: .15rem .55rem; gap: .4rem; }
-        &__fleetchip-count { font-size: .7rem; }
         &__fleetchip-name { max-width: 4.8rem; }
         /* Handheld: a notch smaller dock so a 3-4 fleet chip never sprawls. */
         &__fleetberth { width: 1.35rem; height: 1.35rem; }

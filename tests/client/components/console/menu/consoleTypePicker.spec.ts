@@ -26,7 +26,6 @@ const option = (id: ParticipantTypeOption['id'], over: Partial<ParticipantTypeOp
   noteKey: undefined,
   enabled: true,
   disabledReasonKey: undefined,
-  warnKey: undefined,
   ...over,
 });
 
@@ -56,23 +55,21 @@ describe('ConsoleTypePicker — the creator\'s «Add participant» dialog', () =
     expect(plates.map((p) => p.find('.cm-type__desc').text())).to.deep.eq([$t('what human is'), $t('what bot is')]);
     expect(plates[0].find('.cm-type__note').text()).to.eq($t('a note for the player'));
     expect(plates[1].find('.cm-type__note').exists()).to.eq(false);
-    expect(w.find('.cm-type__blocked').exists() || w.find('.cm-type__warn').exists(), 'nothing blocked, nothing warned').to.eq(false);
+    expect(w.find('.cm-type__blocked').exists(), 'nothing blocked').to.eq(false);
   });
 
-  it('a DISABLED plate states its reason (never the warning beside it); an enabled one may warn', () => {
+  it('a DISABLED plate states its reason; an enabled one states none', () => {
     const w = picker({
       options: [
-        option('human', {warnKey: 'seating it shrinks the roster'}),
-        option('bot', {enabled: false, disabledReasonKey: 'MarsBot is already seated', warnKey: 'never shown'}),
+        option('human'),
+        option('bot', {enabled: false, disabledReasonKey: 'MarsBot is already seated'}),
       ],
       cursor: 0,
     });
     const [human, bot] = w.findAll('button.cm-type');
-    expect(human.find('.cm-type__warn').text()).to.eq($t('seating it shrinks the roster'));
     expect(human.find('.cm-type__blocked').exists()).to.eq(false);
     expect(bot.classes()).to.include('cm-type--disabled');
     expect(bot.find('.cm-type__blocked').text()).to.eq($t('MarsBot is already seated'));
-    expect(bot.find('.cm-type__warn').exists(), 'the reason takes the warning\'s place').to.eq(false);
   });
 
   it('the foot names its two verbs by SEMANTIC control — confirm selects, back cancels', () => {

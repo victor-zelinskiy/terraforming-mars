@@ -1,7 +1,7 @@
 <template>
   <div class="con-played__pile con-played__pile--events" :class="{'con-played__pile--reserved': reserved}" :style="{width: slotW + 'px'}">
     <div class="con-played__slot con-played__slot--events"
-         :class="{'con-played__slot--focused': focused, 'con-played__slot--events-out': out}"
+         :class="{'con-played__slot--events-out': out}"
          :style="{height: cardH + 'px'}">
       <div class="con-played__lift">
         <div class="con-played__backstack con-played__focusbox" :style="{height: cardH + 'px'}">
@@ -31,7 +31,6 @@
 defineOptions({name: 'ConsolePlayedEventsPile'});
 defineProps({
   count: {type: Number, required: true},
-  focused: {type: Boolean, required: true},
   slotW: {type: Number, required: true},
   cardH: {type: Number, required: true},
   /** Hero scene, FIRST-ever event: the pile exists as hidden geometry (the

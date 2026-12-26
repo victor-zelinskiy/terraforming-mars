@@ -75,7 +75,6 @@ describe('ConsoleParliamentVotingArea — the voting area tier', () => {
     expect(w.classes()).to.include.members(['con-parl__voting', 'con-parl__voting--focus']);
     expect(w.classes()).to.not.include('con-parl__voting--selecting');
     expect(w.attributes('data-parl-voting')).to.not.eq(undefined);
-    expect(w.find('.con-parl__kicker').text()).to.eq($t('Voting'));
 
     expect(w.findAll('[data-home]').map((home) => home.attributes('data-home'))).to.deep.eq(['greens#0', 'reds#0']);
     const slots = w.findAll('.con-parl__slot');

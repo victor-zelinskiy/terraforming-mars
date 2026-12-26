@@ -68,7 +68,7 @@ test.describe('the campaign map: the states between', () => {
     expect(await pressUntilVisible(page, 'Enter', '.cmap--embedded', {tries: 3, settleMs: 2_000}), 'the first action opens the map').toBe(true);
     await settle(page);
     // (The mandatory step opens itself where there is something to carry; B is the map's own way back.)
-    await expect(page.locator('.cmap--embedded, .con-carry--embedded').first()).toBeVisible();
+    await expect(page.locator('.cmap--embedded')).toBeVisible();
     expect(await pressUntil(page, 'Escape', async () => await page.locator('.cmap--embedded').count() === 0, {tries: 4, settleMs: 1_200}), 'B walks back to the results').toBe(true);
     await expect(page.locator('.con-eg__actions')).toBeVisible();
     await settle(page);

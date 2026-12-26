@@ -37,7 +37,7 @@ function entry(id: string, slot: QuickSlot, more: Partial<QuickEntry> = {}): Qui
 const CROSS: ReadonlyArray<QuickEntry> = [
   entry('cards', 'center', {barIcon: 'cards', badge: 3, meta: '3 of 7'}),
   entry('actions', 'up', {iconClass: 'ico-actions', badge: 2, badgeTone: 'neutral'}),
-  entry('trade', 'right', {glyph: '⇄', available: false, reason: 'No colonies in this game'}),
+  entry('trade', 'right', {available: false, reason: 'No colonies in this game'}),
   entry('heat', 'down', {futile: 'Temperature is at its maximum', meta: '8 heat', badge: 0}),
   entry('vote', 'left', {available: false, soft: true, reason: 'Not your turn', note: 'Rating refused'}),
 ];
@@ -84,13 +84,12 @@ describe('ConsoleQuickSelector — the cross behind the triggers', () => {
     expect(w.find('.con-quick__slot--focus').exists(), 'quick select has no focus cursor').to.eq(false);
   });
 
-  it('a tile\'s body: its icon in one of three forms, the count and its register, the meta — and an unavailable or futile tile says why', () => {
+  it('a tile\'s body: its icon in one of two forms, the count and its register, the meta — and an unavailable or futile tile says why', () => {
     const w = wheelOf();
     const slot = (id: string) => w.find(`[data-quick-id="${id}"]`);
 
     expect(w.findComponent(IconStub).props('name'), 'a bar icon by its name').to.eq('cards');
     expect(slot('actions').find('.con-quick__slot-icon > i').classes(), 'a sprite class').to.include('ico-actions');
-    expect(slot('trade').find('.con-quick__slot-glyph').text(), 'a text glyph').to.eq('⇄');
 
     expect(slot('cards').find('.con-quick__slot-badge').text()).to.eq('3');
     expect(slot('cards').find('.con-quick__slot-badge').attributes('data-badge-tone')).to.eq('go');

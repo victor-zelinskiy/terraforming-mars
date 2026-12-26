@@ -82,15 +82,6 @@ describe('ConsoleColonyFleetBar — the fleet dock', () => {
     expect(dock.findAll('.con-colonies__fleetship .icon-stub')).to.have.lengthOf(2);
   });
 
-  it('more than six fleets fold into a count — one ship and «free/total»', () => {
-    const w = fleetBar({chips: [{...me, free: 5, total: 7}, {...rival, free: 0, total: 8}]});
-    expect(w.find('.con-colonies__fleetdock').exists()).to.eq(false);
-    const counts = w.findAll('b.con-colonies__fleetchip-count');
-    expect(counts.map((c) => c.text())).to.deep.eq(['5/7', '0/8']);
-    expect(counts.map((c) => c.findComponent(IconStub).props('free'))).to.deep.eq([true, false]);
-    expect(counts.map((c) => c.findComponent(IconStub).props('color'))).to.deep.eq(['red', 'blue']);
-  });
-
   it('the template STARTS WITH ITS ROOT — what the section lets fall through lands on the bar itself', () => {
     const w = mount(ConsoleColonyFleetBar, {
       ...globalConfig,

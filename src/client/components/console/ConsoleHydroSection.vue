@@ -1047,7 +1047,6 @@
                        amber «не сейчас», a track rule is the red ✕. -->
                   <div v-for="(r, i) in ctaReasons" :key="i" class="con-hydro__reason"
                        :class="{
-                         'con-hydro__reason--todo': !r.blocking,
                          'con-hydro__reason--notnow': r.blocking && reasonTone(r) === 'warning',
                        }">
                     <span>{{ reasonText(r) }}</span>
