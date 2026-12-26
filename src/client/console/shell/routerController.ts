@@ -38,7 +38,7 @@ import {colonyFocusState} from '@/client/console/consoleColoniesModel';
 import {consoleStartState} from '@/client/console/consoleStartState';
 import {startPresents} from '@/client/console/startServing';
 import {energyConversionState} from '@/client/components/feedback/energyConversionTransition';
-import {ConsoleTask, taskFor, taskServedByHost, shellTaskOnSurface, followUpStepStage, NATIVE_COMPOSITE_KINDS, SECTION_SERVED_KINDS, SHELL_SECTION_KINDS, corpFirstActionInStartFlow, startStepDiscardOf, DELEGATE_GRANT_STEP_STAGE, partyStepStageOf, firstActionPartyStep, startPlacementOrderOf} from '@/client/console/consoleTaskRouter';
+import {ConsoleTask, taskFor, taskServedByHost, shellTaskOnSurface, followUpStepStage, NATIVE_COMPOSITE_KINDS, SECTION_SERVED_KINDS, SHELL_SECTION_KINDS, corpFirstActionInStartFlow, startStepDiscardOf, DELEGATE_GRANT_STEP_STAGE, parliamentPartyStep, partyStepStageOf, firstActionPartyStep, startPlacementOrderOf} from '@/client/console/consoleTaskRouter';
 import {BonusCardContext} from '@/common/automa/BonusCardData';
 import {buildBotAttackView, BotAttackViewModel} from '@/client/console/botAttack/botAttackModel';
 import {cardGrantOwedTo} from '@/client/console/cardGrantHost';
@@ -1545,8 +1545,7 @@ export function createRouterController(shell: RouterPort) {
         });
         return;
       }
-      const partyStep = shell.playerView.waitingFor?.votePrompt?.source === 'grant' || shell.playerView.waitingFor?.supportPrompt !== undefined ||
-        shell.playerView.waitingFor?.delegatePrompt !== undefined || shell.playerView.waitingFor?.bannerPrompt !== undefined;
+      const partyStep = parliamentPartyStep(shell.playerView.waitingFor);
       // A CARD's build (TR25) whose stage still stands: the grant's step takes the section's central area, so its
       // door waits for the stage to go HOME — `landColonyBuild` opens it then (never a Parliament over a lit stage).
       if (partyStep && colonyBuildAnswered() && colonyFocusState.open) {

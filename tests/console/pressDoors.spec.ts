@@ -6,7 +6,7 @@ import {handPickSends} from '@/client/console/consoleHandPick';
 import {computed, shallowRef} from 'vue';
 import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
-import {pressCanBeTaken, pressesCanBeMade, runKeepingPressesBack} from '@/client/console/transport/pressUnwind';
+import {automaticAnswerMayLeave, pressCanBeTaken, pressesCanBeMade, runKeepingPressesBack} from '@/client/console/transport/pressUnwind';
 import {startPressRefusal} from '@/client/console/consoleStartUi';
 import {pressPointsOf, PressPoint, questionsOf, scriptOf} from './pressDoors';
 
@@ -29,7 +29,7 @@ const START = 'THE START ASKS BY ITS OWN RULE: `startPressRefusal` reads the tra
   'nothing, and nothing can be pressed there: no row is focusable, and no order step stands';
 const SCENE = 'no press: a scene raises its own cover as it plays an answer (`armBoardCardBonus(…, \'scene\')`)';
 const AUTO = 'no press: an automatic answer. Nobody would press it again, so it goes out only when nothing is on its way — ' +
-  'what triggers it reads `pressCanBeTaken()` (checked below)';
+  'what triggers it reads `automaticAnswerMayLeave()` or, behind a press, `pressCanBeTaken()` (checked below)';
 const LATE = 'the press asked (`commitSinglePick`, `commitPickSet`, `confirmPurchase`). A drafted card goes out as it lifts and is not ' +
   'asked about again (an open point — pressGate.ts); the purchase asks again at its send (`submitPurchase`)';
 const ADOPT = 'no press: a claim adopted for an answer already in, or for a step that stands (`withoutPress`)';
@@ -201,7 +201,14 @@ describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the 
     expect(section, 'never by the section').to.not.match(/bonusSubmitting\.value\s*=[^=]|noteHydroOfferSent\(/);
   });
 
-  it('an automatic answer goes out only when nothing is on its way', () => {
+  it('an automatic answer goes out only when a transport stands and nothing is on its way', () => {
+    pressesCanBeMade(undefined);
+    expect([pressCanBeTaken(), automaticAnswerMayLeave()], 'no transport: nothing keeps a press back, and nothing takes an answer').to.deep.eq([true, false]);
+    pressesCanBeMade(() => false);
+    expect(automaticAnswerMayLeave(), 'an answer on its way').to.eq(false);
+    pressesCanBeMade(() => true);
+    expect(automaticAnswerMayLeave()).to.eq(true);
+    pressesCanBeMade(undefined);
     const src = path.resolve(__dirname, '../../src/client/console/shell');
     const body = (file: string, from: string, to: string): string => {
       const text = fs.readFileSync(path.join(src, file), 'utf8').replace(/\r\n/g, '\n');
@@ -209,8 +216,8 @@ describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the 
       expect(at, `${file}: ${from}`).to.be.greaterThan(-1);
       return text.slice(at, text.indexOf(to, at));
     };
-    expect(body('colonyController.ts', 'const colonyBonusAutoCollect = computed(', '\n  });')).to.contain('!pressCanBeTaken()');
-    expect(body('hydroController.ts', 'const espionagePromptDoorSignal = computed(', '\n  });')).to.contain('!pressCanBeTaken()');
+    expect(body('colonyController.ts', 'const colonyBonusAutoCollect = computed(', '\n  });')).to.contain('!automaticAnswerMayLeave()');
+    expect(body('hydroController.ts', 'const espionagePromptDoorSignal = computed(', '\n  });')).to.contain('!automaticAnswerMayLeave()');
     const door = body('colonyController.ts', 'function openColonyBonusCollect(', '\n  }\n');
     expect(door.indexOf('if (!pressCanBeTaken()) {\n      return;'), 'the door waits before it reads the cube as collected')
       .to.be.within(0, door.indexOf('colonyBonusCollected.value ='));

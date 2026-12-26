@@ -77,6 +77,7 @@ import type {BatchTwin} from './batchTwin';
 import type {CampaignResult} from './campaignFuzz';
 import type {ShrunkReport} from './shrink';
 import {coverageOf, FUZZ_AXES, FuzzAxis, FuzzPlayed, GameContent, nothingPlayed} from './fuzzCoverage';
+import {taskFor} from '../../src/client/console/consoleTaskRouter';
 import {CellIsPaid, CellReader} from './cellIsPaid';
 import {ChipsArePaid, PreviewReader} from './chipsArePaid';
 import {PageReader, ShownIsPaid} from './shownIsPaid';
@@ -1113,8 +1114,17 @@ export function runFuzzGame(config: FuzzConfig, hooks: FuzzHooks = {}): FuzzResu
       let model: PlayerInputModel | undefined;
       try {
         if (result.steps % Math.max(1, config.viewEvery) === 0) {
-          model = Server.getPlayerModel(player).waitingFor;
+          const view = Server.getPlayerModel(player);
+          model = view.waitingFor;
           result.views++;
+          // P-home — THE CONSOLE KNOWS A SCREEN FOR EVERY QUESTION THE ENGINE ASKS (the client's own route, `taskFor`): one it calls unknown is a
+          // plate «not available in console mode yet» over a live game, and nothing on it can be pressed. «Партийные санкции» asked its area
+          // so, for a page opened on the question: the marker stood in every list of the Parliament's questions but the route's (2026-12-26).
+          if (model !== undefined && taskFor(view)?.kind === 'unknown') {
+            const markers = Object.keys(model).filter((name) => /Prompt$/.test(name) && (model as Record<string, unknown>)[name] !== undefined).sort();
+            violate('P-home', [model.type, ...markers], `the console has no screen for this question — ${model.type} «${titleOf(model.title)}»` +
+              (markers.length === 0 ? '' : ` (${markers.join(', ')})`), {seat: player.color, promptType: model.type, title: titleOf(model.title)});
+          }
         } else {
           model = Server.getWaitingFor(player, standing);
         }
