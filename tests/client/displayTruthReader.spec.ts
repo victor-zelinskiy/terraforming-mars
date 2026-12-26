@@ -292,6 +292,17 @@ describe('the display-truth reader — a figure on the screen against the server
       return run(300);
     };
 
+    it('a payment\'s row that takes nothing promises nothing; one that takes is held to what it takes', async () => {
+      const row = (heat: number): void => {
+        document.body.innerHTML = `<div class="con-payrow"><em class="con-payrow__stock" data-chip-pool="stock/heat" data-chip-now="8" data-chip-then="${heat}"></em></div>` +
+          '<div class="con-payrow"><em class="con-payrow__stock" data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="11"></em></div>';
+      };
+      row(8);
+      expect(await press(view({megacredits: 11, heat: 14}), view({heat: 8})), 'the trade brought six heat').to.deep.equal([]);
+      row(6);
+      expect((await press(view({megacredits: 11, heat: 14}), view({heat: 8}))).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['promise/stock/heat', '-2', '+6']]);
+    });
+
     it('a step of a scale ANOTHER seat raised inside the answer is taken off, and not a unit more', async () => {
       const paid = (by: string | undefined, seq = 2) => ({seq, owner: 'blue', ...(by === undefined ? {} : {by}), gain: {kind: 'stock', resource: 'megacredits', amount: 2}});
       const before = view({}, {scaleStepRewards: [paid('red', 1)]});
