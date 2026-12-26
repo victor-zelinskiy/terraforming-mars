@@ -1017,10 +1017,13 @@ export function forecastMetaLine(item: ForecastItem, operation: ForecastOperatio
   case 'exact':
     break;
   case 'asks': {
-    line.label = CERTAINTY_LABEL.asks;
+    // (Two outcomes with an «or» between them ARE the question, under the head «You will be asked»: the words after them ran into the second
+    //  outcome — «ИЛИ Ничего не делать Вас спросят».)
     const alt = fact.alternatives?.[0];
     if (alt !== undefined) {
       line.alternative = {chips: alt.effects, label: alt.label};
+    } else {
+      line.label = CERTAINTY_LABEL.asks;
     }
     break;
   }
