@@ -98,6 +98,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       let why: Array<string> = [];
       let rebuilds = 0;
       let coverage: ReturnType<ConsoleBottle['coverage']>;
+      let truth: ReturnType<ConsoleBottle['truth']> | undefined;
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
       let stories: ReturnType<ConsoleBottle['stories']> | undefined;
       try {
@@ -240,6 +241,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         rebuilds = bottle.rebuildsAsked();
         coverage = bottle.coverage();
         owner = bottle.servingOwner();
+        truth = bottle.truth();
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
@@ -270,6 +272,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         file: 'autopilot.bottle.ts', title, retry: 0, status, records,
         ...(coverage !== undefined ? {coverage} : {}),
         ...(owner !== undefined ? {owner} : {}),
+        ...(truth !== undefined ? {truth} : {}),
         ...(stories !== undefined ? {stories} : {}),
         monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', layout: LAYOUT, landing: 'boot', duo: false, reload: false, hidden: false, faults: [], presses: played?.presses ?? 0, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         autopilot: played === undefined ? undefined : {

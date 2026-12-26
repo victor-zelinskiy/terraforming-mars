@@ -22,9 +22,9 @@ const KEY = 'display-truth';
 
 export type DisplayTruth = {
   /** Every lie told, and the witness is STOPPED. */
-  lies(): Promise<Array<TruthLie>>,
+  lies(): Promise<Array<TruthLie & {at: number}>>,
   /** The lies told so far — the witness stands on. */
-  told(): Promise<Array<TruthLie>>,
+  told(): Promise<Array<TruthLie & {at: number}>>,
   /** Views the page's own requests brought back — «armed, saw nothing» is told from «never heard the server». */
   views(): Promise<number>,
   /** The instruments read with both words in hand, and how often — «saw no lie» is told from «never looked». */
@@ -37,7 +37,8 @@ export async function armDisplayTruth(page: Page, config: Partial<TruthConfig> =
   await page.evaluate(plant).catch(() => undefined);
   const witness = await armWitness<TruthLie | null, TruthConfig>(page, KEY, displayTruthReader, {args: {...DISPLAY_TRUTH_DEFAULTS, ...config}, settled: true});
   const held = <K extends '__tmTruthView' | '__tmTruthRead'>(name: K) => page.evaluate((key) => (window as unknown as Record<string, unknown>)[key], name);
-  const lie = (x: {v: TruthLie | null}): Array<TruthLie> => (x.v === null ? [] : [x.v]);
+  // (WHEN it was said, by the page's clock: a lie of a whole game is looked up in the walk by its moment.)
+  const lie = (x: {t: number, v: TruthLie | null}): Array<TruthLie & {at: number}> => (x.v === null ? [] : [{...x.v, at: x.t}]);
   return {
     lies: async () => (await witness.stop()).flatMap(lie),
     told: async () => (await witness.samples()).flatMap(lie),
