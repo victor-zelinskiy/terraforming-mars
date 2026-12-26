@@ -2458,6 +2458,10 @@ html.con-profile-tv {
     /* A family of effects named in four words takes the lines it needs («Взведено на следующую ка…»; two of them still cut «карту» in a
        column of half the panel, and the panel has the room). */
     .con-deff__label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; line-height: 1.15; }
+    /* (The champion's word stands in the column of the names: at the couch's floor the two want this much, and the corporations give it.) */
+    .con-cmpov__seat:not(.con-cmpov__seat--tenders) { grid-template-columns: auto minmax(7rem, 18rem) calc(var(--cov-titles, 2) * 1.5rem + .4rem) 5.2rem minmax(0, 1fr) auto; }
+    /* The back's one word is printed in the back's own measure, and on the registry's small stack that is no size to read. */
+    .con-tender-back__word { font-size: max(1.05em, var(--con-t-floor)); }
     .con-cmpov__seat-corp-ord { width: 1.3rem; height: 1.3rem; font-size: var(--con-t-floor); }
     .cminsp__final, .cminsp__state, .cminsp__fact-label, .cminsp__fact-note { font-size: var(--con-t-floor); }
     .cminsp__party-chip { font-size: var(--con-t-caption); }
@@ -2699,7 +2703,10 @@ html.con-profile-tv {
     .con-cledger__times-word,
     .con-cledger__totals-kicker,
     .con-cmpov__chip,
+    .con-cmpov__seat-crown,
     .con-cmpov__seat-you,
+    .con-iyield .con-iyield__out--none b,
+    .con-reveal__sealcond-text,
     .con-cmpov__seats-note,
     .con-colfocus__bonusmult,
     .con-colfocus__payrow-next,

@@ -10,7 +10,7 @@
        data-parl-band-zone>
     <transition name="con-band-fade">
       <div :key="line.key" class="con-band__line" data-parl-band-line>
-        <span class="con-band__kicker" data-parl-band-crumb>{{ $t(line.kicker) }}</span>
+        <span class="con-band__kicker" data-parl-band-crumb :data-kicker-short="line.kickerShort === undefined ? undefined : $t(line.kickerShort)">{{ $t(line.kicker) }}</span>
         <span v-if="stateKey !== undefined"
               class="con-band__state"
               :class="{'con-band__state--received': stateKey === 'Received' || stateKey === 'Taken'}"

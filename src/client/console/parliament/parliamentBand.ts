@@ -160,6 +160,8 @@ export function askingWhatKey(input: string | undefined): string | undefined {
 export type BandLine = {
   /** The beat's quiet kicker (an i18n key). */
   kicker: string;
+  /** …and its short form, for a line that has no room for the whole (`data-band-fit`). */
+  kickerShort?: string;
   /** The line's identity — the crossfade fires exactly when this changes. */
   key: string;
   chips: ReadonlyArray<BandChip>;
@@ -947,6 +949,7 @@ function rewardLine(sitting: BandSitting): BandLine {
   return {
     // A CUT IS NOT A REWARD, and the line that carries it may not call itself one: the same slot
     // names what LEAVES («Что вы теряете»), decided by the DECLARATION the readings carry.
+    ...(winnersLine ? {kickerShort: 'Reward'} : {}),
     kicker: winnersLine ? 'Reward for the winner of the vote' : bandRewardTakes(reward.yields) ? 'What you lose' : 'Your reward',
     key: `reward:${sitting.rewardStep}:${reward.state ?? ''}:${reward.yields.length}:${reward.skips.length}:${(reward.world ?? []).length}:${reward.tracks?.tiles.length ?? ''}:${reward.grant ?? ''}:${reward.career?.to ?? ''}:${winnersLine ? 'winner' : ''}`,
     chips,

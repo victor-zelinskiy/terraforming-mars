@@ -33,7 +33,8 @@
              corporations start on the same verticals for every row (a bot
              and a long human name alike). The TP semantics note is stated
              ONCE, under the list, tied to the TP column by its own term. -->
-        <div class="con-cmpov__seats" :class="{'con-cmpov__seats--tenders': vm.rewardMode === 'tenders'}">
+        <div class="con-cmpov__seats" :class="{'con-cmpov__seats--tenders': vm.rewardMode === 'tenders'}"
+             :style="{'--cov-titles': Math.max(2, ...vm.seats.map((seat) => seat.titles.length))}">
           <div
             v-for="(seat, i) in vm.seats"
             :key="seat.seat"
