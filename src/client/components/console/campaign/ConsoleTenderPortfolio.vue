@@ -33,14 +33,13 @@
         <span v-else-if="e.note !== undefined" class="con-tport__reason" data-tport-reason>{{ $t(e.note) }}</span>
       </div>
     </div>
-    <!-- THE READING — the focused tender's effect in this page's numbers; a certificate that cannot go names why in the
-         same line. -->
+    <!-- THE READING — the focused tender's effect in this page's numbers. (Why a certificate cannot go here is said ONCE, under its own document:
+         this line said the same sentence again a finger below it.) -->
     <div class="con-tport__reading" data-tport-reading :data-tport-reading-state="focused?.state">
       <template v-if="focused !== undefined">
         <!-- No name line: the focused face above prints it (a status line never repeats the face above it). -->
         <span class="con-tport__reading-text">{{ readingOf(focused.reading) }}</span>
         <span v-if="busy === focused.instance" class="con-tport__reading-busy">{{ $t('Executing…') }}</span>
-        <span v-else-if="focused.state !== 'ready' && focused.note !== undefined" class="con-tport__reading-note">{{ $t(focused.note) }}</span>
       </template>
     </div>
   </div>

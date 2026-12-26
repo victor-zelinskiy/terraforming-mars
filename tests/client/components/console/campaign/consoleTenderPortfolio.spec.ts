@@ -110,7 +110,6 @@ describe('ConsoleTenderPortfolio — the tender door\'s list', () => {
     expect(reading().find('.con-tport__reading-text').text()).to.eq(readingText({label: READY.reading.key, params: [...READY.reading.params]}));
     expect(reading().find('.con-tport__reading-text').text(), 'the numbers are in the line — never a raw template').to.not.contain('${');
     expect(reading().find('.con-tport__reading-busy').exists()).to.eq(false);
-    expect(reading().find('.con-tport__reading-note').exists(), 'a ready certificate names no reason').to.eq(false);
 
     await w.setProps({busy: 't0-0'});
     expect(reading().find('.con-tport__reading-busy').text()).to.eq('Executing…');
@@ -118,7 +117,7 @@ describe('ConsoleTenderPortfolio — the tender door\'s list', () => {
     await w.setProps({focus: 1, busy: undefined});
     expect(reading().attributes('data-tport-reading-state')).to.eq('elsewhere');
     expect(reading().find('.con-tport__reading-text').text()).to.eq(readingText({label: ELSEWHERE.reading.key, params: [...ELSEWHERE.reading.params]}));
-    expect(reading().find('.con-tport__reading-note').text()).to.eq('Executes on the prelude step');
+    expect(reading().text(), 'why it cannot go here is said once — under its own document').to.not.contain('Executes on the prelude step');
 
     await w.setProps({focus: -1});
     expect(reading().attributes('data-tport-reading-state'), 'no cursor — an empty line, its box kept').to.eq(undefined);
