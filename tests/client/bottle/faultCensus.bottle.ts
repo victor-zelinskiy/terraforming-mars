@@ -10,12 +10,13 @@
  *   · the move was NOT made (`network` · `refused` · `stale` · `error500` · `silent`): the question comes back WHOLE and is answered on the
  *     screen by the same hands;
  *   · the move WAS made and the page never heard (`lost` · `malformed`): the page catches up with the server by itself;
+ *   · nothing broke and the server is SLOW (`late`, twenty seconds — by name): the page waits, says so, and goes on where it stood;
  *   · on the way no judge of the page speaks: no defect in its journal, no figure that lies, no card left hidden, no crumb gone.
  *
  * OPT-IN: `TM_BOTTLE_FAULTS=1 node scripts/client-tests.mts tests/client/bottle/faultCensus.bottle.ts`
  *   TM_BOTTLE_FAULTS_RUN (the range of the atlas: seeds 5 000 000 + 1000 × RUN …, default 0) · TM_BOTTLE_FAULTS_GAMES (how many games of it,
- *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`) · TM_BOTTLE_FAULTS_KINDS (faults by name, comma-separated; default: two a question, one of
- *   each half, in turn) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
+ *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`) · TM_BOTTLE_FAULTS_KINDS (faults by name, comma-separated; default: three a question, one of
+ *   each half in turn, and a slow server) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
  */
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {WireFault, WIRE_FAULTS} from './bottleNet';
@@ -26,8 +27,8 @@ const RUN = Number(env.TM_BOTTLE_FAULTS_RUN ?? 0);
 const GAMES = Number(env.TM_BOTTLE_FAULTS_GAMES ?? 6);
 const OUT = env.TM_BOTTLE_FAULTS_OUT ?? '.e2e-remote/bottle-faults';
 const [SHARD, SHARDS] = (env.TM_BOTTLE_FAULTS_SHARD ?? '1/1').split('/').map(Number);
-const ONLY = env.TM_BOTTLE_FAULTS_ONLY?.split(',').map(Number);
-const KINDS = env.TM_BOTTLE_FAULTS_KINDS?.split(',').filter((name): name is WireFault => (WIRE_FAULTS as ReadonlyArray<string>).includes(name));
+const ONLY = (env.TM_BOTTLE_FAULTS_ONLY ?? '') === '' ? undefined : env.TM_BOTTLE_FAULTS_ONLY?.split(',').map(Number);
+const KINDS = (env.TM_BOTTLE_FAULTS_KINDS ?? '') === '' ? undefined : env.TM_BOTTLE_FAULTS_KINDS?.split(',').filter((name): name is WireFault => name === 'late' || (WIRE_FAULTS as ReadonlyArray<string>).includes(name));
 const MADE: ReadonlyArray<WireFault> = ['lost', 'malformed'];
 const UNMADE = WIRE_FAULTS.filter((fault) => !MADE.includes(fault));
 
@@ -46,11 +47,13 @@ describe('THE CENSUS OF THE FAULTS — every kind of question, every way the wir
 
   it(`run ${RUN}, ${GAMES} games, shard ${SHARD}/${SHARDS}`, async () => {
     const pages = bottleServer().questionPages(Array.from({length: GAMES}, (_, i) => 5_000_000 + 1_000 * RUN + i));
-    const pairs = pages.flatMap((page, n) => (KINDS ?? [UNMADE[n % UNMADE.length], MADE[n % MADE.length]]).map((fault) => ({n, page, fault})))
-      .filter(({n}) => ONLY === undefined ? n % SHARDS === SHARD - 1 : ONLY.includes(n));
+    const pairs = pages.flatMap((page, n) => (KINDS ?? [UNMADE[(n + RUN) % UNMADE.length], MADE[(n + RUN) % MADE.length], 'late' as const]).map((fault) => ({n, page, fault})))
+      .filter(({n}, at) => ONLY === undefined ? n % SHARDS === SHARD - 1 : ONLY.includes(n) && at % SHARDS === SHARD - 1);
     console.log(`      ${pages.length} kinds of question · ${pairs.length} walks`);
     fs.mkdirSync(outDir, {recursive: true});
     const rows: Array<FaultWalk> = [];
+    // (A part with no question to walk says so too: a missing file is a part that died.)
+    fs.writeFileSync(path.join(outDir, `faults-${RUN}-${SHARD}.json`), '[]');
     for (const {n, page, fault} of pairs) {
       const row = await faultWalk(n, page, fault);
       rows.push(row);
