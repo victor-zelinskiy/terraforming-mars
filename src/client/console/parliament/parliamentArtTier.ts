@@ -11,24 +11,20 @@ import {ResolutionId} from '@/common/parliament/ParliamentTypes';
 
 /** The premium face's design width (`--pcard-w`). */
 export const PCARD_W = 320;
-/**
- * The vote mode's card cap. 1.05 was reached on every profile at the old panel heights; the panel was
- * re-measured (final polish A.2 — its graphic at the card's own size) and the row's room now fits 1.12
- * at 1080 (measured: row 668 px → 682 px, slot chrome 163 px, card 320×460 × 1.12 = 515 px).
- */
-export const MAX_VOTE_ZOOM = 1.12;
+/** The box the tier is decided by, in units of the face: over what a bill reaches on the table or in the government, on every profile. */
+const TIER_ZOOM = 1.12;
 
 /**
  * ONE answer for the voting slots, the government, the payout's hero and every flight proxy, decided by the
- * LARGEST box a carried card reaches (the vote row's cap) — never per zone: a card is ONE DOM instance from
- * the overview to the vote row and from the government to the hero, and a tier that changed with the zone
+ * LARGEST box a carried card reaches — never per zone: a card is ONE DOM instance from
+ * the overview to the vote and from the government to the hero, and a tier that changed with the zone
  * would re-arm the art's load chain mid-FLIP (a re-fade of the picture the player is looking at); a proxy on
  * a different tier than its landing slot is a different picture at the handoff. 1080p and the Deck paint the
  * 512-px build (9× less decode and GPU memory for six faces — and a dealt card's art is decoded before its
  * body turns); 4K takes the full file.
  */
 export function parliamentArtTier(): CardArtTier {
-  return artTierForWidth(PCARD_W * MAX_VOTE_ZOOM * conUiScale());
+  return artTierForWidth(PCARD_W * TIER_ZOOM * conUiScale());
 }
 
 /**

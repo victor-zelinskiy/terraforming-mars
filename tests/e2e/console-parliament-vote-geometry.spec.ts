@@ -37,7 +37,7 @@ async function armGeometryProbe(page: Page, key: string): Promise<Witness<GeoSee
         boxes[`card:${el.getAttribute('data-instance')}`] = box(card);
       }
     });
-    for (const sel of ['.con-parl__info', '.con-parl__cta', '.con-parl__vrow', '.con-parl__info-party']) {
+    for (const sel of ['.con-parl__info', '.con-parl__cta', '.con-parl__info-party']) {
       const el = document.querySelector(sel);
       if (el !== null) {
         boxes[sel] = box(el);

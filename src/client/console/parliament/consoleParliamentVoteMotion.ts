@@ -4,6 +4,9 @@
  * exactly as the Action Browser's browse ⇄ focus phrase and the colony
  * workspace's browse ⇄ focus phrase.
  *
+ * (SINCE THE HALL — v8, 2026-10-19 — THE BILLS STAY ON THE TABLE on every door: the row they were carried into is gone, and what is written
+ * below of their FLIP plays over no distance. The recede, the surface and the way back are as told.)
+ *
  * THE THREE RESOLUTION CARDS ARE THE CONTINUITY. They are not copied into the
  * vote mode: the overview's slot elements are TELEPORTED into the vote row
  * (one DOM instance each — a second copy can never exist), and this module

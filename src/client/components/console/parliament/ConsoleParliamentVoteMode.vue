@@ -14,10 +14,6 @@
        :data-parl-vote-door="voteUp && voteInfo !== undefined ? voteInfo.vote.door : undefined"
        :data-parl-vote-staged="stagedDoor ? '' : undefined"
        data-parl-vote>
-    <!-- THE CARD ROW — the slots stand here while the mode is up (fewer
-         than three stand centred at their usual size). -->
-    <div class="con-parl__vrow" data-parl-vrow v-embed-zone :style="{'--con-parl-slot-count': String(Math.max(1, view.slots.length))}"></div>
-
     <!-- THE INFO SURFACE — ONE NUMBER (`voteInfoModel.ts`): what the
          SELECTED card gives the viewer if enacted (left) and what THIS vote
          changes (right). Fixed geometry: the bodies crossfade in place when
@@ -320,8 +316,8 @@
 <script setup vapor lang="ts">
 /*
  * ══ THE VOTE MODE — the frame's PHASE DESCENT, as a layer over the body.
- * Always mounted (it is the teleport target of the three slots — a target
- * that exists before the slots do); visible while the mode stands. The
+ * Always mounted (it holds the payment's zone — a target that exists before
+ * the bill does); visible while the mode stands. The bills stay on the table. The
  * head line above (crumb + delegates zone) does not move. ══
  *
  * (This comment opened the template; the template starts with its root now.)
@@ -1026,8 +1022,8 @@ function reasonText(reason: string | Message): string {
 /**
  * A on the voting area: the frame DESCENDS into the vote mode (a phase,
  * not a frame — the overview is parked, its focus survives). The three
- * slots are measured where they stand, teleported into the vote row, and
- * the entrance FLIPs every carried object from the rect it just had.
+ * slots are measured where they stand (they stay there), and the entrance
+ * plays every object from the rect it just had.
  * The mode opens whether or not a vote is possible right now — comparing
  * the three proposals is its job too; the confirm carries the reason.
  */
@@ -1065,7 +1061,7 @@ function openVote(opts?: {fromViewer?: boolean, index?: number}): void {
   f.voteEntering = true;
   descendWorkspaceFrame('parliament', 'Voting', '');
   void nextTick(() => {
-    // The slots are in the vote row now: fit them, then play from the old rects.
+    // The table has its vote pose now: fit the bills, then play from the old rects.
     fitParliamentCards();
     playParliamentVoteEnter({
       root,

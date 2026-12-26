@@ -1,19 +1,19 @@
 import {consoleLayoutState, conUiScale} from '@/client/console/consoleLayoutProfile';
-import {parliamentFlow, parliamentRootEl, parliamentSlotsCarried} from './consoleParliamentFlow';
+import {parliamentFlow, parliamentRootEl} from './consoleParliamentFlow';
 import {sittingMotion} from './sittingDirector';
-import {MAX_VOTE_ZOOM, PCARD_W} from './parliamentArtTier';
+import {PCARD_W} from './parliamentArtTier';
 
 /*
  * THE CARD FIT («Зал» v7). The premium face is px-designed (`--pcard-w/h`) and
  * integrates through `zoom`; the zones it stands in are sized by the FRAME,
  * never by the cards — so the fit budgets from the zone minus its MEASURED
  * chrome and never reads its own output. One solver for the voting slots (the
- * table — the chamber's hero), the enacted face (the government's column under
- * the ruler's medallion, over the «ВАШИ ЭФФЕКТЫ» strip) and the vote row,
+ * table — the chamber's hero) and the enacted face (the government's column under
+ * the ruler's medallion, over the «ВАШИ ЭФФЕКТЫ» strip),
  * published as the section's own zoom tokens. The party medallions are sized
  * by the stylesheet (rem per profile) and need no fit.
  */
-export {MAX_VOTE_ZOOM, PCARD_W};
+export {PCARD_W};
 export const PCARD_H = 460;
 /** The table's cards stop here so the vote mode can GROW them (never shrink the object the player picked up). */
 export const MAX_CARD_ZOOM = 1.0;
@@ -33,8 +33,6 @@ export const MIN_GOV_ZOOM = 0.2;
 export const MAX_ENACT_ZOOM = 1.6;
 /** …and at most this share of the layer's width (the recipient zone is the decision). */
 export const ENACT_HERO_SHARE = 0.3;
-/** The vote row's cards (the cap — `MAX_VOTE_ZOOM` — lives in `parliamentArtTier.ts`: the art tier is decided by it). */
-export const MIN_VOTE_ZOOM = 0.35;
 /** The enacted face takes at most this share of the government column's width. */
 const GOV_CARD_SHARE = 0.92;
 
@@ -91,7 +89,7 @@ export function fitEffectFormulas(root: HTMLElement): void {
   }
 }
 
-/** Solve the card zooms (voting slots · the enacted face · the vote row) from the measured frame. */
+/** Solve the card zooms (voting slots · the enacted face) from the measured frame. */
 export function fitParliamentCards(): void {
   const root = parliamentRootEl();
   if (root === undefined || fitFrozen) {
@@ -105,7 +103,7 @@ export function fitParliamentCards(): void {
   const snap = (zoom: number, min: number): number => Math.max(min * scale, Math.floor(zoom * 1000) / 1000);
   const slots = Array.from(root.querySelectorAll<HTMLElement>('.con-parl__slot'));
   // Парламент v8: the bill stands over its VOTE RAIL — the tally's medallion and the ribbon share ONE row (one gap);
-  // stacked (an older layout, the vote row) they are two rows and two gaps. Read off the layout, never assumed.
+  // stacked (the Deck's two floors) they are two rows and two gaps. Read off the layout, never assumed.
   const railOf = (slot: HTMLElement): {h: number, gaps: number} => {
     const ribbon = slot.querySelector<HTMLElement>('.con-parl__ribbon');
     const tally = slot.querySelector<HTMLElement>('.con-parl__tally');
@@ -116,20 +114,7 @@ export function fitParliamentCards(): void {
   };
   const chromeOf = (slot: HTMLElement): number => railOf(slot).h;
 
-  if (parliamentSlotsCarried()) {
-    // THE VOTE ROW: each card takes its column's height minus the slot's
-    // measured chrome (label · ribbon · tally) and its column's width.
-    const vrow = root.querySelector<HTMLElement>('.con-parl__vrow');
-    if (vrow !== null && slots.length > 0) {
-      const slot = slots[0];
-      const cs = getComputedStyle(slot);
-      const chrome = Math.max(...slots.map(chromeOf));
-      const availH = slot.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom) - chrome - px(cs.rowGap) * railOf(slot).gaps;
-      const availW = slot.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight);
-      const zoom = Math.min(availH / PCARD_H, availW / PCARD_W, MAX_VOTE_ZOOM * scale);
-      root.style.setProperty('--con-parl-vote-zoom', String(snap(zoom, MIN_VOTE_ZOOM)));
-    }
-  } else if (slots.length > 0) {
+  if (slots.length > 0) {
     const slot = slots[0];
     const cs = getComputedStyle(slot);
     const chrome = Math.max(...slots.map(chromeOf));
