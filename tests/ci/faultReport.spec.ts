@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
 import * as path from 'node:path';
 
 /*
@@ -16,6 +17,15 @@ const walk = (n: number, fault: string, findings: Array<string> = [], more: Part
   ({n, kind: 'card{cards[few:{}],type=card}', seed: 5_000_000 + n, step: 7, fault, end: 'done', taken: true, findings, ...more});
 
 describe('the census of the faults, read', () => {
+  it('the night\'s storm is judged over as many whole games as its parts play, and a part\'s range is nobody else\'s', () => {
+    const yml = readFileSync(path.resolve(__dirname, '../../.github/workflows/fault-census.yml'), 'utf8').replace(/\r\n/g, '\n');
+    const storm = yml.slice(yml.indexOf('\n  storm:'), yml.indexOf('\n  report:'));
+    const parts = /part: \[([\d, ]+)\]/.exec(storm)?.[1].split(',').length ?? 0;
+    expect(storm, 'two games a part').to.contain('FIRST=$((7000000 + 10 * RUN + 2 * (PART - 1)))').and.to.contain('"$FIRST-$((FIRST + 1))"');
+    expect(yml).to.contain(`--gate --expect ${parts * 2} | tee fault-storm.txt`);
+    expect(parts * 2, 'ten numbers a run').to.be.at.most(10);
+  });
+
   it('a class is what the judge said; a door and a walk that did not end are told by the question\'s type', async () => {
     const {classOf} = await script();
     expect(classOf('console-leak-detector/stranded-prompt/handselect: [console-leak-detector] STRANDED PROMPT: waitingFor', 'card{x}'))
