@@ -68,9 +68,13 @@ export function observeCursor(spell: CursorSpell, look: CursorLook): {state: Cur
   };
 }
 
-/** The class words a cursor is drawn by, on every surface. */
-const CURSOR_CLASS = /--(?:focus|focused|cursor)(?=\s|$)/;
-const CURSOR_MARKS = '[class*="--focus"], [class*="--cursor"]';
+/**
+ * The class words a cursor is drawn by, on every surface: the ones whose rule turns it on in the styles (`.con-cursor-on()`), and
+ * `tests/console/cursorClassGuard.spec.ts` reads them there. (The hand's album draws its cursor on `--selected`: unknown here, a hand
+ * with a cursor in plain view was called one without — the first word this shadow said in 81 walks, 2026-12-26.)
+ */
+export const CURSOR_CLASS = /(?:--(?:focus|focused|cursor)|__slot--selected|__group--live|__vote-(?:cube|stack)--outgoing)(?=\s|$)/;
+const CURSOR_MARKS = '[class*="--focus"], [class*="--cursor"], [class*="__slot--selected"], [class*="__group--live"], [class*="--outgoing"]';
 const SEEN_OPACITY = 0.5;
 
 const nameOf = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').trim().split(/\s+/)[0]}`;
