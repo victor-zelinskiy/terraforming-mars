@@ -286,6 +286,7 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import {seatScoreOpen} from '@/client/console/seatScore';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {motionBeat} from '@/client/console/session/sessionWaits';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
@@ -601,12 +602,9 @@ const botDifficultyText = computed((): string => {
   return botDifficultyLabel.value === '' ? '' : translateTextWithParams('Difficulty: ${0}', [translateText(botDifficultyLabel.value)]);
 });
 // ── the LIVE SCORE (shared with the endgame's category system) ────────
-/** VP visibility: self always; the bot always (its state is open
- *  information — the server ships its real breakdown); opponents only
- *  when the game options allow. */
+/** VP visibility — the console's one rule (`seatScore.ts`). */
 const vpVisible = computed((): boolean => {
-  return isSelf.value || viewedIsBot.value ||
-    props.playerView.game.gameOptions.showOtherPlayersVP === true;
+  return seatScoreOpen(props.playerView.game, viewed.value, props.playerView.thisPlayer);
 });
 const liveScore = computed((): LiveScoreModel => {
   const game = props.playerView.game;

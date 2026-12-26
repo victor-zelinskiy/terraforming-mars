@@ -16,6 +16,7 @@ import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {seatRestricted} from '@/common/models/ParliamentModel';
 import {PristarMark, RatingSkipMark, pristarMarkOf, ratingSkipMarkOf} from '@/client/console/railMarks';
 import {infoModeState} from '@/client/console/infoModeState';
+import {seatScoreOpen} from '@/client/console/seatScore';
 import {translateText} from '@/client/directives/i18n';
 import type {SeatController} from '@/client/console/shell/seatController';
 
@@ -88,15 +89,9 @@ export function createRailController(shell: RailPort) {
       shell.playerView.game.automa : undefined;
   });
 
-  /** The game rule hides opponents' scores → the rail masks the VP cell
-   *  while a HUMAN opponent is inspected (same gate as the panel's
-   *  vpVisible). The bot's score is open information by the Automa rules
-   *  — the server ships its real breakdown, and the panel shows it, so a
-   *  masked rail cell would contradict the workspace one column over. */
-  const railVpHidden = computed((): boolean => {
-    return !railShowsSelf.value && railPlayer.value.isMarsBot !== true &&
-      shell.game.gameOptions.showOtherPlayersVP !== true;
-  });
+  /** The rail masks the VP cell of a seat whose score is not open — by the console's one rule (`seatScore.ts`), the panel's own: a masked
+   *  rail cell would contradict the workspace one column over. */
+  const railVpHidden = computed((): boolean => !seatScoreOpen(shell.game, railPlayer.value, shell.thisPlayer));
 
   return {
     railTrVeto,

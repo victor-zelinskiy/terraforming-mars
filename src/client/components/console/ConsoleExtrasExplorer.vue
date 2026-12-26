@@ -176,6 +176,7 @@ import {CardType} from '@/common/cards/CardType';
 import {CardResource} from '@/common/CardResource';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {seatScoreOpen} from '@/client/console/seatScore';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -223,9 +224,6 @@ const viewed = computed((): PublicPlayerModel => {
   const color = infoModeState.playerColor;
   return props.playerView.players.find((p) => p.color === color) ?? props.playerView.thisPlayer;
 });
-const isSelf = computed((): boolean => {
-  return viewed.value.color === props.playerView.thisPlayer.color;
-});
 const viewedIsBot = computed((): boolean => {
   return viewed.value.isMarsBot === true && botAutoma.value !== undefined;
 });
@@ -233,8 +231,7 @@ const botAutoma = computed((): MarsBotModel | undefined => {
   return props.playerView.game.automa;
 });
 const vpVisible = computed((): boolean => {
-  return isSelf.value || viewedIsBot.value ||
-    props.playerView.game.gameOptions.showOtherPlayersVP === true;
+  return seatScoreOpen(props.playerView.game, viewed.value, props.playerView.thisPlayer);
 });
 /** The canonical type list — the SAME derivation the satellite renders
  *  (first-appearance order, zero holders included), so the column and
