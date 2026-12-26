@@ -2463,8 +2463,16 @@ html.con-profile-tv {
     .con-start__tdeck-cap, .con-startdock__tenders-ready, .con-startdock__tenders-tally { font-size: var(--con-t-floor); letter-spacing: .04em; }
     /* A SEAT'S LEGACY («Наследие»): half of the couch's panel stood empty under cards of 6.6rem, and every line beside them was
        under the floor. The cards and the certificates take the room there is, two to a row; the ledger keeps its own words' width. */
-    .cleg__grid { gap: 1rem; }
-    .cleg__zone--facts { flex: 0 1 15rem; }
+    .cleg__grid { gap: 1rem; flex-wrap: nowrap; }
+    /* …AND ITS THREE BLOCKS STAND SIDE BY SIDE. The window was 46rem of a 96rem screen: they wrapped into a column, and from the fourth mission on
+       the ledger under two rows of corporations — the start's bonus, the title points, the titles — ran under the command bar, then off the
+       screen (the campaigns' gallery, 2026-12-26). The window is as wide as what it holds; three corporations to a row, two projects. */
+    .cmap__dossier--legacy { width: fit-content; min-width: 46rem; max-width: min(84rem, 94vw); }
+    .cleg__zone { flex: 0 1 auto; }
+    .cleg__zone--corps .cleg__cards { max-width: 25.8rem; }
+    .cleg__zone--carried { min-width: 17.4rem; }
+    .cleg__zone--carried .cleg__cards { max-width: 17.1rem; }
+    .cleg__zone--facts { flex: 0 1 20rem; min-width: 14rem; }
     .cleg__card {
         width: 8.2rem;
         height: 11.8rem;
@@ -2778,6 +2786,11 @@ html.con-profile-tv {
     .con-cledger--card .con-cledger__state { min-width: 7.6rem; }
     /* …and a plate is no wider than the mission's card it is pinned to: with six missions on the route «СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ» at the floor was
        282 px of a 272 px card, and hung over its edge. The letter keeps its size; the room comes of its spacing and the plate's sides. */
-    .ccard__mods .cmod { gap: .2rem; padding-inline: .2rem .3rem; }
+    .ccard__mods .cmod { gap: .2rem; padding-inline: .2rem .3rem; line-height: 1.2; }
     .ccard__mods .cmod__label { letter-spacing: 0; }
+    /* (The card's own small print at the floor — its state, its generations, the finale's tab; the tab rises off the plates under it, and a route
+       with two plates keeps the couch's two lines.) */
+    .ccard__state, .ccard__gens, .ccard__final-banner { font-size: var(--con-t-floor); letter-spacing: .06rem; }
+    .ccard__final-banner { top: -1rem; }
+    :is(.cmap__route, .con-cmpov__route):has(.cmod + .cmod) .ccard__map { margin-top: 2.5rem; }
 }
