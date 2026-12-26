@@ -1,6 +1,6 @@
 import {test, expect} from './consoleTest';
 import {LAYOUT_UNITS, LAYOUT_UNITS_NOT_ASKED, layoutRead} from './layoutAudit';
-import {underAnotherLayer} from './layoutAuditJudge';
+import {judgeLayout, underAnotherLayer} from './layoutAuditJudge';
 
 /**
  * POSITIVE CONTROL of the layout audit's reading «A MARK PARTS TWO THINGS OF ONE LINE» (`text/hang`, `layoutAudit.ts`): where a
@@ -140,4 +140,27 @@ test('a plate that runs past the edge of its column is read off the page — a w
   await page.setContent(COLUMN);
   const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
   expect((read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`), JSON.stringify(read.jutting)).toEqual(['div.con-p.con-long ← div.con-line']);
+});
+
+/**
+ * WHAT NO SCROLL BRINGS BACK IS CUT, though it stands in a list: the panel's fade gave up its height in a full column and kept its negative margin —
+ * the first line went over the panel's top, and there is no way up from the top. Not named: the lines under the fold, and the head of a list turned down.
+ */
+const panelled = (shrink: string): string => `<html><body style="margin: 0; font: 20px/24px sans-serif">
+  <div class="panel" style="position: relative; margin: 40px; width: 320px; height: 200px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px">
+    <i style="display: block; height: 32px; margin-bottom: -40px; ${shrink}"></i><b class="head" style="flex: none">Перемещение тайла</b>
+    ${Array.from({length: 12}, (_, i) => `<p class="row" style="flex: none; margin: 0">Строка ${i + 1}</p>`).join('')}
+  </div></body></html>`;
+
+test('a line over the top of a panel that stands at its top is cut — the lines under the fold and a list turned down are not', async ({page}) => {
+  const cut = async (): Promise<Array<string>> => {
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return judgeLayout(read).filter((f) => f.kind === 'cut').map((f) => f.cls);
+  };
+  await page.setContent(panelled(''));
+  expect(await cut()).toEqual(['text/cut/b.head']);
+  await page.setContent(panelled('flex: none'));
+  expect(await cut(), 'CONTROL — the fade keeps its height').toEqual([]);
+  await page.locator('.panel').evaluate((el) => el.scrollTo(0, 90));
+  expect(await cut(), 'CONTROL — turned down, and there is a way back').toEqual([]);
 });

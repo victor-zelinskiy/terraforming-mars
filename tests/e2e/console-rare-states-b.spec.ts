@@ -608,6 +608,28 @@ test.describe('rare states · the hand and the plays', () => {
     await look(page, 'a refused card of the hand in the viewer');
   });
 
+  test('a hand of thirty-six in large cards: nine pages are a bar, no more a row of ticks', async ({page, request}) => {
+    test.setTimeout(180_000);
+    await page.addInitScript(() => window.localStorage.setItem('tm_console_album', 'large'));
+    // THE ARRANGEMENT: the viewer's hand is filled off the draw pile to thirty-six — four large cards a page, and eight ticks are the spine's most.
+    const {playerId} = await bootFixtureSeats(page, request, 'frontier-labs', {query: TV, arrange: arranged((game) => {
+      const hand = seatOf(game, 'blue').cardsInHand;
+      hand.push(...game.projectDeck.drawPile.splice(0, 36 - hand.length));
+    })});
+    const held = await fetchPlayerModel(request, playerId) as unknown as {cardsInHand: ReadonlyArray<unknown>};
+    expect(held.cardsInHand.length, 'the table: thirty-six in the hand').toBe(36);
+    await expect(async () => {
+      if (await page.locator('.con-hand').count() === 0) {
+        await press(page, 'Period', 600); // RT → the quick wheel
+        await press(page, 'Enter', 1600); // its centre → the hand
+      }
+      await expect(page.locator('.con-hand:not(.con-hand--transit)'), 'the hand is open').toBeVisible({timeout: 3_000});
+    }).toPass({timeout: 40_000});
+    await expect(page.locator('.con-handdock__pager-seg'), 'no ticks at nine pages').toHaveCount(0);
+    await expectDrawn(page, {'.con-handdock__pager-bar': 'the track of the pages', '.con-handdock__pager-bar-fill': 'how far the hand is turned'});
+    await look(page, 'a hand of nine pages');
+  });
+
   test('a discard under a tag: the picker counts the cards its filter hides', async ({page, request}) => {
     test.setTimeout(240_000);
     const playerId = await bootFixture(page, request, 'sponsored-academies', {query: TV});
