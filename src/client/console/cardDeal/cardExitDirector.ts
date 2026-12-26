@@ -58,7 +58,7 @@ import {reactivePredicate} from '@/client/components/presentation/reactivityWitn
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {addCardCarry} from '@/client/console/cardDeal/cardCarry';
 import {birthFrame} from '@/client/console/cardFlight/birthFrame';
-import {HIDDEN_SOURCE_CLASS, sourcesOfThePress} from '@/client/console/cardFlight/hiddenSources';
+import {HIDDEN_SOURCE_CLASS, leavesWithThePress, sourcesOfThePress} from '@/client/console/cardFlight/hiddenSources';
 import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/console/cardDeal/cardExitState';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -661,6 +661,9 @@ export function clearDiscardExit(el: HTMLElement): void {
  * the scene lease wait on. One finished card never releases the batch.
  */
 export function applyDiscardExit(els: ReadonlyArray<HTMLElement>, opts?: {stepMs?: number, delayMs?: number}): Promise<void> {
+  if (els.length > 0) {
+    leavesWithThePress(() => els.forEach(clearDiscardExit)); // (the rejected cards of an answer that did not land are the question's again)
+  }
   if (consoleReducedMotionActive() || els.length === 0) {
     els.forEach((el) => markDiscardExit(el, 'held'));
     return Promise.resolve();
