@@ -164,9 +164,13 @@ describe('A card\'s Russian says what its English says', () => {
     // (One word for the tag and for the resource, wherever a name alone is asked: it stays the tag's.)
     // (…and two lines leave the word «tag» out where they mean it.)
     const BOTH = new Set(['Microbe', 'A plant or animal tag on this track pays MarsBot 2 M€ — a microbe pays nothing', 'Draw 2 microbe cards and gain 3 plants.']);
+    // The engine's small word for the TAG and the bot's tracks made of it («starting ${1} tag», «its ${1} track»): never the cube.
+    const TAG_WORDS = ['microbe', 'microbe/animal/plant', 'plant/animal/microbe', 'microbe/science'];
+    const spoken = new Map(russian());
+    expect(TAG_WORDS.filter((word) => !/бактерия/.test(spoken.get(word) ?? ''))).to.deep.eq([]);
     const wrong: Array<string> = [];
     for (const [en, ru] of russian()) {
-      if (BOTH.has(en) || /bacteri|bactoviral/i.test(en)) {
+      if (TAG_WORDS.includes(en) || BOTH.has(en) || /bacteri|bactoviral/i.test(en)) {
         continue;
       }
       // («Bio tag» is three tags in one word, and the Russian names them.)

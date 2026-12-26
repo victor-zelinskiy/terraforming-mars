@@ -100,14 +100,14 @@ export class AresHandler {
       throw new Error(`A tile with an adjacency bonus must have an owner (${adjacentSpace.id} ${adjacentSpace.adjacency.bonus}`);
     }
 
-    const addResourceToCard = function(player: IPlayer, resourceType: CardResource, resourceAsText: string):
+    const addResourceToCard = function(player: IPlayer, resourceType: CardResource):
       {delivery: AresAdjacencyDelivery, targetCard?: CardName, boardScene?: true} {
       const availableCards = player.getResourceCards(resourceType);
       if (availableCards.length === 0) {
         // No silent loss: the adjacency bonus names itself — the text line AND the
         // structured record the journal row and the notification read.
         player.game.log('${0} loses the ${1} adjacency bonus (no card can hold it)', (b) =>
-          b.player(player).string(resourceAsText));
+          b.player(player).string(resourceType));
         recordSkippedEffect(player, SKIP_REASON.noHolder, skippedAddToCard(resourceType, 1), {log: false});
         return {delivery: 'none'};
       }
@@ -261,7 +261,7 @@ export class AresHandler {
     newTileSpace: Space,
     adjacentSpace: Space,
     bonuses: MultiSet<SpaceBonus>,
-    addResourceToCard: (player: IPlayer, resourceType: CardResource, resourceAsText: string) => {delivery: AresAdjacencyDelivery, targetCard?: CardName, boardScene?: true},
+    addResourceToCard: (player: IPlayer, resourceType: CardResource) => {delivery: AresAdjacencyDelivery, targetCard?: CardName, boardScene?: true},
     grants?: Array<AresAdjacencyGrantEntry>): void {
     const record = (entry: Omit<AresAdjacencyGrantEntry, 'sourceSpaceId' | 'bonus'>, bonus: SpaceBonus) => {
       grants?.push({sourceSpaceId: adjacentSpace.id, bonus, ...entry});
@@ -270,7 +270,7 @@ export class AresHandler {
       for (let idx = 0; idx < qty; idx++) {
         switch (bonus) {
         case SpaceBonus.ANIMAL: {
-          const r = addResourceToCard(player, CardResource.ANIMAL, 'animal');
+          const r = addResourceToCard(player, CardResource.ANIMAL);
           record({delivery: r.delivery, cardResource: CardResource.ANIMAL, targetCard: r.targetCard, ...(r.boardScene ? {boardScene: true} : {})}, bonus);
           break;
         }
@@ -289,7 +289,7 @@ export class AresHandler {
           break;
 
         case SpaceBonus.MICROBE: {
-          const r = addResourceToCard(player, CardResource.MICROBE, 'microbe');
+          const r = addResourceToCard(player, CardResource.MICROBE);
           record({delivery: r.delivery, cardResource: CardResource.MICROBE, targetCard: r.targetCard, ...(r.boardScene ? {boardScene: true} : {})}, bonus);
           break;
         }
