@@ -28,6 +28,18 @@ describe('the cursor of a standing screen', () => {
     expect(said([{}, ...times(20, NONE)])).to.deep.eq(['gone hand:browse · no element of the surface carries the cursor any more']);
   });
 
+  it('one the surface put by itself — its twin is the hero, its row\'s pick stands in its place — is not lost', () => {
+    expect(said([{}, ...times(20, {...NONE, putBy: true})])).to.deep.eq([]);
+    const root = document.createElement('div');
+    root.innerHTML = '<i class="con-colonies__slot--focused" style="visibility: hidden"></i>';
+    document.body.append(root);
+    try {
+      expect(readCursors(root)).to.deep.eq({marked: 0, painted: 0, putBy: true});
+    } finally {
+      root.remove();
+    }
+  });
+
   it('one that nobody can see is said even where none was seen before', () => {
     expect(said(times(5, BELOW))).to.deep.eq(['unseen hand:browse · div.con-hand__slot--focused carries it (clipped)']);
   });
