@@ -216,6 +216,28 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
     expect(wrapper.emitted('confirm')).to.have.length(2);
   });
 
+  it('A TAKEN play is a RECEIPT: its «now → then» is as it was pressed, and the sheet says so — not before the server took it, never after a refusal', async () => {
+    const asked = (promptId: number | undefined): PlayerViewModel => {
+      const view = viewOf();
+      return promptId === undefined ? view : {...view, waitingFor: {...INPUT, promptId}} as PlayerViewModel;
+    };
+    const playerView = asked(7);
+    storeHandPlayPreview(playerView, CARD, PREVIEW);
+    const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView, cardName: CARD, input: INPUT}});
+    await nextTick();
+    const surface = surfaceOf(wrapper);
+    pastTheArrival(wrapper);
+    surface.handleIntent(A);
+    await nextTick();
+    expect(wrapper.attributes('data-chip-receipt'), 'sent, and not yet taken: its figures are still of this moment').to.eq(undefined);
+    surface.resetSubmitting();
+    await wrapper.setProps({playerView: asked(8)});
+    expect(wrapper.attributes('data-chip-receipt'), 'refused: another view is no receipt').to.eq(undefined);
+    surface.handleIntent(A);
+    await wrapper.setProps({playerView: asked(9)});
+    expect(wrapper.attributes('data-chip-receipt'), 'the server holds another prompt: the play was taken').to.eq('');
+  });
+
   it('EMBEDDED in the hand workspace: no frame, no motion id, no title of its own — the stage name goes UP to the crumb', async () => {
     pushWorkspaceFrame({kind: 'hand', subject: CARD, stage: '', phase: 'configure', serves: [], anchor: {type: 'always'}});
     const wrapper = mountWarm({embedded: true});

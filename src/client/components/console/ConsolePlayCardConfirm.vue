@@ -10,6 +10,7 @@
        }"
        role="dialog" :aria-label="titleText"
        :data-cursor-pending="lateCursor.pending ? '' : undefined"
+       :data-chip-receipt="playTaken ? '' : undefined"
        :data-motion-surface="embedded ? undefined : 'play-composer'">
     <div class="con-composer__panel con-composer__panel--play" data-motion-panel>
       <!-- ── Header — standalone only (see the EMBEDDED note above) ───
@@ -1258,6 +1259,8 @@ const sub = ref<SubState | undefined>(undefined);
 const submitting = ref(false);
 /** The serial of the prompt the commit ANSWERED — a view past it never re-arms the commit (`composerReArms`). */
 const answeredFor = ref<number | undefined>(undefined);
+/** The play was TAKEN: the server holds another prompt than the one this commit answered. What the sheet still shows is as it was pressed. */
+const playTaken = computed((): boolean => !composerReArms({answeredFor: answeredFor.value, live: props.playerView.waitingFor?.promptId}));
 /** Bumped on each quick-adjust to re-trigger the one-shot chip pulse. */
 const payFlashNonce = ref(0);
 /** The «Сработает» row's one-shot COMMIT pulse (the descend's first beat). */
