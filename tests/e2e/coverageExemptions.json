@@ -44,6 +44,7 @@
     {"kind": "bench", "match": "^con-(?:rxpg|tdpg)(?:__|--)", "reason": "the resolutions' and the tenders' stands of the playground — `items.push({id: 'playground'…})` stands behind `isAdmin`"},
     {"kind": "unreachable", "match": "^con-task__drafted(?:-(?:label|count|hint))?$", "reason": "the pre-game INITIAL draft's tray in the task host — the creator offers no initial draft (the row of `con-drafttray`); the draft between the generations stands in its own workspace"},
     {"kind": "unreachable", "match": "^cm-map(?:--botless|--conflict|__chip--botno)$", "reason": "a map the seated MarsBot has no board for — every board of the game is in `AUTOMA_SUPPORTED_BOARDS` since Hollandia; the mark waits for a map a future sync brings"},
-    {"kind": "deck", "match": "^cm-maps__detail(?:-(?:name|desc))?$", "reason": "the cursored map's line under the grid — the couch's creator is wide and reads the dossier beside the grid instead (`creatorWide`)"}
+    {"kind": "deck", "match": "^cm-maps__detail(?:-(?:name|desc))?$", "reason": "the cursored map's line under the grid — the couch's creator is wide and reads the dossier beside the grid instead (`creatorWide`)"},
+    {"kind": "unreachable", "match": "^(?:con-reveal--headless|con-zoom__(?:count(?:-(?:icon|label|num))?|swap--static))$", "reason": "a lone received card that WAS the fullscreen viewer — retired by the owner (2026-10-16): one card is the same scene as two; the branch waits behind `LONE_REWARD_CARD_FULLSCREEN`"}
   ]
 }
