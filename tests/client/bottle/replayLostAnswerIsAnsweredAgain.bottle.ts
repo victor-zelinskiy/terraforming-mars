@@ -23,15 +23,23 @@ const QUESTIONS: ReadonlyArray<{what: string, kind: RegExp, fault: WireFault}> =
   {what: 'the card a resource goes to', kind: /resourceGainPrompt\{cardResource/, fault: 'stale'},
   // (The hand folds with its answer: it was the leak detector that stood it up again, with every chosen card forgotten.)
   {what: 'the cards of the hand to reveal', kind: /^card\{cards\[(?:few|many):\{\}\],showSelectAll,type=card\}/, fault: 'network'},
+  // (A prelude that would burn: its answer refused, nothing is burnt — it stood four seconds over a word already said.)
+  {what: 'a prelude to play that burns', kind: /^card\{cards\[1:\{\}\],deckPickPrompt\{mode=play,origin,payment/, fault: 'stale'},
+  // (The advance that pays a draw: a server of a minute had its move rolled back under it, an unreadable answer left the draw with no screen.)
+  {what: 'the hydronetwork\'s offer, never answered', kind: /deltaBonusPrompt/, fault: 'lost'},
+  {what: 'the hydronetwork\'s offer, answered in no words', kind: /deltaBonusPrompt/, fault: 'malformed'},
+  {what: 'a choice while the server is slow', kind: /mode=optional-effect.*discardPrompt/, fault: 'late'},
 ];
+/** The games of the atlas that ask them. */
+const SEEDS = [0, 1, 2, 3, 4, 5, 6, 12, 13, 16].map((n) => 5_000_000 + n);
 
 describe('AN ANSWER THAT DID NOT LAND IS GIVEN AGAIN', function() {
-  // A bottle boots a whole application, and the atlas plays eight games of the engine; a budget for that, never a timing.
+  // A bottle boots a whole application, and the atlas plays ten games of the engine; a budget for that, never a timing.
   // eslint-disable-next-line no-invalid-this
   this.timeout(900_000);
   let pages: ReturnType<ReturnType<typeof bottleServer>['questionPages']> = [];
   before(() => {
-    pages = bottleServer().questionPages(Array.from({length: 8}, (_, i) => 5_000_000 + i));
+    pages = bottleServer().questionPages(SEEDS);
   });
 
   for (const {what, kind, fault} of QUESTIONS) {

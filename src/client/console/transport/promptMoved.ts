@@ -28,15 +28,16 @@ export const REFUSAL_GRACE_MS = 1500;
 const WHAT = 'the server moving off the answered prompt';
 const NOT_LANDED: ReadonlySet<string> = new Set(['refused', 'failed', 'silent', 'rejected']);
 
-export type SettleHeard = {status: () => string | undefined, stop: () => void};
+export type SettleHeard = {status: () => string | undefined};
 
-/** The first submit settle from now on (the press's own: the funnel takes one submit at a time). */
+/** The first submit settle from now on (the press's own: the funnel takes one submit at a time). A commit may wait twice for it. */
 export function catchSubmitSettle(): SettleHeard {
   let status: string | undefined;
   const stop = onSubmitSettled((settled) => {
     status ??= settled.status;
+    stop();
   });
-  return {status: () => status, stop};
+  return {status: () => status};
 }
 
 export type PromptWait = {
@@ -52,7 +53,6 @@ export type PromptWait = {
 /** Until the server has left the answered question, or its answer is known not to have landed. */
 export function awaitPromptMoved(wait: PromptWait, early?: SettleHeard): Promise<void> {
   const already = early?.status();
-  early?.stop();
   if (!wait.stands() || typeof window === 'undefined' || (already !== undefined && NOT_LANDED.has(already))) {
     return Promise.resolve();
   }

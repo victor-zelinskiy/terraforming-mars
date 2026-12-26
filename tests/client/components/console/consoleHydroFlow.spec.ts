@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
+import {announceSubmitTicket} from '@/client/console/transport/submitTicket';
 import {
   HydroCommitRecord, HydroFlowProbe, advanceHydroCommitPhase, beginHydroCommit, closeHydroStep,
   healHydroCeremony, healHydroFlowStuck, hydroCeremonyOwed, hydroCeremonyWitnessLying,
@@ -440,6 +441,20 @@ describe('the hydro flow-close witnesses', () => {
     expect(hydroFlowStuckLying(), 'a dead result timer = the auto-finish edge died').eq(true);
     registerHydroFlowProbe(undefined);
     expect(hydroFlowStuckLying(), 'no probe (no shell) → never guess').eq(false);
+  });
+
+  it('AN ANSWER ON THE WIRE is no wedge: the marker moves when it comes, however slow the server — and an advance with no answer to come is one', async () => {
+    registerHydroFlowProbe(probe());
+    beginHydroCommit(commitRec());
+    let settle: (value: {id: string, status: 'applied'}) => void = () => {};
+    announceSubmitTicket({accepted: true, id: 'submit#spec-hydro', settled: new Promise((resolve) => {
+      settle = resolve;
+    })});
+    expect(hydroFlowStuckLying(), 'the server has said nothing yet').eq(false);
+    settle({id: 'submit#spec-hydro', status: 'applied'});
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(hydroFlowStuckLying(), 'answered, and nothing moves').eq(true);
   });
 
   it('a frame standing ASIDE for the board is a hidden stage — the result is never walked to behind it', () => {
