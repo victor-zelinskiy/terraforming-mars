@@ -140,6 +140,25 @@ export function reconcileBatchResponse(response: InputResponse, input: PlayerInp
  */
 const parkedTails = new WeakMap<IPlayer, ReadonlyArray<InputResponse>>();
 
+/**
+ * THE ANSWERS OF THE LAST BATCH THAT LANDED on the very question they were collected for (their addresses, in order). A card may ask one
+ * question twice in one play — Olympus Conference, once a science tag — and the second is a NEW question with the first one's address: only
+ * the server knows that the first was answered. The client's «re-asked» witness takes these off its memory (`preselectLanded`).
+ */
+const landedAnswers = new WeakMap<IPlayer, Array<PreselectAddress>>();
+
+function noteLanded(player: IPlayer, answer: InputResponse, verdict: AddressVerdict | undefined): void {
+  const address = verdict === 'own' ? answerAddressOf(answer as BatchAnswer) : undefined;
+  if (address !== undefined) {
+    landedAnswers.set(player, [...(landedAnswers.get(player) ?? []), address]);
+  }
+}
+
+/** The addresses of the last batch's answers that landed (the player view's `preselectLanded`). */
+export function landedAnswerAddresses(player: IPlayer): ReadonlyArray<PreselectAddress> {
+  return landedAnswers.get(player) ?? [];
+}
+
 /** An answer as the batch carries it — perhaps with its address (`for`). */
 type BatchAnswer = InputResponse & {for?: PreselectAddress};
 
@@ -196,6 +215,7 @@ export function replayBatch(player: IPlayer, batch: ReadonlyArray<InputResponse>
   // A working copy: an addressee may step forward (`stepForward`).
   const responses = [...batch];
   const era = eraOf(player);
+  landedAnswers.delete(player);
   for (let i = 0; i < responses.length; i++) {
     if (eraOf(player) !== era) {
       // The decision this batch answered is OVER (its action drained, or a turn began — `turnBegins`): what is left
@@ -259,6 +279,9 @@ export function replayBatch(player: IPlayer, batch: ReadonlyArray<InputResponse>
       }
       return;
     }
+    if (i > 0) {
+      noteLanded(player, responses[i], verdict);
+    }
   }
   // Everything landed. An answer parked earlier in this action may be next.
   drainBatchTail(player);
@@ -317,6 +340,7 @@ export function drainBatchTail(player: IPlayer): void {
       }
       break;
     }
+    noteLanded(player, rest[0], verdict);
     rest.shift();
   }
   if (rest.length === 0) {
@@ -555,6 +579,7 @@ function eraOf(player: IPlayer): number {
 export function seatActionEnds(player: IPlayer): void {
   decisionsEnded.set(player, eraOf(player) + 1);
   clearBatchTail(player);
+  landedAnswers.delete(player);
 }
 
 /**

@@ -25,7 +25,7 @@ import {cast} from '../../src/common/utils/utils';
 import {isActionMenuTitle} from '../../src/common/inputs/actionMenuTitles';
 import {DEFERRABLE_DRAW_NOTE, playPreviewWithTableQuestions} from '../../src/server/models/tableQuestions';
 import {SelectCard} from '../../src/server/inputs/SelectCard';
-import {parkedBatchTailLength, replayBatch} from '../../src/server/inputs/deferredInputBatch';
+import {landedAnswerAddresses, parkedBatchTailLength, replayBatch} from '../../src/server/inputs/deferredInputBatch';
 import {quietResolutionOf, seatEnacted} from '../parliament/parliamentArrange';
 
 /**
@@ -203,6 +203,24 @@ describe('tableQuestions — the table\'s questions are pre-collected', () => {
     expect(second.reaction?.afterDraw, 'the second discard also waits on the first (its discard draws)').to.include(first.reaction!.fact);
     const universityFacts = preview.forecast!.facts.filter((f) => f.source.name === CardName.MARS_UNIVERSITY);
     expect(universityFacts.every((f) => f.preselect !== undefined && f.note === DEFERRABLE_DRAW_NOTE)).is.true;
+  });
+
+  it('THE SECOND QUESTION OF ONE CARD IS NEW: the server says the first was answered (`landedAnswerAddresses`) — and says nothing of one it refused', () => {
+    const played = (answer: InputResponse) => {
+      const t = table(new Research());
+      const olympus = new OlympusConference();
+      olympus.resourceCount = 1;
+      t.player.playedCards.push(olympus);
+      const [olympusStep] = tableSteps(playPreviewWithTableQuestions(t.player, t.card));
+      replayBatch(t.player, [playHead(t), addressed(olympusStep, answer)]);
+      return {t, olympus};
+    };
+    const taken = played({type: 'or', index: 1, response: {type: 'option'}});
+    expect(taken.t.player.getWaitingFor()?.choiceContext?.source.card, 'the second science tag asks').eq(CardName.OLYMPUS_CONFERENCE);
+    expect(landedAnswerAddresses(taken.t.player).map((a) => [a.role, a.source?.card])).deep.eq([['or', CardName.OLYMPUS_CONFERENCE]]);
+    const refused = played({type: 'or', index: 7, response: {type: 'option'}});
+    expect(refused.t.player.getWaitingFor()?.choiceContext?.source.card, 'the first question itself stands').eq(CardName.OLYMPUS_CONFERENCE);
+    expect(landedAnswerAddresses(refused.t.player)).deep.eq([]);
   });
 
   describe('THE OWNER\'S CASE (2026-10-15) — playing Mars University under Olympus Conference holding a science', () => {

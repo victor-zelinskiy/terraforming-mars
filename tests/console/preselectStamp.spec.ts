@@ -198,6 +198,20 @@ describe('the «re-asked» witness — a batch whose answers all landed is spent
     expect(checkPreselectReask(resourceOfFo(12), 1)).has.length(1);
   });
 
+  it('ONE CARD ASKS THE SAME THING TWICE: the answer the server says has LANDED is off the memory — the second question is a new one', () => {
+    // Research under Olympus Conference: two science tags, one question each, the batch answers the first (2026-12-26 — a false red on every such play).
+    const olympus: PreselectAddress = {role: 'or', source: {kind: 'card', card: CardName.OLYMPUS_CONFERENCE}};
+    const asks = {type: 'or', title: 'x', buttonLabel: 'x', promptId: 11, options: [],
+      choiceContext: {source: {kind: 'card', card: CardName.OLYMPUS_CONFERENCE}, mode: 'reward'}} as unknown as PlayerInputModel;
+    const batch = [{type: 'card', cards: [CardName.RESEARCH]}, {type: 'or', index: 0, response: {type: 'option'}, for: olympus}];
+    notePreselectBatch(batch, 10);
+    expect(checkPreselectReask(asks, 0, [olympus])).deep.eq([]);
+    notePreselectBatch(batch, 10);
+    expect(checkPreselectReask(asks, 0, []), 'CONTROL — nothing landed: the answered question stands again').has.length(1);
+    notePreselectBatch([...batch, batch[1]], 10);
+    expect(checkPreselectReask(asks, 0, [olympus]), 'two answers, one taken: the other was refused').has.length(1);
+  });
+
   it('…a refusal in the batch\'s own answer is still a report, and a view still on the head spends nothing', () => {
     notePreselectBatch([{type: 'card', cards: [FO]}, {type: 'resource', resource: 'heat', for: foResource}], 10);
     expect(checkPreselectReask(copyPick(10), 0), 'the head\'s own prompt, a view from before the answer').deep.eq([]);

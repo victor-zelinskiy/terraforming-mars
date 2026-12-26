@@ -14,10 +14,10 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {checkPostCommitChoice, checkPreselectReask} from '@/client/console/preselectWitness';
 import {notePromptView} from '@/client/console/promptSequence';
 
-export function noteAppliedView(view: Pick<PlayerViewModel, 'waitingFor' | 'preselectParked'>): void {
+export function noteAppliedView(view: Pick<PlayerViewModel, 'waitingFor' | 'preselectParked' | 'preselectLanded'>): void {
   // A question the last batch already answered must never stand again (the pre-select law's witness) — and a choice the
   // commit should have collected must never be asked after it («strictly pre-select», TR51).
-  checkPreselectReask(view.waitingFor, view.preselectParked ?? 0);
+  checkPreselectReask(view.waitingFor, view.preselectParked ?? 0, view.preselectLanded);
   checkPostCommitChoice(view.waitingFor);
   // A player idle again (no prompt / the action menu) ends the decision chain (`promptSequence.ts`).
   notePromptView(view.waitingFor);
