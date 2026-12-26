@@ -7,6 +7,7 @@ import {RouteTestScaffolding} from './RouteTestScaffolding';
 import {GameId} from '../../src/common/Types';
 import {statusCode} from '../../src/common/http/statusCode';
 import {Server} from '../../src/server/models/ServerModel';
+import {runId} from '../../src/server/utils/server-ids';
 
 describe('ApiWaitingFor', () => {
   let scaffolding: RouteTestScaffolding;
@@ -130,6 +131,28 @@ describe('ApiWaitingFor', () => {
     await scaffolding.get(ApiWaitingFor.INSTANCE, res);
     model = JSON.parse(res.content);
     expect(model.changed).eq(false);
+  });
+
+  // THE SERVER WENT BACK TO ITS LAST SAVE (its console restarted) while the page stayed open: the page's cursor is AHEAD of the
+  // game, so «did the game move past it?» is «no» for every move until the count catches up, and the page stood on a table that
+  // was no more. A page drawn from another run of the server reads a change, whatever the ages say.
+  it('a page drawn from another run of the server reads changed=true, though its cursor is ahead of the game', async () => {
+    const player = TestPlayer.BLACK.newPlayer();
+    const game = Game.newInstance('game-id', [player], player, 'spectatorid');
+    await scaffolding.ctx.gameLoader.add(game);
+    const ahead = `id=${player.id}&gameAge=${game.gameAge + 9}&undoCount=${game.undoCount}`;
+    const ask = async (query: string): Promise<{result: string, changed: boolean}> => {
+      res = new MockResponse();
+      scaffolding.url = `/api/waitingfor?${query}`;
+      await scaffolding.get(ApiWaitingFor.INSTANCE, res);
+      return JSON.parse(res.content);
+    };
+    expect(await ask(`${ahead}&runId=r-before`), 'the seat is asked').to.include({result: 'GO', changed: true});
+    expect(await ask(`${ahead}&runId=${runId}`), 'this very run').to.include({result: 'GO', changed: false});
+    expect(await ask(ahead), 'an older page says nothing of its run').to.include({result: 'GO', changed: false});
+    player.popWaitingFor();
+    expect(await ask(`${ahead}&runId=r-before`), 'the seat waits for another').to.include({result: 'REFRESH', changed: true});
+    expect(await ask(`${ahead}&runId=${runId}`)).to.include({result: 'WAIT', changed: false});
   });
 
   // AN OPTIONAL INPUT IS NOT THE SEAT'S TURN (the draft re-pick, a sitting's early close — the owner, 2026-10-28):
