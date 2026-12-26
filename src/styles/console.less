@@ -22332,7 +22332,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
        (whose numbers the payout is about to make true) steps back instead. */
     &--carding-rail &__result {
         pointer-events: none;
-        opacity: .12;
+        /* (Gone, not dimmed: the card's own caption lands on the summary's lines, and at a tenth of their ink they still wrote through it.) */
+        opacity: 0;
         transition: opacity calc(300ms * var(--motion-scale, 1)) ease;
     }
     /* The scene occupies the MAIN box only (the rail keeps its column):
@@ -34109,7 +34110,7 @@ html.console-mode {
         --act-desc-lines: var(--act-desc-lines-dense);
         /* The dense tier is where a long RU compound would otherwise strand
            a line — the same hyphenation the rules panel's dense tier uses. */
-        hyphens: auto;
+        hyphens: auto; hyphenate-limit-chars: 8 4 4;
     }
     /* THE COLUMN HAS THE LAST WORD (PL-123, `descTier.fitDescTiers`): a
        caption its ladder tier's face does not hold steps down here instead
@@ -34121,7 +34122,7 @@ html.console-mode {
     &__desc[data-desc-fit='dense'] {
         --act-desc-fs: var(--act-desc-fs-dense);
         --act-desc-lines: var(--act-desc-lines-dense);
-        hyphens: auto;
+        hyphens: auto; hyphenate-limit-chars: 8 4 4;
     }
     &__tile--focused &__desc { color: fade(@con-text, 92%); }
     @media (prefers-reduced-motion: reduce) {
@@ -34800,7 +34801,7 @@ html.console-mode {
     }
     &__desc--brief { --efx-desc-fs: var(--efx-desc-fs-brief); --efx-desc-lines: var(--efx-desc-lines-brief); }
     &__desc--regular { --efx-desc-fs: var(--efx-desc-fs-reg); --efx-desc-lines: var(--efx-desc-lines-reg); }
-    &__desc--dense { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: auto; }
+    &__desc--dense { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: auto; hyphenate-limit-chars: 8 4 4; }
     /* The fitted step (PL-123, `descTier.fitDescTiers`) — the column's verdict outranks the ladder's class. */
     &__desc[data-desc-fit='regular'] { --efx-desc-fs: var(--efx-desc-fs-reg); --efx-desc-lines: var(--efx-desc-lines-reg); }
     &__desc[data-desc-fit='dense'] { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: auto; }
@@ -37127,7 +37128,7 @@ html.con-profile-tv {
         overflow: hidden;
         overflow-wrap: anywhere;
         /* A one-word name longer than the box breaks at a syllable with its hyphen («Суперкомпью-тер»), never mid-letter. */
-        hyphens: auto;
+        hyphens: auto; hyphenate-limit-chars: 8 4 4;
     }
     /* OUT OF FLOW, exactly like `__lock` on a card cell — a state marker may
        never be a term in the width of the thing it marks. */
