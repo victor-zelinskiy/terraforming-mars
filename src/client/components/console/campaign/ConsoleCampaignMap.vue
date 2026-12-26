@@ -555,7 +555,10 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
         {control: 'stickL', label: 'Tenders', highlight: true, priority: 2} :
         {control: 'stickL', label: 'Tenders'});
     }
-    carryCmds.push({control: 'triggerR', label: carryConfirmLabel.value, highlight: true});
+    // (An empty hand that is confirmed has nothing left to confirm: the readiness is said on the status line, not offered again.)
+    if (vmNow.yourEligibleCards.length > 0 || !vmNow.carryoverConfirmed) {
+      carryCmds.push({control: 'triggerR', label: carryConfirmLabel.value, highlight: true});
+    }
     carryCmds.push({control: 'back', label: 'Close'});
     return carryCmds;
   }

@@ -592,6 +592,26 @@ describe('ConsoleCampaignMap — the campaign map', () => {
     expect(m.picker().props('confirmed'), 'a touched draft is no longer the confirmed one').to.eq(false);
   });
 
+  it('an EMPTY hand: the readiness is offered while it is owed — and never again once it is confirmed', async () => {
+    const empty = (status: 'pending' | 'confirmed') => interlude({carryover: {
+      sourceSlot: 0, bySeat: [{seat: 0, status, count: 0, limit: 2}, {seat: 1, status: 'pending', count: 0, limit: 2}], yourCards: [], yourEligible: [], yourLimit: 2,
+    }});
+    const verbs = () => campaignMapUi.commands.map((command) => command.label);
+    seed(empty('pending'));
+    const m = mountMap({embedded: true});
+    await nextTick();
+    expect(m.picker().exists(), 'the step is due').to.eq(true);
+    expect(verbs()).to.include('Confirm readiness');
+
+    seed(empty('confirmed'));
+    await nextTick();
+    if (!m.picker().exists()) {
+      await m.press(Y);
+    }
+    expect(m.picker().exists(), 'the confirmed step, looked at again').to.eq(true);
+    expect(verbs()).to.deep.eq(['Close']);
+  });
+
   it('a refused confirm keeps the picker standing with the server\'s word', async () => {
     seed(interlude());
     const m = mountMap({embedded: true});

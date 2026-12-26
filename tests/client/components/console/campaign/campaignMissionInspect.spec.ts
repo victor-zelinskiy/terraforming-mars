@@ -94,6 +94,7 @@ describe('CampaignMissionInspect — one body for any mission of the route', () 
     expect(w.find('.cminsp__final').exists()).to.eq(false);
     expect(w.find('.cminsp__state').classes()).to.deep.eq(['cminsp__state', 'cminsp__state--locked']);
     expect(w.find('.cminsp__state').text()).to.eq($t('Ahead'));
+    expect(inspect({mission: mission({state: 'ready', isCurrent: true})}).find('.cminsp__state').text(), 'the card\'s own word for the one the campaign is at').to.eq($t('Next mission'));
     expect(w.find('.cminsp__mods').exists()).to.eq(false);
 
     const facts = w.findAll('.cminsp__detail .cminsp__fact');
