@@ -157,13 +157,13 @@
 
     "Splice": "",
     "You start with 44 M€. As your first action, reveal cards until you have revealed a microbe tag. Take it and discard the rest.": "Вы начинаете с 44 М€. Первым действием доберите карту с меткой бактерии",
-    "Effect: when a microbe tag is played, incl. this, THAT PLAYER gains 2 M€, or adds a microbe to THAT card, and you gain 2 M€.": "Каждый игрок разыгрывающий карту с меткой бактерии (вкл. эту) получает 2 M€ или добавляет на ТУ карту бактерию, а вы получаете 2 M€",
-    "Effect: When ANY player (incl. you) plays a microbe tag, THAT PLAYER gains 2 M€ or adds a microbe to THAT card.": "Эффект: Когда ЛЮБОЙ игрок (в т.ч. вы) разыгрывает метку бактерии, ТОТ игрок получает 2 M€ или добавляет бактерию на ТУ карту.",
-    "Effect: You ALSO gain 2 M€ — so your own microbe tag gives you 4 M€ (or 2 M€ and a microbe).": "Эффект: Вы ТАКЖЕ получаете 2 M€ — поэтому за свою метку бактерии вы получаете 4 M€ (или 2 M€ и бактерию).",
+    "Effect: when a microbe tag is played, incl. this, THAT PLAYER gains 2 M€, or adds a microbe to THAT card, and you gain 2 M€.": "Каждый игрок разыгрывающий карту с меткой бактерии (вкл. эту) получает 2 M€ или добавляет на ТУ карту микроб, а вы получаете 2 M€",
+    "Effect: When ANY player (incl. you) plays a microbe tag, THAT PLAYER gains 2 M€ or adds a microbe to THAT card.": "Эффект: Когда ЛЮБОЙ игрок (в т.ч. вы) разыгрывает метку бактерии, ТОТ игрок получает 2 M€ или добавляет микроб на ТУ карту.",
+    "Effect: You ALSO gain 2 M€ — so your own microbe tag gives you 4 M€ (or 2 M€ and a microbe).": "Эффект: Вы ТАКЖЕ получаете 2 M€ — поэтому за свою метку бактерии вы получаете 4 M€ (или 2 M€ и микроб).",
 
     "Recyclon": "",
     "You start with 38 M€ and 1 steel production.": "Вы начинаете с 38 M€; производство стали — 1.",
-    "Effect: When you play a building tag, including this, gain 1 microbe to this card, or remove 2 microbes here and raise your plant production 1 step.": "Когда вы разыгрываете метку строителя, включая эту, добавьте сюда 1 бактерию, или удалите отсюда 2 бактерии, чтобы повысить ваше производство растений на 1",
+    "Effect: When you play a building tag, including this, gain 1 microbe to this card, or remove 2 microbes here and raise your plant production 1 step.": "Когда вы разыгрываете метку строителя, включая эту, добавьте сюда 1 микроб, или удалите отсюда 2 микроба, чтобы повысить ваше производство растений на 1",
 
     "Philares": "",
     "You start with 47 M€. As your first action, place a greenery tile and raise the oxygen 1 step.": "Вы начинаете c 47 М€. Первым действием разместите тайл озеленения и повысьте уровень кислорода на 1",
@@ -200,7 +200,7 @@
     "Place a city tile IN SPACE, outside and separate from the planet.": "Разместите город в локации Стэнфордский тор",
 
     "Bactoviral Research": "Бактериологические исследования",
-    "Draw 1 card. Choose 1 of your played cards and add 1 microbe to it for each science tag you have, including this.": "Возьмите 1 карту. Выберите 1 из сыгранных вами карт и выложите на неё 1 жетон бактерий за каждую метку науки, включая эту.",
+    "Draw 1 card. Choose 1 of your played cards and add 1 microbe to it for each science tag you have, including this.": "Возьмите 1 карту. Выберите 1 из сыгранных вами карт и выложите на неё 1 микроб за каждую метку науки, включая эту.",
 
     "Boom Town": "Бум-Таун",
     "Place a city tile on an area with a STEEL OR TITANIUM PLACEMENT BONUS. Increase your titanium production 2 steps.": "Разместите город на зоне с БОНУСОМ СТАЛИ ИЛИ ТИТАНА. Увеличьте своё производство титана на 2.",
