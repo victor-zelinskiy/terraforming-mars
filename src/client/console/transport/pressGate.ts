@@ -30,8 +30,8 @@
  * send would still be refused as busy, with the card already in the air. Only the bot's attack and the draft's purchase
  * ask again as they send, and take their press back. An open point, not a property of this gate.
  *
- * AN AUTOMATIC ANSWER has no press to repeat: what triggers it reads `pressCanBeTaken()`, so it goes out once nothing is
- * on its way, and only while its own question still stands.
+ * AN AUTOMATIC ANSWER has no press to repeat: what triggers it reads `automaticAnswerMayLeave()`, so it goes out once the
+ * transport stands and nothing is on its way, and only while its own question still stands.
  *
  * Guard: `tests/console/pressDoors.spec.ts` — every send, every arm and every surface's own lock.
  */

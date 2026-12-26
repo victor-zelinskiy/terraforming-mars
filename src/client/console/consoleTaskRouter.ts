@@ -373,6 +373,22 @@ export function screenAnswersTask(frame: string, task: ConsoleTask): boolean {
 export const DELEGATE_GRANT_STEP_STAGE = 'Voting';
 
 /**
+ * THE PARTY QUESTIONS THE PARLIAMENT SERVES, by the marker each one carries — ONE list, read by everybody who asks «is this one of the
+ * Parliament's» (the route of a live question, its step inside the play that raised it, the door that stands the workspace up). It was written
+ * out four times, and one of the four forgot `supportPrompt`: a page opened on «Партийные санкции» had its mode, its door and its stage, and
+ * the route called the question unknown («Этот запрос пока недоступен в консольном режиме», the questions' gallery, 2026-12-26). A party question
+ * with none of them is classic Turmoil's — the honest guard.
+ */
+const PARLIAMENT_PARTY_MARKERS = ['votePrompt', 'supportPrompt', 'delegatePrompt', 'bannerPrompt'] as const satisfies ReadonlyArray<keyof PlayerInputModel>;
+export function parliamentPartyPrompt(prompt: PlayerInputModel | undefined): boolean {
+  return prompt !== undefined && PARLIAMENT_PARTY_MARKERS.some((marker) => prompt[marker] !== undefined);
+}
+/** …and those of them that are a STEP of some play — every one but the sitting's own pick of the chairman's seat. */
+export function parliamentPartyStep(prompt: PlayerInputModel | undefined): boolean {
+  return parliamentPartyPrompt(prompt) && (prompt?.votePrompt === undefined || prompt.votePrompt.source === 'grant');
+}
+
+/**
  * A PARTY STEP OF THE FIRST ACTION — the Parliament question a corporation's first action raises AFTER its confirm:
  * Septem Tribus:redux's banner pick (`bannerPrompt`) and The Deimos Group's delegate grant (TR83 — «add a delegate to
  * any resolution», `votePrompt.source === 'grant'`). Keyed on the structural markers only; the shell opens it as a
@@ -494,7 +510,7 @@ export function followUpStepStage(kind: TaskKind | undefined, wf?: PlayerInputMo
   }
   // …and a card's SUPPORT-AREA pick (TR12 Party Sanctions, `supportPrompt`): the Parliament's support-area mode,
   // inside the flow that raised it, under that mode's own word.
-  if (kind === 'party' && (wf?.supportPrompt !== undefined || wf?.delegatePrompt !== undefined || wf?.bannerPrompt !== undefined)) {
+  if (kind === 'party' && parliamentPartyStep(wf)) {
     return partyStepStageOf(wf);
   }
   // …and a PARTY ACTION's mandatory discard (the Reds' «then discard 2» — `partyActionPrompt.stage === 'discard'`): a
@@ -970,7 +986,8 @@ export function taskFor(view: PlayerViewModel): ConsoleTask | undefined {
     // …and a card's DELEGATE pick (TR72, `delegatePrompt`): the Parliament's delegate mode serves it — a live door
     // (re-asked, a reload) stands on the same section kind as the chairman seat.
     // …and Septem Tribus:redux's BANNER pick (`bannerPrompt` — the first action's cube): the Parliament's banner mode.
-    if (wf.votePrompt !== undefined || wf.delegatePrompt !== undefined || wf.bannerPrompt !== undefined) {
+    // …and a card's SUPPORT-AREA pick (TR12, `supportPrompt`): the Parliament's support-area mode.
+    if (parliamentPartyPrompt(wf)) {
       return {kind: 'party'};
     }
     return {kind: 'unknown', inputType: wf.type};

@@ -129,6 +129,16 @@ export function pressCanBeTaken(): boolean {
   return funnel.value === undefined || funnel.value.free();
 }
 
+/**
+ * MAY AN ANSWER NOBODY PRESSES GO OUT NOW? With no transport standing a press cannot be made, so the check above calls the funnel free; an
+ * AUTOMATIC answer is made by a computed's edge, and a page opened on its question reaches that edge as the shell is set up, before the
+ * transport starts. It was sent into nothing («game transport used before startGameTransport»), the edge never came again, and the game stood
+ * on a question the console had «no surface» for. The funnel is a ref: the edge comes when the transport stands. REACTIVE.
+ */
+export function automaticAnswerMayLeave(): boolean {
+  return funnel.value !== undefined && funnel.value.free();
+}
+
 /** The submit that keeps presses back — its run (`pressGate.ts`). */
 export function runKeepingPressesBack(): FlowScope | undefined {
   return funnel.value?.run?.();

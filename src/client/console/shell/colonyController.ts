@@ -15,7 +15,7 @@ import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyBonusCollectMeta, ColonyBonusDiscardMeta, SelectColonyModel} from '@/common/models/PlayerInputModel';
 import {SubmitTicket} from '@/client/console/transport/gameTransport';
-import {pressCanBeTaken} from '@/client/console/transport/pressUnwind';
+import {automaticAnswerMayLeave, pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {displayNameForColor, participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
@@ -796,7 +796,7 @@ export function createColonyController(shell: ColonyPort) {
         !workspaceFrameMounted('colonies') ||
         currentRevealEvent() !== undefined ||
         // (An answer on its way: the funnel would refuse this one, and nobody presses it again.)
-        !pressCanBeTaken()) {
+        !automaticAnswerMayLeave()) {
       return '';
     }
     return colonyBonusCollectKey(collect);

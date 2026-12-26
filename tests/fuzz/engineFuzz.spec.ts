@@ -12,6 +12,7 @@ import {PlayerInput} from '../../src/server/PlayerInput';
 import {SimpleDeferredAction} from '../../src/server/deferredActions/DeferredAction';
 import {reportServerError} from '../../src/server/diagnostics/serverDiagnostics';
 import {InputError} from '../../src/server/inputs/InputError';
+import {SelectDelegate} from '../../src/server/inputs/SelectDelegate';
 import {SelectPlayer} from '../../src/server/inputs/SelectPlayer';
 import {TestPlayer} from '../TestPlayer';
 import {addCampaign, addToReport, addTwin, FuzzConfig, FuzzReport, fuzzConfig, judgeReads, FUZZ_SPACES, FuzzSpace, movedFacts, newGame, newReport, judgeRefusals, replayFuzzGame, runFuzzGame, silenceEvictionNotes} from './engineFuzz';
@@ -372,6 +373,19 @@ describe('engineFuzz — random legal games on the real engine', () => {
       });
       expect(invariants).to.include('I2');
       expect(invariants).to.include('I2-none');
+    });
+
+    it('P-home — a question the console knows no screen for: a delegate of the classic Turmoil', () => {
+      const {result, invariants} = invariantsOf((game, step) => {
+        if (step === 4) {
+          game.players.forEach((player) => (player as TestPlayer).popWaitingFor());
+          const seat = game.players[0] as unknown as Seat;
+          seat.waitingFor = new SelectDelegate(['NEUTRAL'], 'A planted question');
+          seat.waitingForCb = () => {};
+        }
+      });
+      expect(invariants).to.include('P-home');
+      expect(result.violations.find((violation) => violation.invariant === 'P-home')?.key).to.eq('P-home|delegate');
     });
 
     it('I2-end — a question left standing in a finished game', () => {
