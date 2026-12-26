@@ -174,9 +174,11 @@ describe('ConsoleMaFocusStage — the detail stage of the Milestones / Awards wo
     const priced = () => w.find('[data-ma-exchange] .con-mafocus__xvalue').text();
     const status = () => w.find('.con-mafocus__status');
 
+    expect(w.attributes('data-chip-receipt'), 'before the press its figures are of this moment').to.eq(undefined);
     beginMaFocusCommit({gameAge: 1, undoCount: 0});
     await nextTick();
     expect(w.classes()).to.include('con-mafocus--committing');
+    expect(w.attributes('data-chip-receipt'), 'the transaction AS PRESSED says so').to.eq('');
     expect([status().text(), status().classes().includes('con-mafocus__status--wait'), status().attributes('aria-hidden')])
       .to.deep.eq(['Confirming…', true, undefined]);
     expect(w.findComponent(RailStub).classes(), 'the commit\'s line replaces the rail while it speaks').to.include('con-mafocus__face--off');
@@ -191,6 +193,7 @@ describe('ConsoleMaFocusStage — the detail stage of the Milestones / Awards wo
     failMaFocusCommit('Not your turn');
     await nextTick();
     expect(w.classes()).to.not.include('con-mafocus--committing');
+    expect(w.attributes('data-chip-receipt')).to.eq(undefined);
     expect(priced()).to.eq('99');
     expect(w.findComponent(RailStub).props('view').tone).to.eq('owner');
     expect([status().text(), status().classes().includes('con-mafocus__status--blocked')]).to.deep.eq(['✕ Not your turn', true]);

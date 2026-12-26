@@ -22,6 +22,8 @@ export type TruthLie = {
   where: string,
   /** What the press sent, for a promise the answer did not keep: the names in it — a card, a colony, a cell. */
   pressed?: string,
+  /** …and WHOSE chips said it: the surfaces they stand on — a lie of another screen is not looked for on this one. */
+  by?: string,
   /** The animation holds standing at that moment, by their labels (`__conReady().holds`) — WHO kept the figure back. */
   holds?: Array<string>,
   /** …and what the page says of its own stories then: the scenes that are on, the rail's debts, the last flights with their age. */
@@ -52,9 +54,9 @@ type ViewRead = {
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
  *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). */
-type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true};
+type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true, by?: string};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
-type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true};
+type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true, by?: string};
 type TruthWindow = {
   __tmTruthView?: {view: ViewRead, at: number, n: number},
   __tmTruthPlanted?: boolean,
@@ -112,10 +114,19 @@ export function plantViewWitness(): void {
       view.game?.[({oxygen: 'oxygenLevel', venus: 'venusScaleLevel'} as Record<string, string>)[name] ?? name];
     return typeof value === 'number' ? value : undefined;
   };
-  /** What of `selector` is on the screen (a document with no layout — a unit spec — shows all of it). */
+  /** What of `selector` is on the screen. A document with no layout (a unit spec, the bottle) knows only what is written on the elements
+   *  themselves — `v-show`'s own word among them: a screen put away under another one promises nothing there either. */
   const shown = (selector: string): Array<Element> => Array.from(document.querySelectorAll(selector)).filter((el) => {
     const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
-    return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, opacityProperty: true});
+    if (typeof ask === 'function') {
+      return ask.call(el, {visibilityProperty: true, opacityProperty: true});
+    }
+    for (let at: Element | null = el; at !== null; at = at.parentElement) {
+      if ((at as HTMLElement).style?.display === 'none' || at.hasAttribute('hidden')) {
+        return false;
+      }
+    }
+    return true;
   });
   w.__tmTruthChips = (of = '[data-chip-pool]') => shown(of).map((el) => {
     const pool = el.getAttribute('data-chip-pool') ?? '';
@@ -129,7 +140,10 @@ export function plantViewWitness(): void {
     }
     // (A RECEIPT — a stage past its press that keeps «before → after» as it was pressed — says no «now» of this moment: a colony's trade, 2026-12-26.)
     const receipt = el.closest('[data-chip-receipt]') !== null ? {receipt: true as const} : {};
-    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt};
+    const host = el.closest('[data-motion-surface]')?.getAttribute('data-motion-surface') || el.closest('[class*="con-"]')?.classList[0];
+    const by = host === undefined ? {} : {by: host};
+    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)}), ...by} :
+      {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt, ...by};
   });
   w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0;
   w.__tmTruthWhere = () => {
@@ -186,6 +200,8 @@ export function plantViewWitness(): void {
       const read = (w.__tmTruthRead ??= {});
       read[`promise/${pool}`] = (read[`promise/${pool}`] ?? 0) + 1;
       const steps = chips.filter((c) => c.pool === pool).map((c) => c.step);
+      const hosts = Array.from(new Set(chips.filter((c) => c.pool === pool && c.by !== undefined).map((c) => c.by))).join(' · ');
+      const by = hosts === '' ? {} : {by: hosts};
       // (Every reading of the chips together: the sums of their subsets — a chain is all of them, an alternative is one.)
       const readings = new Set([0]);
       for (const step of steps.slice(0, 10)) {
@@ -202,7 +218,7 @@ export function plantViewWitness(): void {
         (steps.every((step) => step === 0) || Array.from(readings).some((r) => r !== 0 && Math.sign(r) === Math.sign(moved) && Math.abs(r) <= Math.abs(moved))));
       if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
-        (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where, pressed});
+        (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where, pressed, ...by});
         continue;
       }
       // (The viewer's own stock: a scale is everybody's, and a rating's two reasons are two lines of one sum. A bare delta
@@ -216,7 +232,7 @@ export function plantViewWitness(): void {
           }
         }
         if (!ends.some((end) => Array.from(bare).some((sum) => end + sum === is))) {
-          (w.__tmTruthBroken ??= []).push({pool, said: ends.join(' · '), brought: `${is}`, where, pressed, end: true});
+          (w.__tmTruthBroken ??= []).push({pool, said: ends.join(' · '), brought: `${is}`, where, pressed, end: true, ...by});
         }
       }
     }
@@ -282,6 +298,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     return {
       instrument: `${promise.end === true ? 'end' : 'promise'}/${promise.pool}`, shown: promise.said, applied: promise.brought, heldMs: 0, moving: false, where: promise.where,
       ...(promise.pressed !== undefined && promise.pressed !== '' ? {pressed: promise.pressed} : {}),
+      ...(promise.by === undefined ? {} : {by: promise.by}),
       ...(profile !== undefined ? {profile} : {}),
     };
   }
@@ -300,7 +317,15 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       return false;
     }
     const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
-    return typeof ask !== 'function' || ask.call(el, {visibilityProperty: true, opacityProperty: true});
+    if (typeof ask === 'function') {
+      return ask.call(el, {visibilityProperty: true, opacityProperty: true});
+    }
+    for (let at: Element | null = el; at !== null; at = at.parentElement) {
+      if ((at as HTMLElement).style?.display === 'none' || at.hasAttribute('hidden')) {
+        return false;
+      }
+    }
+    return true;
   };
   /** The words an element itself prints — its own text nodes (a delta chip inside the digits is another element). */
   const own = (el: Element): string => Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue ?? '').join('').trim();
@@ -542,7 +567,7 @@ export function truthScreens(lies: ReadonlyArray<TruthLie>): Array<Record<string
       // (One class for every card's face: the defect is the host that draws it, not the card.)
       cls: `truth/${lie.instrument.startsWith('face/') ? 'face' : lie.instrument}`, kind: 'truth', sig: lie.instrument, label: '', px: 0,
       detail: lie.instrument.startsWith('promise/') ?
-        `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}${lie.pressed === undefined ? '' : ` · pressed: ${lie.pressed}`}` :
+        `the chips on the screen said ${lie.shown}, the answer brought ${lie.applied}${lie.pressed === undefined ? '' : ` · pressed: ${lie.pressed}`}${lie.by === undefined ? '' : ` · chips of: ${lie.by}`}` :
         lie.instrument.startsWith('end/') ? `the figures on the screen ended at ${lie.shown}, the pool came to ${lie.applied}` :
           `${lie.instrument} shows ${lie.shown}, the server's last view says ${lie.applied} — apart for ${(lie.heldMs / 1000).toFixed(1)} s${lie.moving ? ' (something was moving)' : ''}${lie.holds === undefined ? '' : ` · held by ${lie.holds.join(', ')}`}${lie.story === undefined ? '' : ` · ${lie.story}`}`,
     }],

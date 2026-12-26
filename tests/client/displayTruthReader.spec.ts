@@ -294,6 +294,25 @@ describe('the display-truth reader — a figure on the screen against the server
       expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1, the answer brought +2 · pressed: Immigrant City · 34');
     });
 
+    it('A SCREEN PUT AWAY PROMISES NOTHING — in a document with no layout too: `v-show` writes its word on the element, and the bottle reads it there', async () => {
+      const under = (hide: string) => {
+        document.body.innerHTML = `<div class="con-boardwrap"${hide}><span data-chip-pool="stock/megacredits" data-chip-step="2"></span></div>`;
+      };
+      under(' style="display: none"');
+      expect((await press(view({megacredits: 5}), view({megacredits: 10}))).map((l) => l.instrument)).to.deep.equal([]);
+      under('');
+      expect((await press(view({megacredits: 5}), view({megacredits: 10}))).map((l) => [l.instrument, l.shown, l.applied]), 'CONTROL — standing, it is held to its word')
+        .to.deep.equal([['promise/stock/megacredits', '+2', '-5']]);
+    });
+
+    it('…and WHOSE CHIPS SAID IT: the surface they stand on, so a lie of another screen is not looked for on this one', async () => {
+      document.body.innerHTML = '<div class="con-colfocus" data-motion-surface="colony-stage"><span data-chip-pool="stock/plants" data-chip-now="5" data-chip-then="6"></span></div>' +
+        '<aside class="con-context"><b data-chip-pool="stock/plants" data-chip-step="3"></b></aside>';
+      const [lie] = await press(view({plants: 7}));
+      expect(lie.by).to.equal('colony-stage · con-context');
+      expect((truthScreens([lie])[0].findings as Array<{detail: string}>)[0].detail).to.equal('the chips on the screen said +1 · +3, the answer brought +2 · chips of: colony-stage · con-context');
+    });
+
     it('kept: one chip, a chain of two, one of two alternatives — and a pool that did not move is another press', async () => {
       chips([['stock/plants', 5, 7]]);
       expect(await press(view({plants: 7}))).to.deep.equal([]);

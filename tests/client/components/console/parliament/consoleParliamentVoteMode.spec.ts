@@ -263,6 +263,9 @@ describe('ConsoleParliamentVoteMode — the bill under the cursor, its verbs, an
     await w.setProps({benchSource: 'reserve', voteTile: paid});
     expect(w.attributes('data-parl-vote-source-kind')).to.eq('reserve');
     expect(w.find('[data-parl-vote-source] .con-parl__info-src-num').text()).to.eq('4');
+    // …and the price is a PROMISE the display-truth witness can hold to the answer.
+    expect([w.find('[data-parl-vote-source] .con-parl__info-src-num').attributes('data-chip-pool'), w.find('[data-parl-vote-source] .con-parl__info-src-num').attributes('data-chip-step')])
+      .to.deep.eq(['stock/megacredits', '-4']);
     expect(cta.find('[data-parl-cta-cost]').attributes('data-cost-kind')).to.eq('cost');
     expect(cta.find('[data-parl-cta-cost]').attributes('data-cost-amount')).to.eq('4');
 
