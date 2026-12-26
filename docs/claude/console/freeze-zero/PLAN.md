@@ -3124,6 +3124,10 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      — a ticket taken in the turn of the press; the transport's pass for an unlanded press gives the cards back), for every exit there is,
      and the draft's pick is taken back at once. The REJECTED cards of the same answer go by a mark too, and were as lost: at the start two
      preludes of three left the question that still offered them. `replayUnlandedPickGivesTheCardBack.bottle`: five scenes, all red before.
+  *The hole has a judge of its own* (`hiddenCardWitness.ts`): the cursor named it only because it stood on one of the missing cards. At rest, a
+  card's place still hidden for a flight or still marked as thrown away is said, a shadow for now; alone, over the old exits, it names all
+  five scenes. Trying it showed the others half blind in the bottle's synthetic layout: the board gliding UNDER the workspace counted as
+  unrest, one look in ten seconds. A covered board is no unrest of the screen over it (`stillOverTheBoard`).
   *Stage 9, measured:* over the thirty readings the crumb, the landing and the twin said nothing at all, the cursor three words, all true.
   Whether they had LOOKED was not told: each judge counts its looks at rest now (`looked/<judge>` among the shadows); after a pass that
   shows them the three silent ones become lines. The subject's word (300 times, nearly all of them the sitting's) is no law yet.

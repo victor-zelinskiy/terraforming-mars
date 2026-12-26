@@ -29,6 +29,12 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
   const missing = (): Array<string> => grid()
     .filter((slot) => slot.classList.contains(HIDDEN) || slot.querySelector(`.${HIDDEN}`) !== null)
     .map((slot) => slot.getAttribute('data-zoom-slot') ?? '');
+  /** …and the page's own witness of a card left hidden (`hiddenCardWitness.ts`) looked, and found none. */
+  const witnessed = (): Array<string> => {
+    const book = (window as unknown as {__conCoverage: () => {shadows: Record<string, {n: number, first: string}>}}).__conCoverage().shadows;
+    expect(book['looked/hidden-card']?.n ?? 0, 'the witness looked').to.be.greaterThan(0);
+    return Object.entries(book).filter(([cls]) => cls.startsWith('card/')).map(([cls, row]) => `${cls}: ${row.first}`);
+  };
   const where = (live: ConsoleBottle): string => `${live.frames().join(' > ')} · «${live.bar()}» · #${live.view()?.waitingFor?.promptId}`;
 
   for (const {road, fixture, choose, commit} of [
@@ -37,7 +43,7 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
   ]) {
     for (const fault of ['network', 'refused'] as const) {
       it(`${road}, ${fault === 'network' ? 'its answer lost' : 'refused by the server'}`, async () => {
-        const live = await bootBottle(await bottleServer().bootFixture(fixture), {layout: 'synthetic', onscreen: ['.con-draftws', '.con-cards__strip']});
+        const live = await bootBottle(await bottleServer().bootFixture(fixture), {query: 'coverage=1', layout: 'synthetic', onscreen: ['.con-draftws', '.con-cards__strip']});
         const press = async (key: BottleKey, ms: number): Promise<void> => {
           await live.press(key);
           await live.advance(ms);
@@ -64,6 +70,8 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
           await press('Enter', 800);
         }
         expect(live.view()?.waitingFor?.promptId, 'nothing was taken').to.equal(asked);
+        await live.advance(8_000);
+        expect(witnessed()).to.deep.equal([]);
         await press(commit, 5_000);
         expect(live.view()?.waitingFor?.promptId, `the same press is taken now — ${where(live)}`).to.not.equal(asked);
       });
@@ -71,7 +79,7 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
   }
 
   it('the start\'s choice of one prelude of three, its answer lost: the two that tumbled to the discard are the question\'s again', async () => {
-    const live = await bootBottle(await bottleServer().bootFixture('valley-trust-burn'), {layout: 'synthetic', onscreen: ['.con-start']});
+    const live = await bootBottle(await bottleServer().bootFixture('valley-trust-burn'), {query: 'coverage=1', layout: 'synthetic', onscreen: ['.con-start']});
     const press = async (key: BottleKey, ms: number): Promise<void> => {
       await live.press(key);
       await live.advance(ms);
@@ -93,6 +101,8 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
       await press('Enter', 800);
     }
     expect(live.view()?.waitingFor?.promptId, 'nothing was taken').to.equal(asked);
+    await live.advance(8_000);
+    expect(witnessed()).to.deep.equal([]);
     await press('Enter', 6_000);
     expect(live.view()?.waitingFor?.promptId, `the same press is taken now — ${where(live)}`).to.not.equal(asked);
   });
