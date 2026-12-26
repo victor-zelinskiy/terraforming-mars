@@ -3085,6 +3085,11 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   and the story's watch read the page a hair over its share. The flight knows it exactly: more wall time since it left than the whole of
   its arc, and the arc not done (`TransferFlightReport.behindTheWall`). A token that was late to LEAVE has no such proof and stays a defect
   (`transferBehindTheWall.spec`); a token the page could not fly never speaks for one lost otherwise.
+- **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
+  readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
+  brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long
+  as they stayed. A sitting that was LEFT lets its rows go; one never ENTERED does now (`parliamentController` · `sittingRewardsLeftBehind`).
+  `replaySittingBehindItsDoor.bottle`: three tables, red without it.
 - **The zero bar of the whole games — what holds it (the wide pass 51839136792).** Beside the defects cured above, 24 stories ended untold
   under the player's own screen: planned by the book's proof, and a line of the log all the same. Fourteen of them had left under a
   LOOK — a card the pilot had opened full-screen in that very second. A told flight waits for the look now, as long as a glance

@@ -89,7 +89,7 @@ const AGENDA_ANSWER_STORY = declareStory('token:agenda-answer', {
 export {RATING_RAIL_KEY};
 
 /** THE REASONS a stage ends with holds still standing — every release names one (the trail reads it). */
-export type RewardReleaseReason = 'board' | 'close' | 'collapse' | 'unmount' | 'stage-settled' | 'ceiling' | 'new-sitting' | 'reset' | 'no-glide' | 'unmeasurable-step' | 'stage-finished' | 'landed' | 're-seed';
+export type RewardReleaseReason = 'board' | 'close' | 'collapse' | 'unmount' | 'stage-settled' | 'ceiling' | 'new-sitting' | 'reset' | 'no-glide' | 'unmeasurable-step' | 'stage-finished' | 'landed' | 're-seed' | 'elsewhere';
 
 export type RewardBeatKey = string;
 
@@ -827,6 +827,17 @@ export function markAgendaBonusLanded(step?: number): void {
 }
 
 /** A wave is owed or in the air — the field pose and the next door wait for it. */
+/**
+ * THE SITTING HAS PAID AND ITS DOOR IS STILL SHUT: rows of the rail are held for a walk the player has not opened (`awaitingStage`). While
+ * they stand before the plate that is the story's breath; a player who goes to a screen of their own instead is shown a rail
+ * that is behind for as long as they stay (the bottle's game 300004: 34 plants over an applied 40, the card actions open) — the
+ * shell lets the rows go then, as it does for a sitting that was left (`releaseParliamentRewards('elsewhere')`).
+ */
+export function sittingRewardsBehindTheDoor(): boolean {
+  return parliamentRewardState.awaitingStage && !consoleParliamentUi.stageStanding &&
+    (parliamentRewardPending() || parliamentRewardState.agendaBonuses.length > 0);
+}
+
 export function parliamentRewardPending(): boolean {
   return parliamentRewardState.owed.length > 0 || parliamentRewardState.flying.length > 0;
 }

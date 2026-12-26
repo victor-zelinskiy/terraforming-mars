@@ -7,7 +7,7 @@ import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -29,6 +29,8 @@ import {HostedParliamentStepKind, hostedStepOwedTo} from '@/client/console/parli
 import {clearSupportDiscard, promiseSupportDiscard} from '@/client/console/parliament/supportDiscard';
 import {parliamentSittingLive, sittingTailPlacementOf, sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittingFlow';
 import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
+import {releaseParliamentRewards, sittingRewardsBehindTheDoor} from '@/client/console/parliament/parliamentRewardBeat';
+import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {parliamentPlayerName, resolutionPlayOf} from '@/client/console/parliament/consoleParliamentModel';
 import {SittingInvitationFacts, sittingInvitationFacts} from '@/client/console/parliament/sittingInvitation';
@@ -312,6 +314,22 @@ export function createParliamentController(shell: ParliamentPort) {
     }
     return parliamentEmbedTarget.value ?? (parliamentLeaving.value && parliamentEmbedLatch.value !== '' ? parliamentEmbedLatch.value : 'body');
   });
+
+  /**
+   * THE PLAYER WENT TO A SCREEN OF THEIR OWN INSTEAD OF THROUGH THE SITTING'S DOOR, and the sitting has already paid them. The rail tells
+   * the truth then (CLAUDE.md, invariant 16 — an instrument reads the applied view at once): a workspace they opened and may close,
+   * never a phase's own frame, one past its commit, or the Parliament itself.
+   */
+  const sittingRewardsLeftBehind = computed((): boolean => {
+    const top = workspaceStackTop();
+    return sittingRewardsBehindTheDoor() && top !== undefined && top.kind !== 'parliament' && top.anchor.type !== 'phase' && !isCommitted(top.phase);
+  });
+  // (Level-triggered, and it only lets go: its place in the tick decides nothing.)
+  watch(sittingRewardsLeftBehind, (left) => {
+    if (left) {
+      releaseParliamentRewards('elsewhere');
+    }
+  }, {immediate: true});
 
   /** A Turmoil Redux vote's BILL is the live prompt (the server's marker, never a title). */
   const parliamentBillStanding = computed((): boolean => {
