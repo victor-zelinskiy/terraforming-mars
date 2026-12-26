@@ -1251,6 +1251,11 @@ async function presentAnswer(submit: LiveSubmit, newView: PlayerViewModel, wgtSu
    * the staging itself.
    */
   if (!startSceneHeld() && presentFreshBotTurns(currentView(), newView, {
+    // (What is on stage of the player's OWN move in this answer: its second half reads the view it is about — never behind the bot's turn.)
+    ownScene: [
+      playedHeroEvent, resolutionPayoutEvent, promptReceiveEvent, tableAnswerEvent, patentSaleEvent, discardEvent, tileHeroEvent, nomadMoveEvent,
+      tradeFleetEvent, colonyTradeEvent,
+    ].some((event) => event !== undefined),
     commitLatest: () => {
       // Console: the batch's LAST-turn tiles (this closure IS that
       // full commit) land with the premium remote flight — staged in
