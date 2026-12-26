@@ -229,8 +229,10 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
     // (…BUT A STATE NOBODY STOOD ON IS WORTH A LOOK, WHATEVER THE KEY'S COUNT. Every screen before a game wore one key — the menu,
     // the creator's four decks, the maps, the lobby have no crumb: three reads were spent on the way in, and the map showcase was
     // walked on the couch's frame by its own spec with the census blind beside it, 2026-12-25. Asked once a rest, and once of a page that stands and never rests.)
+    // (…AND ONCE IN THIRTY FRAMES OF A REST THAT GOES ON: a state may come BY ITSELF and without a motion — an answer of the server, a tab turned by a
+    // click. The refusal of a campaign stood 1.5 s in the place of its waiting line, at rest, and nobody looked, 2026-12-26.)
     const standing = rested ? 'r' : now - s.sinceT >= (held === '' ? args.standMs : args.sceneStandMs) ? 'm' : '';
-    if (standing === '' || s.asked === standing) {
+    if (standing === '' || (s.asked === standing && (standing !== 'r' || s.still % 30 !== 0))) {
       return null;
     }
     s.asked = standing;
