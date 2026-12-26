@@ -35,7 +35,7 @@ import {
 } from '@/client/components/marsbot/marsBotTurnArchive';
 import {isBotStagingActive, resetBotStaging} from '@/client/components/marsbot/marsBotStagedCommits';
 import {botTurnReviewState, closeBotTurnReview, resetBotTurnReview} from '@/client/components/marsbot/botTurnReviewState';
-import {dismiss, notificationState, resetNotifications, acknowledgeFlowHoldingCards, notificationFlowHoldSupplier} from '@/client/components/notifications/notificationState';
+import {dismiss, notificationKnownId, notificationState, resetNotifications, acknowledgeFlowHoldingCards, notificationFlowHoldSupplier} from '@/client/components/notifications/notificationState';
 import {isMandatoryPromptsHeld, registerFlowHoldSupplier, resetPresentationLeases} from '@/client/components/presentation/presentationFlow';
 import {expireActiveAnimationHolds, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
 import {closeRevealViewer, revealViewerState} from '@/client/components/notifications/revealViewerState';
@@ -508,6 +508,19 @@ describe('marsBotPresentation (notification-first turns)', () => {
       // buffering costs the player nothing and keeps the run in order.
       const next = botView({lastTurn: turn(1), waitingFor: undefined});
       expect(presentFreshBotTurns(PREV, next, {commitLatest: () => {}})).eq(true);
+      expect(isBotStagingActive()).eq(true);
+    });
+
+    it('…but the answer to the VIEWER\'s own move is never held behind it — a table of two humans, where the turn goes to the other one', () => {
+      const next = botView({lastTurn: turn(1), waitingFor: undefined});
+      expect(presentFreshBotTurns(PREV, next, {commitLatest: () => {}, ownScene: true}), 'the caller commits, on this very tick').eq(false);
+      expect(isBotStagingActive()).eq(false);
+      expect(notificationKnownId(botTurnNotificationId('red:1:1')), 'the bot\'s card rides the feed').eq(true);
+    });
+
+    it('…and a window that is OPEN keeps its order, whoever\'s scene it is', () => {
+      presentFreshBotTurns(PREV, botView({turnHistory: [turn(1), turn(2)], lastTurn: turn(2)}), {commitLatest: () => {}});
+      expect(presentFreshBotTurns(PREV, botView({turnHistory: [turn(1), turn(2), turn(3)], lastTurn: turn(3)}), {commitLatest: () => {}, ownScene: true})).eq(true);
       expect(isBotStagingActive()).eq(true);
     });
 

@@ -360,10 +360,11 @@ export function buildBotTurnNotification(entry: ArchivedBotTurn, opts: {viewerCo
  * delivery performs the full authoritative commit). Returns TRUE when the
  * staging window took ownership of the commit — the caller must NOT commit.
  * A response with no fresh turns while a window is open only refreshes the
- * buffered latest (also returns true). Without `commitLatest` (tests / legacy
+ * buffered latest (also returns true). `ownScene` — the response is the answer
+ * to a move of the viewer's that is on stage now: it is never buffered. Without `commitLatest` (tests / legacy
  * call sites) the cards are enqueued and the caller commits as before.
  */
-export function presentFreshBotTurns(prev: ViewModel | undefined, next: ViewModel | undefined, opts?: {commitLatest?: () => void}): boolean {
+export function presentFreshBotTurns(prev: ViewModel | undefined, next: ViewModel | undefined, opts?: {commitLatest?: () => void, ownScene?: boolean}): boolean {
   const fresh = recordBotTurnsFromView(prev, next);
   if (fresh.length === 0 || next === undefined) {
     if (next !== undefined && opts?.commitLatest !== undefined && isBotStagingActive()) {
@@ -415,7 +416,16 @@ export function presentFreshBotTurns(prev: ViewModel | undefined, next: ViewMode
   if (!watchable && isBotStagingActive()) {
     commitBotStagingNow(); // they walked away mid-run — stop holding their game
   }
-  const sequence = watchable && (isBotStagingActive() || fresh.length > 1 || !handsControlBack);
+  /*
+   * ⚠️ …AND THE VIEWER'S OWN MOVE IS NOT THE BOT'S TO HOLD. The answer to a move that ended their turn carries the
+   * bot's turn too, and at a table of two humans it hands control to the OTHER one — «no prompt for the viewer», so
+   * their own move was buffered behind the bot's: the tile stood, its plants flew, the rail ticked a second later with
+   * the bot's card, and the points of the city had no token at all («the landing ended before its score beat» — the
+   * census of 2026-12-26, question 44). A response with the viewer's own scene on it commits at once, as it always
+   * did at a table of one: every scene's second half reads the view it is about.
+   */
+  const ownScene = opts?.ownScene === true && !isBotStagingActive();
+  const sequence = watchable && !ownScene && (isBotStagingActive() || fresh.length > 1 || !handsControlBack);
   for (const entry of fresh) {
     noteBotTurnStage(entry.key, 'response', sequence ? 'sequenced' : 'single');
     pushTransient(buildBotTurnNotification(entry, {viewerColor, createdAt: now, autoExpand, paramChips}));
