@@ -467,8 +467,9 @@ jobs:
           begun=$SECONDS
           for round in 1 2 3; do
             started=$SECONDS
+            # (A changed spec may hold no test here: the questions' gallery stands only over a server of its own. Alone on the list it was a red.)
             # shellcheck disable=SC2086 — a list of paths, split on purpose.
-            npx playwright test $SPECS --workers=1 --reporter=list,github --output="test-results/burn-in-$round" || rc=1
+            npx playwright test $SPECS --pass-with-no-tests --workers=1 --reporter=list,github --output="test-results/burn-in-$round" || rc=1
             took=$((SECONDS - started))
             left=$((BUDGET_S - (SECONDS - begun)))
             echo "Round $round took ${took} s, ${left} s of the budget left."
