@@ -339,9 +339,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const m = /[+\-−]?\d+/.exec(text.replace(/\s+/g, ''));
     return m === null ? undefined : Number(m[0].replace('−', '-'));
   };
-  const reads: Array<{instrument: string, shown: number, applied: number}> = [];
-  const note = (instrument: string, shown: number, applied: number): void => {
-    reads.push({instrument, shown, applied});
+  const reads: Array<{instrument: string, shown: number, applied: number, by?: string}> = [];
+  const note = (instrument: string, shown: number, applied: number, by?: string): void => {
+    reads.push({instrument, shown, applied, ...(by === undefined ? {} : {by})});
     const read = (w.__tmTruthRead ??= {});
     read[instrument] = (read[instrument] ?? 0) + 1;
   };
@@ -412,7 +412,16 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const held = [view.thisPlayer, ...(view.players ?? [])]
       .flatMap((p) => ((p as {tableau?: ReadonlyArray<{name: string, resources?: number}>} | undefined)?.tableau ?? [])).find((c) => c.name === name);
     if (held !== undefined) {
-      compare(`face/${name}`, capsule.querySelector('.pcard__res-count'), all, held.resources ?? 0);
+      // (WHOSE surface holds the face: a card is drawn in a dozen places, and «Decomposers 2 over 1» over an open board named none of them.)
+      const host = Array.from(capsule.closest('.pcard')?.parentElement?.closest('[class*="con-"], [class*="journal"], [class*="notif"]')?.classList ?? [])
+        .find((c) => /^(?:con-|journal|notif)/.test(c));
+      const shownNow = capsule.querySelector('.pcard__res-count');
+      if (seen(shownNow)) {
+        const figure = numberOf(all(shownNow));
+        if (figure !== undefined) {
+          note(`face/${name}`, figure, held.resources ?? 0, host);
+        }
+      }
     }
   }
 
@@ -554,6 +563,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       said = {
         instrument: r.instrument, shown, applied, heldMs: Math.round(at.stood), moving,
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
+        ...(r.by === undefined ? {} : {by: r.by}),
         ...(holds().length > 0 ? {holds: holds()} : {}),
         ...(r.instrument.startsWith('held/') && story() !== '' ? {story: story()} : {}),
         ...(profile !== undefined ? {profile} : {}),
