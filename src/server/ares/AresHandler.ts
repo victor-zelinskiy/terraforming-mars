@@ -34,6 +34,11 @@ import {EventSource} from '../../common/events/EventSource';
 import {CardType} from '../../common/cards/CardType';
 import {ICard} from '../cards/ICard';
 
+/** What a neighbour's tile gave, as the log says it («1 Asteroid, 1 Steel»): the whole line is the translation's key — `AresAdjacencyWords.spec.ts`. */
+export function adjacencyBonusText(bonuses: MultiSet<SpaceBonus>): string {
+  return Array.from(bonuses.multiplicities()).map(([bonus, count]) => `${count} ${SpaceBonus.toString(bonus)}`).join(', ');
+}
+
 export class AresHandler {
   private constructor() {}
 
@@ -175,9 +180,7 @@ export class AresHandler {
       }
     } else {
       AresHandler.grantAdjacencyBonuses(player, newTileSpace, adjacentSpace, bonuses, addResourceToCard, out?.grants);
-      const bonusText = Array.from(bonuses.multiplicities())
-        .map(([bonus, count]) => `${count} ${SpaceBonus.toString(bonus)}`)
-        .join(', ');
+      const bonusText = adjacencyBonusText(bonuses);
       const adjacentTile = adjacentSpace.tile;
       if (adjacentTile !== undefined) {
         // A typed tile token — the premium journal renders it as a chip.
