@@ -168,6 +168,8 @@ export const parliamentRewardState = reactive({
    * stage stands (the plate itself must come up); the rising edge then arms the registry's ceiling as ever.
    */
   awaitingStage: false,
+  /** The rail told the payout BEFORE the stage was opened (`elsewhere`, `waited`): the reward page has a reading to stand for, and no wave. */
+  toldAhead: false,
   /**
    * THE SERVER ASKS THIS SEAT — as of the last commit (the seeder runs in every commit's own block). The owed records
    * wait for the walk's stops, and a stop is somebody's answer: while it is THIS seat's, a ceiling over the wait is a
@@ -603,6 +605,9 @@ function noteLanded(key: RewardBeatKey): void {
  * a release always names its reason in the trail.
  */
 export function releaseParliamentRewards(why: RewardReleaseReason): void {
+  if (parliamentRewardState.owed.length > 0 && (why === 'elsewhere' || why === 'waited')) {
+    parliamentRewardState.toldAhead = true;
+  }
   flushParliamentRewards(why);
   flushAgendaBonus(why);
   // …and the steps of the Career a law granted the seats: every held marker stands on its server step now.
@@ -678,6 +683,7 @@ function enterSitting(key: string): void {
   parliamentRewardState.tileReceipt = undefined;
   parliamentRewardState.receiptShowing = false;
   parliamentRewardState.awaitingStage = false;
+  parliamentRewardState.toldAhead = false;
 }
 
 /**
@@ -911,4 +917,5 @@ export function resetParliamentRewards(): void {
   parliamentRewardState.landed = [];
   parliamentRewardState.tileReceipt = undefined;
   parliamentRewardState.receiptShowing = false;
+  parliamentRewardState.toldAhead = false;
 }
