@@ -292,6 +292,18 @@ describe('the display-truth reader — a figure on the screen against the server
       return run(300);
     };
 
+    it('a step of a scale ANOTHER seat raised inside the answer is taken off, and not a unit more', async () => {
+      const paid = (by: string | undefined, seq = 2) => ({seq, owner: 'blue', ...(by === undefined ? {} : {by}), gain: {kind: 'stock', resource: 'megacredits', amount: 2}});
+      const before = view({}, {scaleStepRewards: [paid('red', 1)]});
+      const after = (megacredits: number, by: string | undefined) => view({megacredits}, {scaleStepRewards: [paid('red', 1), paid(by)]});
+      chips([['stock/megacredits', 20, 11]]);
+      expect(await press(after(13, 'red'), before), '−9, and the bot\'s Venus paid 2').to.deep.equal([]);
+      chips([['stock/megacredits', 20, 11]]);
+      expect((await press(after(14, 'red'), before)).map((l) => l.applied), 'one more than that is still a lie').to.deep.equal(['-8']);
+      chips([['stock/megacredits', 20, 11]]);
+      expect((await press(after(13, 'blue'), before)).map((l) => l.applied), 'the viewer\'s own raise is the press\'s').to.deep.equal(['-7']);
+    });
+
     it('a stage still unfolding is held to nothing: its price waits at nought under the reward that already stands', async () => {
       const stage = (opacity: string): void => {
         document.body.innerHTML = '<div class="con-colfocus"><em data-unfold-late style="opacity: 1" data-chip-pool="stock/megacredits" data-chip-now="11" data-chip-then="12"></em>' +
