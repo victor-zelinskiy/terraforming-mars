@@ -1274,7 +1274,7 @@ html.con-profile-tv {
 
             .con-notif__chip-icon { width: 1.75rem; height: 1.75rem; }
         }
-        &__chip-unit { font-size: var(--con-t-caption); }
+        &__chip-unit { font-size: var(--con-t-caption); letter-spacing: .03rem; } /* («ПР. РАСТЕНИЙ» beside «ВЫ ПОТЕРЯЛИ» lost its last letters to its own spacing) */
         &__chip-basis { font-size: var(--con-t-caption); }
         &__chip-value { font-size: 1.75rem; }
         /* WHY — the second voice. */
@@ -2225,8 +2225,12 @@ html.con-profile-tv {
     .con-efx__effbody > .con-efx__canvas:only-child:has(.con-efx__graphic-text) { flex: 1 1 auto; width: auto; }
 
     /* A notice names the card WHOLE: its row is the notice's own width (~21 of its 24 rem), and the chip's cap of 14.5 cut
-       «Исследовательская база на Ио» beside an empty half of it. */
-    .con-notif .journal-chip__label { max-width: 20rem; }
+       «Исследовательская база на Ио» beside an empty half of it. And a name longer than the whole row («Бактерии, выделяющие парниковые
+       газы», 38 px over it) takes a second line, as the journal's own chip does: a card's name is never cut. */
+    .con-notif .journal-chip__label { max-width: 20rem; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; line-height: 1.2; }
+
+    /* «…или…» between the kinds of a colony's one gain (Vesta): a word, and it stood at ten. */
+    .benefit-glyph__or { font-size: var(--con-t-floor); }
 
     /* THE DOSSIER'S ACTION TILES ARE READ BY THEIR NAMES: one line of the caption type held seven letters («Индустр…»,
        «Горные м…», «Поедате…» — six names of seven). Two lines, every tile the same; the plate's own fit counts the taller tile

@@ -7,6 +7,21 @@
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
   "classes": {
+    "text/echo/span.con-dossier-row__why-term>span/div.con-dossier-row__title>span": {
+      "accepted": "the placement's dossier says why the rating rises («РТ 28 → 30: Температура +1, Кислород +1») and then the scale itself («Кислород 0 % → 1 %»): one word is the reason of a gain, the other the parameter that moves"
+    },
+    "text/overlap/span.journal-text/div.con-journal__inspect-name": {
+      "accepted": "the journal's inspect card (X) is an opaque plate over the dimmed list: the list's words go under its edge and none of them shows through"
+    },
+    "copy/warning-sign/div.con-decision__opt-tradeoff": {
+      "accepted": "a true caution of a loss on the answer that costs it («the card turns face down, its effect stops working») — the sign is its tone; the class exists to find a note dressed as a warning"
+    },
+    "text/tiny/span.delta-chip__value": {
+      "accepted": "a badge on the shoulder of a tag's medallion, of an income's plate or of a card resource's icon, for a beat: the cell has no line for it, and at the floor it would cover the figure it reports. The chips with a line of their own stand at the floor"
+    },
+    "text/tiny/span.delta-chip__value.delta-chip__value--tick": {
+      "accepted": "the same badge while its figure adds up"
+    },
     "text/tiny/div.pcard-mech-or>span": {
       "accepted": "the divider of a two-way formula fitted into a tile's stage (the effects' list): the rule beside it says «или» in its own size, and the card under the cursor draws it whole"
     },
