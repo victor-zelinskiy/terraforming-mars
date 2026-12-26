@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {gsap} from 'gsap';
+import {setFlowClock} from '@/client/console/kernel/flowClock';
 import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
 import {
   createTransferWaveGate, releaseLandingSlot, releaseWaveSlot, runTransferFlight, settleOpenTransferGuards, TransferFlightReport,
@@ -39,6 +40,32 @@ describe('a flight caught up in the air says whether the page gave it its time',
     expect(handles.report.caughtUp).to.equal('arc');
     expect(handles.report.behindTheWall).to.match(/^the page gave the flight \d+ of the \d+ ms since it left, and the whole of it is \d+ ms$/);
     expect(transferTouchdown(handles.report, false)).to.deep.include({untold: 'safety', starved: handles.report.behindTheWall});
+  });
+
+  it('THE PAGE SLEPT while the token waited for its turn (the Autopilot\'s player, game 306000 — six seconds hidden): it wakes to a flight of a frame or two and a safety that has come due — the frames nobody painted are the proof', async () => {
+    let met: TransferFlightReport | undefined;
+    for (let turn = 1_200; met === undefined && turn < 4_000; turn += 150) {
+      const gate = createTransferWaveGate();
+      const handles = runTransferFlight({chip, beat: undefined}, {...FLIGHT, wave: {gate, index: 1, staggerMs: 0}});
+      await motion.advance(48);
+      // (The wall goes on; a frame asked for meanwhile comes when the page paints again.)
+      const parked: Array<() => void> = [];
+      setFlowClock({...motion.flow, nextFrame: (fn) => {
+        parked.push(fn);
+        return () => {};
+      }});
+      gsap.globalTimeline.timeScale(0);
+      await motion.advance(turn - 48);
+      gsap.globalTimeline.timeScale(1);
+      setFlowClock(motion.flow);
+      parked.forEach((fn) => motion.flow.nextFrame(fn));
+      releaseWaveSlot(gate, 0);
+      releaseLandingSlot(gate, 0);
+      await motion.drive(handles.touched, 'the token\'s end after the sleep', 20_000);
+      met = handles.report.caughtUp === 'arc' ? handles.report : undefined;
+    }
+    expect(met?.caughtUp, 'met in the air').to.equal('arc');
+    expect(met?.behindTheWall, 'said with the page\'s own numbers').to.match(/^the page gave the motion \d+ of \d+ ms/);
   });
 
   it('THE CONTROL: a token that waited for its turn until its budget was nearly spent, on a page that paints — no proof', async () => {
