@@ -286,8 +286,7 @@ export function eyebrowKeyOf(context: ChoiceContext): string {
     return EYEBROW_SPEND_SOURCE;
   }
   // (A subsystem that says its name — the Hydronetwork — is who asks; «game rule» is for a rule nobody can name.)
-  const {kind, name} = context.source;
-  return kind === 'system' && typeof name === 'string' ? name : EYEBROW_BY_SOURCE[kind] ?? EYEBROW_BY_SOURCE.system;
+  return namedSubsystem(context.source) ?? EYEBROW_BY_SOURCE[context.source.kind] ?? EYEBROW_BY_SOURCE.system;
 }
 
 /**
@@ -513,7 +512,16 @@ export function buildEffectDecision(
   };
 }
 
-function sourceOf(source: ChoiceContextSource): EffectDecisionSource {
+/** The name of a subsystem that asks for itself (the Hydronetwork, the World Government) — undefined for every other source. */
+function namedSubsystem(source: ChoiceContextSource): string | undefined {
+  return source.kind === 'system' && typeof source.name === 'string' ? source.name : undefined;
+}
+
+function sourceOf(source: ChoiceContextSource): EffectDecisionSource | undefined {
+  // (The eyebrow has said its name, and there is no face to show: a chip beside it read «source · game rule» under «Mars Hydronetwork».)
+  if (namedSubsystem(source) !== undefined) {
+    return undefined;
+  }
   return {
     kind: source.kind,
     card: source.card,
