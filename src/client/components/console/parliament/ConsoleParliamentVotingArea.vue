@@ -2,7 +2,6 @@
   <div class="con-parl__voting"
        :class="{
          'con-parl__voting--focus': flow.zone === 'voting' && flow.stage === 'browse',
-         'con-parl__voting--carried': slotsCarried || (flow.voteLeaving && !hall),
          'con-parl__voting--selecting': voteSelecting && hall,
          'con-parl__voting--lit': flow.stage === 'sitting' && (sittingStage === 'renewal' || sittingStage === 'results'),
        }"
@@ -23,121 +22,119 @@
           <div class="con-parl__slot-empty-card" data-parl-slot-empty-card aria-hidden="true"
                :data-parl-slot-empty-why="holds.departed.has(slot.instance) ? 'discarded' : 'enacted'"></div>
         </div>
-        <ConsoleTeleport v-else defer to="[data-parl-vrow]" :disabled="!slotsCarried">
-          <div class="con-parl__slot"
-               :class="{
-                 'con-parl__slot--selected': voteSelecting && flow.slotIndex === i,
-                 'con-parl__slot--focus': flow.stage === 'browse' && flow.zone === 'voting' && flow.slotIndex === i,
-                 'con-parl__slot--winning': winningShownOf(slot),
-                 // THE SITTING'S VERDICT (the owner, 2026-10-24): the resolution that WON and is being enacted is the table's
-                 // one subject — its card rings strongest, the others recede while the verdict reads.
-                 'con-parl__slot--enacting': sittingWinnerInstance === slot.instance,
-                 'con-parl__slot--outvoted': sittingStage === 'verdict' && sittingWinnerInstance !== undefined && sittingWinnerInstance !== slot.instance,
-                 'con-parl__slot--lit': motion.litSlot === slot.instance,
-                 'con-parl__slot--awaiting': awaitingDeal(slot),
-                 'con-parl__slot--target': (flow.stage === 'seat' || (flow.stage === 'submitting' && flow.stageBeforeSubmit === 'seat')) && flow.slotIndex === i,
-                 'con-parl__slot--candidate': flow.stage === 'seat' && seatCandidates.includes(i),
-                 'con-parl__slot--mine': tallyOf(slot, i).leader !== undefined && tallyOf(slot, i).leader === viewerColor,
-                 'con-parl__slot--landed': flow.landedSeq !== undefined && slot.votes.some((v) => v.seq === flow.landedSeq || flow.landedSeqs.includes(v.seq)),
-               }"
-               :style="{'--parl-accent': partyAccent(slot.party)}"
-               :data-instance="slot.instance"
-               :data-party="slot.party"
-               :data-order="slot.tiePriority"
-               :data-votes="slot.totalVotes"
-               :data-parl-slot-awaiting="awaitingDeal(slot) ? '' : undefined">
-            <div class="con-parl__card"
-                 :class="{'con-parl__card--dealing': awaitingDeal(slot) || holds.liftedFaces.has(slot.instance)}"
-                 :data-zoom-slot="'resolution:' + slot.resolutionId"
-                 :data-zoom-handoff="voteSelecting && flow.slotIndex === i ? 'parliament-vote' : undefined"
-                 :data-parl-vote-card="voteSelecting && flow.slotIndex === i ? '' : undefined">
-              <premium-card-face v-if="slotVms[i] !== undefined" :vmOverride="slotVms[i]" :lightweight="true" :artTier="artTier" :inert="true" />
-              <!-- THE CROWN («Зал» v7): the table's ONE accent — the winner glyph on the bill's own corner, one form on
-                   every profile, the word for assistive tech only. The VERDICT's mark (v4 §2.1) is the same object a
-                   step brighter, carrying the seat that won as a cube; it stands only while the verdict is the subject. -->
-              <span v-if="winningShownOf(slot)" class="con-parl__slot-win con-parl__slot-win--glyph" :data-hint="$t('Leading the vote')" :aria-label="$t('Leading the vote')" role="img"></span>
-              <span v-else-if="sittingWinnerInstance === slot.instance" class="con-parl__slot-win con-parl__slot-win--verdict con-parl__slot-win--glyph"
-                    :data-hint="$t('Being enacted')" :aria-label="$t('Being enacted')" role="img" data-parl-slot-verdict>
-                <PlayerDelegate v-if="sittingWinnerColor !== undefined" class="con-parl__slot-win-cube"
-                            :color="sittingWinnerColor === 'neutral' ? 'neutral' : sittingWinnerColor"
-                            :steel="sittingWinnerColor === 'neutral'" :size="figurePx(18)" :glow="false" />
+        <div v-else class="con-parl__slot"
+             :class="{
+               'con-parl__slot--selected': voteSelecting && flow.slotIndex === i,
+               'con-parl__slot--focus': flow.stage === 'browse' && flow.zone === 'voting' && flow.slotIndex === i,
+               'con-parl__slot--winning': winningShownOf(slot),
+               // THE SITTING'S VERDICT (the owner, 2026-10-24): the resolution that WON and is being enacted is the table's
+               // one subject — its card rings strongest, the others recede while the verdict reads.
+               'con-parl__slot--enacting': sittingWinnerInstance === slot.instance,
+               'con-parl__slot--outvoted': sittingStage === 'verdict' && sittingWinnerInstance !== undefined && sittingWinnerInstance !== slot.instance,
+               'con-parl__slot--lit': motion.litSlot === slot.instance,
+               'con-parl__slot--awaiting': awaitingDeal(slot),
+               'con-parl__slot--target': (flow.stage === 'seat' || (flow.stage === 'submitting' && flow.stageBeforeSubmit === 'seat')) && flow.slotIndex === i,
+               'con-parl__slot--candidate': flow.stage === 'seat' && seatCandidates.includes(i),
+               'con-parl__slot--mine': tallyOf(slot, i).leader !== undefined && tallyOf(slot, i).leader === viewerColor,
+               'con-parl__slot--landed': flow.landedSeq !== undefined && slot.votes.some((v) => v.seq === flow.landedSeq || flow.landedSeqs.includes(v.seq)),
+             }"
+             :style="{'--parl-accent': partyAccent(slot.party)}"
+             :data-instance="slot.instance"
+             :data-party="slot.party"
+             :data-order="slot.tiePriority"
+             :data-votes="slot.totalVotes"
+             :data-parl-slot-awaiting="awaitingDeal(slot) ? '' : undefined">
+          <div class="con-parl__card"
+               :class="{'con-parl__card--dealing': awaitingDeal(slot) || holds.liftedFaces.has(slot.instance)}"
+               :data-zoom-slot="'resolution:' + slot.resolutionId"
+               :data-zoom-handoff="voteSelecting && flow.slotIndex === i ? 'parliament-vote' : undefined"
+               :data-parl-vote-card="voteSelecting && flow.slotIndex === i ? '' : undefined">
+            <premium-card-face v-if="slotVms[i] !== undefined" :vmOverride="slotVms[i]" :lightweight="true" :artTier="artTier" :inert="true" />
+            <!-- THE CROWN («Зал» v7): the table's ONE accent — the winner glyph on the bill's own corner, one form on
+                 every profile, the word for assistive tech only. The VERDICT's mark (v4 §2.1) is the same object a
+                 step brighter, carrying the seat that won as a cube; it stands only while the verdict is the subject. -->
+            <span v-if="winningShownOf(slot)" class="con-parl__slot-win con-parl__slot-win--glyph" :data-hint="$t('Leading the vote')" :aria-label="$t('Leading the vote')" role="img"></span>
+            <span v-else-if="sittingWinnerInstance === slot.instance" class="con-parl__slot-win con-parl__slot-win--verdict con-parl__slot-win--glyph"
+                  :data-hint="$t('Being enacted')" :aria-label="$t('Being enacted')" role="img" data-parl-slot-verdict>
+              <PlayerDelegate v-if="sittingWinnerColor !== undefined" class="con-parl__slot-win-cube"
+                          :color="sittingWinnerColor === 'neutral' ? 'neutral' : sittingWinnerColor"
+                          :steel="sittingWinnerColor === 'neutral'" :size="figurePx(18)" :glow="false" />
+            </span>
+          </div>
+          <!-- THE DELEGATE RIBBON — every delegate on the card, in placement
+               order (the order that breaks a tie among players), and — in
+               the vote mode, on the selected card — the PLACE the next
+               delegate takes (hollow until it lands: a forecast, never a
+               placement). -->
+          <div class="con-parl__ribbon" :class="{'con-parl__ribbon--dense': slot.votes.length > DENSE_RIBBON}" :data-votes="slot.totalVotes" :data-parl-vote-ribbon="voteSelecting && flow.slotIndex === i ? '' : undefined">
+            <template v-if="slot.votes.length <= DENSE_RIBBON">
+              <span v-for="vote in slot.votes" :key="vote.seq" class="con-parl__vote-cube"
+                    :class="{'con-parl__vote-cube--landed': vote.seq === flow.landedSeq || flow.landedSeqs.includes(vote.seq), 'con-parl__vote-cube--hidden': vote.seq === flow.flightSeq || flow.pendingSeqs.includes(vote.seq) || holds.hiddenCubes.has(slot.instance + '#' + vote.seq) || arrivalSeqOf(slot) === vote.seq, 'con-parl__vote-cube--arrived': rival.arrived.has(slot.instance + '#' + vote.seq), 'con-parl__vote-cube--counted': countedOf(slot, vote.seq), 'con-parl__vote-cube--outgoing': outgoingOf(slot, vote.seq)}"
+                    :data-seq="vote.seq"
+                    :data-delegate-outgoing="outgoingOf(slot, vote.seq) ? '' : undefined"
+                    :data-landed="vote.seq === flow.landedSeq || flow.landedSeqs.includes(vote.seq) ? '' : undefined"
+                    :data-arrived="rival.arrived.has(slot.instance + '#' + vote.seq) ? '' : undefined"
+                    :data-counted="countedOf(slot, vote.seq) ? '' : undefined">
+                <PlayerDelegate v-if="vote.owner !== 'neutral'" :color="vote.owner" />
+                <PlayerDelegate v-else color="neutral" steel />
               </span>
-            </div>
-            <!-- THE DELEGATE RIBBON — every delegate on the card, in placement
-                 order (the order that breaks a tie among players), and — in
-                 the vote mode, on the selected card — the PLACE the next
-                 delegate takes (hollow until it lands: a forecast, never a
-                 placement). -->
-            <div class="con-parl__ribbon" :class="{'con-parl__ribbon--dense': slot.votes.length > DENSE_RIBBON}" :data-votes="slot.totalVotes" :data-parl-vote-ribbon="voteSelecting && flow.slotIndex === i ? '' : undefined">
-              <template v-if="slot.votes.length <= DENSE_RIBBON">
-                <span v-for="vote in slot.votes" :key="vote.seq" class="con-parl__vote-cube"
-                      :class="{'con-parl__vote-cube--landed': vote.seq === flow.landedSeq || flow.landedSeqs.includes(vote.seq), 'con-parl__vote-cube--hidden': vote.seq === flow.flightSeq || flow.pendingSeqs.includes(vote.seq) || holds.hiddenCubes.has(slot.instance + '#' + vote.seq) || arrivalSeqOf(slot) === vote.seq, 'con-parl__vote-cube--arrived': rival.arrived.has(slot.instance + '#' + vote.seq), 'con-parl__vote-cube--counted': countedOf(slot, vote.seq), 'con-parl__vote-cube--outgoing': outgoingOf(slot, vote.seq)}"
-                      :data-seq="vote.seq"
-                      :data-delegate-outgoing="outgoingOf(slot, vote.seq) ? '' : undefined"
-                      :data-landed="vote.seq === flow.landedSeq || flow.landedSeqs.includes(vote.seq) ? '' : undefined"
-                      :data-arrived="rival.arrived.has(slot.instance + '#' + vote.seq) ? '' : undefined"
-                      :data-counted="countedOf(slot, vote.seq) ? '' : undefined">
-                  <PlayerDelegate v-if="vote.owner !== 'neutral'" :color="vote.owner" />
-                  <PlayerDelegate v-else color="neutral" steel />
-                </span>
-              </template>
-              <template v-else>
-                <span v-for="group in ribbonGroups(slot)" :key="group.owner" class="con-parl__vote-stack"
-                      :class="{'con-parl__vote-stack--landed': group.hasSeq(flow.landedSeq) || flow.landedSeqs.some((seq) => group.hasSeq(seq)), 'con-parl__vote-cube--counted': group.seqs.some((seq) => countedOf(slot, seq)), 'con-parl__vote-stack--outgoing': group.seqs.some((seq) => outgoingOf(slot, seq))}"
-                      :data-seq="group.seqs[group.seqs.length - 1]"
-                      :data-counted="group.seqs.some((seq) => countedOf(slot, seq)) ? '' : undefined">
-                  <PlayerDelegate v-if="group.owner !== 'neutral'" :color="group.owner" />
-                  <PlayerDelegate v-else color="neutral" steel />
-                  <b>×{{ group.count }}</b>
-                </span>
-              </template>
-              <span v-if="placeShownOn(i)" class="con-parl__vote-cube con-parl__vote-cube--place" data-parl-vote-place aria-hidden="true"></span>
-            </div>
-            <!-- THE TALLY — TWO FIXED LINES for every slot: «N delegates ·
-                 leader», then «yours ○○ n» with the two places of the
-                 party-effect threshold — the same rows at the same heights
-                 whatever the count, so no card ever moves because its
-                 neighbour's line wrapped. In flight, the selected card's
-                 numbers wait for the touchdown. -->
-            <div class="con-parl__tally" data-parl-tally>
-              <span class="con-parl__tally-line">
-                <!-- NOTHING TO SAY, NOTHING SAID (P70 · K6): a resolution no one voted on prints no «0» and no «—» — the
-                     medallion is an EMPTY socket and the leader's place a reserved blank (the boxes hold: law 13). -->
-                <span class="con-parl__tally-total" :class="{'con-parl__tally-total--empty': tallyOf(slot, i).votes === 0}">
-                  <!-- «Зал» v7: the number alone — the ribbon above IS the delegates; the leader is its first cube, said
-                       once more here as the cube beside the count (a11y: the sentence). -->
-                  <b :key="'t' + tallyOf(slot, i).votes" class="con-parl__tally-num con-parl__tick" :aria-label="tallyOf(slot, i).votes + ' ' + delegatesWord(tallyOf(slot, i).votes)">{{ tallyOf(slot, i).votes }}</b>
-                </span>
-                <span v-if="tallyOf(slot, i).leader !== undefined" class="con-parl__tally-row con-parl__tally-row--leader"
-                      :class="{'con-parl__tally-row--turned': flow.leadTurned === slot.instance}" data-parl-leader
-                      :data-parl-lead-turned="flow.leadTurned === slot.instance ? '' : undefined" :aria-label="$t('Leader')">
-                  <PlayerDelegate v-if="tallyOf(slot, i).leader !== 'neutral'" :color="tallyOf(slot, i).leader" :size="figurePx(18)" :glow="false" />
-                  <PlayerDelegate v-else color="neutral" steel :size="figurePx(18)" :glow="false" />
-                </span>
-                <!-- No leader: the place stands reserved and EMPTY (P-02 said it three times; P70 · K6: not even a dash). -->
-                <span v-else class="con-parl__tally-row con-parl__tally-row--none" aria-hidden="true"></span>
+            </template>
+            <template v-else>
+              <span v-for="group in ribbonGroups(slot)" :key="group.owner" class="con-parl__vote-stack"
+                    :class="{'con-parl__vote-stack--landed': group.hasSeq(flow.landedSeq) || flow.landedSeqs.some((seq) => group.hasSeq(seq)), 'con-parl__vote-cube--counted': group.seqs.some((seq) => countedOf(slot, seq)), 'con-parl__vote-stack--outgoing': group.seqs.some((seq) => outgoingOf(slot, seq))}"
+                    :data-seq="group.seqs[group.seqs.length - 1]"
+                    :data-counted="group.seqs.some((seq) => countedOf(slot, seq)) ? '' : undefined">
+                <PlayerDelegate v-if="group.owner !== 'neutral'" :color="group.owner" />
+                <PlayerDelegate v-else color="neutral" steel />
+                <b>×{{ group.count }}</b>
               </span>
-              <span class="con-parl__tally-line con-parl__tally-line--mine">
-                <!-- THE PLACES are the PRINTED two, always in the flow; a place past the viewer's OWN threshold for this
-                     party (a card lowered it — TR36) is VOID: hidden, its room kept. «Эффект ваш» is judged by that same
-                     number, and it ENTERS as a phrase on a well that opens (one class flip; the row re-centres over the
-                     same motion instead of jumping) — the moment the effect becomes the viewer's is read, never blinked. -->
-                <span v-if="viewerParticipates && viewerColor !== undefined" class="con-parl__tally-row con-parl__tally-row--mine"
-                      :class="{'con-parl__tally-row--held': tallyOf(slot, i).mine >= slot.viewerEffectDelegates}" data-parl-mine
-                      :data-parl-mine-threshold="slot.viewerEffectDelegates" :data-parl-mine-count="tallyOf(slot, i).mine" :aria-label="$t('Yours') + ' ' + tallyOf(slot, i).mine + '/' + slot.viewerEffectDelegates">
-                  <!-- «Зал» v7: the two filled places ARE «effect is yours» — no phrase; the marker rides the places for the probes. -->
-                  <span class="con-parl__places" aria-hidden="true" :data-parl-held="tallyOf(slot, i).mine >= slot.viewerEffectDelegates ? '' : undefined">
-                    <span v-for="n in PARTY_EFFECT_PLACES" :key="n" class="con-parl__place"
-                          :class="{'con-parl__place--on': n <= tallyOf(slot, i).mine && n <= slot.viewerEffectDelegates, 'con-parl__place--void': n > slot.viewerEffectDelegates}"
-                          :data-parl-place-void="n > slot.viewerEffectDelegates ? '' : undefined">
-                      <PlayerDelegate v-if="n <= tallyOf(slot, i).mine && n <= slot.viewerEffectDelegates" :color="viewerColor" :size="figurePx(18)" :glow="false" />
-                    </span>
+            </template>
+            <span v-if="placeShownOn(i)" class="con-parl__vote-cube con-parl__vote-cube--place" data-parl-vote-place aria-hidden="true"></span>
+          </div>
+          <!-- THE TALLY — TWO FIXED LINES for every slot: «N delegates ·
+               leader», then «yours ○○ n» with the two places of the
+               party-effect threshold — the same rows at the same heights
+               whatever the count, so no card ever moves because its
+               neighbour's line wrapped. In flight, the selected card's
+               numbers wait for the touchdown. -->
+          <div class="con-parl__tally" data-parl-tally>
+            <span class="con-parl__tally-line">
+              <!-- NOTHING TO SAY, NOTHING SAID (P70 · K6): a resolution no one voted on prints no «0» and no «—» — the
+                   medallion is an EMPTY socket and the leader's place a reserved blank (the boxes hold: law 13). -->
+              <span class="con-parl__tally-total" :class="{'con-parl__tally-total--empty': tallyOf(slot, i).votes === 0}">
+                <!-- «Зал» v7: the number alone — the ribbon above IS the delegates; the leader is its first cube, said
+                     once more here as the cube beside the count (a11y: the sentence). -->
+                <b :key="'t' + tallyOf(slot, i).votes" class="con-parl__tally-num con-parl__tick" :aria-label="tallyOf(slot, i).votes + ' ' + delegatesWord(tallyOf(slot, i).votes)">{{ tallyOf(slot, i).votes }}</b>
+              </span>
+              <span v-if="tallyOf(slot, i).leader !== undefined" class="con-parl__tally-row con-parl__tally-row--leader"
+                    :class="{'con-parl__tally-row--turned': flow.leadTurned === slot.instance}" data-parl-leader
+                    :data-parl-lead-turned="flow.leadTurned === slot.instance ? '' : undefined" :aria-label="$t('Leader')">
+                <PlayerDelegate v-if="tallyOf(slot, i).leader !== 'neutral'" :color="tallyOf(slot, i).leader" :size="figurePx(18)" :glow="false" />
+                <PlayerDelegate v-else color="neutral" steel :size="figurePx(18)" :glow="false" />
+              </span>
+              <!-- No leader: the place stands reserved and EMPTY (P-02 said it three times; P70 · K6: not even a dash). -->
+              <span v-else class="con-parl__tally-row con-parl__tally-row--none" aria-hidden="true"></span>
+            </span>
+            <span class="con-parl__tally-line con-parl__tally-line--mine">
+              <!-- THE PLACES are the PRINTED two, always in the flow; a place past the viewer's OWN threshold for this
+                   party (a card lowered it — TR36) is VOID: hidden, its room kept. «Эффект ваш» is judged by that same
+                   number, and it ENTERS as a phrase on a well that opens (one class flip; the row re-centres over the
+                   same motion instead of jumping) — the moment the effect becomes the viewer's is read, never blinked. -->
+              <span v-if="viewerParticipates && viewerColor !== undefined" class="con-parl__tally-row con-parl__tally-row--mine"
+                    :class="{'con-parl__tally-row--held': tallyOf(slot, i).mine >= slot.viewerEffectDelegates}" data-parl-mine
+                    :data-parl-mine-threshold="slot.viewerEffectDelegates" :data-parl-mine-count="tallyOf(slot, i).mine" :aria-label="$t('Yours') + ' ' + tallyOf(slot, i).mine + '/' + slot.viewerEffectDelegates">
+                <!-- «Зал» v7: the two filled places ARE «effect is yours» — no phrase; the marker rides the places for the probes. -->
+                <span class="con-parl__places" aria-hidden="true" :data-parl-held="tallyOf(slot, i).mine >= slot.viewerEffectDelegates ? '' : undefined">
+                  <span v-for="n in PARTY_EFFECT_PLACES" :key="n" class="con-parl__place"
+                        :class="{'con-parl__place--on': n <= tallyOf(slot, i).mine && n <= slot.viewerEffectDelegates, 'con-parl__place--void': n > slot.viewerEffectDelegates}"
+                        :data-parl-place-void="n > slot.viewerEffectDelegates ? '' : undefined">
+                    <PlayerDelegate v-if="n <= tallyOf(slot, i).mine && n <= slot.viewerEffectDelegates" :color="viewerColor" :size="figurePx(18)" :glow="false" />
                   </span>
                 </span>
               </span>
-            </div>
+            </span>
           </div>
-        </ConsoleTeleport>
+        </div>
       </div>
       <!-- AN EMPTY SLOT NAMES ITSELF. While few parties have real
            resolutions the refresh finds nothing for a slot (distinct
@@ -164,14 +161,12 @@
  * that breaks ties (the first stands closest to the government), the
  * delegates on each in placement order, the leader, the winning card
  * (ONE accent: its badge and its gold seam — never a second line).
- * Its slots are the vote mode's cards too: each is one DOM instance,
- * teleported into the vote row while the mode stands. ──
+ * Its slots are the vote mode's cards too: the bill is chosen where it lies. ──
  *
  * (This comment opened the template; the template starts with its root now.)
  */
 import {computed, PropType} from 'vue';
 import {PremiumCardFace} from '@/client/components/asyncComponents';
-import ConsoleTeleport from '@/client/components/console/foundation/ConsoleTeleport.vue';
 import {Color} from '@/common/Color';
 import {ParliamentModel} from '@/common/models/ParliamentModel';
 import {PARLIAMENT_VOTING_SLOTS} from '@/common/parliament/ParliamentTypes';
@@ -181,7 +176,7 @@ import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutio
 import {partyAccent} from '@/client/components/premiumCard/partyEmblems';
 import {delegateFigurePx} from '@/client/components/playerToken/delegateFigureSize';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
-import {consoleParliamentUi, parliamentFlow, parliamentSlotsCarried, parliamentVoteSelecting} from '@/client/console/parliament/consoleParliamentFlow';
+import {consoleParliamentUi, parliamentFlow, parliamentVoteSelecting} from '@/client/console/parliament/consoleParliamentFlow';
 import {parliamentHolds} from '@/client/console/parliament/parliamentDisplayHolds';
 import {rivalVotes} from '@/client/console/parliament/parliamentRivalVotes';
 import {rallyMarked, rallyVoteKey, rallyWinnerShown} from '@/client/console/parliament/neutralRally';
@@ -246,10 +241,6 @@ const holds = parliamentHolds;
 const rival = rivalVotes;
 /** The director's poses (the verdict's lit slot). */
 const motion = sittingMotion;
-/** The three slots are in the vote row (up, or folding back — the leave animates them home first). */
-const slotsCarried = computed((): boolean => {
-  return parliamentSlotsCarried();
-});
 /** The vote mode selects a bill — the selection paints on the slot wherever it stands (the hall keeps it on the table). */
 const voteSelecting = computed((): boolean => {
   return parliamentVoteSelecting();
@@ -291,7 +282,7 @@ const shownSlots = computed((): ReadonlyArray<ParliamentSlotVm> => {
     return shown;
   });
 });
-/** The surface's ONE art tier (`parliamentArtTier`) — the same from the overview to the vote row, the same as a proxy's. */
+/** The surface's ONE art tier (`parliamentArtTier`) — the same in the overview and in the vote, the same as a proxy's. */
 const artTier = computed((): CardArtTier => {
   return parliamentArtTier();
 });

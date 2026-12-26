@@ -250,7 +250,7 @@ const metricsOf = (page: Page) => page.evaluate(() => {
     head: box('.con-parl__info-head'), mech: box('.con-parl__info-mech'), readings: box('.con-parl__info-readings'), own: box('.con-parl__info-own'),
     // The row of seats and the block's own content height — what the ledger COSTS, measured rather than eyeballed.
     ledgerRow: box('.con-vledger'), ownBody: box('.con-parl__info-own-body'), ownScroll: document.querySelector('.con-parl__info-own')?.scrollHeight ?? null,
-    party: box('.con-parl__info-party'), main: box('.con-parl__info-main'), vrow: box('.con-parl__vrow'), body: box('[data-parl-vote-body]'),
+    party: box('.con-parl__info-party'), main: box('.con-parl__info-main'), body: box('[data-parl-vote-body]'),
     voteBlock: box('.con-parl__info-block--after'), facts: box('.con-parl__facts'), cta: box('.con-parl__cta'),
   };
 });
