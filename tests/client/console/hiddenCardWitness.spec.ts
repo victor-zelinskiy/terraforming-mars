@@ -39,4 +39,18 @@ describe('a card the screen offers is there to be seen', () => {
       '<div data-queue-slot="Donation" data-exit-reject="tumble"></div><i class="con-deal-hold"></i>';
     expect(readHiddenCards(root)).to.deep.equal({hidden: ['Birds'], rejected: ['Donation']});
   });
+
+  it('a card on loan is in its other place: its own slot is no hole — unless that place is out of sight as well', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    root.innerHTML = '<div data-zoom-slot="Birds"><div class="pcard con-deal-hold"></div></div><section><div data-composer-card="Birds"><div class="pcard"></div></div></section>';
+    try {
+      expect(readHiddenCards(root), 'the composer presents it').to.deep.equal({hidden: [], rejected: []});
+      root.querySelector<HTMLElement>('section')!.style.display = 'none';
+      expect(readHiddenCards(root), 'the composer is put away').to.deep.equal({hidden: ['Birds'], rejected: []});
+      root.querySelector('[data-zoom-slot]')!.setAttribute('data-on-loan', '');
+      expect(readHiddenCards(root), 'the hand says it lent it').to.deep.equal({hidden: [], rejected: []});
+    } finally {
+      root.remove();
+    }
+  });
 });
