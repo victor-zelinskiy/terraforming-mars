@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import {test, expect, Page} from './consoleTest';
 import {cinematicBeat, composerLoaded, openActionFocus, openCardActions, openConsole, openHandPlayComposer, press, settle, walkFocusUntil} from './consoleStart';
 import {noveltyWalk, walkMemory} from './noveltyWalk';
+import {openColoniesSection} from './cardTradeDoor';
 
 /**
  * THE GALLERY OF THE QUESTIONS — every KIND of question the server can ask, opened on the couch's layout and looked at (the screen census's
@@ -13,7 +14,7 @@ import {noveltyWalk, walkMemory} from './noveltyWalk';
  * …AND EVERY KIND OF NOTICE (`tests/fuzz/noticeAtlas.ts`): the seat stands on the table one answer before it, and the answer comes while it looks.
  *
  * …AND EVERY KIND OF SHEET A TURN OPENS ITSELF (`tests/fuzz/pressAtlas.ts`): a card played from the hand, an action of a card on the table, the
- * plan of the Hydronetwork. The seat stands at its menu, and the sheet is opened by the suite's own hands.
+ * plan of the Hydronetwork, the stage of a colony. The seat stands at its menu, and the sheet is opened by the suite's own hands.
  *
  * It asserts that the console stands over the question — never a stranded one — and nothing more: the census is the judge of what it saw.
  *
@@ -27,10 +28,10 @@ const memory = walkMemory();
 type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string};
 
 /** The sheets a turn opens itself (`pressAtlas.ts`). */
-const isSheet = (kind: string): boolean => /^(?:play|action|hydro) /.test(kind);
+const isSheet = (kind: string): boolean => /^(?:play|action|hydro|colony) /.test(kind);
 
-/** Open the sheet from the board home: the play of `card`, its action — or, with no card, the Hydronetwork's plan. */
-async function openSheet(page: Page, card: string | undefined, action: boolean): Promise<void> {
+/** Open the sheet from the board home: the play of `card`, its action, a colony's stage — or, with no card, the Hydronetwork's plan. */
+async function openSheet(page: Page, card: string | undefined, what: string): Promise<void> {
   if (card === undefined) {
     const plan = page.locator('.con-hydro');
     for (let i = 0; i < 4 && await plan.count() === 0; i++) {
@@ -40,7 +41,16 @@ async function openSheet(page: Page, card: string | undefined, action: boolean):
     await plan.waitFor({timeout: 15_000});
     return;
   }
-  if (!action) {
+  if (what === 'colony') {
+    await openColoniesSection(page);
+    const focused = () => page.evaluate(() => document.querySelector('.con-coltile--focused')?.getAttribute('data-test') ?? '');
+    const tiles = await page.locator('.con-coltile').count();
+    expect(await walkFocusUntil(page, async () => await focused() === `con-colony-${card}`, focused, 3 * Math.max(tiles, 1)), `«${card}» is focused among the colonies`).toBe(true);
+    // (A opens its trade; where no fleet may go it opens the colony itself, and an idle one may keep its place: whatever stands is looked at.)
+    await press(page, 'Enter', 1_200);
+    return;
+  }
+  if (what === 'play') {
     await openHandPlayComposer(page, card);
     return;
   }
@@ -75,7 +85,7 @@ if (ATLAS !== '') {
         await cinematicBeat(page, 1_500, 'the question as it stands — the census reads a screen at rest');
         await expect(page.locator('.con-stranded'), 'a question the console has no surface for').toHaveCount(0);
         if (isSheet(asked.kind)) {
-          await openSheet(page, asked.card, asked.kind.startsWith('action '));
+          await openSheet(page, asked.card, asked.kind.slice(0, asked.kind.indexOf(' ')));
           await settle(page, {timeoutMs: 8_000}).catch(() => undefined);
           await cinematicBeat(page, 1_500, 'the sheet as it opens — the census reads a screen at rest');
           await noveltyWalk(page, memory, `sheet ${at}`, 15_000);
