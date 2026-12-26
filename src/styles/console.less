@@ -35297,10 +35297,12 @@ html.console-mode {
     .con-efx__tile--fx-no, .con-efx__tile--fx-skipped { .con-efx__graphic, .con-efx__desc { opacity: 0.72; } }
     /* The head: the SOURCE (card / rule) leads, the owner plate follows for a
        foreign seat, the WHEN chip closes the line. */
+    .con-efx__tile--fx .con-efx__tile-head { height: auto; min-height: var(--efx-head-h); }
     .con-efx__tile-src {
         flex: 0 1 auto; min-width: 0;
         font-size: .74rem; font-weight: 800; letter-spacing: .01rem; color: fade(@con-text, 94%);
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        /* The source is told WHOLE: «Если выберете «Положить 6 единиц данных на любую карту»» takes a second line, a card's name never does. */
+        display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.2; overflow: hidden;
     }
     .con-efx__tile-owner {
         flex: 0 1 auto; min-width: 0;

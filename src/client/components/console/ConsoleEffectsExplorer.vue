@@ -214,9 +214,7 @@
                         <i class="resource_icon resource_icon--megacredits con-efx__meta-icon" aria-hidden="true"></i>
                         <span class="con-efx__meta-text">{{ paymentAvailable(tile.item.value.count) }}</span>
                       </template>
-                      <template v-else>
-                        <span class="con-efx__meta-text" v-i18n>Nothing will trigger</span>
-                      </template>
+                      <!-- (A branch that sets nothing off says so on its canvas — once.) -->
                     </span>
                   </span>
                 </button>

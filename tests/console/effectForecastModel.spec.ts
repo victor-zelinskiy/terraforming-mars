@@ -604,7 +604,8 @@ describe('effectForecastModel', () => {
       expect(forecastMetaLine({kind: 'fact', key: 'a', fact: fact(), group: 'receive'}).label).to.be.undefined;
       const asks = forecastMetaLine({kind: 'fact', key: 'b', group: 'asked',
         fact: fact({certainty: 'asks', effects: [gain('science', 1)], alternatives: [{label: 'Draw a card', effects: [gain('cards', 1)]}]})});
-      expect(asks.label).to.eq('You will be asked');
+      expect(asks.label, 'two outcomes and the «or» between them ARE the question').to.be.undefined;
+      expect(forecastMetaLine({kind: 'fact', key: 'b2', group: 'asked', fact: fact({certainty: 'asks', effects: [gain('science', 1)]})}).label, 'one outcome names it').to.eq('You will be asked');
       expect(asks.alternative?.chips[0].icon).to.eq('cards');
       expect(forecastMetaLine({kind: 'fact', key: 'c', group: 'later', fact: fact({certainty: 'deferred', timing: 'after-placement'})}).label).to.eq('After the tile is placed');
       expect(forecastMetaLine({kind: 'fact', key: 'd', group: 'later', fact: fact({certainty: 'unknown', effects: []})}).label).to.eq('Not calculated');
