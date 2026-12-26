@@ -8,6 +8,8 @@
  */
 import {biddingTurnSeat} from '../../src/common/campaign/tenders';
 import {IGame} from '../../src/server/IGame';
+import {PlayerId} from '../../src/common/Types';
+import {GameLoader} from '../../src/server/database/GameLoader';
 import {CampaignMoment, playCampaign} from './campaignFuzz';
 import {AtlasPage, kindAsked, MENU_KIND, skeleton} from './questionAtlas';
 
@@ -93,6 +95,11 @@ export async function standOnCampaign(page: AtlasPage): Promise<void> {
     const player = moment.game?.players.find((one) => one.id === page.seat);
     there = player !== undefined ? `${CAMPAIGN}start ${kindAsked(player)}` : seat === undefined ? 'no such seat' : isMap(page) ? mapKind(moment, seat) : endKind(moment, seat);
   }});
+  // (The cards of the past are taken, as on every table of the atlases: `questionAtlas.takeThePast`.)
+  if (!isMap(page)) {
+    const game = await GameLoader.getInstance().getGame(page.seat as PlayerId);
+    game?.players.forEach((one) => one.acknowledgeCardDrawReveals('all'));
+  }
   if (there !== page.kind) {
     throw new Error(`the atlas's campaign is not where it was: seed ${page.seed}, ${page.moment}, ${page.name} — «${page.kind}» became «${there}»`);
   }
