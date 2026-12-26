@@ -124,8 +124,11 @@ export const STORY_INSTEADS = [
 ] as const;
 export type StoryInstead = (typeof STORY_INSTEADS)[number];
 
-/** The PLAYER ended it early. Closed. `left` — the game screen itself left under it. */
-export const PLAYER_CUTS = ['hurry', 'back', 'collapse', 'left'] as const;
+/**
+ * The PLAYER ended it early. Closed. `left` — the game screen itself left under it. `look` — they opened a look over it (a card
+ * read full-screen, a seat's dossier), the story waited for them, and they read on: the number is true when they come back.
+ */
+export const PLAYER_CUTS = ['hurry', 'back', 'collapse', 'look', 'left'] as const;
 export type PlayerCut = (typeof PLAYER_CUTS)[number];
 
 /** No story is owed in this mode. Closed — two members, both a setting of the player's. */
