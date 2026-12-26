@@ -117,6 +117,25 @@ test('the words of a page under a modal\'s veil are read as under another layer 
   expect(await under(), 'CONTROL — no dialog, no veil').toEqual([]);
 });
 
+/**
+ * …AND OF A PANEL'S OWN VEIL: the journal's plate of a standard project stands over a dimmed list, and its words lay «over» the row beneath. Not
+ * named: a plate on a veil of the whole panel. Named: the same plate laid over the rows with no veil.
+ */
+const listed = (veil: string): string => `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
+  <div style="position: relative; width: 600px; height: 300px"><p class="row" style="margin: 100px 0 0 20px">Бот разыграл бонусную карту на резолюции</p>
+    <div style="position: absolute; ${veil}"><div class="plate" style="position: absolute; left: 120px; top: 96px; background: rgb(16, 26, 39); color: #fff"><span class="own">Стандартный проект</span></div></div>
+  </div></body></html>`;
+
+test('the words of a plate on a veil of its own panel are not laid over the list it dims — without the veil they are', async ({page}) => {
+  const over = async (veil: string): Promise<Array<string>> => {
+    await page.setContent(listed(veil));
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return read.texts.filter((t) => t.over !== undefined).map((t) => `${t.sig} × ${t.over!.sig}`);
+  };
+  expect(await over('inset: 0; background: rgba(5, 9, 15, .55)')).toEqual([]);
+  expect(await over('left: 0; top: 0'), 'CONTROL — no veil').toEqual(['p.row × span.own']);
+});
+
 test('a plate that runs past the edge of its column is read off the page — a wrapped, a moved, a placed and a scrolled one are not', async ({page}) => {
   await page.setContent(COLUMN);
   const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
