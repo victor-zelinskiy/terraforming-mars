@@ -692,7 +692,7 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(bottle.rebuildsAsked(), 'asked once').to.equal(1);
   });
 
-  it('15b · A CURSOR THAT WAS THERE AND IS NOT is named by the shadow — once, on the screen it stood on; a screen left alone is silent', async () => {
+  it('15b · A CURSOR THAT WAS THERE AND IS NOT is named by the shadow, a line gone and a stage painted twice by the law — once each; a screen left alone is silent', async () => {
     const table = await bottleServer().bootFixture(FIXTURE);
     // (A shadow is counted on a pilot's page alone — `coverage=1` — and prints no line.)
     bottle = await bootBottle(table, {query: 'coverage=1'});
@@ -711,19 +711,20 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     }
     await bottle.advance(12_000);
     expect(cursors(), 'named ONCE for the screen').to.deep.equal(['cursor/lost/gone/milestones:browse ×1']);
-    // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow.
-    expect(shadows('crumb/'), 'a flow with its line is silent').to.deep.equal([]);
+    // …AND THE FLOW'S ONE LINE (`crumbWitness.ts`): silent while it is painted, named once when the head goes from under a standing flow — a
+    // law by now, so its word is a defect of the journal, on a player's page as on a pilot's.
+    const laws = () => (bottle as ConsoleBottle).journal().map((entry) => entry.cause?.cls ?? '').filter((cls) => /flow-line|stage-twice|flow-landing/.test(cls));
+    expect(laws(), 'a flow with its line is silent').to.deep.equal([]);
     document.querySelectorAll<HTMLElement>('.con-ma .con-wshead').forEach((head) => head.style.setProperty('display', 'none'));
     await bottle.advance(12_000);
-    expect(shadows('crumb/')).to.deep.equal(['crumb/broken/gone/milestones:browse ×1']);
+    expect(laws()).to.deep.equal(['invariant/broken/flow-line:gone:milestones:browse']);
     // …AND ONE STAGE HAS ONE INSTANCE (`twinWitness.ts`): a second copy of the surface stands beside it.
-    expect(shadows('stage/'), 'one surface for one frame is silent').to.deep.equal([]);
     const copy = (document.querySelector('.con-ma') as HTMLElement).cloneNode(true) as HTMLElement;
     document.body.appendChild(copy);
     await bottle.advance(12_000);
-    expect(shadows('stage/')).to.deep.equal(['stage/twice/milestones ×1']);
+    expect(laws(), 'one surface for one frame was silent, two are not').to.deep.equal(['invariant/broken/flow-line:gone:milestones:browse', 'invariant/broken/stage-twice:milestones']);
     copy.remove();
-    expect(bottle.journal().filter((entry) => /cursor|crumb|stage/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
+    expect(bottle.journal().filter((entry) => /cursor/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
   });
 
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {
