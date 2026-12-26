@@ -295,6 +295,11 @@ describe('a plate of the Information asks its own width', () => {
       expect(marsbot).to.match(/\.mb-glyph--priced \{ flex-direction: column;[^}]*line-height: 1;/);
     });
 
+    it('on the couch a cell\'s figure stands at the floor of its type, the badge running into the free side of the cell', () => {
+      expect(marsbot).to.match(/html\.con-profile-tv & \.mb-glyph__multi \{ font-size: 16px; \}/);
+      expect(marsbot).to.match(/html\.con-profile-tv & \.mb-ico \+ \.mb-glyph__multi \{ right: -14px;/);
+    });
+
     it('CONTROL — a multiple written beside a text mark is told apart', () => {
       const planted = '<template>' +
         '<span v-else-if="glyphFor(cell).kind === \'colony\'" class="mb-glyph mb-glyph--ma">◉<span class="mb-glyph__multi">−5</span></span>' +
