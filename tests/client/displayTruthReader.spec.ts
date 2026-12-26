@@ -132,9 +132,9 @@ describe('the display-truth reader — a figure on the screen against the server
     const sitting = document.querySelector('.con-parl')!;
     for (const beat of ['law', 'money', 'career', 'chair']) {
       sitting.setAttribute('data-sitting-beat', beat);
-      expect(run(5_000), `the chain plays its ${beat}`).to.deep.equal([]);
+      expect(run(9_000), `the chain plays its ${beat}`).to.deep.equal([]);
     }
-    expect(run(2_000).map((l) => [l.instrument, l.shown, l.applied]), 'one beat stood seven seconds').to.deep.equal([['rail/tr', '21', '24']]);
+    expect(run(2_000).map((l) => [l.instrument, l.shown, l.applied]), 'one beat stood eleven seconds').to.deep.equal([['rail/tr', '21', '24']]);
   });
 
   it('A PLAYED CARD\'S FACE counts what lies on it — on either seat\'s table; a card on no table is its print', () => {
