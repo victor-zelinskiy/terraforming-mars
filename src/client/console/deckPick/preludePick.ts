@@ -15,7 +15,11 @@ import {ActionPreview} from '@/common/models/ActionPreviewModel';
 import {paths} from '@/common/app/paths';
 import {apiUrl} from '@/client/utils/runtimeConfig';
 import {fetchPreview} from '@/client/utils/previewFetch';
-import {extractPlayRewards, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {extractPlayRewards, railRowKey, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {getCard} from '@/client/cards/ClientCardManifest';
+import type {PublicPlayerModel} from '@/common/models/PlayerModel';
+import type {RailReward} from '@/client/console/resourceTransfer/railReward';
+import {startPlaySpendReward} from '@/client/console/consoleActionCommit';
 
 /** The deck object's «РАЗЫГРАНО» seat — the played prelude's landing place and its reward place. */
 export const PRELUDE_SEAT_SELECTOR = '.con-deckpick [data-prelude-played-seat]';
@@ -74,4 +78,41 @@ export function preludeRewardsOf(card: CardName, preview: ActionPreview | undefi
     // A resource pre-step's answer (P50 · FC) — the «?» flies as the chosen resource.
     stepResponses,
   }).filter((spec) => spec.channel !== 'card-resource');
+}
+
+/** What of the seat decides whether a printed price is TAKEN with the play, or asked after it (`SelectPaymentDeferred`). */
+export type PreludePayer = Pick<PublicPlayerModel, 'canUseHeatAsMegaCredits' | 'canUseTitaniumAsMegacredits' | 'heat' | 'titanium'>;
+
+/**
+ * «PAY N M€» PRINTED ON A PRELUDE (Huge Asteroid's 5, Galilean Mining's 5, Business Empire's 6), taken in the very answer that plays it. The
+ * server's preview does not say it — it is charged by the card's own play, outside its behavior — so it is read off the card. 0 — the
+ * card asks nothing, or the seat has another currency for it and the server will ask how (a question of its own, later).
+ */
+export function preludePrintedPrice(card: CardName, payer: PreludePayer | undefined, paid?: Readonly<Record<string, number | undefined>>): number {
+  const price = -(getCard(card)?.startingMegaCredits ?? 0);
+  const otherwise = payer === undefined ||
+    (payer.canUseHeatAsMegaCredits && payer.heat - (paid?.heat ?? 0) > 0) || (payer.canUseTitaniumAsMegacredits && payer.titanium - (paid?.titanium ?? 0) > 0);
+  return price > 0 && !otherwise ? price : 0;
+}
+
+/**
+ * THE PRELUDE'S OWN PRICE as the hero flies it: off the rail into the card before the card's result, checked against the two views with what the
+ * card brings on the same row known. A price its preview states (Industrial Complex) is the preview's. Undefined — nothing to fly.
+ */
+export function preludeSpendsOf(card: CardName, preview: ActionPreview | undefined, position: number, printed: number,
+  rewards: ReadonlyArray<ResourceTransferSpec> = [], stepResponses: Readonly<Record<number, unknown>> = {}): RailReward | undefined {
+  const told = startPlaySpendReward(card, preview?.branches?.[position] ?? preview?.branches?.[0], stepResponses);
+  if (printed === 0 || told?.cause.some((spec) => spec.resource === 'megacredits') === true) {
+    return told;
+  }
+  const known: Record<string, number> = {...told?.known};
+  if (told === undefined) {
+    for (const spec of rewards) {
+      if (spec.channel === 'stock') {
+        const row = railRowKey(spec);
+        known[row] = (known[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
+      }
+    }
+  }
+  return {cause: [...(told?.cause ?? []), {channel: 'stock', resource: 'megacredits', amount: printed, direction: 'loss'}], reactions: [], known};
 }
