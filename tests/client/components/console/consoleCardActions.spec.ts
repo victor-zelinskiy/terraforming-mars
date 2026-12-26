@@ -817,7 +817,7 @@ describe('consoleCardActions model', () => {
     it('a short rule buys the bigger face, a long one buys the third line', () => {
       // Real shipped RU summaries, one per bucket.
       expect(actionDescTier('Возьмите карту')).to.eq('brief');
-      expect(actionDescTier('Положите жетон бактерий на эту карту.')).to.eq('regular');
+      expect(actionDescTier('Положите 2 микроба на другую карту.')).to.eq('regular');
       expect(actionDescTier('Потратьте 2 энергии, чтобы добавить 1 животное на ДРУГУЮ карту.')).to.eq('dense');
     });
 

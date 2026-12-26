@@ -19,6 +19,8 @@ import {inPremiumScope} from '@/common/cards/premiumScope';
  *  ③ THE CHOICE — a line that offers no «or» does not offer an «или».
  *  ④ THE JOURNAL KEEPS EVERY SLOT — a line that drops one drops a fact: «поторговал с Ганимедом» never said what was paid.
  *  ⑤ A FLOATER IS «АЭРОСТАТ» (`docs/claude/ru-translation-standard.md` § 3) — on every surface, the bot's and the playground's too.
+ *  ⑥ A MICROBE IS «МИКРОБ», AND ONLY ITS TAG IS «МЕТКА БАКТЕРИЙ» (the same § 3): ninety lines called the resource by the tag's word, a
+ *    hundred by its own — one card said «добавьте 2 бактерии» and the panel beside it «микробы».
  */
 
 /** The things a line may name: the English, the Russian. */
@@ -155,6 +157,25 @@ describe('A card\'s Russian says what its English says', () => {
       Object.entries(JSON.parse(fs.readFileSync(`src/locales/ru/${file}`, 'utf8')) as Record<string, string>)
         .filter(([, ru]) => /фло[ау]?тер/i.test(ru)).map(([en, ru]) => `${file} · «${en}» → «${ru}»`));
     expect(said).to.deep.equal([]);
+  });
+
+  it('⑥ a microbe is «микроб», its tag alone is «бактерий»', () => {
+    const TAGGED = /\bmicrobes?(?:-|\s*\+\s*|\/|,?\s+)(?:(?:or|and|an?|plant|animal|science)\b[\s,/]*)*(?:tags?|card was played)\b/gi;
+    // (One word for the tag and for the resource, wherever a name alone is asked: it stays the tag's.)
+    const BOTH = new Set(['Microbe']);
+    const wrong: Array<string> = [];
+    for (const [en, ru] of russian()) {
+      if (BOTH.has(en) || /bacteri|bactoviral/i.test(en)) {
+        continue;
+      }
+      // («Bio tag» is three tags in one word, and the Russian names them.)
+      const tag = en.search(TAGGED) !== -1 || /\bbio tag/i.test(en);
+      const resource = /\bmicrobes?\b/i.test(en.replace(TAGGED, ''));
+      if ((resource && !/микроб/i.test(ru)) || (resource && !tag && /бактери/i.test(ru))) {
+        wrong.push(`${en} => ${ru}`);
+      }
+    }
+    expect(wrong).to.deep.eq([]);
   });
 
   it('④ the journal keeps every slot of its line', () => {
