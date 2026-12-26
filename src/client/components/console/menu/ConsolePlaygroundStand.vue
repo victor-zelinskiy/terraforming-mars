@@ -11,7 +11,7 @@
     </ConsoleScrollArea>
     <!-- ONE command line on screen: the stand's hints yield while the fullscreen inspector holds the footer (P-27). -->
     <div v-show="zoom.card === undefined" class="cm-stand__foot">
-      <span class="cm-stand__hint"><GamepadGlyph control="stickR" />{{ $t('Scroll') }}</span>
+      <span class="cm-stand__hint"><GamepadGlyph control="stickScroll" />{{ $t('Scroll') }}</span>
       <span class="cm-stand__hint"><GamepadGlyph control="bumperL" /><GamepadGlyph control="bumperR" />{{ $t('Sections') }}</span>
       <span v-if="sectionTitle !== ''" class="cm-stand__section">{{ sectionTitle }}</span>
       <span class="cm-stand__hint cm-stand__hint--right"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
