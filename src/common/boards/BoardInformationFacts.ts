@@ -403,9 +403,11 @@ function normalizeRecipient(recipient: BoardFactRecipient, viewerColor?: Color):
 
 function recipientKey(recipient: BoardFactRecipient): string {
   switch (recipient.kind) {
+  // ONE SEAT, ONE HEAD: what it gains as the owner of a tile and what it may lose as a player are its two rows, not two blocks under
+  // one name («FUZZ1 +1 · FUZZ1 −4» stood in a column with no room to spare).
   case 'player':
   case 'tile-owner':
-    return `${recipient.kind}:${recipient.color}`;
+    return `seat:${recipient.color}`;
   default:
     return recipient.kind;
   }
