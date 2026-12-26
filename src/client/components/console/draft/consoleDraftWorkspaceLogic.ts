@@ -55,9 +55,5 @@ export function megacreditsOnHand(self: Pick<DraftWorkspacePort, 'playerView'>):
 }
 
 export function megacreditsAfterPurchase(self: Pick<DraftWorkspacePort, 'megacreditsOnHand' | 'buyTotal'>): number {
-  return self.megacreditsOnHand - self.buyTotal;
-}
-
-export function buyAffordable(self: Pick<DraftWorkspacePort, 'zone' | 'buyTotal' | 'megacreditsOnHand'>): boolean {
-  return self.zone !== 'buy' || self.buyTotal <= self.megacreditsOnHand;
+  return Math.max(0, self.megacreditsOnHand - self.buyTotal);
 }
