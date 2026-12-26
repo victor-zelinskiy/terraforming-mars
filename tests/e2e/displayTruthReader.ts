@@ -478,7 +478,10 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   // A SITTING TELLS ITS CHAIN BEAT BY BEAT, with nobody pressing: the rating of its last one waits for the four before it
   // (14.8 s, measured on an honest chain whose beats stood 0.3 s apart). The clock of a difference is the BEAT's, then: a
   // beat that changes begins it anew, and what stands under ONE beat longer than any of them plays is a lie.
-  const SITTING_BEAT_MS = 6_000;
+  // (How long that is, the product says: the neutral parties' rally holds the rail longest — its base and an item for each of the five parties
+  //  (`neutralRallyDirector`; `tests/console/displayTruthBeat.spec.ts` keeps the two together). «Six seconds» was a measured one, and an honest
+  //  enactment stood 6.1.)
+  const SITTING_BEAT_MS = 9_500;
   const sitting = document.querySelector('[data-sitting-motion]');
   const beat = sitting === null ? undefined :
     ['stage', 'motion', 'beat'].map((name) => sitting.getAttribute(`data-sitting-${name}`) ?? '').concat(sitting.getAttribute('data-quest-beat') ?? '', sitting.getAttribute('data-walk-beat') ?? '').join('/');
