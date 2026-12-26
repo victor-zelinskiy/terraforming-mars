@@ -13,7 +13,7 @@
         </div>
 
         <div class="con-cmpov__stage">
-          <div class="con-cmpov__lane" aria-hidden="true"><div class="con-cmpov__lane-fill" :style="laneFillStyle"></div></div>
+          <div class="con-cmpov__lane" aria-hidden="true" :style="{'--cov-missions': vm.missionCount}"><div class="con-cmpov__lane-fill" :style="laneFillStyle"></div></div>
           <div class="con-cmpov__route">
             <div v-for="m in vm.missions" :key="m.slot" class="con-cmpov__node" :style="nodeRevealStyle(m.slot)">
               <div v-if="m.isCurrent" class="con-cmpov__party">
@@ -219,9 +219,11 @@ const laneFillStyle = computed((): Record<string, string> => {
   if (vmNow === undefined) {
     return {};
   }
-  const n = vmNow.missionCount;
-  const done = vmNow.phase === 'finished' ? n : Math.min(vmNow.pointer + (vmNow.phase === 'missionActive' ? 0.5 : 0), n);
-  return {width: `${Math.round((done / Math.max(1, n - 0.5)) * 100)}%`};
+  // The lane runs from the middle of the first mission to the middle of the last: a mission stands at its own share of it, and a finished campaign
+  // fills it — never past it (at four of three and a half the line ran out of the last card to the screen's edge).
+  const last = Math.max(1, vmNow.missionCount - 1);
+  const reached = vmNow.phase === 'finished' ? last : Math.min(vmNow.pointer, last);
+  return {width: `${Math.round((reached / last) * 100)}%`};
 });
 const botCorporation = computed((): MarsBotCorpId | undefined => {
   return state.model?.progression.botCorporation;

@@ -3,7 +3,7 @@ import {CardName} from '../../src/common/cards/CardName';
 import {
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_LINE_SLACK, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
   SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
-  startQueueLayout, startQueuePlan, startQueueReading, startShelfLayout,
+  largerQueuePlan, startQueueLayout, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
 import {preludeRisk} from '../../src/client/console/startPreludeRisk';
@@ -35,6 +35,19 @@ describe('startQueueLayout — the queue card sized from the box', () => {
     const two = startQueueLayout(TV, 5, 40, 2);
     expect(two.rows).eq(2);
     expect(two.zoom).to.be.below(one.zoom);
+  });
+
+  it('…WHERE TWO ROWS HOLD THEM LARGER: on the couch six stand in ONE line, twice the size two rows gave them — on a square box the two rows win', () => {
+    // As measured (the finale of a tenders' campaign, 2026-12-26): a queue of 1645 × 567, two corporations to merge and three preludes beside the first.
+    const couch = {width: 1645, height: 567, others: 0, othersComfortable: 0, othersTight: 0};
+    const plans = (box: typeof couch, n: number) => startQueueRowChoices(n).map((rows) => startQueuePlan(box, n, 20, 1, rows));
+    const six = largerQueuePlan(plans(couch, 6));
+    expect(six.rows).eq(1);
+    expect(six.zoom, 'two rows of three left every card at the hard minimum or near it').to.be.above(plans(couch, 6)[1].zoom * 2);
+    expect(6 * six.cardW + 5 * QUEUE_GAP_REM * 20, 'the six stand in the line, with the focused card\'s hair of room').to.be.below(couch.width);
+    const square = {...couch, width: 900, height: 1100};
+    expect(largerQueuePlan(plans(square, 6)).rows).eq(2);
+    expect(startQueueRowChoices(4), 'up to the capacity nothing is asked').to.deep.eq([1]);
   });
 
   it('the row\'s other blocks (the bought projects) take their measured width first', () => {

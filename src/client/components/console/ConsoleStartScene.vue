@@ -1591,8 +1591,8 @@ import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
-  QUEUE_ROW_CAPACITY, shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
-  startQueuePlan, startQueueReading, startShelfLayout,
+  shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
+  largerQueuePlan, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
@@ -5593,30 +5593,29 @@ function solveQueueZoom(): void {
   const count = queueCards.value.length;
   // THE DEPLOYMENT'S HEIGHT IS SHARED BY ONE RULE, from the deployment's OWN box — never from a box another part of
   // it moves: the shelf's fit first (it yields on a low screen), then the queue's height as what the shelf leaves.
-  let height = el.clientHeight;
   const deploy = measureStartDeploy(el);
-  if (deploy !== undefined) {
+  const sharedBy = (rows: 1 | 2): {height: number, shelf?: {zoom: number, tight: boolean}} => {
+    if (deploy === undefined) {
+      return {height: el.clientHeight};
+    }
     const fit = startShelfLayout({
       deployHeight: deploy.deployHeight, gap: deploy.gap, chrome: deploy.chrome,
       cardNaturalH: PLAYED_CARD_NATURAL_H, stripNaturalH: PLAYED_PEEK_NATURAL,
-    }, count <= QUEUE_ROW_CAPACITY ? 1 : 2, remPx, conUiScale());
-    const rounded = {zoom: Math.round(fit.zoom * 1000) / 1000, tight: fit.tight};
-    const stands = shelfFit.value === undefined ? !rounded.tight : rounded.zoom === shelfFit.value.zoom;
-    if (rounded.zoom !== shelfFit.value?.zoom || rounded.tight !== shelfFit.value?.tight) {
-      shelfFit.value = rounded;
-    }
+    }, rows, remPx, conUiScale());
+    const shelf = {zoom: Math.round(fit.zoom * 1000) / 1000, tight: fit.tight};
+    const stands = shelfFit.value === undefined ? !shelf.tight : shelf.zoom === shelfFit.value.zoom;
     // THE QUEUE'S HEIGHT IS WHAT THE SHELF LEAVES AT REST — never what it leaves in the frame it arms a landing place.
     // The shelf's stack keeps a strip's room (`SHELF_STRIPS_KEPT`), so its height is a constant of this screen; a strip
     // PAST that room (a family's third card) is given back to the queue's arithmetic, so the queue card is the same
     // size before the first press and before the last.
-    const kept = shelfStackHeight(rounded.zoom, PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL);
-    height = stands ?
+    const kept = shelfStackHeight(shelf.zoom, PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL);
+    return {shelf, height: stands ?
       // The shelf already stands at this fit: the queue's own box, plus whatever the stack holds past its kept room.
       el.clientHeight + Math.max(0, deploy.stack - kept) :
       // The fit changes in this pass (a low screen's first measure): the box of this frame still holds the shelf at
       // its old size — the shelf's own arithmetic says what it will leave.
-      deploy.deployHeight - deploy.gap - deploy.chrome - kept;
-  }
+      deploy.deployHeight - deploy.gap - deploy.chrome - kept};
+  };
   // THE ROW'S GROUPS ARE MEASURED IN BOTH OF THEIR SIZES, IN THIS ONE TASK — the comfortable one decides «tight», the
   // tight one fits a tight row's card (`startQueuePlan`: the decision never reads its own effect — asked of the width
   // the groups had at the moment, it undid itself on every frame). The attribute is the sheet's switch: it is turned
@@ -5630,13 +5629,20 @@ function solveQueueZoom(): void {
     asOther = othersWidth();
     el.toggleAttribute('data-queue-tight', tightNow);
   }
-  const plan = startQueuePlan({
-    width: el.clientWidth,
-    height,
-    others: others.length,
-    othersComfortable: tightNow ? asOther : asStands,
-    othersTight: tightNow ? asStands : asOther,
-  }, count, remPx, conUiScale());
+  // ONE LINE OR TWO (`largerQueuePlan`): each is solved whole, with the shelf it leaves room for.
+  const plan = largerQueuePlan(startQueueRowChoices(count).map((rows) => {
+    const shared = sharedBy(rows);
+    return {shelf: shared.shelf, ...startQueuePlan({
+      width: el.clientWidth,
+      height: shared.height,
+      others: others.length,
+      othersComfortable: tightNow ? asOther : asStands,
+      othersTight: tightNow ? asStands : asOther,
+    }, count, remPx, conUiScale(), rows)};
+  }));
+  if (plan.shelf !== undefined && (plan.shelf.zoom !== shelfFit.value?.zoom || plan.shelf.tight !== shelfFit.value?.tight)) {
+    shelfFit.value = plan.shelf;
+  }
   const zoom = Math.round(plan.zoom * 1000) / 1000;
   if (zoom !== queueZoom.value) {
     queueZoom.value = zoom;
