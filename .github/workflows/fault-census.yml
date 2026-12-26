@@ -9,7 +9,7 @@ name: Fault census
 # (`TM_BOTTLE_AUTOPILOT_WEATHER`). A question asked alone is walked by the census; the roads that begin on the turn's own menu — a trade, a claim,
 # a play from the hand — are walked by a game only.
 #
-# NIGHTLY, a range of the atlas nobody has walked (the run's own number). No browser: ~160 kinds × 3 ways over eight machines, about an hour.
+# NIGHTLY, a range of the atlas nobody has walked (the run's own number). No browser: ~160 kinds × 4 ways over eight machines, about an hour and a half.
 # What it names is filed, one issue per class (scripts/ci/fault-report.mjs → scripts/ci/findings.mjs).
 on:
   schedule:
@@ -30,7 +30,7 @@ on:
         required: false
         default: ''
       kinds:
-        description: 'The ways by name, a comma between (network refused stale error500 silent lost malformed late); empty — three a question, in turn'
+        description: 'The ways by name, a comma between (network refused stale error500 silent lost malformed late · fold flick look glance source journal info twice elsewhere); empty — four a question, in turn'
         required: false
         default: ''
 

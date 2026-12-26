@@ -1,8 +1,8 @@
 /*
  * ONE WALK OF THE CENSUS OF THE FAULTS (`faultCensus.bottle.ts` has the property): a question of the atlas in the bottle, the pilot's own
- * hands on it, and the answer's request broken once on the wire.
+ * hands on it, and the answer's request broken once on the wire — or the player gone aside from it and back (`ASIDES`), with nothing broken.
  */
-import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult} from './autopilot';
@@ -20,17 +20,42 @@ const EXPECTED: ReadonlyArray<{says: RegExp, of?: ReadonlyArray<WireFault>}> = [
   {says: /transport\/server-silent|did not answer the submit for 60s/, of: ['silent', 'lost']},
   {says: /caught by the submit: SyntaxError/, of: ['malformed']},
 ];
-const expected = (finding: string, fault: WireFault | undefined): boolean =>
-  EXPECTED.some((row) => row.says.test(finding) && (row.of === undefined || (fault !== undefined && row.of.includes(fault))));
+const expected = (finding: string, fault: Way | undefined): boolean =>
+  EXPECTED.some((row) => row.says.test(finding) && (row.of === undefined || (fault !== undefined && (row.of as ReadonlyArray<string>).includes(fault))));
 
-export type FaultWalk = {n: number, kind: string, seed: number, step: number, fault: WireFault | undefined, end: string, taken: boolean, findings: Array<string>, presses: number, log: string,
+/**
+ * WHAT A PLAYER DOES BESIDE A QUESTION, before the answer: puts it aside and takes it back (at leisure, and in a flick), looks at the object, at
+ * its source, into the journal, into the information; presses the answer twice — and `elsewhere`: the same seat answers it on another device.
+ * Each is made as the question's surface has opened, and once more over the answer half laid out (after the pilot's second press).
+ */
+export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere'] as const;
+export type Aside = typeof ASIDES[number];
+export type Way = WireFault | Aside;
+const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray<string>).includes(way ?? '');
+/**
+ * The way out, the pause (ms), the way back. `offers` — the bar has to offer the way out by this name: an Escape on a surface that does not fold,
+ * and the A after it answers the question from where it stands, and the walk has walked nothing. With no name (the journal, the information:
+ * open everywhere, on no bar) the bar has to CHANGE, or the way back is not pressed.
+ */
+const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
+  fold: {out: 'Escape', pause: 1_600, back: 'Enter', offers: /Minimize/i},
+  flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
+  look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
+  glance: {out: 'KeyX', pause: 80, back: 'Escape', offers: /./},
+  source: {out: 'KeyV', pause: 1_400, back: 'Escape', offers: /./},
+  journal: {out: 'KeyR', pause: 1_400, back: 'Escape'},
+  info: {out: 'KeyY', pause: 1_400, back: 'Escape'},
+  twice: {out: 'Enter', pause: 40, back: 'Enter', offers: /./},
+};
+
+export type FaultWalk = {n: number, kind: string, seed: number, step: number, fault: Way | undefined, end: string, taken: boolean, findings: Array<string>, presses: number, log: string,
   /** The pilot's own hands could not answer it, fault or no fault. */
   hands?: boolean};
 
 type AtlasPlace = {kind: string, seed: number, step: number, seat: string};
 
 /** The pilot answers `page`'s question, the answer's request breaks by `fault`, and the pilot answers again: what the page said meanwhile. */
-async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefined): Promise<FaultWalk> {
+async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined): Promise<FaultWalk> {
   const giveBackRandom = bottleServer().seedProcessRandom(monkeyRng(`faults:${page.seed}:${page.step}`)());
   const findings: Array<string> = [];
   const row: FaultWalk = {n, kind: page.kind, seed: page.seed, step: page.step, fault, end: 'harness', taken: false, findings, presses: 0, log: ''};
@@ -43,7 +68,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
     const server = bottleServer();
     await bottle.advance(4_000);
     const asked = server.seatTruth(page.seat).promptId;
-    if (fault !== undefined) {
+    if (fault !== undefined && !isAside(fault)) {
       bottle.wire.faultNext((method, url) => method === 'POST' && url.startsWith('/player/input'), fault);
     }
     let waited = false;
@@ -52,12 +77,52 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
       const truth = server.seatTruth(page.seat);
       return truth.promptId !== asked && bottle.view()?.waitingFor?.promptId === truth.promptId;
     };
+    /** The player goes aside from the question, if it still stands. */
+    let gone = 0;
+    const goAside = async (): Promise<void> => {
+      if (!isAside(fault) || server.seatTruth(page.seat).promptId !== asked) {
+        return;
+      }
+      if (fault === 'elsewhere') {
+        gone++;
+        await server.seatAnswersRandomly(page.seat, monkeyRng(`elsewhere:${page.seed}:${page.step}`)());
+        await bottle.advance(6_000);
+        return;
+      }
+      const {out, pause, back, offers} = ASIDE_KEYS[fault];
+      if (offers !== undefined && !bottle.offered().some((verb) => verb.key === out && offers.test(verb.label))) {
+        return;
+      }
+      const before = bottle.bar();
+      await bottle.press(out);
+      await bottle.advance(pause);
+      if (offers === undefined && bottle.bar() === before) {
+        return;
+      }
+      gone++;
+      await bottle.press(back);
+      await bottle.advance(1_600);
+    };
+    if (isAside(fault)) {
+      // (The plate of a decision is not its surface: opened first.)
+      for (let i = 0; i < 3 && document.querySelector('.con-mandatory') !== null; i++) {
+        await bottle.press('Enter');
+        await bottle.advance(2_600);
+      }
+      await goAside();
+    }
+    let presses = 0;
+    const struck = (): boolean => isAside(fault) ? gone > 0 : fault === undefined || bottle.wire.faulted.length > 0;
     const played: AutopilotResult = await autopilotGame(bottle, table.seats, `faults:${page.seed}:${page.step}:${fault}`, {
       maxPresses: 240,
       // (One question, answered twice: twice a game's own patience, and a little.)
       questionBudget: 110,
-      done: () => (fault === undefined || bottle.wire.faulted.length > 0) && caughtUp(),
+      // (An aside nobody could make is no reason to play on: the question answered ends the walk, and it says «not reached».)
+      done: () => (struck() || isAside(fault)) && caughtUp(),
       afterPress: async () => {
+        if (++presses === 2 && fault !== 'elsewhere') {
+          await goAside();
+        }
         if (!waited && (fault === 'silent' || fault === 'lost' || fault === 'late') && bottle.wire.faulted.length > 0) {
           waited = true;
           await bottle.advance(fault === 'late' ? LATE_MS + 2_000 : SILENCE_MS);
@@ -65,7 +130,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
       },
     });
     row.end = played.end;
-    row.taken = bottle.wire.faulted.length > 0;
+    row.taken = fault !== undefined && struck();
     row.presses = played.presses;
     row.log = played.log.join(' ').slice(-1_500);
     await bottle.advance(9_000);
@@ -99,7 +164,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
  * …and a walk the DOOR had to answer is held against the same hands with no fault at all: what they cannot answer then is theirs to learn
  * (`hands/…` — two cards of four on one toggle), never the screen's.
  */
-export async function faultWalk(n: number, page: AtlasPlace, fault: WireFault): Promise<FaultWalk> {
+export async function faultWalk(n: number, page: AtlasPlace, fault: Way): Promise<FaultWalk> {
   const row = await walkOnce(n, page, fault);
   if (row.findings.some((finding) => finding.startsWith('door:'))) {
     const control = await walkOnce(n, page, undefined);
