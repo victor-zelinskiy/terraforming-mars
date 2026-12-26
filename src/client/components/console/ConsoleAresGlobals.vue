@@ -86,6 +86,7 @@
  * adapter, so the rules are unit-tested without mounting this component.
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, onBeforeUnmount, PropType, ref, watch} from 'vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -113,7 +114,7 @@ const emit = defineEmits(['submit', 'defer']);
 
 const focusIdx = ref(0);
 const deltas = ref<Partial<Record<AresDeltaKey, AresDelta>>>({});
-const submitting = ref(false);
+const submitting = pressState('ares-globals-answer', false);
 
 const model = computed((): ShiftAresGlobalParametersModel | undefined => {
   const wf = props.playerView.waitingFor;

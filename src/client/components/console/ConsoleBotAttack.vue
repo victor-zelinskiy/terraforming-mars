@@ -134,6 +134,7 @@
  *    which is what keeps the CTA from ever showing a live Ⓐ it would refuse.
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
@@ -202,8 +203,8 @@ const zone = ref('targets' as BotAttackZone);
 const focus = ref<PlayedTargetFocus | undefined>(undefined);
 /** The card the player has CHOSEN — never seeded, never the cursor. */
 const selected = ref<CardName | undefined>(undefined);
-const committing = ref(false);
-const submitting = ref(false);
+const committing = pressState('bot-attack-commit-beat', false, 'later');
+const submitting = pressState('bot-attack-answer', false, 'later');
 const targetsHeight = ref(0);
 const targetsWidth = ref(0);
 let stopResizeObs: (() => void) | undefined;

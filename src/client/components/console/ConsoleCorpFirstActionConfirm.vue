@@ -104,6 +104,7 @@
  * global Information Mode (handled by the shell).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, PropType, ref, useTemplateRef, watch} from 'vue';
 import Card from '@/client/components/card/CardFace.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -158,7 +159,7 @@ const idx = ref(0);
  *  so a preview outliving its own inputs is a lie about the ask. */
 const previews = ref<Record<string, ActionPreview | undefined>>({});
 const previewsVersion = ref('');
-const submitting = ref(false);
+const submitting = pressState('corp-first-action-answer', false);
 
 const currentName = computed((): CardName | undefined => {
   return props.corpNames[Math.min(idx.value, props.corpNames.length - 1)];

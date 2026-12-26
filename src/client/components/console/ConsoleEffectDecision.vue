@@ -112,6 +112,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {choiceSeriesOf} from '@/client/console/promptSeries';
 /**
  * The decision SCREEN. It owns focus, the pad contract and the submit — and
@@ -185,7 +186,7 @@ const sourceCard = useTemplateRef<RootElHolder>('sourceCard');
 const focusIdx = ref(0);
 /** Guards a double A: the second press must not submit twice. */
 const armed = ref(false);
-const submitting = ref(false);
+const submitting = pressState('decision-answer', false);
 /** A genuinely NEW prompt cross-fades the panel; a re-render does not. */
 const panelKey = computed((): string => {
   return `${props.vm.eyebrowKey}|${props.vm.headlineKey}|${props.vm.actions.length}`;

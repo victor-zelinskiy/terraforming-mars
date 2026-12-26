@@ -186,6 +186,7 @@
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, nextTick, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import ConsolePlayedTargetStep from '@/client/components/console/played/ConsolePlayedTargetStep.vue';
@@ -265,7 +266,7 @@ const wildFocusRaw = ref<PlayedTargetFocus | undefined>(undefined);
 const wildZoneW = ref(0);
 const wildZoneH = ref(0);
 let stopWildObs: (() => void) | undefined;
-const submitting = ref(false);
+const submitting = pressState('venus-bonus-answer', false);
 
 const meta = computed((): VenusBonusPromptMeta | undefined => {
   return props.playerView.waitingFor?.venusBonusPrompt;

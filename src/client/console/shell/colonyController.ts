@@ -4,6 +4,7 @@
  * THE COLONY CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, nextTick, ref} from 'vue';
@@ -1887,9 +1888,7 @@ export function createColonyController(shell: ColonyPort) {
     // hand): the stage stays, pinned; the landing is ARMED for the transport's gate and plays on this stage with
     // the commit held to the contact. The same scene as the staged door — only A's verb and B differ.
     if (pick.tileSite !== undefined) {
-      (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.holdFocusStage();
-      markColonyFocusCommitting();
-      setWorkspaceFramePhase('colonies', 'committed');
+      commitLiveStage();
       armColonyCity({colony: selected.name as ColonyName, space: pick.tileSite.space, color: pick.tileSite.color, card: pick.tileSite.card});
       takeUpQuestion('answered');
       shell.submit(colonyResponse(selected.name));
@@ -1900,9 +1899,7 @@ export function createColonyController(shell: ColonyPort) {
     if (pick.trackMoves !== undefined) {
       const move = trackMoveOf(pick.trackMoves, selected.name);
       if (move !== undefined) {
-        (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.holdFocusStage();
-        markColonyFocusCommitting();
-        setWorkspaceFramePhase('colonies', 'committed');
+        commitLiveStage();
         promiseColonyTrackMove({
           colony: selected.name as ColonyName, card: colonyModel.value?.choiceContext?.source.card,
           before: move.before, after: move.after,
@@ -2304,6 +2301,34 @@ export function createColonyController(shell: ColonyPort) {
     return section.reseatRosterLevel(apply);
   }
 
+  /** The stage goes past its boundary for a press: it pins what it shows, the pad is its own answer's, the crumb goes amber. */
+  function crossStageBoundary(): void {
+    (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.holdFocusStage();
+    markColonyFocusCommitting();
+    setWorkspaceFramePhase('colonies', 'committed');
+  }
+
+  /** …and is a door again, on the same tile: the answer did not land. */
+  function returnStage(): void {
+    (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.releaseFocusStage();
+    colonyFocusState.committing = false;
+    setWorkspaceFramePhase('colonies', 'configure');
+  }
+
+  /**
+   * A LIVE DOOR'S COMMIT — a city on the tile, the chosen track, a tile of the roster. The staged doors come back with the staged play
+   * (`whenStagedColonyCommittingChanges`); these had no road back: one lost answer, and the stage stood «committed» over the question the
+   * server still asked, deaf, until the arbiter took it down five seconds later (the census of the faults, 2026-12-26).
+   */
+  const liveStageArm = onPressUnlanded('colony-stage-commit', returnStage, 175);
+  function commitLiveStage(): void {
+    if (!liveStageArm.mayArm()) {
+      return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+    }
+    crossStageBoundary();
+    liveStageArm.raise(); // (for THIS press — pressUnwind.ts)
+  }
+
   /**
    * THE ROSTER ACT'S ONE CONFIRM (A on the stage) — a tile is added, removed, or replaced (and built on). The
    * stage pins what it shows, the change is ARMED for the transport's gate (`consoleColonyRoster` — the
@@ -2335,9 +2360,11 @@ export function createColonyController(shell: ColonyPort) {
     }
     const build = kind === 'replace' ? rosterIncomingOf(roster.prompt, name)?.build : undefined;
     const builds = rosterBuildLands(build);
-    (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.holdFocusStage();
-    markColonyFocusCommitting();
-    setWorkspaceFramePhase('colonies', 'committed');
+    if (staged === undefined) {
+      commitLiveStage();
+    } else {
+      crossStageBoundary();
+    }
     takeUpQuestion('answered');
     armColonyRosterChange({
       kind,
@@ -2612,9 +2639,7 @@ export function createColonyController(shell: ColonyPort) {
     if (arm === undefined || staged === undefined || stagedPlayState.committing) {
       return;
     }
-    (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.holdFocusStage();
-    markColonyFocusCommitting();
-    setWorkspaceFramePhase('colonies', 'committed');
+    crossStageBoundary();
     const move = trackMoveOf(staged.prompt.trackMoves, colony);
     if (move !== undefined) {
       promiseColonyTrackMove({colony, card: arm.cardName, before: move.before, after: move.after});
@@ -3151,11 +3176,9 @@ export function createColonyController(shell: ColonyPort) {
     if (now || !was || stagedColonyModel.value === undefined) {
       return;
     }
-    (shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection'))?.releaseFocusStage();
-    colonyFocusState.committing = false;
     // The step's HOST takes its decision back — the hand's play, the law's stage (RX36).
     setWorkspaceFramePhase(stagedStepHost() ?? 'hand', 'configure');
-    setWorkspaceFramePhase('colonies', 'configure');
+    returnStage();
     if (workspaceOutcomeState.host === 'hand') {
       releaseWorkspaceOutcome('staged-colony-refused');
     }

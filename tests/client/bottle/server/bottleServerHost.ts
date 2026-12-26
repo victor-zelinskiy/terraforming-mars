@@ -13,7 +13,7 @@
  * (the unit suite's fake of `tests/testing/setup.ts` — nothing is persisted, so UNDO is not served), the WebSocket
  * (`onInvalidate` hands the hub's wake to the bottle instead).
  */
-import {tableAfter} from '../../../fuzz/questionAtlas';
+import {AtlasPage, MENU_KIND, questionAtlas, tableAfter} from '../../../fuzz/questionAtlas';
 import '../../../testing/setup';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -223,8 +223,15 @@ export async function bootFixture(name: string, edit: (game: SerializedGame) => 
  */
 export function bootQuestion(seed: number, step: number): BottleTable {
   const game = tableAfter(seed, step);
+  // (A game nobody looked at took none of its drawn cards: the page would open on every batch of the game, one after another.)
+  game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
   loader.games.set(game.id, game);
   return tableOf(game);
+}
+
+/** The questions `bootQuestion` can stand on: one page of every kind the games of `seeds` asked — the turn's own menu and the ends of games aside. */
+export function questionPages(seeds: ReadonlyArray<number>): Array<AtlasPage> {
+  return questionAtlas(seeds).filter((page) => page.kind !== MENU_KIND && !page.kind.startsWith('over{'));
 }
 
 export function fixtureNames(): Array<string> {

@@ -1,0 +1,62 @@
+/*
+ * THE CENSUS OF THE FAULTS — EVERY KIND OF QUESTION × EVERY WAY THE WIRE BREAKS (FREEZE ZERO, stages 4 and 9).
+ *
+ * A lost answer had been tried on the scenes somebody thought of, and the first hand that tried it on the draft's pick found five defects.
+ * Here nobody thinks of the scene: the atlas of the questions (`tests/fuzz/questionAtlas.ts` — random legal games of the engine, one table
+ * standing on every KIND of question it asks) gives the tables, and the pilot's own hands (`autopilot.ts`) answer each in the bottle. The
+ * answer's request breaks on the wire, once.
+ *
+ * THE PROPERTY, for every pair:
+ *   · the move was NOT made (`network` · `refused` · `stale` · `error500` · `silent`): the question comes back WHOLE and is answered on the
+ *     screen by the same hands;
+ *   · the move WAS made and the page never heard (`lost` · `malformed`): the page catches up with the server by itself;
+ *   · on the way no judge of the page speaks: no defect in its journal, no figure that lies, no card left hidden, no crumb gone.
+ *
+ * OPT-IN: `TM_BOTTLE_FAULTS=1 node scripts/client-tests.mts tests/client/bottle/faultCensus.bottle.ts`
+ *   TM_BOTTLE_FAULTS_RUN (the range of the atlas: seeds 5 000 000 + 1000 × RUN …, default 0) · TM_BOTTLE_FAULTS_GAMES (how many games of it,
+ *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`) · TM_BOTTLE_FAULTS_KINDS (faults by name, comma-separated; default: two a question, one of
+ *   each half, in turn) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
+ */
+import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
+import {WireFault, WIRE_FAULTS} from './bottleNet';
+import {FaultWalk, faultWalk} from './faultWalk';
+
+const env = nodeProcess().env;
+const RUN = Number(env.TM_BOTTLE_FAULTS_RUN ?? 0);
+const GAMES = Number(env.TM_BOTTLE_FAULTS_GAMES ?? 6);
+const OUT = env.TM_BOTTLE_FAULTS_OUT ?? '.e2e-remote/bottle-faults';
+const [SHARD, SHARDS] = (env.TM_BOTTLE_FAULTS_SHARD ?? '1/1').split('/').map(Number);
+const ONLY = env.TM_BOTTLE_FAULTS_ONLY?.split(',').map(Number);
+const KINDS = env.TM_BOTTLE_FAULTS_KINDS?.split(',').filter((name): name is WireFault => (WIRE_FAULTS as ReadonlyArray<string>).includes(name));
+const MADE: ReadonlyArray<WireFault> = ['lost', 'malformed'];
+const UNMADE = WIRE_FAULTS.filter((fault) => !MADE.includes(fault));
+
+describe('THE CENSUS OF THE FAULTS — every kind of question, every way the wire breaks', function() {
+  // A question boots a whole application; a budget for that, never a timing.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(14_400_000);
+  if (env.TM_BOTTLE_FAULTS !== '1') {
+    it.skip('opt-in: TM_BOTTLE_FAULTS=1');
+    return;
+  }
+
+  const fs = nodeRequire()('fs') as typeof import('fs');
+  const path = nodeRequire()('path') as typeof import('path');
+  const outDir = path.resolve(nodeProcess().cwd(), OUT);
+
+  it(`run ${RUN}, ${GAMES} games, shard ${SHARD}/${SHARDS}`, async () => {
+    const pages = bottleServer().questionPages(Array.from({length: GAMES}, (_, i) => 5_000_000 + 1_000 * RUN + i));
+    const pairs = pages.flatMap((page, n) => (KINDS ?? [UNMADE[n % UNMADE.length], MADE[n % MADE.length]]).map((fault) => ({n, page, fault})))
+      .filter(({n}) => ONLY === undefined ? n % SHARDS === SHARD - 1 : ONLY.includes(n));
+    console.log(`      ${pages.length} kinds of question · ${pairs.length} walks`);
+    fs.mkdirSync(outDir, {recursive: true});
+    const rows: Array<FaultWalk> = [];
+    for (const {n, page, fault} of pairs) {
+      const row = await faultWalk(n, page, fault);
+      rows.push(row);
+      fs.writeFileSync(path.join(outDir, `faults-${RUN}-${SHARD}.json`), JSON.stringify(rows, null, 1));
+      console.log(`      #${n} ${fault} · ${row.taken ? row.end : 'NOT REACHED'}${row.hands === true ? ' (the door, with no fault too)' : ''} · ${row.presses} presses · ${page.kind.slice(0, 70)}${row.findings.map((f) => `\n          ✘ ${f.slice(0, 230)}`).join('')}`);
+    }
+    console.log(`      walked ${rows.length} · the fault taken in ${rows.filter((r) => r.taken).length} · clean ${rows.filter((r) => r.taken && r.findings.length === 0).length}`);
+  });
+});
