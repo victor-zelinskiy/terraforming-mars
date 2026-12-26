@@ -672,6 +672,25 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     return pageVeils.some((v) => !v.el.contains(lower) && v.z > below);
   };
   /**
+   * A PANEL'S OWN VEIL: a box placed over the whole of the panel it stands in, with a ground, that holds the upper run — the journal's «X
+   * Осмотреть» dims its own list and stands a plate over it. The list under it is another layer, as the screen under a modal is; a plate laid
+   * over the rows with no veil of its own is a word over a word.
+   */
+  const veilOfPanel = (upper: Element, lower: Element): boolean => {
+    for (let a: Element | null = upper; a !== null && !a.contains(lower); a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      const panel = cs.position === 'absolute' ? (a as HTMLElement).offsetParent : null;
+      if (panel !== null && panel.contains(lower) && (alphaOf(cs.backgroundColor) >= 0.3 || (cs.backdropFilter !== '' && cs.backdropFilter !== 'none'))) {
+        const own = a.getBoundingClientRect();
+        const box = panel.getBoundingClientRect();
+        if (own.width * own.height >= 0.95 * box.width * box.height) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+  /**
    * THE EDGE OF A LIST THAT STILL SCROLLS. A thing that STICKS to an edge of the run's own scroller — the pill that names
    * the scroll, a head that stays — stands over whatever row is passing under it. While that scroller can still carry
    * the run out from under it, the run is a row at the list's edge, passing.
@@ -948,7 +967,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         const lower = upper === ea ? eb : ea;
         const upperLayer = layerOf(upper);
         if ((upperLayer !== layerOf(lower) && (veilBetween(stack, at + 1, upper, lower) || modalVeil(upperLayer) || veiledUnderModal(upper, lower))) ||
-          passingUnder(upper, lower)) {
+          veilOfPanel(upper, lower) || passingUnder(upper, lower)) {
           continue;
         }
         // …AND A NOTICE OVER THE LINE IT HANGS BEFORE: the corner's card stands a few seconds over whatever line runs under

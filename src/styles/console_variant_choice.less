@@ -657,6 +657,12 @@ html.con-profile-tv .con-vchoice--compare .con-vchoice__opt {
     flex-basis: 12rem;
     max-width: 28rem;
 }
+/* A chip with words of its own («1 → 2 без бонуса клетки») was as wide as a tile of three abreast, and the seal of the chosen one stood on
+   its last word: the words take a second line, clear of the seal's corner. */
+html.con-profile-tv .con-vchoice--compare .con-composer__branch-formula .action-effect-chip:has(> .action-effect-chip__note) {
+    max-width: calc(100% - 2rem);
+    .action-effect-chip__note { white-space: normal; line-height: 1.05; }
+}
 html.con-profile-tv .con-vchoice--column .con-vchoice__opt,
 html.con-profile-tv .con-vchoice--list .con-vchoice__opt { padding: .7rem 1rem; }
 html.con-profile-tv .con-vchoice--list .con-vchoice__opt { min-height: 3.5rem; padding-right: 3rem; }

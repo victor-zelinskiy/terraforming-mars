@@ -178,6 +178,9 @@ html.con-profile-handheld .con-vchoice { --vchoice-face-zoom: calc(.11 * var(--c
         line-height: 1.2;
     }
     &__cell { flex: 1 1 auto; }
+    /* A tag's rule under the name is a sentence in some languages («Потратьте 1 отсюда: повтор использованного действия»): it breaks inside
+       its column, and never runs under the «единственная цель» plate beside it. */
+    .con-ptsel__imp { flex-shrink: 1; max-width: 100%; white-space: normal; }
     &__where { color: fade(@con-cyan, 96%); }
     &__asker { color: @con-text; }
     &__sep { color: fade(@con-text, 45%); }

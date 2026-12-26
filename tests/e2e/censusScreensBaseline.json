@@ -844,6 +844,15 @@
     "text/echo/span.con-ovd__fact-badge/span.con-ovrich": {
       "accepted": "a fact of the game's overview: its heading names the subject and the sentence under it speaks of it — a title and its text, never one fact printed twice"
     },
+    "text/echo/span.mbr__chain-title/span.journal-em": {
+      "accepted": "the review of the bot's turn: a step is headed by the corporation that made it, and the journal's own line under it names it in its sentence"
+    },
+    "text/echo/span.con-carry__seat-name/div.pcard__title.pcard-nameplate__text>span": {
+      "accepted": "the legacy's seat names the card that is carried, and the card itself stands under the cursor beside it: the seat is the place, the face is the object"
+    },
+    "text/tiny/span.pcard-plate.pcard-plate--waived": {
+      "accepted": "the printed plate inside a law's formula on a tile of the Parliament two abreast: the formula fills its tile, the tile's title names the law, and X reads its face whole"
+    },
     "text/outside/span.pcard-plate.pcard-plate--award": {
       "accepted": "a plate inside a printed effect on the face of a seat's corporation, at the podium's smallest size: three pixels of its line above its own frame, the word whole"
     },
