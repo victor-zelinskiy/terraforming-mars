@@ -98,6 +98,8 @@ type Scene = {
   laid: ReadonlyArray<{at: number, space: SpaceId}>,
   /** Reactions that had fired before the first of them: what they still pay behind it is not the tile's. */
   older: ReadonlySet<number>,
+  /** Answers of a card the player PICKED for a unit of this tile, told by the picker (`pickIsPaid.ts`): of two holders the cell names neither. */
+  picked: ReadonlySet<number>,
 };
 
 /** The cell whose tile woke this reaction — `undefined` for any other trigger (and for a save from before the stream said it). */
@@ -115,7 +117,7 @@ function paid(events: ReadonlyArray<GameEvent>, scene: Scene): Map<string, Array
   const laid = new Set(scene.laid.map((tile) => tile.at));
   const cells = new Set(scene.laid.map((tile) => tile.space));
   const layers = new Set(events.filter((event) => event.type === 'tile-placed' && event.parentId !== undefined && !laid.has(event.id)).map((event) => event.parentId));
-  const aside = new Set<number>(scene.older);
+  const aside = new Set<number>([...scene.older, ...scene.picked]);
   // (…nor what answers a printed colony's own payout, behind it — up to the chain's next tile, whose answers are its own.)
   const colonyPaid = colony === 'print' ? events.find((event) => event.source?.kind === 'colony')?.id ?? Infinity : Infinity;
   const tileAfterColony = Math.min(...scene.laid.map((tile) => tile.at).filter((at) => at > colonyPaid));
@@ -181,7 +183,7 @@ export class CellIsPaid {
   private nameless: Nameless | undefined;
   private open: Array<Laid> = [];
 
-  constructor(private readonly read: CellReader = cellPreviewOf) {}
+  constructor(private readonly read: CellReader = cellPreviewOf, private readonly picked: ReadonlySet<number> = new Set()) {}
 
   public look(player: IPlayer, answer: InputResponse): void {
     this.before = undefined;
@@ -272,7 +274,7 @@ export class CellIsPaid {
       const says: Rows = new Map();
       tiles.forEach((tile) => told(tile.preview, tile.seat, askers).forEach((n, row) => says.set(row, (says.get(row) ?? 0) + n)));
       const pays = paid(behind, {
-        seat: placed.seat, card: placed.card, at: placed.at, answered: tiles[tiles.length - 1].answered, askers, laid: tiles, older,
+        seat: placed.seat, card: placed.card, at: placed.at, answered: tiles[tiles.length - 1].answered, askers, laid: tiles, older, picked: this.picked,
         colony: colony ? 'print' : tiles.some((tile) => tile.byColony) ? 'layer' : undefined,
         played: new Set(events.filter((event) => roots.has(event.correlationId) && event.type === 'action')
           .map((event) => event.source !== undefined && 'card' in event.source ? event.source.card : undefined)),
