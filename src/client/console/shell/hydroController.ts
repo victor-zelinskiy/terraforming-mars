@@ -13,7 +13,7 @@ import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {submitInput, SubmitTicket} from '@/client/console/transport/gameTransport';
-import {pressCanBeTaken} from '@/client/console/transport/pressUnwind';
+import {automaticAnswerMayLeave} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {deckPickState} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
@@ -530,9 +530,9 @@ export function createHydroController(shell: HydroPort) {
     if (espionagePromptRaw.value === undefined || isDeltaEspionagePickActive()) {
       return false;
     }
-    // (With no legal target the door ANSWERS by itself: while another answer is on its way the funnel would refuse
-    // it, and nobody presses it again.)
-    if (!espionagePromptRaw.value.projection.hasLegalTarget && !pressCanBeTaken()) {
+    // (With no legal target the door ANSWERS by itself: before the transport stands, or while another answer is on its
+    // way, there is nobody to take it, and nobody presses it again.)
+    if (!espionagePromptRaw.value.projection.hasLegalTarget && !automaticAnswerMayLeave()) {
       return false;
     }
     // Openable now: no hydro presentation stands — or the one standing is

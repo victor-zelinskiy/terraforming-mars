@@ -486,6 +486,26 @@ export async function seatTerraforms(playerId: string, seed: number): Promise<st
 }
 
 /**
+ * A PLAY WHOSE QUESTIONS WERE NOT ANSWERED IN ADVANCE: the seat plays `card` off its menu for M€ alone — no composer's batch behind it — and the
+ * server is left with the first question the card asks. Returns that question's type, or undefined when the menu did not take the play.
+ */
+export async function seatPlaysUnanswered(playerId: string, card: string, cost: number): Promise<string | undefined> {
+  const player = [...loader.games.values()].flatMap((game) => game.players).find((candidate) => candidate.id === playerId);
+  const model = player === undefined ? undefined : Server.getWaitingFor(player, player.getWaitingFor());
+  if (player === undefined || model?.type !== 'or') {
+    return undefined;
+  }
+  const index = model.options.findIndex((o) => o.type === 'projectCard' && o.cards.some((c) => c.name === card));
+  const offer = model.options[index];
+  if (offer?.type !== 'projectCard') {
+    return undefined;
+  }
+  const megacredits = cost > 0 ? cost : offer.cards.find((c) => c.name === card)?.calculatedCost ?? 0;
+  const played = await answerAs(playerId, {type: 'or', index, response: {type: 'projectCard', card, payment: {...Payment.EMPTY, megacredits}}} as InputResponse);
+  return played.status === 200 ? seatTruth(playerId).waitingFor : undefined;
+}
+
+/**
  * A CARD-GRANTED HYDRONETWORK OFFER ON THE WIRE, by the game's own road: «Динамический океанский барьер» stands in the
  * seat's tableau, the seat buys «Водоносный слой» off its action menu and puts the ocean on the first cell it is
  * offered — the barrier's `onTilePlaced` queues the bonus move, and the server asks it (`deltaBonusPrompt`). Returns the

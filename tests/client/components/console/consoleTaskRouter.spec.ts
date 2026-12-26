@@ -105,6 +105,9 @@ const FIXTURES: Array<{row: string, wf: any, hand?: Array<string>, srr?: Array<s
   {row: 'native placement', wf: {type: 'space', title: 'Select space', spaces: []}, expect: {kind: 'space'}},
   {row: '30 out-of-scope: delegate', wf: {type: 'delegate', title: 'Select delegate'}, expect: {kind: 'unknown', inputType: 'delegate'}},
   {row: '30b out-of-scope: classic party (no marker)', wf: {type: 'party', title: 'Select party'}, expect: {kind: 'unknown', inputType: 'party'}},
+  {row: '30b1 parliament support-area pick (TR12 — a page opened on it)', wf: {type: 'party', title: 'Select party', supportPrompt: {areas: []}}, expect: {kind: 'party'}},
+  {row: '30b1 parliament delegate pick (TR72)', wf: {type: 'party', title: 'Select party', delegatePrompt: {targets: []}}, expect: {kind: 'party'}},
+  {row: '30b1 parliament banner pick (Septem Tribus)', wf: {type: 'party', title: 'Select party', bannerPrompt: {}}, expect: {kind: 'party'}},
   {row: '30b2 parliament seat pick (marker)', wf: {type: 'party', title: 'Select party', votePrompt: {source: 'chairman-seat', cost: 0}}, expect: {kind: 'party'}},
   // THE SITTING'S CONFIRMATION (Turmoil Redux, the soft gates): a plain option on the wire, classified by the server's own marker — never the title.
   {row: '30c parliament confirmation (marker)', wf: {type: 'option', title: 'The Mars Parliament of generation 2 adjourns', parliamentPhasePrompt: {stage: 'close', generation: 2, final: false, seq: 1}}, expect: {kind: 'parliamentPhase', stage: 'close'}},
