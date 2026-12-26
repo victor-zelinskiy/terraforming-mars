@@ -21,15 +21,17 @@ const QUESTIONS: ReadonlyArray<{what: string, kind: RegExp, fault: WireFault}> =
   {what: 'a revealed card to buy', kind: /deckPickPrompt\{companions/, fault: 'refused'},
   {what: 'the production to lose', kind: /^productionToLose/, fault: 'network'},
   {what: 'the card a resource goes to', kind: /resourceGainPrompt\{cardResource/, fault: 'stale'},
+  // (The hand folds with its answer: it was the leak detector that stood it up again, with every chosen card forgotten.)
+  {what: 'the cards of the hand to reveal', kind: /^card\{cards\[(?:few|many):\{\}\],showSelectAll,type=card\}/, fault: 'network'},
 ];
 
 describe('AN ANSWER THAT DID NOT LAND IS GIVEN AGAIN', function() {
-  // A bottle boots a whole application, and the atlas plays six games of the engine; a budget for that, never a timing.
+  // A bottle boots a whole application, and the atlas plays eight games of the engine; a budget for that, never a timing.
   // eslint-disable-next-line no-invalid-this
   this.timeout(900_000);
   let pages: ReturnType<ReturnType<typeof bottleServer>['questionPages']> = [];
   before(() => {
-    pages = bottleServer().questionPages(Array.from({length: 6}, (_, i) => 5_000_000 + i));
+    pages = bottleServer().questionPages(Array.from({length: 8}, (_, i) => 5_000_000 + i));
   });
 
   for (const {what, kind, fault} of QUESTIONS) {
