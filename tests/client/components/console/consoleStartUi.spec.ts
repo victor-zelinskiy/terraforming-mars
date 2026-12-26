@@ -195,10 +195,6 @@ describe('consoleStartUi (initial-setup command contract)', () => {
     const tagSheet = startSceneCommands(state({tenderSheet: {verb: 'Request the three cards', enabled: false, tag: true, pickLabel: 'Choose this tag', pickEnabled: true}}));
     expect(tagSheet.map((c) => c.control)).to.deep.eq(['confirm', 'triggerR', 'secondary', 'back']);
     expect(tagSheet.find((c) => c.control === 'triggerR')?.enabled, 'RT waits for a named tag').to.eq(false);
-    const confirm =startSceneCommands(state({tenderMode: {kind: 'confirm', commitLabel: 'Execute the tender', canCommit: true, pickLabel: '', pickEnabled: false}}));
-    expect(confirm.map((c) => c.control)).to.deep.eq(['confirm', 'secondary', 'back']);
-    expect(labelOf(confirm, 'confirm')).to.eq('Execute the tender');
-    expect(labelOf(confirm, 'back')).to.eq('Cancel the tender');
     const review = startSceneCommands(state({tenderMode: {kind: 'review', commitLabel: 'Redeal the rest', canCommit: true, pickLabel: 'Keep this card', pickEnabled: true}}));
     expect(review.map((c) => c.control)).to.deep.eq(['confirm', 'triggerR', 'secondary', 'back']);
     expect(labelOf(review, 'triggerR')).to.eq('Redeal the rest');
@@ -208,10 +204,6 @@ describe('consoleStartUi (initial-setup command contract)', () => {
     expect(restructure.find((c) => c.control === 'triggerR')?.enabled, 'RT waits for a whole lineage').to.eq(false);
     expect(labelOf(restructure, 'triggerR'), 'RT names what is missing').to.eq('Choose the candidate that joins');
     expect(labelOf(restructure, 'back'), 'B only folds the workspace').to.eq('Minimize');
-    const request = startSceneCommands(state({tenderMode: {kind: 'tag', commitLabel: 'Request the three cards', canCommit: false, pickLabel: 'Choose this tag', pickEnabled: true}}));
-    expect(request.map((c) => c.control)).to.deep.eq(['confirm', 'triggerR', 'secondary', 'back']);
-    expect(request.find((c) => c.control === 'triggerR')?.enabled, 'RT waits for a named tag').to.eq(false);
-    expect(labelOf(request, 'back')).to.eq('Cancel the request');
     // The legacy stage is a read again: X and one-level B, no tender verb.
     const stage = startSceneCommands(state({legacyAvailable: true, legacyOverview: true}));
     expect(stage.map((c) => c.control)).to.deep.eq(['secondary', 'back']);

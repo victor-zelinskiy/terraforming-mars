@@ -1168,7 +1168,7 @@ function detailRows(host: HTMLElement): Array<HTMLElement> {
 /** The extras screen's cascade rows (entry/exit choreography). */
 function extrasRows(host: HTMLElement): Array<HTMLElement> {
   return Array.from(host.querySelectorAll<HTMLElement>(
-    '.con-exr__hero, .con-exr__slot, .con-exr__detail, .con-exr__botpool, .con-exr__botnote, .con-exr__void'));
+    '.con-exr__hero, .con-exr__slot, .con-exr__detail, .con-exr__botpool, .con-exr__void'));
 }
 
 /** Warm the extras gallery's art for the NEW seat — the biggest webp

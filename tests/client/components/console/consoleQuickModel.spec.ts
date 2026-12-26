@@ -319,10 +319,10 @@ describe('consoleQuickModel (P27)', () => {
       }
     });
 
-    it('every basic action carries a VISUAL (barIcon | iconClass | glyph) — no blank slot', () => {
+    it('every basic action carries a VISUAL (barIcon | iconClass) — no blank slot', () => {
       // Skip / Pass had none — blank squares in the wheel (visible on a TV).
       for (const e of buildLtQuickEntries(ctx())) {
-        const hasVisual = e.barIcon !== undefined || e.iconClass !== undefined || e.glyph !== undefined;
+        const hasVisual = e.barIcon !== undefined || e.iconClass !== undefined;
         expect(hasVisual, `slot '${e.id}' has no visual`).to.eq(true);
       }
     });

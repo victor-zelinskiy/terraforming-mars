@@ -8,7 +8,7 @@ import {mount} from '@vue/test-utils';
 import {globalConfig} from '../../getLocalVue';
 import ConsolePlayedEventsPile from '@/client/components/console/played/ConsolePlayedEventsPile.vue';
 
-const BASE = {count: 1, focused: false, slotW: 120, cardH: 168};
+const BASE = {count: 1, slotW: 120, cardH: 168};
 
 function pile(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
   return mount(ConsolePlayedEventsPile as any, {...globalConfig, props: {...BASE, ...props}, attrs});
@@ -38,15 +38,14 @@ describe('ConsolePlayedEventsPile — the face-down events pile', () => {
     expect(backs(w)).to.deep.eq(['con-played__back--3', 'con-played__back--2', 'con-played__back--1']);
   });
 
-  it('focused, lifted out and reserved are classes of the slot and the pile — off by default', async () => {
+  it('lifted out and reserved are classes of the slot and the pile — off by default', async () => {
     const w = pile();
     const slot = w.find('.con-played__slot');
-    expect(slot.classes()).to.not.include('con-played__slot--focused');
     expect(slot.classes()).to.not.include('con-played__slot--events-out');
     expect(w.classes()).to.not.include('con-played__pile--reserved');
 
-    await w.setProps({focused: true, out: true, reserved: true});
-    expect(slot.classes()).to.include.members(['con-played__slot--focused', 'con-played__slot--events-out']);
+    await w.setProps({out: true, reserved: true});
+    expect(slot.classes()).to.include('con-played__slot--events-out');
     expect(w.classes()).to.include('con-played__pile--reserved');
   });
 

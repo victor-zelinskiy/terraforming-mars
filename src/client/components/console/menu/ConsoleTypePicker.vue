@@ -21,7 +21,6 @@
           <span class="cm-type__desc">{{ $t(opt.descKey) }}</span>
           <span v-if="opt.noteKey !== undefined" class="cm-type__note">{{ $t(opt.noteKey) }}</span>
           <span v-if="!opt.enabled && opt.disabledReasonKey !== undefined" class="cm-type__blocked">{{ $t(opt.disabledReasonKey) }}</span>
-          <span v-else-if="opt.warnKey !== undefined" class="cm-type__warn">{{ $t(opt.warnKey) }}</span>
         </button>
       </div>
       <div class="cm-overlay__foot">

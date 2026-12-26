@@ -6,9 +6,6 @@
          'con-parl__voting--lit': flow.stage === 'sitting' && (sittingStage === 'renewal' || sittingStage === 'results'),
        }"
        data-parl-voting>
-    <div class="con-parl__voting-head" data-parl-recede>
-      <span class="con-parl__kicker">{{ $t('Voting') }}</span>
-    </div>
     <div class="con-parl__slots">
       <div v-for="(slot, i) in shownSlots" :key="slot.instance" class="con-parl__slot-home" :class="{'con-parl__slot-home--vacated': homeEmptied(slot)}" :data-home="slot.instance" :data-parl-slot-vacated="homeEmptied(slot) ? '' : undefined" data-parl-body-item>
         <!-- A HELD slot whose card has LEFT — for the government (v2), or for the discard at the renewal («departed»):

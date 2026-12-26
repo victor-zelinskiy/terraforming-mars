@@ -171,12 +171,11 @@ export type StartSceneCommandState = {
    */
   tenderSheet?: {verb: string, enabled: boolean, tag: boolean, pickLabel: string, pickEnabled: boolean},
   /**
-   * …or a tender's MODE stands on its page (§16.3 · §19): a CONFIRM (A executes the previewed effect, B cancels), an
-   * EXCHANGE (A marks / unmarks the focused card, RT exchanges, B cancels — nothing sent), the REQUEST (A names a tag,
-   * RT asks) or the RESTRUCTURING (one row — A takes one lineage corporation out / one candidate in, RT resolves a
+   * …or a tender's MODE stands on its page (§16.3 · §19): an EXCHANGE (A marks / unmarks the focused card, RT
+   * exchanges, B cancels — nothing sent) or the RESTRUCTURING (one row — A takes one lineage corporation out / one candidate in, RT resolves a
    * whole lineage: the swap or the lineage kept; no decline — B only folds the workspace).
    */
-  tenderMode?: {kind: 'confirm' | 'review' | 'restructure' | 'tag', commitLabel: string, canCommit: boolean, pickLabel: string, pickEnabled: boolean},
+  tenderMode?: {kind: 'review' | 'restructure', commitLabel: string, canCommit: boolean, pickLabel: string, pickEnabled: boolean},
   /**
    * The press on the focused item WOULD BE REFUSED right now (`startPressRefusal` over the live signals) — the bar
    * dims A and names the wait, so a press that does nothing is never advertised.
@@ -237,14 +236,6 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
         {control: 'back', label: 'Back'},
       ];
     }
-    // A CONFIRM mode: the tender's effect is previewed on its page — A executes it, B cancels with nothing sent.
-    if (s.tenderMode !== undefined && s.tenderMode.kind === 'confirm') {
-      return [
-        {control: 'confirm', label: s.tenderMode.commitLabel, enabled: s.tenderMode.canCommit, highlight: s.tenderMode.canCommit},
-        {control: 'secondary', label: 'Inspect'},
-        {control: 'back', label: 'Cancel the tender'},
-      ];
-    }
     // A tender's MODE on a deal step owns the bar: A the pick, RT the one commit, B (and LT for the restructuring)
     // the way out with nothing applied.
     if (s.tenderMode !== undefined) {
@@ -254,8 +245,8 @@ export function startSceneCommands(s: StartSceneCommandState): Array<StartComman
       ];
       mode.push({control: 'secondary', label: 'Inspect'});
       // The RESTRUCTURING has no way back — its cards are drawn (the owner, 2026-11-09): B folds the workspace as on
-      // any page, the decision stays; the exchange and the request are previews, B cancels them.
-      mode.push({control: 'back', label: s.tenderMode.kind === 'restructure' ? 'Minimize' : s.tenderMode.kind === 'tag' ? 'Cancel the request' : 'Cancel the exchange'});
+      // any page, the decision stays; the exchange is a preview, B cancels it.
+      mode.push({control: 'back', label: s.tenderMode.kind === 'restructure' ? 'Minimize' : 'Cancel the exchange'});
       return mode;
     }
     if (s.awaiting) {

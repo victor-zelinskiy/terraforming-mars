@@ -43,7 +43,6 @@
               <span class="con-quick__slot-icon" aria-hidden="true">
                 <BarButtonIcon v-if="entry.barIcon !== undefined" :name="entry.barIcon" />
                 <i v-else-if="entry.iconClass !== undefined" :class="entry.iconClass"></i>
-                <span v-else-if="entry.glyph !== undefined" class="con-quick__slot-glyph">{{ entry.glyph }}</span>
               </span>
               <span class="con-quick__slot-label">{{ $t(entry.label) }}</span>
               <span v-if="entry.meta !== undefined && entry.available && entry.futile === undefined" class="con-quick__slot-meta">{{ entry.meta }}</span>

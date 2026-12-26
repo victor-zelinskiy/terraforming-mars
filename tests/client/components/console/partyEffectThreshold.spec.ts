@@ -184,7 +184,7 @@ describe('ConsolePartyPlaque — the places under the lowered law', () => {
     const all = block.findAll('.con-pseal__place');
     return {
       live: block.attributes('data-pseal-places'),
-      count: block.find('.con-pseal__places-count').text(),
+      count: block.attributes('data-pseal-count'),
       places: all.length,
       on: all.filter((p) => p.classes().includes('con-pseal__place--on')).map((p) => Number(p.attributes('data-pseal-place'))),
       void: all.filter((p) => p.classes().includes('con-pseal__place--void')).map((p) => Number(p.attributes('data-pseal-place'))),
@@ -215,7 +215,7 @@ describe('ConsolePartyPlaque — the places under the lowered law', () => {
     await w.setProps({state: state({kind: 'delegates', label: 'Your effect · 1 delegate', tone: 'mint', held: true, delegates: 1, effectDelegates: 1})});
     expect(w.find('.con-pseal__state-text').text()).to.eq('Your effect');
     expect(w.find('.con-pseal__state-text--held').exists(), 'the entry class — the word arrived on a standing tile').is.true;
-    expect(w.find('.con-pseal__places-count').text()).to.eq('1/1');
+    expect(w.find('.con-pseal__places').attributes('data-pseal-count')).to.eq('1/1');
     expect(w.findAll('.con-pseal__place--on').length).to.eq(1);
   });
 

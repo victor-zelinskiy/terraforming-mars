@@ -40,8 +40,6 @@ export type QuickEntry = {
   barIcon?: string,
   /** … or a resource/std icon class … */
   iconClass?: string,
-  /** … or a plain text glyph fallback. */
-  glyph?: string,
   /** Availability count (playable cards / available actions). */
   badge?: number,
   /**

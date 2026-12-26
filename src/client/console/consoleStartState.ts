@@ -26,8 +26,7 @@ import {reactive} from 'vue';
 import * as constants from '@/common/constants';
 import {CAMPAIGN_MERGE_COST, campaignDeploymentLosses, campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
 import {CardName} from '@/common/cards/CardName';
-import {startingHandCardPrice, TenderId} from '@/common/campaign/tenders';
-import {Tag} from '@/common/cards/Tag';
+import {startingHandCardPrice} from '@/common/campaign/tenders';
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
 import {PlayerInputModel, SelectCardModel, SelectInitialCardsModel} from '@/common/models/PlayerInputModel';
@@ -60,19 +59,14 @@ export type StartWizardStep = {
 };
 
 /**
- * CAMPAIGN «ТЕНДЕРЫ» — a tender's MODE standing on the page it changes (§16.3 · §19): a CONFIRM shows a one-press
- * tender's effect on the page before A executes it; the EXCHANGE marks the cards to return on the prelude / project
- * step's own strip; the RESTRUCTURING picks a dealt candidate and the lineage corporation it replaces over any page; the
- * REQUEST names a tag on the project step. Module state: the scene may re-mount under the mode (a defer / a restore).
+ * CAMPAIGN «ТЕНДЕРЫ» — a tender's MODE standing on the page it changes (§16.3 · §19): the EXCHANGE marks the cards to
+ * return on the prelude / project step's own strip; the RESTRUCTURING picks a dealt candidate and the lineage corporation
+ * it replaces over any page. (A one-press tender and the request's tag are the activation sheet's, §20.) Module state: the scene may re-mount under the mode (a defer / a restore).
  */
 export type StartTenderMode =
-  /** A one-press tender («Открытый конкурс», «Широкий портфель», «Субсидия», an «Авантюра») previewed on its page. */
-  | {kind: 'confirm', instance: string, id: TenderId}
   /** «Замена»: the dealt cards marked to go back to the deck (as many fresh ones take their places). */
   | {kind: 'review', instance: string, pool: 'prelude' | 'projects', release: ReadonlyArray<CardName>}
-  | {kind: 'restructure', instance: string, offer: ReadonlyArray<CardName>, take?: CardName, replace?: CardName}
-  /** «Целевой запрос» on the project step: the tag the three requested cards will carry. */
-  | {kind: 'tag', instance: string, tag?: Tag};
+  | {kind: 'restructure', instance: string, offer: ReadonlyArray<CardName>, take?: CardName, replace?: CardName};
 
 /**
  * The Game Start Workspace's FLOW STATE — the one motion director's phase.

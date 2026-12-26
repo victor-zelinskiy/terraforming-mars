@@ -664,7 +664,6 @@
         transition+: background-color calc(220ms * var(--motion-scale, 1)) @con-ease-standard;
         &--focus { .con-cursor-on(); }
     }
-    &__voting-head { display: flex; align-items: center; gap: .8rem; flex-shrink: 0; min-width: 0; min-height: 1rem; .con-parl__kicker { white-space: nowrap; } }
     &__slots {
         flex: 1;
         min-height: 0;
@@ -1795,7 +1794,6 @@ html.con-profile-handheld .con-parl {
     &__kicker { font-size: .6rem; letter-spacing: .08em; }
     &__quest-head { gap: .3rem; }
     &__voting { padding: .4rem .5rem .35rem; gap: .25rem; }
-    &__voting-head { min-height: .9rem; }
     &__slots { gap: .4rem; }
     &__slot { padding: .3rem .35rem; row-gap: .2rem; }
     &__slot-empty { padding: .3rem .35rem; row-gap: .2rem; }
@@ -1837,7 +1835,6 @@ html.con-profile-handheld .con-parl {
         .con-pseal__state { font-size: .48rem; height: 1.3rem; }
         .con-pseal__state-text { font-size: .46rem; }
         .con-pseal__place { width: .6rem; height: .6rem; }
-        .con-pseal__places-count { font-size: .52rem; }
         .con-pseal__support-place { width: .74rem; height: .9rem; --pd-host: .9rem; }
         /* …the ruler keeps its old state line (.54rem here — the Deck's state row is 1.3rem): the 18 px figure rises from
            that floor (the ruler's state is `overflow: visible`; an upward rise never grows the plaque). */
@@ -1852,7 +1849,6 @@ html.con-profile-handheld .con-parl {
     &__step-res { &--tr { width: .84rem; height: .62rem; } &--card { width: .66rem; height: .94rem; } }
     &__step--next .con-parl__step-node::after { inset: -.18rem; }
     &__reward-step .con-parl__step-level, &__reward-step .con-parl__step-res { width: 1rem; height: 1rem; font-size: .62rem; }
-    .con-pseal__reason { font-size: .46rem; }
 }
 
 /* ── the TV ladder (10-foot): the same composition, couch type — nothing
@@ -1944,7 +1940,6 @@ html.con-profile-tv .con-parl {
     &__step-level { font-size: 1rem; min-width: .95rem; height: .95rem; box-shadow: inset 0 0 0 .08rem fade(@con-parl-gold, 85%); right: -.12rem; bottom: -.14rem; }
     &__step-res { &--tr { width: 1.4rem; height: 1.05rem; } &--card { width: 1.08rem; height: 1.54rem; } &--inf { width: 1.3rem; height: 1.3rem; } }
     &__reward-step .con-parl__step-level, &__reward-step .con-parl__step-res { width: 1.42rem; height: 1.42rem; font-size: .9rem; }
-    .con-pseal__reason { font-size: .8rem; }
     /* Couch type at the .8rem floor: the name tighter, the foot may take a second line — nothing is cut. */
     &__party > .con-pseal { padding-left: .4rem; padding-right: .4rem; column-gap: .35rem; }
     .con-pseal__name { font-size: .8rem; letter-spacing: 0; }
@@ -1954,7 +1949,6 @@ html.con-profile-tv .con-parl {
     .con-pseal--tile .con-pseal__seal { width: var(--con-pseal-tile-seal, 3rem); height: var(--con-pseal-tile-seal, 3rem); }
     .con-pseal__state { font-size: .8rem; height: 1.8rem; align-items: center; }
     .con-pseal__state-text { white-space: normal; line-height: 1.15; font-size: .8rem; }
-    .con-pseal__places-count { font-size: .8rem; }
     .con-pseal__action { width: 1.3rem; height: 1.3rem; font-size: .84rem; }
     .con-pseal--hero .con-pseal__name { font-size: 1.05rem; }
     .con-pseal--hero .con-pseal__seal { width: 4.8rem; height: 4.8rem; }

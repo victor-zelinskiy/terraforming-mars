@@ -7,7 +7,7 @@
             'con-colonies__fleetchip--none': chip.free === 0,
           }">
       <span class="con-colonies__fleetchip-name">{{ chip.name }}</span>
-      <span v-if="chip.total <= 6" class="con-colonies__fleetdock"
+      <span class="con-colonies__fleetdock"
             :class="['fleet-hue--' + chip.color, {'con-fleet-launching': launchingColor === chip.color}]"
             :aria-label="chip.free + '/' + chip.total">
         <span v-for="n in chip.total" :key="n"
@@ -23,9 +23,6 @@
           <ColonyFleetPad :color="chip.color" :occupied="n <= chip.free" />
         </span>
       </span>
-      <b v-else class="con-colonies__fleetchip-count">
-        <ColonyFleetIcon :color="chip.color" :free="chip.free > 0" />{{ chip.free }}/{{ chip.total }}
-      </b>
     </span>
   </div>
 </template>

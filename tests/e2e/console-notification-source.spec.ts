@@ -195,7 +195,6 @@ function readStandingCard(sel: string): StandingCard | null {
       type: all('.con-notif__type'),
       typeCard: all('.con-notif__type-card'),
       actor: all('.con-notif__actor'),
-      meta: all('.con-notif__meta'),
       band: all('.con-notif__you'),
       bandSign: all('.con-notif__you-sign'),
       bandChips: all('.con-notif__you-chips .con-notif__chip'),

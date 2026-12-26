@@ -401,26 +401,6 @@ describe('ConsoleCardActions — the browse ⇄ ACTION FOCUS flow', () => {
     resetConsoleRepeatPickUi();
   });
 
-  it('the player-context chip renders ONLY for a foreign entry (contextPlayer) — your own visit has no name tag', async () => {
-    const w = factory();
-    await settle(w);
-    expect(w.find('.con-cardactions__player').exists()).to.eq(false);
-    w.unmount();
-
-    const w2 = mount(ConsoleCardActions, {
-      ...globalConfig,
-      global: {...globalConfig.global, stubs: {'GamepadGlyph': GlyphStub}},
-      props: {playerView: playerView(), contextPlayer: {color: 'red', name: 'Rival'} as any},
-      attachTo: document.body,
-    });
-    await settle(w2);
-    const chip = w2.find('.con-cardactions__player');
-    expect(chip.exists()).to.eq(true);
-    expect(chip.text()).to.contain('Rival');
-    expect(chip.classes()).to.contain('player_bg_color_red');
-    w2.unmount();
-  });
-
   it('a filter change that removes the focused tile lands the cursor on the NEAREST surviving position, never back at the top', async () => {
     // Three action sources: two activatable now, one already used this
     // generation (visible only under «Активация: все»).
