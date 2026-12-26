@@ -629,6 +629,10 @@ describe('ConsoleActionComposer — premium render', () => {
     // silently falls back to a literal and the selection reflow returns.
     expect(w.find('.con-ptsel').attributes('style') ?? '',
       'the solved cell width must reach the CSS bound').to.include('--con-ptsel-slot-w');
+    // …and its column is as wide as the plate (Thermophiles' lone target stood 104 px past the column of a solved card, 2026-12-26).
+    const px = (style: string | undefined, name: string) => Number(new RegExp(`${name}:\\s*([0-9.]+)px`).exec(style ?? '')?.[1]);
+    expect(px(w.find('.con-ptsel__section').attributes('style'), 'width'), 'the column of the proxy')
+      .to.be.at.least(px(w.find('.con-ptsel').attributes('style'), '--con-ptsel-self-w'));
     w.unmount();
   });
 
