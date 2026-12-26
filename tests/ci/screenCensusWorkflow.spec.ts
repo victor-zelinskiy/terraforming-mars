@@ -42,7 +42,7 @@ describe('the screen census workflow', () => {
     const at = workflow.indexOf('\n  gallery:\n    name:');
     const gallery = workflow.slice(at, workflow.indexOf('\n  stand:\n', at));
     expect(at, 'the job').to.be.greaterThan(0);
-    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' || inputs.gallery == \'questions\' }}')
+    expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' || inputs.gallery == \'questions\' || inputs.gallery == \'presses\' }}')
       .and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
     const parts = /part: \$\{\{ .* \|\| '\[([\d, ]+)\]'\) \}\}/.exec(gallery)![1].split(',').length;
     expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/\${{ inputs.gallery == 'sample' && '${parts * 7}' || '${parts}' }}`);
@@ -53,11 +53,13 @@ describe('the screen census workflow', () => {
     expect(readFileSync('tests/e2e/console-fixture-gallery.spec.ts', 'utf8'), 'the suite carries no test of it').to.match(/^if \(ENABLED\) \{$/m);
   });
 
-  it('the gallery of the QUESTIONS: the atlas of fresh games, its own server behind the page, the same six parts — and no test of it in the suite', () => {
-    const at = workflow.indexOf('if [ "$TM_E2E_GALLERY_WALK" = \'questions\' ]; then');
-    const walk = workflow.slice(at, workflow.indexOf('\n          fi\n', at));
+  it('the gallery of the QUESTIONS, and of the PRESSES: the atlas of fresh games, its own server behind the page, the same six parts — and no test of it in the suite', () => {
+    const at = workflow.indexOf('if [ "$TM_E2E_GALLERY_WALK" = \'questions\' ] || [ "$TM_E2E_GALLERY_WALK" = \'presses\' ]; then');
+    const walk = workflow.slice(at, workflow.indexOf('\n            exit $?\n          fi\n', at));
     expect(at, 'the walk').to.be.greaterThan(0);
-    expect(walk).to.contain('npx tsx tests/fuzz/atlasServer.ts --games 900 --notices 80 --from "$((5000000 + 1000 * RUN))"').and.to.contain('TM_E2E_SHARED_SERVER=1');
+    expect(walk).to.contain('npx tsx tests/fuzz/atlasServer.ts $ATLAS_OF --from "$((5000000 + 1000 * RUN))"').and.to.contain('TM_E2E_SHARED_SERVER=1');
+    expect(walk, 'the questions and the notices').to.contain('ATLAS_OF=\'--games 900 --notices 80\'');
+    expect(walk, 'the sheets a turn opens').to.contain('= \'presses\' ]; then ATLAS_OF=\'--games 0 --presses 160\'; fi');
     expect(walk, 'every part').to.contain('TM_E2E_GALLERY_PART="$PART/6"');
     // (Playwright empties `test-results` as it starts: what it is to read stands elsewhere.)
     expect(walk, 'the atlas stands outside the results').to.contain('TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json"');
@@ -65,7 +67,7 @@ describe('the screen census workflow', () => {
   });
 
   it('questions asked by NUMBER: the atlas of the run that named them, on one machine — and the spec opens those alone', () => {
-    expect(workflow).to.contain('part: ${{ fromJSON(inputs.gallery == \'questions\' && inputs.tables != \'\' && \'[1]\' ||');
+    expect(workflow).to.contain('part: ${{ fromJSON((inputs.gallery == \'questions\' || inputs.gallery == \'presses\') && inputs.tables != \'\' && \'[1]\' ||');
     expect(workflow, '`59: 22 422` — the run, then its questions')
       .to.contain('case "$TM_E2E_GALLERY_TABLES" in *:*) RUN="${TM_E2E_GALLERY_TABLES%%:*}"; export TM_E2E_GALLERY_TABLES="${TM_E2E_GALLERY_TABLES#*:}";; esac');
     expect(workflow.indexOf('case "$TM_E2E_GALLERY_TABLES"'), 'before the atlas is made').to.be.lessThan(workflow.indexOf('--from "$((5000000 + 1000 * RUN))"'));

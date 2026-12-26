@@ -71,8 +71,8 @@ export function questionKind(model: {type: string, title?: unknown}): string {
   return `${model.type}${skeleton(model, model.type === 'or' || model.type === 'and' ? 4 : 2)}`;
 }
 
-/** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked. */
-export type AtlasPage = {kind: string, seed: number, step: number, seat: string};
+/** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked — and, for a sheet the seat opens itself (`pressAtlas.ts`), its card. */
+export type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string};
 
 /** The table of an atlas's seed — the product's own (`fuzzConfig`, space 2). */
 export function atlasConfig(seed: number): FuzzConfig {
