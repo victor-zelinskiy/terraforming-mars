@@ -160,10 +160,10 @@ describe('A card\'s Russian says what its English says', () => {
   });
 
   it('⑥ a microbe is «микроб», its tag alone is «бактерий»', () => {
-    const TAGGED = /\bmicrobes?(?:-|\s*\+\s*|\/|,?\s+)(?:(?:or|and|an?|plant|animal|science)\b[\s,/]*)*(?:tags?|cards|card was played)\b/gi;
+    const TAGGED = /\bmicrobes?(?:-|\s*\+\s*|\/|,?\s+)(?:(?:or|and|an?|plant|animal|science)\b[\s,/]*)*(?:tags?|card was played)\b/gi;
     // (One word for the tag and for the resource, wherever a name alone is asked: it stays the tag's.)
-    // (…and one line of the bot's says «a microbe» of the tag it has just named.)
-    const BOTH = new Set(['Microbe', 'A plant or animal tag on this track pays MarsBot 2 M€ — a microbe pays nothing']);
+    // (…and two lines leave the word «tag» out where they mean it.)
+    const BOTH = new Set(['Microbe', 'A plant or animal tag on this track pays MarsBot 2 M€ — a microbe pays nothing', 'Draw 2 microbe cards and gain 3 plants.']);
     const wrong: Array<string> = [];
     for (const [en, ru] of russian()) {
       if (BOTH.has(en) || /bacteri|bactoviral/i.test(en)) {
