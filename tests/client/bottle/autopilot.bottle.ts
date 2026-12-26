@@ -17,7 +17,8 @@
  *   name in the seeds: `<name>:<n>`, default `ap0`) · TM_BOTTLE_AUTOPILOT_PRESSES (the cap, default 4000) ·
  *   TM_BOTTLE_AUTOPILOT_LAYOUT (`synthetic` — measured ends are non-empty; default `none`: jsdom's 0×0, the border the gate is measured on) ·
  *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: at most every n-th
- *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet, and every fourth of the page's other requests — the roads that begin on the turn's own menu, which the census
+ *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet, and every fourth of the page's other requests) ·
+ *   TM_BOTTLE_AUTOPILOT_BLIND (a fault: every preview of the whole game fails this way — the roads that begin on the turn's own menu, which the census
  *   of the faults, over single questions, never walks).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
@@ -303,7 +304,9 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
-        const ofTheWeather = live.defects.filter((row) => (WEATHER > 0 || BLIND !== undefined) && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)));
+        const ofTheWeather = live.defects.filter((row) => (WEATHER > 0 || BLIND !== undefined) && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`) ||
+          // (With no preview to say it, what a card will ask is not known before the press: asked after it, as the server asks.)
+          (BLIND !== undefined && row.cls.startsWith('console-preselect/post-commit'))));
         weatherSaid = ofTheWeather.reduce((sum, row) => sum + row.count, 0);
         for (const defect of live.defects.filter((row) => !ofTheWeather.includes(row))) {
           records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));

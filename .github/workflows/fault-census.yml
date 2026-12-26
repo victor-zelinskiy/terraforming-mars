@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -102,10 +102,12 @@ jobs:
       - run: npm ci
       - run: npm run make:static
       - run: npm run make:cards
-      - name: Two whole games in a storm (part ${{ matrix.part }} of 4)
+      # (The fifth: a server that prices nothing. Every preview of the game is silent, and no question may stand on one.)
+      - name: Two whole games in a storm (part ${{ matrix.part }} of 5)
         env:
           TM_BOTTLE_AUTOPILOT: '1'
-          TM_BOTTLE_AUTOPILOT_WEATHER: '2'
+          TM_BOTTLE_AUTOPILOT_WEATHER: ${{ matrix.part == 5 && '0' || '2' }}
+          TM_BOTTLE_AUTOPILOT_BLIND: ${{ matrix.part == 5 && 'silent' || '' }}
           TM_BOTTLE_AUTOPILOT_NAME: storm
           TM_BOTTLE_AUTOPILOT_OUT: .e2e-remote/storm
           RUN: ${{ inputs.run || github.run_number }}
@@ -113,7 +115,7 @@ jobs:
           NODE_ENV: development
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
-          # (A range of its own: 7 000 000 + 10 × the run, two games a part. The verdict is the report's, over all eight.)
+          # (A range of its own: 7 000 000 + 10 × the run, two games a part. The verdict is the report's, over all ten.)
           FIRST=$((7000000 + 10 * RUN + 2 * (PART - 1)))
           TM_BOTTLE_AUTOPILOT_SEEDS="$FIRST-$((FIRST + 1))" node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts 2>&1 | tee storm.log | grep -E '· game |passing|failing|HARNESS' || true
       - name: Upload the games
@@ -155,7 +157,7 @@ jobs:
         if: ${{ !cancelled() && needs.storm.result != 'skipped' }}
         run: |
           mkdir -p storm ci-findings
-          node scripts/monkey-report.mjs storm --against tests/client/bottle/autopilotBaseline.json --out fault-storm.json --gate --expect 8 | tee fault-storm.txt
+          node scripts/monkey-report.mjs storm --against tests/client/bottle/autopilotBaseline.json --out fault-storm.json --gate --expect 10 | tee fault-storm.txt
           exit ${PIPESTATUS[0]}
       - name: The storm's findings
         if: ${{ !cancelled() && needs.storm.result != 'skipped' }}
