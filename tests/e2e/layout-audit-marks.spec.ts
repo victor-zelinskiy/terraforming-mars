@@ -207,3 +207,19 @@ test('a panel cut by its stage is named, though none of its words is — one tha
     `<div class="con-row-${n}" style="width: 400px; height: 140px; margin: 0 0 16px; background: rgb(16, 26, 39); box-shadow: inset 0 0 0 1px rgb(90, 120, 150); color: #fff"><p style="margin: 20px">Ряд ${n}</p></div>`).join('')}</div>
   </div></body></html>`), 'CONTROL — a row under the fold of a framed list').toEqual([]);
 });
+
+test('a plate of the flow that runs out of its frame below is named — one that fits, one that is pinned and one a list clips are not', async ({page}) => {
+  const kant = 'background: rgb(16, 26, 39); box-shadow: inset 0 0 0 1px rgb(90, 120, 150); color: #fff';
+  const frame = (second: string, body = '', height = 300): string => `<!doctype html><html><body style="margin: 0"><div class="con-frame" style="width: 600px; height: ${height}px; ${kant}">
+    <div class="con-body" style="${body}"><div class="con-row" style="height: 160px"></div><div class="con-verdict" style="width: 400px; height: 180px; ${kant}; ${second}"><p style="margin: 20px">Условие не выполнено</p></div></div>
+  </div></body></html>`;
+  const out = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return (read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`);
+  };
+  expect(await out(frame(''))).toEqual(['div.con-verdict ← div.con-frame']);
+  expect(await out(frame('', '', 360)), 'CONTROL — the frame holds it').toEqual([]);
+  expect(await out(frame('position: absolute; top: 160px')), 'CONTROL — placed there on purpose').toEqual([]);
+  expect(await out(frame('', 'height: 280px; overflow-y: auto')), 'CONTROL — a list scrolls to it').toEqual([]);
+});
