@@ -464,8 +464,6 @@
         --slot-crest-w: 0rem;
         &--winning { background: none; --slot-seam: rgba(255, 255, 255, 0); --slot-seam-w: 0rem; --slot-crest: rgba(230, 195, 74, 0); --slot-crest-w: 0rem; }
     }
-    /* The vote row's stand keeps the tab's room too (the vote sheet's own padding cascades before this one). */
-    &__vrow > &__slot { padding-top: 1.5rem; }
     /* THE BILL UNDER THE CURSOR wears the cursor on its CARD (the overview's slot never rings: one object, one cursor;
        the vote mode's selected slot keeps its own ring). */
     /* keep-px: the card box is the face's own px space (`zoom: --con-parl-card-zoom`) — its ring and crest are card px. */
@@ -1359,7 +1357,6 @@ html.con-profile-handheld .con-parl {
     &__inf-band-glyph { width: .6rem; height: .6rem; }
     &__inf-band-chip { padding: 0 .3rem 0 .25rem; gap: .15rem; }
     &__slot, &__slot-empty { padding-top: 1.3rem; row-gap: .3rem; }
-    &__vrow > .con-parl__slot { padding-top: 1.3rem; }
     /* THE DECK'S RAIL STANDS IN TWO FLOORS. Beside the tally the ribbon had 55 px of a 149 px stand: room for four
        figures of a dozen, for one owner's count of six — and no size a figure can be read at fits six counts there.
        So the count's medallion and the leader keep the upper floor, and the delegates take the lower one at the
@@ -1738,7 +1735,6 @@ html.con-profile-tv .con-parl-qd {
 .con-parl.con-parl--hall {
     .con-parl__vote { display: block; }
     .con-parl__vote--up { pointer-events: none; }
-    .con-parl__vrow { display: none; }
     .con-parl__vote .con-parl__info {
         position: absolute;
         left: var(--con-parl-pal-l, 0px);

@@ -29,16 +29,8 @@ const DelegateStub = defineComponent({
 });
 /** The lazy premium face (`asyncComponents`) answers to the wrapper's name — RECIPES § 3. */
 const FaceStub = defineComponent({name: 'VaporAsyncComponentWrapper', render: () => h('i', {class: 'face-stub'})});
-/** The teleport, standing its content in place (the slots are carried into the vote row only while the vote mode is up). */
-const TeleportStub = defineComponent({
-  name: 'ConsoleTeleport',
-  props: {to: String, disabled: Boolean, defer: Boolean},
-  render() {
-    return h('div', {class: 'teleport-stub'}, this.$slots.default?.());
-  },
-});
 
-const stubs = {PlayerDelegate: DelegateStub, VaporAsyncComponentWrapper: FaceStub, ConsoleTeleport: TeleportStub};
+const stubs = {PlayerDelegate: DelegateStub, VaporAsyncComponentWrapper: FaceStub};
 
 const GREENS: ReduxParty = PartyName.GREENS;
 const REDS: ReduxParty = PartyName.REDS;
@@ -81,7 +73,6 @@ describe('ConsoleParliamentVotingArea — the voting area tier', () => {
     // The template STARTS WITH ITS ROOT (its opening comment lives in the script now).
     expect((w.element as Element).tagName).to.eq('DIV');
     expect(w.classes()).to.include.members(['con-parl__voting', 'con-parl__voting--focus']);
-    expect(w.classes()).to.not.include('con-parl__voting--carried');
     expect(w.classes()).to.not.include('con-parl__voting--selecting');
     expect(w.attributes('data-parl-voting')).to.not.eq(undefined);
     expect(w.find('.con-parl__kicker').text()).to.eq($t('Voting'));
@@ -100,10 +91,8 @@ describe('ConsoleParliamentVotingArea — the voting area tier', () => {
     expect(slots[0].find('.con-parl__slot-win').attributes('data-hint')).to.eq($t('Leading the vote'));
     expect(slots[1].find('.con-parl__slot-win').exists()).to.eq(false);
 
-    // Each bill is ONE instance behind the teleport that carries it into the vote row — in place while no vote stands.
-    const carried = w.findAllComponents(TeleportStub);
-    expect(carried.map((t) => t.props('to'))).to.deep.eq(['[data-parl-vrow]', '[data-parl-vrow]']);
-    expect(carried.every((t) => t.props('disabled') === true && t.props('defer') === true)).to.eq(true);
+    // Each bill lies in its home: the vote is taken where it lies, nothing carries it away.
+    expect(w.findAll('.con-parl__slot-home > .con-parl__slot').length).to.eq(2);
 
     const empty = w.findAll('.con-parl__slot-home--empty');
     expect(empty.length, 'three places, two bills').to.eq(1);

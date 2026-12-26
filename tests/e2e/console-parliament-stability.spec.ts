@@ -165,7 +165,7 @@ for (const preset of PARLIAMENT_PRESETS) {
       await focusParliamentZone(page, 'voting');
       expect(await pressUntil(page, 'Enter', async () => await page.locator('.con-parl__vote.con-parl__vote--up').count() > 0, {tries: 4, settleMs: 1200}), 'the vote mode opens').toBe(true);
       await settle(page, {timeoutMs: 15_000});
-      const blocks = ['.con-parl__vote', '.con-parl__vrow', '.con-parl__info', '.con-parl__info-res', '.con-parl__info-vote', '.con-parl__info-main', '.con-parl__info-own', '.con-parl__cta'];
+      const blocks = ['.con-parl__vote', '.con-parl__info', '.con-parl__info-res', '.con-parl__info-vote', '.con-parl__info-main', '.con-parl__info-own', '.con-parl__cta'];
       // Every read at REST (`readSettled` — two equal reads a frame apart): the base and each step's read alike.
       const snap = () => readSettled(page, () => page.evaluate((sel) => {
         const out: Record<string, {x: number, y: number, w: number, h: number}> = {};

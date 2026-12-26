@@ -97,7 +97,7 @@ MarsBot — вне итерации. Документ фиксирует **на�
 | Стили | `styles/console_parliament.less`: токены `--con-parl-bench-h / -info-h / -mid-h / -agenda-h`, `--con-parl-info-mech-zoom / -formula-zoom`, лестницы `html.con-profile-handheld` / `html.con-profile-tv` |
 | Локализация | `locales/ru/parliament.json` (ключи режима: «Your delegates», «free delegate», «spent this generation», «If the resolution is enacted», «Party effect for you», «wins the tie: closer to the government», …) |
 
-Селекторы для драйверов: `.con-parl__vote.con-parl__vote--up`, `.con-parl__vrow .con-parl__slot`, `.con-parl__slot--selected`,
+Селекторы для драйверов: `.con-parl__vote.con-parl__vote--up`, `.con-parl__slot-home > .con-parl__slot`, `.con-parl__slot--selected`,
 `[data-parl-vote-card]`, `[data-parl-vote-surface]`, `[data-parl-vote-body]`, `[data-parl-vote-source]`, `[data-parl-vote-place]`,
 `[data-parl-fact="votes|mine|lead|win|access"]`, `[data-parl-info="own|party|quest"]`, `[data-parl-bench]`,
 `[data-parl-lobby-cube]`, `[data-parl-reserve-cube]`, `[data-parl-bench-hint].con-parl__bench-hint--warn`, `.con-parl__flight`,
