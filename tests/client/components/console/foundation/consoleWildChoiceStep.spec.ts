@@ -70,7 +70,7 @@ function reading(text: string): string {
 describe('ConsoleWildChoiceStep — one inner step for «a standard resource OR a resource on a card»', () => {
   it('the Venus host: the OR with its answer, the candidates with «current → resulting», the dial grid and what is left', () => {
     const w = step({
-      spec: venusSpec(),
+      spec: venusSpec({nestedPick: true}),
       parts: {wild: {wild: 'onCard', card: CardName.AERIAL_MAPPERS}, spread: {megacredits: 1}},
       focus: {zone: 'lane', index: 0},
       head: {title: 'Venus bonus', reading: '16 % → 30 %'},
@@ -105,16 +105,12 @@ describe('ConsoleWildChoiceStep — one inner step for «a standard resource OR 
     expect(plates[1].findAll('.con-wildstep__mosaic-tile'), 'the six a standard resource may become').to.have.length(WILD_LANES.length);
     expect(w.find('[data-wild-or] .con-wildstep__zone-title').text()).to.eq($t('Final step · 30 %'));
 
-    // The candidates: the chosen one marked, each «current → resulting», the VP line only where the +1 moves it.
+    // The door with its answer: the chosen card, its «current → resulting» and the VP the +1 moves (the picking itself is the door's own level).
     const cards = w.findAll('[data-wild-card]');
-    expect(cards.map((c) => c.attributes('data-wild-card'))).to.deep.eq([...HOLDERS]);
-    expect(cards.map((c) => c.attributes('data-chosen'))).to.deep.eq([undefined, '']);
-    expect(cards.map((c) => c.attributes('data-venus-card'))).to.deep.eq([...HOLDERS]);
-    expect(cards.map((c) => reading(c.find('.con-wildstep__card-count').text()))).to.deep.eq(['2→3', '0→1']);
-    expect(cards.map((c) => c.find('[data-wild-card-vp]').exists())).to.deep.eq([false, true]);
-    expect(reading(cards[1].find('[data-wild-card-vp]').text())).to.eq(reading(`${$t('VP')} 1 → 2`));
-    expect(w.findAllComponents(FaceStub).map((f) => f.props('name')), 'a face per candidate, handed its live model').to.deep.eq([...HOLDERS]);
-    expect(w.findAllComponents(FaceStub)[0].props('card')).to.deep.eq({name: CardName.DIRIGIBLES, resources: 2});
+    expect(cards.map((c) => c.attributes('data-wild-card'))).to.deep.eq([CardName.AERIAL_MAPPERS]);
+    expect(cards.map((c) => reading(c.find('.con-wildstep__card-count').text()))).to.deep.eq(['0→1']);
+    expect(reading(cards[0].find('[data-wild-card-vp]').text())).to.eq(reading(`${$t('VP')} 1 → 2`));
+    expect(w.findAllComponents(FaceStub).map((f) => f.props('name')), 'the chosen card\'s face').to.deep.eq([CardName.AERIAL_MAPPERS]);
 
     // The standard resources: the fixed grid in the lanes' order, a dial — the bumpers and the pour on its head.
     const spread = w.find('[data-wild-spread]');
@@ -130,7 +126,7 @@ describe('ConsoleWildChoiceStep — one inner step for «a standard resource OR 
     expect(lanes[0].find('.con-wildstep__lane-name').text()).to.eq($t('M€'));
     // (The stock is what the price LEFT: the lane promises its step, never a «now» the rail does not read.)
     expect(lanes[0].find('.con-wildstep__lane-count').attributes()).to.include({'data-chip-pool': 'stock/megacredits', 'data-chip-step': '1'}).and.to.not.have.property('data-chip-now');
-    expect(w.findAllComponents(GlyphStub).map((g) => g.props('control')), 'the only glyphs of this shape are the dial\'s own').to.deep.eq(['bumperL', 'bumperR', 'triggerR']);
+    expect(w.findAllComponents(GlyphStub).map((g) => g.props('control')), 'the door\'s verb and the dial\'s own').to.deep.eq(['confirm', 'bumperL', 'bumperR', 'triggerR']);
     expect(spread.findAll('[data-wild-dial-hint] .glyph-stub')).to.have.length(3);
     expect(spread.findAll('.con-wildstep__pill--off'), 'a unit to take back and a unit to lay — no pill is at its limit').to.have.length(0);
     expect(reading(w.find('[data-lanes-status]').text())).to.eq(reading(`${$t('Left')}: 1`));

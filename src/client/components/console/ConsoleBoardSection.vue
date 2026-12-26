@@ -1922,7 +1922,7 @@ watch(() => selectedSpaceId.value, (now: string | undefined, before: string | un
   applySpotlight(before, now);
   if (now !== undefined) {
     // The facts are warmed whatever the mode; the cell's marker lights only while the cursor is SEEN.
-    hoverBoardCell(now as SpaceId, undefined, {quiet: !cursorShown.value});
+    hoverBoardCell(now as SpaceId, {quiet: !cursorShown.value});
   }
   // A step clears the PREVIOUS cell's relation marks in the same press —
   // the new cell's marks arrive with its preview (the watcher below), so

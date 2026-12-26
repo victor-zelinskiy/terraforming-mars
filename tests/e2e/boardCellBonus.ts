@@ -5,7 +5,7 @@
  * `handleSectionConfirm` is where the card-bonus cover ARMS at submit.
  */
 import {expect, Page, APIRequestContext} from './consoleTest';
-import {createGameWithCards, fetchPlayerModel, press, soloGameConfig} from './consoleStart';
+import {createGameWithCards, fetchPlayerModel, press, pressUntil, pressUntilGone, soloGameConfig} from './consoleStart';
 
 /** STEEL + DRAW_CARD — the single-card + resource cell (y=4, 8th space). */
 export const STEEL_CARD_CELL = '36';
@@ -97,4 +97,16 @@ export async function openConvertPlants(page: Page): Promise<void> {
   await press(page, 'ArrowLeft', 2600);
   await expect(page.locator('.con-context__task-kicker'),
     'the convert-plants placement never opened').toHaveCount(1, {timeout: 20_000});
+}
+
+/** L3 → the board inspection, the pad's cursor on `cell`: the dossier (`.con-context`) is where the console says what a square is. */
+export async function inspectCell(page: Page, cell: string): Promise<void> {
+  const inspecting = page.locator('.con-board--inspecting');
+  expect(await pressUntil(page, 'KeyC', async () => await inspecting.count() > 0, {tries: 3, settleMs: 900}), 'L3 opens the board inspection').toBe(true);
+  expect(await walkBoardCursorTo(page, cell), `the cursor reaches the cell ${cell}`).toBe(true);
+}
+
+/** B → out of the inspection. */
+export async function leaveInspection(page: Page): Promise<void> {
+  expect(await pressUntilGone(page, 'Escape', '.con-board--inspecting', {tries: 3, settleMs: 900}), 'B leaves the inspection').toBe(true);
 }

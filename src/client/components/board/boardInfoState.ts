@@ -19,8 +19,8 @@ import {consoleSessionScope} from '@/client/console/session/consoleSession';
 /**
  * Module-level reactive store for the premium BoardInformation hover inspector.
  * Survives PlayerHome's `:key` remount (like `journalState`). The board-hover
- * delegate (`Board.vue`) writes the hovered cell; `BoardCellInfoPopover.vue`
- * reads the fetched facts. A short debounce + a per-(color,space) cache keep the
+ * delegate (`Board.vue`) and the console's cursor write the hovered cell; the console's
+ * cell dossier reads the fetched facts. A short debounce + a per-(color,space) cache keep the
  * bounded `/api/game/board-cell-preview` calls light. No-op under JSDOM / before
  * configuration (`cfg.participantId` unset) so tests don't hit the network.
  */
@@ -36,13 +36,6 @@ type State = {
   spaceId: SpaceId | undefined;
   info: BoardCellInfo | undefined;
   loading: boolean;
-  // BRD-3 (docs/PERFORMANCE_AUDIT.md): the hovered cell's bounding rect captured at
-  // hover-ENTER (the delegate already holds the element), so the popover reads a
-  // stored rect instead of running a `querySelector` + layout-forcing
-  // `getBoundingClientRect` inside its position computed. undefined when the
-  // caller didn't supply one (e.g. the `i` badge) → the popover falls back to
-  // the query.
-  cellRect: DOMRect | undefined;
   /**
    * The hovered cell was written by an INVISIBLE cursor — the console board's selection while neither an inspection
    * nor a placement is live (it seeds on the centre at boot and warms the cell's facts so the inspection opens with
@@ -56,7 +49,6 @@ export const boardInfoState: State = reactive({
   spaceId: undefined,
   info: undefined,
   loading: false,
-  cellRect: undefined,
   quiet: false,
   cfg: {participantId: undefined, color: undefined, boardName: undefined, players: []},
 });
@@ -177,9 +169,8 @@ function buildUrl(spaceId: SpaceId, kind?: BoardPlacementKind, cleared = false, 
   return `${apiUrl(paths.API_GAME_BOARD_CELL_PREVIEW)}?${params.toString()}`;
 }
 
-export function hoverBoardCell(spaceId: SpaceId, rect?: DOMRect, opts?: {quiet?: boolean}): void {
+export function hoverBoardCell(spaceId: SpaceId, opts?: {quiet?: boolean}): void {
   boardInfoState.spaceId = spaceId;
-  boardInfoState.cellRect = rect;
   boardInfoState.quiet = opts?.quiet === true;
   const key = cacheKey(spaceId);
   const cached = infoCache.get(key);
@@ -263,7 +254,6 @@ export function clearBoardCellHover(spaceId: SpaceId): void {
     boardInfoState.spaceId = undefined;
     boardInfoState.info = undefined;
     boardInfoState.loading = false;
-    boardInfoState.cellRect = undefined;
     hoverToken++;
   }
 }

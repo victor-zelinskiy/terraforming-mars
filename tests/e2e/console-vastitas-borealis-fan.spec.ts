@@ -5,6 +5,7 @@ import {
   bootSeededGame, commitFocusedSpace, createGameWithCards, fetchPlayerModel, openBotBoardDetail, press, settle,
   soloGameConfig, walkToSpace,
 } from './consoleStart';
+import {inspectCell, leaveInspection} from './boardCellBonus';
 import {armLeakWitness, strandedReports} from './parliamentDrive';
 
 /**
@@ -92,9 +93,11 @@ for (const profile of PROFILES) {
       expect(board.pole, 'the North Pole prints its premium plate').toBeDefined();
       expect(board.pole!).toContain('bonus_temperature-4mc');
 
-      await page.locator(`[data_space_id="${NORTH_POLE}"]`).hover();
+      await inspectCell(page, NORTH_POLE);
+      await expect(page.locator('.con-context'), 'the dossier names the pole').toContainText(/Северный полюс/i, {timeout: 15_000});
       await settle(page);
-      await shoot(page, '01-north-pole-hover');
+      await shoot(page, '01-north-pole-dossier');
+      await leaveInspection(page);
 
       // ── A CITY ON THE POLE, live ────────────────────────────────────────────
       const before = await view(request, playerId);

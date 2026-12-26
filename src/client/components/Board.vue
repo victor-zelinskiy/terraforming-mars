@@ -6,24 +6,13 @@
           level so upstream merges don't conflict; tileView simply stays
           at its default (full tiles) for the duration of the game.
         -->
-        <!-- Single global overlay for the special-cell hover-info system.
-             Renders the popup panel + connector line whenever any marker
-             on the page is hovered/focused. Lives inside Board.vue (rather
-             than App) because it's coupled to the board UI feature set. -->
-        <special-cell-info-overlay />
-        <!-- General BoardInformation hover inspector: for every cell WITHOUT a
-             curated special-cell entry (printed bonuses, ocean adjacency, who
-             scores at endgame, Deflection Zone / restricted rules). Driven by the
-             same hex-wide hover delegation below. -->
-        <board-cell-info-popover />
         <!-- Unified scale-HUD tooltip host (rail / identity / indicator / marker
              chips all route through it). Teleports to body; one instance. -->
         <scale-tooltip />
         <!--
           Outer (off-Mars) special cells. Persistent text labels removed —
-          info is delivered via the hover-marker framework
-          (SpecialCellMarker → SpecialCellInfoOverlay) for the cells that
-          opted in via specialCellInfo.ts. Cells without a config entry
+          the cell's «i» marker (SpecialCellMarker, for the cells of specialCellInfo.ts) says there is something to read,
+          and the console's cell dossier says it. Cells without a config entry
           render as bare tiles, same as before, just without the label.
         -->
         <div class="board-outer-spaces" id="colony_spaces">
@@ -171,7 +160,6 @@ import {computed, onBeforeUnmount, onMounted, useTemplateRef} from 'vue';
 import * as constants from '@/common/constants';
 import BoardSpace from '@/client/components/BoardSpace.vue';
 import SpecialCellMarker from '@/client/components/board/SpecialCellMarker.vue';
-import SpecialCellInfoOverlay from '@/client/components/board/SpecialCellInfoOverlay.vue';
 import OceanArcScale from '@/client/components/board/OceanArcScale.vue';
 import ArcScale from '@/client/components/board/ArcScale.vue';
 import ScaleEventMarker from '@/client/components/board/ScaleEventMarker.vue';
@@ -186,7 +174,6 @@ import {scaleBonusZoneViews, ScaleBonusZoneView, ScaleBonusClaim, resolveScaleBo
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
 import {getSpecialCellInfo} from '@/client/components/board/specialCellInfo';
-import BoardCellInfoPopover from '@/client/components/board/BoardCellInfoPopover.vue';
 import {hoverBoardCell, clearBoardCellHover, configureBoardInfo} from '@/client/components/board/boardInfoState';
 import {placementRenderState} from '@/client/components/board/placementRenderState';
 import ScaleTooltip from '@/client/components/board/ScaleTooltip.vue';
@@ -373,13 +360,8 @@ function onHexHoverEnter(e: MouseEvent): void {
   if (related !== null && cell.contains(related)) {
     return;
   }
-  // During a tile placement the per-cell reason popover (ConsoleBoardInput.vue)
-  // owns whole-cell hover, so the hex-wide info path is suppressed
-  // ENTIRELY — showing the special-cell info on every cell the cursor
-  // crosses would double up with the reason popover and overload the
-  // player. The `i` marker keeps its own @mouseenter, so a deliberate
-  // hover on the badge still opens the info even during placement. Outside
-  // placement, hex-wide hover behaves exactly as before.
+  // During a tile placement the per-cell reason popover (ConsoleBoardInput.vue) owns whole-cell hover: the hex-wide path is
+  // suppressed ENTIRELY. The «i» marker keeps its own @mouseenter. Outside placement every cell the mouse enters is hovered.
   if (placementActive()) {
     return;
   }
@@ -387,14 +369,9 @@ function onHexHoverEnter(e: MouseEvent): void {
   if (spaceId === null) {
     return;
   }
-  // EVERY cell — named special cells (volcanoes / Noctis / colonies) included
-  // — gets the general BoardInformation inspector. The curated lore is folded
-  // INTO that popover (BoardCellInfoPopover reads getSpecialCellInfo), so a
-  // named cell shows its lore AND its tile bonuses / owner / scoring, and an
-  // OCCUPIED named cell (where the lore marker isn't rendered) still informs.
-  // Pass the cell rect we already hold (BRD-3) so the popover doesn't
-  // re-query the DOM + force layout in its position computed.
-  hoverBoardCell(spaceId, cell.getBoundingClientRect());
+  // EVERY cell — named special cells (volcanoes / Noctis / colonies) included: the console's cell dossier reads the hovered
+  // cell's facts (`boardInfoState`) and folds the curated lore of a named one into its foot.
+  hoverBoardCell(spaceId);
 }
 // True while a tile-placement prompt is on the board. ConsoleBoardInput marks its
 // legal cells with `.board-space--available` (added in `animateSpaces`,
@@ -483,8 +460,7 @@ onMounted(() => {
   // marker (= ordinary cell, or occupied special cell).
   (root.value as HTMLElement).addEventListener('mouseover', onHexHoverEnter);
   (root.value as HTMLElement).addEventListener('mouseout', onHexHoverLeave);
-  // Tell the BoardInformation layer which board this is, so the hover popover
-  // can fold in the curated special-cell lore (getSpecialCellInfo needs the board name).
+  // Tell the BoardInformation layer which board this is.
   configureBoardInfo({boardName: props.boardName});
 });
 onBeforeUnmount(() => {
