@@ -15,7 +15,7 @@
  *
  * OPT-IN: `TM_BOTTLE_FAULTS=1 node scripts/client-tests.mts tests/client/bottle/faultCensus.bottle.ts`
  *   TM_BOTTLE_FAULTS_RUN (the range of the atlas: seeds 5 000 000 + 1000 × RUN …, default 0) · TM_BOTTLE_FAULTS_GAMES (how many games of it,
- *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`) · TM_BOTTLE_FAULTS_KINDS (faults by name, comma-separated; default: three a question, one of
+ *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`, i from 1) · TM_BOTTLE_FAULTS_KINDS (faults by name, comma-separated; default: three a question, one of
  *   each half in turn, and a slow server) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
  */
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
@@ -27,6 +27,10 @@ const RUN = Number(env.TM_BOTTLE_FAULTS_RUN ?? 0);
 const GAMES = Number(env.TM_BOTTLE_FAULTS_GAMES ?? 6);
 const OUT = env.TM_BOTTLE_FAULTS_OUT ?? '.e2e-remote/bottle-faults';
 const [SHARD, SHARDS] = (env.TM_BOTTLE_FAULTS_SHARD ?? '1/1').split('/').map(Number);
+if (!(SHARD >= 1 && SHARD <= SHARDS)) {
+  // (Counted from one: `0/5` walked nothing, and its empty file read as a clean part.)
+  throw new Error(`TM_BOTTLE_FAULTS_SHARD is <i>/<n> with i from 1 to n, not ${env.TM_BOTTLE_FAULTS_SHARD}`);
+}
 const ONLY = (env.TM_BOTTLE_FAULTS_ONLY ?? '') === '' ? undefined : env.TM_BOTTLE_FAULTS_ONLY?.split(',').map(Number);
 const KINDS = (env.TM_BOTTLE_FAULTS_KINDS ?? '') === '' ? undefined : env.TM_BOTTLE_FAULTS_KINDS?.split(',').filter((name): name is WireFault => name === 'late' || (WIRE_FAULTS as ReadonlyArray<string>).includes(name));
 const MADE: ReadonlyArray<WireFault> = ['lost', 'malformed'];
