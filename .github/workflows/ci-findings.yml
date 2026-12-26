@@ -26,6 +26,7 @@ on:
       - 'Autopilot'
       - 'Engine fuzz'
       - 'Freeze gate'
+      - 'Fault census'
       - 'Monkey'
       - 'Playwright E2E'
       - 'Screen census'

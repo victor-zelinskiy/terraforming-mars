@@ -1,0 +1,106 @@
+name: Fault census
+
+# THE CENSUS OF THE FAULTS (docs/claude/console/freeze-zero/PLAN.md § 8): every KIND of question the engine's random games ask, answered by the
+# pilot's own hands in the bottle, and the answer's request BROKEN on the wire — lost, refused, stale, a 500, a silence, an answer that never
+# came back or does not parse — or kept twenty seconds by a slow server. The question has to come back whole and be answered again on
+# the screen. Its first two hundred walks found one lost answer that left fourteen surfaces deaf for good.
+#
+# NIGHTLY, a range of the atlas nobody has walked (the run's own number). No browser: ~160 kinds × 3 ways over eight machines, about an hour.
+# What it names is filed, one issue per class (scripts/ci/fault-report.mjs → scripts/ci/findings.mjs).
+on:
+  schedule:
+    # 03:41 UTC — behind the night's Autopilot and the Freeze gate. (Never on the hour or the half hour: GitHub's scheduler is at its latest there.)
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+    inputs:
+      run:
+        description: 'The range of the atlas (seeds 5 000 000 + 1000 × run); empty — this run''s own number, a fresh one'
+        required: false
+        default: ''
+      games:
+        description: 'How many games of the range (24: about 160 kinds of question)'
+        required: false
+        default: '24'
+      only:
+        description: 'Only these questions, by number, a comma between'
+        required: false
+        default: ''
+      kinds:
+        description: 'The ways by name, a comma between (network refused stale error500 silent lost malformed late); empty — three a question, in turn'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fault-census-${{ github.run_id }}
+  cancel-in-progress: false
+
+env:
+  SHARDS: 8
+
+jobs:
+  census:
+    name: Census · part ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run make:static
+      - run: npm run make:cards
+      - name: The census (part ${{ matrix.part }} of 8)
+        env:
+          TM_BOTTLE_FAULTS: '1'
+          TM_BOTTLE_FAULTS_RUN: ${{ inputs.run || github.run_number }}
+          TM_BOTTLE_FAULTS_GAMES: ${{ inputs.games || '24' }}
+          TM_BOTTLE_FAULTS_ONLY: ${{ inputs.only }}
+          TM_BOTTLE_FAULTS_KINDS: ${{ inputs.kinds }}
+          TM_BOTTLE_FAULTS_SHARD: ${{ matrix.part }}/8
+          TM_BOTTLE_FAULTS_OUT: fault-census
+          NODE_ENV: development
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node scripts/client-tests.mts tests/client/bottle/faultCensus.bottle.ts
+      - name: Upload the walks
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: fault-census-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.part }}
+          path: fault-census/
+          if-no-files-found: warn
+          retention-days: 14
+
+  report:
+    name: What the census named
+    needs: census
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: fault-census-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: walks
+      - name: The night, summed
+        run: |
+          mkdir -p walks ci-findings
+          node scripts/ci/fault-report.mjs walks --expect "$SHARDS" --out ci-findings/fault-census.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: One issue per class — opened, touched or reopened
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/findings.mjs file ci-findings/fault-census.json
+      - name: The verdict
+        run: node scripts/ci/fault-report.mjs walks --expect "$SHARDS" --gate > /dev/null
