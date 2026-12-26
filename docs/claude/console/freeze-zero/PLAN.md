@@ -3166,6 +3166,13 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   bottle's whole games can be played in a storm (`TM_BOTTLE_AUTOPILOT_WEATHER`).
   After the cures the same questions are clean under the same faults. An eighth way is asked by name: `late`, a server that answers in
   twenty seconds and breaks nothing.
+  *The storm of the bottle's whole games* (26.12, three games, some eighty broken answers): every game went on, no door, no question lost. Its
+  answers broke wherever they fell, a draft's pick over and over and a trade never, so the storm asks the wire by WHAT an answer is now
+  (`bottleNet` · `storm`): each kind of answer in every way it has not been broken in yet, and the game's file names them all.
+  *Said by the same night and cured beside it:* a page put to sleep before a token could leave files its own numbers instead of a story untold
+  (#517, `transferBehindTheWall.spec`); the import cycle behind a landing's wait for the board is cut by a leaf
+  (`remoteBoardWaitKeeper.ts`: which spec loaded first decided whether the module stood); the finale's one centred title is its own line for the
+  crumb's witness (a workspace that closes onto it has left).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
