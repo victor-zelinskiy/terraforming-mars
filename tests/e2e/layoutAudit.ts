@@ -1153,6 +1153,42 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       jutting.push({sig: sigOf(el), column: sigOf(column), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
     }
   }
+  // …AND NEITHER RUNS OUT OF ITS FRAME BELOW. (The verdict of a reveal nobody hosted wrapped under its two cards and stood fifty pixels past the
+  // frame's edge, over the hand: every word of it whole, nothing clipped. An eye, 2026-12-26. Asked of a plate in the flow against the nearest frame
+  // around it; what is pinned, moved or clipped on the way is somebody else's question.)
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('[class*="con-"], [class*="cm-"]'))) {
+    if (jutting.length >= 40) {
+      break;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < 160 || r.height < 60 || r.right <= 0 || r.left >= window.innerWidth || r.bottom <= 0 || r.top >= window.innerHeight || el.closest(unitsSelector) !== null) {
+      continue;
+    }
+    const inFlow = (cs: CSSStyleDeclaration): boolean => (cs.position === 'static' || (cs.position === 'relative' && (parseFloat(cs.top) || 0) === 0)) &&
+      cs.transform === 'none' && cs.translate === 'none' && parseFloat(cs.marginTop) >= 0 && parseFloat(cs.marginBottom) >= 0;
+    const own = getComputedStyle(el);
+    if (!inFlow(own) || own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || !visible(el) || through(el) < 0.5) {
+      continue;
+    }
+    let frame: HTMLElement | null = el.parentElement;
+    let clear = true;
+    for (; frame !== null && frame !== document.body && clear; frame = frame.parentElement) {
+      const cs = getComputedStyle(frame);
+      clear = cs.display === 'contents' || cs.overflowY === 'visible';
+      if (framed(cs) || /inset/.test(cs.boxShadow)) {
+        break;
+      }
+      clear &&= inFlow(cs);
+    }
+    if (!clear || frame === null || frame === document.body) {
+      continue;
+    }
+    const c = frame.getBoundingClientRect();
+    const past = Math.max(r.bottom - c.bottom, c.top - r.top);
+    if (past > 6 && c.height >= 1.2 * r.height && c.width >= r.width && !jutting.some((j) => j.sig === sigOf(el))) {
+      jutting.push({sig: sigOf(el), column: sigOf(frame), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
+    }
+  }
   // …AND A PLATE PINNED TO A CARD IS NO WIDER THAN THE CARD. (A mission's «СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ», placed over the corner of its card, was wider than
   // the card with six of them on the route and hung over its edge: its words were whole in their own plate, and it stands in no flow — an eye
   // again, 2026-12-26. A mark on a card's corner sticks out by design and is small: asked of a line that could not fit however it was placed.)
