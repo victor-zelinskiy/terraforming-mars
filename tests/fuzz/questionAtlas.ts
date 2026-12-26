@@ -71,8 +71,9 @@ export function questionKind(model: {type: string, title?: unknown}): string {
   return `${model.type}${skeleton(model, model.type === 'or' || model.type === 'and' ? 4 : 2)}`;
 }
 
-/** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked — and, for a sheet the seat opens itself (`pressAtlas.ts`), its card. */
-export type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string};
+/** Where a kind stands: the game (its seed), the answer after which it is asked, and the seat that is asked — for a sheet the seat opens itself (`pressAtlas.ts`), its
+ * card; for a screen of a campaign (`campaignAtlas.ts`), the moment's name and the seat's own. */
+export type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string, moment?: string, name?: string};
 
 /** The table of an atlas's seed — the product's own (`fuzzConfig`, space 2). */
 export function atlasConfig(seed: number): FuzzConfig {
@@ -117,11 +118,29 @@ export function questionAtlas(seeds: ReadonlyArray<number>): Array<AtlasPage> {
   return [...pages.values()];
 }
 
+/**
+ * THE CARDS OF THE PAST ARE TAKEN. A game played with no page has a batch standing for every draw it ever made, and a page opened on it hands
+ * them over one by one before anything else — no player's page does: they were taken as they came. What the LAST answer dealt still waits.
+ */
+function takeThePast(game: IGame, before: ReadonlyMap<string, number>): void {
+  for (const player of game.players) {
+    const last = before.get(player.id) ?? 0;
+    player.cardDrawReveals.filter((reveal) => reveal.id <= last).forEach((reveal) => player.acknowledgeCardDrawReveals(reveal.id));
+  }
+}
+
 /** The live table of `seed` as answer number `step` left it — the same game played again (-1: nobody has answered yet). */
 export function tableAfter(seed: number, step: number): IGame {
   const config = atlasConfig(seed);
   const game = newGame(config);
-  runFuzzGame({...config, maxSteps: step + 1}, {game: () => game});
+  // (The last batch each seat had been dealt by the answer before.)
+  const before = new Map<string, number>();
+  runFuzzGame({...config, maxSteps: step + 1}, {game: () => game, afterAnswer: (played, at) => {
+    if (at < step) {
+      played.players.forEach((player) => before.set(player.id, Math.max(before.get(player.id) ?? 0, ...player.cardDrawReveals.map((reveal) => reveal.id))));
+    }
+  }});
+  takeThePast(game, before);
   return game;
 }
 

@@ -63,13 +63,13 @@ on:
         options: ['no', 'yes']
         default: 'no'
       gallery:
-        description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game; wide: another seventh each run, and the walk looks round on every screen instead of going through the cards; presses: every kind of play sheet and action setup a turn opens)'
+        description: 'THE GALLERY: every saved game of the e2e suite, its cards opened on the couch layout — six parts, ~8 runner-hours (sample: every seventh game; wide: another seventh each run, and the walk looks round on every screen instead of going through the cards; presses: every kind of sheet a turn opens; campaigns: the map between two missions, a mission''s end and its start)'
         required: false
         type: choice
-        options: ['no', 'sample', 'yes', 'wide', 'questions', 'presses']
+        options: ['no', 'sample', 'yes', 'wide', 'questions', 'presses', 'campaigns']
         default: 'no'
       tables:
-        description: 'The gallery of THESE alone — gallery = yes: saved games (their names, a space between); gallery = questions or presses: `59: 22 422` — the pages 22 and 422 of run number 59, on one machine'
+        description: 'The gallery of THESE alone — gallery = yes: saved games (their names, a space between); gallery = questions, presses or campaigns: `59: 22 422` — the pages 22 and 422 of run number 59, on one machine'
         default: ''
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
@@ -266,7 +266,7 @@ jobs:
   gallery:
     name: Census · the gallery of the fixtures, part ${{ matrix.part }}/6
     needs: plan
-    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' || inputs.gallery == 'wide' || inputs.gallery == 'questions' || inputs.gallery == 'presses' }}
+    if: ${{ inputs.gallery == 'yes' || inputs.gallery == 'sample' || inputs.gallery == 'wide' || inputs.gallery == 'questions' || inputs.gallery == 'presses' || inputs.gallery == 'campaigns' }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     strategy:
@@ -274,7 +274,7 @@ jobs:
       max-parallel: 6
       matrix:
         # (Questions asked by number stand on one machine: the atlas is a quarter of an hour of every one.)
-        part: ${{ fromJSON((inputs.gallery == 'questions' || inputs.gallery == 'presses') && inputs.tables != '' && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
+        part: ${{ fromJSON((inputs.gallery == 'questions' || inputs.gallery == 'presses' || inputs.gallery == 'campaigns') && inputs.tables != '' && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -308,9 +308,10 @@ jobs:
           # (A wide walk is three minutes a table: a seventh of them, and another seventh at the next run. Tables asked by name are all walked.)
           # (THE QUESTIONS: every kind the server asks, found by the engine's own random games — fresh ones each run — over the atlas's server.)
           # (THE PRESSES: every kind of sheet a turn opens — the play of a card, the setup of an action — off the same server.)
-          if [ "$TM_E2E_GALLERY_WALK" = 'questions' ] || [ "$TM_E2E_GALLERY_WALK" = 'presses' ]; then
+          if [ "$TM_E2E_GALLERY_WALK" = 'questions' ] || [ "$TM_E2E_GALLERY_WALK" = 'presses' ] || [ "$TM_E2E_GALLERY_WALK" = 'campaigns' ]; then
             ATLAS_OF='--games 900 --notices 80'
             if [ "$TM_E2E_GALLERY_WALK" = 'presses' ]; then ATLAS_OF='--games 0 --presses 160'; fi
+            if [ "$TM_E2E_GALLERY_WALK" = 'campaigns' ]; then ATLAS_OF='--games 0 --campaigns 24'; fi
             export TM_E2E_GALLERY_PART="$PART/6" TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json" TM_E2E_SHARED_SERVER=1 BASE_URL=http://localhost:8090
             # (`59: 22 422` — the atlas of run 59 again: the same games in the same order, so its questions keep their numbers.)
             case "$TM_E2E_GALLERY_TABLES" in *:*) RUN="${TM_E2E_GALLERY_TABLES%%:*}"; export TM_E2E_GALLERY_TABLES="${TM_E2E_GALLERY_TABLES#*:}";; esac

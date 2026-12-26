@@ -1,6 +1,11 @@
 import {expect} from 'chai';
 import {AtlasPage, kindAsked, MENU_KIND, questionAtlas, questionKind, standOn, tableAfter} from './questionAtlas';
+import {IPlayer} from '../../src/server/IPlayer';
 import {NOTICE, noticeAtlas} from './noticeAtlas';
+import {ACTION, COLONY, HYDRO, PLAY, pressAtlas, sheetMoved} from './pressAtlas';
+import {campaignAtlas, standOnCampaign} from './campaignAtlas';
+import {leaveCampaign} from './campaignFuzz';
+import {fuzzConfig, runFuzzGame} from './engineFuzz';
 
 /**
  * THE ATLAS OF THE QUESTIONS keeps a PLACE for every kind the engine asks, and the place holds: the same game played again stands on the same
@@ -41,6 +46,44 @@ describe('the atlas of the questions', () => {
     const {seed, step} = atlas[Math.floor(atlas.length / 2)];
     expect(tableAfter(seed, step).gameLog.length).to.be.greaterThan(tableAfter(seed, step - 1).gameLog.length);
   }).timeout(120_000);
+
+  it('the cards of the PAST are taken on its tables: a page opens on its question, not on every draw the game ever made', () => {
+    const batches = (players: ReadonlyArray<IPlayer>) => players.map((player) => player.cardDrawReveals.map((reveal) => reveal.id));
+    let untaken: ReturnType<typeof batches> = [];
+    const [seed, step] = [5_000_006, 140];
+    runFuzzGame({...fuzzConfig(seed, {space: 2, viewEvery: 1000}), maxSteps: step + 1}, {afterAnswer: (game, at) => {
+      untaken = at === step ? batches(game.players) : untaken;
+    }});
+    expect(untaken, 'a game nobody looked at').to.deep.include([1, 2, 3, 4, 5]);
+    expect(batches(tableAfter(seed, step).players), 'the last answer\'s own still waits').to.deep.eq([[], [5]]);
+  }).timeout(60_000);
+
+  it('…and of the PRESSES: the sheets a turn opens itself — a play, an action, the Hydronetwork, a colony — each where it was found', () => {
+    const seeds = [5_070_000, 5_070_001, 5_070_002];
+    const atlas = pressAtlas(seeds);
+    for (const press of [PLAY, ACTION, HYDRO, COLONY]) {
+      expect(atlas.filter((page) => page.kind.startsWith(press)).length, press).to.be.greaterThan(2);
+    }
+    expect(pressAtlas(seeds)).to.deep.eq(atlas);
+    for (const page of atlas.filter((_, i) => i % 9 === 0)) {
+      const seat = tableAfter(page.seed, page.step).players.find((player) => player.id === page.seat)!;
+      expect(sheetMoved(page, seat), page.kind).to.eq(undefined);
+    }
+  }).timeout(180_000);
+
+  it('…and of the CAMPAIGNS: the map, the end of a mission, the start of the next — the same campaign played again stands there, its world behind it', async () => {
+    const atlas = await campaignAtlas([5_080_000]);
+    for (const what of ['map', 'end', 'start']) {
+      expect(atlas.filter((page) => page.kind.startsWith(`campaign ${what} `)).length, what).to.be.greaterThan(2);
+    }
+    try {
+      for (const page of atlas.filter((_, i) => i % 11 === 0)) {
+        await standOnCampaign(page); // (It throws where the campaign no longer comes to the page.)
+      }
+    } finally {
+      leaveCampaign();
+    }
+  }).timeout(180_000);
 
   it('CONTROL — a page whose game no longer comes to it is told, never shown as another question', () => {
     const [first, second] = questionAtlas([5_000_000]).slice(0, 2);
