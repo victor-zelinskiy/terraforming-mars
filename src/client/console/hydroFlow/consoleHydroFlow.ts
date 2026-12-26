@@ -43,7 +43,7 @@ import type {DeltaMovementBonusProjection} from '@/common/models/DeltaTrackPrevi
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {sessionState} from '@/client/console/session/consoleSession';
-import {pressState} from '@/client/console/session/pressState';
+import {pressState, submitInFlight} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 
 /** An embedded pre-select step standing INSIDE the workspace scene.
@@ -756,6 +756,11 @@ export function registerHydroFlowProbe(probe: HydroFlowProbe | undefined): void 
 export function hydroFlowStuckLying(): boolean {
   const c = hydroFlowState.commit;
   if (c === undefined || hydroFlowSetAside()) {
+    return false;
+  }
+  // (THE ANSWER IS ON THE WIRE: the marker moves when it comes. A server that took thirteen seconds had its move rolled back under it, and the
+  //  answer landed on a draft — the census of the faults, 2026-12-26. The wait is the transport's to bound.)
+  if (submitInFlight()) {
     return false;
   }
   if (c.phase === 'moving') {

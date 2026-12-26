@@ -6,7 +6,7 @@ import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult} from './autopilot';
-import {INJECTED, WireFault} from './bottleNet';
+import {INJECTED, LATE_MS, WireFault} from './bottleNet';
 
 /** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it here. */
 const SILENCE_MS = 61_000;
@@ -58,9 +58,9 @@ async function walkOnce(n: number, page: AtlasPlace, fault: WireFault | undefine
       questionBudget: 110,
       done: () => (fault === undefined || bottle.wire.faulted.length > 0) && caughtUp(),
       afterPress: async () => {
-        if (!waited && (fault === 'silent' || fault === 'lost') && bottle.wire.faulted.length > 0) {
+        if (!waited && (fault === 'silent' || fault === 'lost' || fault === 'late') && bottle.wire.faulted.length > 0) {
           waited = true;
-          await bottle.advance(SILENCE_MS);
+          await bottle.advance(fault === 'late' ? LATE_MS + 2_000 : SILENCE_MS);
         }
       },
     });
