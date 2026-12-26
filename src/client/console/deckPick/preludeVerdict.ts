@@ -132,9 +132,12 @@ export function preludePriceBill(
   price: DeckPickPlayPrice,
   rewards: ReadonlyArray<ResourceTransferSpec> | undefined,
   paid?: Readonly<Record<string, number | undefined>>,
+  spends?: RailReward,
 ): {reward: RailReward, targetSelector: string, capsuleSelector?: string} {
   const known: Record<string, number> = {};
-  for (const spec of rewards ?? []) {
+  // (…and the prelude's OWN price rides the same answer: 12 M€ for the director's word and Huge Asteroid's 5 are one «−17» on the row —
+  //  undeclared, the check read them as a move nobody knew, and neither price flew.)
+  for (const spec of [...(rewards ?? []), ...(spends?.cause ?? [])]) {
     if (spec.channel === 'stock') {
       const row = `${spec.channel}:${spec.resource}`;
       known[row] = (known[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
@@ -161,4 +164,16 @@ export function preludePriceBill(
     targetSelector: PRELUDE_PRICE_TARGET_SELECTOR,
     ...(here !== undefined ? {capsuleSelector: preludePriceCapsuleSelector(here.card)} : {}),
   };
+}
+
+/** …and the other way round: what the verdict charges is a known move of the prelude's own price ({@link preludePriceBill}). */
+export function spendsBesideBill(spends: RailReward, bill: RailReward): RailReward {
+  const known: Record<string, number> = {...spends.known};
+  for (const spec of bill.cause) {
+    if (spec.channel === 'stock') {
+      const row = `${spec.channel}:${spec.resource}`;
+      known[row] = (known[row] ?? 0) - spec.amount;
+    }
+  }
+  return {...spends, known};
 }

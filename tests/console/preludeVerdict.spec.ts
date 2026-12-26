@@ -1,5 +1,6 @@
 import {expect} from 'chai';
-import {initialVerdictFocus, PRELUDE_PRICE_TARGET_SELECTOR, preludePriceBill, preludePriceCapsuleSelector, preludeVerdictOf, preludeVerdictRows, stepVerdictFocus} from '@/client/console/deckPick/preludeVerdict';
+import {initialVerdictFocus, PRELUDE_PRICE_TARGET_SELECTOR, preludePriceBill, spendsBesideBill, preludePriceCapsuleSelector, preludeVerdictOf, preludeVerdictRows, stepVerdictFocus} from '@/client/console/deckPick/preludeVerdict';
+import {preludePrintedPrice, preludeSpendsOf} from '@/client/console/deckPick/preludePick';
 import {DeckPickPromptMeta} from '@/common/models/PlayerInputModel';
 import {CardResource} from '@/common/CardResource';
 import {CardName} from '@/common/cards/CardName';
@@ -89,6 +90,21 @@ describe('preludeVerdict', () => {
     expect(bill.reward.cause.filter((s) => s.channel === 'stock')).deep.eq([{channel: 'stock', resource: 'heat', amount: 12, direction: 'loss'}]);
     const mixed = preludePriceBill(price, [], {megacredits: 5, heat: 7});
     expect(mixed.reward.cause.filter((s) => s.channel === 'stock').map((s) => `${s.resource}:${s.amount}`)).deep.eq(['megacredits:5', 'heat:7']);
+  });
+
+  it('a prelude with a price of its OWN: two prices of one answer, each a known move of the other (Huge Asteroid — «expected −12, applied −17»)', () => {
+    const payer = {canUseHeatAsMegaCredits: false, canUseTitaniumAsMegacredits: false, heat: 0, titanium: 0};
+    const printed = preludePrintedPrice(CardName.HUGE_ASTEROID, payer);
+    expect(printed, 'read off the card').eq(5);
+    expect(preludePrintedPrice(CardName.LOAN, payer), 'a prelude that asks nothing').eq(0);
+    const spends = preludeSpendsOf(CardName.HUGE_ASTEROID, undefined, 0, printed);
+    expect(spends?.cause).deep.eq([{channel: 'stock', resource: 'megacredits', amount: 5, direction: 'loss'}]);
+    const bill = preludePriceBill(price, [], undefined, spends);
+    expect(bill.reward.known).deep.eq({'stock:megacredits': -5});
+    expect(spendsBesideBill(spends!, bill.reward).known).deep.eq({'stock:megacredits': -12});
+    // Another currency at hand: the server asks how — a question of its own, never a move of this answer.
+    expect(preludePrintedPrice(CardName.HUGE_ASTEROID, {...payer, canUseHeatAsMegaCredits: true, heat: 3})).eq(0);
+    expect(preludePrintedPrice(CardName.HUGE_ASTEROID, {...payer, canUseHeatAsMegaCredits: true, heat: 3}, {heat: 3}), 'the verdict took the last of it').eq(5);
   });
 
   it('the d-pad walks the two rows without wrapping', () => {

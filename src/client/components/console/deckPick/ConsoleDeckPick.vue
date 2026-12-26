@@ -255,7 +255,7 @@ import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCar
 import ConsolePreludeDeck from '@/client/components/console/deckPick/ConsolePreludeDeck.vue';
 import {runCardTransfer} from '@/client/console/cardDeal/cardExitDirector';
 import {armPlayedHero, isPlayedHeroActive, playedHeroState} from '@/client/console/played/consolePlayedHero';
-import {preludePickBurns, preludePickPreview, preludeRewardsOf, PRELUDE_SEAT_SELECTOR} from '@/client/console/deckPick/preludePick';
+import {preludePickBurns, preludePickPreview, preludePrintedPrice, preludeRewardsOf, preludeSpendsOf, PRELUDE_SEAT_SELECTOR} from '@/client/console/deckPick/preludePick';
 import ConsoleTableImpact from '@/client/components/console/foundation/ConsoleTableImpact.vue';
 import {TableImpactView, tableImpactOfPreview, tableImpactView} from '@/client/console/tableImpact/tableImpactModel';
 import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
@@ -279,7 +279,7 @@ import {SpendableResource} from '@/common/inputs/Spendable';
 import {addressed} from '@/common/inputs/preselectAddress';
 import {paymentResponse} from '@/client/console/taskResponses';
 import ConsolePaymentPanel from '@/client/components/console/ConsolePaymentPanel.vue';
-import {initialVerdictFocus, preludePriceBill, preludeVerdictOf, PreludeVerdictChip, preludeVerdictRows, PreludeVerdictRow, stepVerdictFocus} from '@/client/console/deckPick/preludeVerdict';
+import {initialVerdictFocus, preludePriceBill, spendsBesideBill, preludeVerdictOf, PreludeVerdictChip, preludeVerdictRows, PreludeVerdictRow, stepVerdictFocus} from '@/client/console/deckPick/preludeVerdict';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
@@ -1664,6 +1664,11 @@ function armPreludePlay(chosen: CardName | undefined): void {
   // …in the workspace this pick stands in: the hand (P91) or «ДЕЙСТВИЯ КАРТ» (P45's verdict — the action's claim).
   beginPreludePlayChain(chosen, props.embedded && workspaceOutcomeState.host === 'card-actions' ? 'card-actions' : 'hand');
   const esc = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(chosen) : chosen.replace(/"/g, '\\"');
+  const row = variantCard.value === chosen ? variantStep.value?.rows.find((r) => r.choice === variantChosen.value) : undefined;
+  const spends = preludeSpendsOf(chosen, candidatePreviews.value[chosen], row?.position ?? 0,
+    preludePrintedPrice(chosen, props.playerView.thisPlayer, price === undefined ? undefined : paidWith.value),
+    candidateRewards.value[chosen], row === undefined ? {} : preludeVariantStepResponses(row));
+  const bill = price === undefined ? undefined : preludePriceBill(price, candidateRewards.value[chosen], paidWith.value, spends);
   armPlayedHero(chosen, false, {
     manualTableOpen: false,
     host: 'workspace',
@@ -1671,7 +1676,9 @@ function armPreludePlay(chosen: CardName | undefined): void {
     targetSelector: PRELUDE_SEAT_SELECTOR,
     rewards: candidateRewards.value[chosen],
     // THE VERDICT'S PRICE LEAVES FIRST (P45 · PL-099 / PL-104): off the M€ row into the source's printed «12 M€».
-    ...(price !== undefined ? {bill: preludePriceBill(price, candidateRewards.value[chosen], paidWith.value)} : {}),
+    ...(bill !== undefined ? {bill: {...bill, playedSelector: `.con-deckpick [data-deckpick-slot="${esc}"] :is(.card-container, .pcard)`}} : {}),
+    // …and the prelude's own («Pay 5 M€») follows it into the card, before the card's result.
+    ...(spends === undefined ? {} : {spends: bill === undefined ? spends : spendsBesideBill(spends, bill.reward)}),
     sourceFace: {lightweight: true},
     landingFace: {lightweight: true, model: 'none'},
   });
