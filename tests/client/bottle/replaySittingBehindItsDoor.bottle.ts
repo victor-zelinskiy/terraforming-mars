@@ -1,0 +1,89 @@
+/*
+ * A SITTING THAT HAS PAID, AND ITS DOOR STILL SHUT: THE RAIL TELLS THE TRUTH (the display-truth reader over the bottle's whole games, 2026-12-26 — game
+ * 300004: 34 plants on the rail over an applied 40, twelve seconds and on, the card actions open).
+ *
+ * THE ROAD. The viewer has passed and gone to a screen of their own; ANOTHER seat ends the round, and its answer carries the whole
+ * sitting — what the law paid and took is in the view. The walk is still ahead, so the rows were held for its tokens: a rail that
+ * read 60 M€ over the 57 the player had, for as long as they stayed. A sitting that was LEFT lets its rows go at once
+ * (`releaseParliamentRewards`); one that was never entered did not.
+ *
+ * THE PROPERTY: while the player stands in a screen of their own, every row of the rail is the applied view's; and the sitting is
+ * still there to be opened.
+ */
+import {expect} from 'chai';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bottleServer} from './bottleNode';
+
+type PageWindow = {document: {querySelector(q: string): unknown}};
+const sees = (selector: string): boolean => (globalThis as unknown as {window: PageWindow}).window.document.querySelector(selector) !== null;
+const ROWS = ['megacredits', 'steel', 'titanium', 'plants', 'energy', 'heat'] as const;
+
+describe('A SITTING BEHIND ITS SHUT DOOR HOLDS NO ROW OF THE RAIL', function() {
+  // A bottle boots a whole application; a budget for that, never a timing.
+  // eslint-disable-next-line no-invalid-this
+  this.timeout(600_000);
+  let bottle: ConsoleBottle | undefined;
+
+  afterEach(async () => {
+    await bottle?.dispose();
+    bottle = undefined;
+    await disposeLiveBottle();
+  });
+
+  /** The digits each row of the rail prints (its own text — a chip inside them is another element), and the applied view's. */
+  const rail = (): Array<string> => ROWS.map((row) => [...(document.querySelector(`.con-res__row--${row} .con-res__digits`)?.childNodes ?? [])]
+    .filter((node) => node.nodeType === 3).map((node) => node.nodeValue ?? '').join('').trim());
+  const applied = (live: ConsoleBottle): Array<string> => ROWS.map((row) => String((live.view()?.thisPlayer as unknown as Record<string, number>)[row]));
+
+  // (A levy and a payout · a levy, a payout and a production · a paying step of the Career with the table's answer.)
+  for (const fixture of ['parliament-greens-vote', 'parliament-budget-vote', 'parliament-climate-vote']) {
+    it(`${fixture}: the round ends under the viewer's own screen — the rail is the view's, and the sitting still opens`, async () => {
+      const table = await bottleServer().bootFixture(fixture);
+      bottle = await bootBottle(table);
+      const live = bottle;
+      const press = async (key: BottleKey, ms: number): Promise<void> => {
+        await live.press(key);
+        await live.advance(ms);
+      };
+      await live.advance(4_000);
+      for (let i = 0; i < 4 && live.frames().length > 0; i++) {
+        await press('Escape', 900);
+      }
+      await live.advance(1_500);
+      for (let i = 0; i < 6 && !sees('.con-quick'); i++) {
+        await press('Comma', 700);
+      }
+      await press('ArrowDown', 600);
+      expect(await live.until(() => sees('.con-confirm'), 3_000, 100), `the pass confirms — the screen: ${live.screen()}`).to.equal(true);
+      await press('Enter', 3_400);
+      expect(live.view()?.waitingFor, 'the viewer has passed').to.equal(undefined);
+      for (let i = 0; i < 6 && live.frames().length === 0; i++) {
+        await press('Period', 700);
+        await press('Enter', 900);
+      }
+      expect(live.frames()[0], 'the viewer stands in a screen of their own').to.match(/^(?!parliament).+:browse/);
+      const paid = applied(live);
+
+      await bottleServer().seatAnswersRandomly(table.seats[1].id, 7, 1);
+      expect(await live.until(() => live.view()?.game.parliament?.phase !== undefined, 20_000, 250), 'the other seat ended the round: the sitting stands').to.equal(true);
+      await live.advance(1_000);
+      expect(live.frames()[0], 'the sitting took nobody\'s screen').to.match(/^(?!parliament).+:browse/);
+      const word = `the view moved from ${paid.join('/')}`;
+      for (let i = 0; i < 6; i++) {
+        expect(rail(), `${word}; look ${i}`).to.deep.equal(applied(live));
+        await live.advance(2_500);
+      }
+
+      // …AND THE DOOR IS STILL A DOOR: back to the board, its plate, the sitting.
+      for (let i = 0; i < 4 && live.frames().length > 0 && !/^parliament/.test(live.frames()[0]); i++) {
+        await press('Escape', 1_200);
+      }
+      for (let i = 0; i < 6 && !/^parliament/.test(live.frames()[0] ?? ''); i++) {
+        await press('Enter', 2_000);
+      }
+      expect(live.frames()[0], `the sitting is open — the screen: ${live.screen()}`).to.match(/^parliament:/);
+      await live.advance(20_000);
+      expect(rail(), 'and nothing of it is counted twice').to.deep.equal(applied(live));
+    });
+  }
+});

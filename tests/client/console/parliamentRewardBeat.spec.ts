@@ -18,6 +18,7 @@ import {surfaceHoldsTokens} from '@/client/console/resourceTransfer/consoleResou
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {StandardMoves} from '@/common/parliament/ParliamentTypes';
 import {
+  sittingRewardsBehindTheDoor,
   agendaAnswerSettled, agendaCardOwed, agendaStepAnswerSpecs, detectAgendaBonus, detectNewViewerRewards, detectNewViewerTile, flushAgendaBonus, flushParliamentRewards, markAgendaBonusLanded, markAgendaCardLifted,
   markRewardLanded, parliamentAgendaBonusHeld, parliamentParksReveal,
   parliamentRewardDiag, parliamentRewardPending, parliamentRewardState, RATING_RAIL_KEY, releaseParliamentRewards, resetParliamentRewards,
@@ -341,7 +342,10 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     const held = (label: string) => activeAnimationHoldLabels().some((l) => l.startsWith(label));
     expect(held('parliament-reward-owed'), 'the plate may come up').is.false;
     expect(held('parliament-agenda-bonus-owed')).is.false;
+    // (…and its door is still shut: whoever goes to a screen of their own instead is told so by the shell — `parliamentController`.)
+    expect(sittingRewardsBehindTheDoor()).is.true;
     consoleParliamentUi.stageStanding = true;
+    expect(sittingRewardsBehindTheDoor(), 'the stage stands: the walk pays').is.false;
     expect(held('parliament-reward-owed'), 'the stage stands: the owed wave claims the foreground').is.true;
     flushParliamentRewards('reset');
     flushAgendaBonus('reset');
