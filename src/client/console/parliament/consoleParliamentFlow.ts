@@ -552,8 +552,8 @@ export function rememberedGrantCursor(promptId: number | undefined): string | un
 /**
  * ARM THE VOTE MODE BEFORE THE FIRST RENDER — a DELEGATE GRANT (the Redux
  * Venus's «add 2 delegates to a resolution») hosted INSIDE another workspace:
- * the section mounts straight into its vote pose (the slots teleport into the
- * vote row on the first paint, the overview never shows), and the mode plays
+ * the section mounts straight into its vote pose on the first paint (the
+ * overview never shows), and the mode plays
  * its FRESH entrance from `mounted` (`voteEntering` stands until it has).
  * Pure state: the frame's crumb is the host's business (the door pushed the
  * frame with its stage already named), so nothing here touches the stack.
@@ -795,12 +795,7 @@ export function parliamentVoteUp(): boolean {
   return f.stage === 'vote' || f.stage === 'paying' || f.stage === 'landed' || (f.stage === 'submitting' && f.stageBeforeSubmit === 'vote');
 }
 
-/** The three slots are in the vote row (up, or folding back — the leave animates them home first). The HALL never carries them (v8). */
-export function parliamentSlotsCarried(): boolean {
-  return parliamentVoteUp() && !consoleParliamentUi.hall;
-}
-
-/** The vote mode SELECTS a bill — in the row (a hosted door) or on the table itself (the hall, v8). */
+/** The vote mode SELECTS a bill — on the table itself (the hall, v8). */
 export function parliamentVoteSelecting(): boolean {
   return parliamentVoteUp();
 }

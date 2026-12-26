@@ -204,12 +204,11 @@ describe('ConsoleParliamentVoteMode — the bill under the cursor, its verbs, an
     expect((w.element as Element).tagName).to.eq('DIV');
     expect(w.classes()).to.deep.eq(['con-parl__vote']);
     expect(w.attributes('data-parl-vote')).to.not.eq(undefined);
-    expect(w.attributes('aria-hidden'), 'the layer is mounted before the mode stands (the slots\' teleport target)').to.eq('true');
+    expect(w.attributes('aria-hidden'), 'the layer is mounted before the mode stands (its payment zone\'s target)').to.eq('true');
     expect(w.attributes('data-parl-vote-door')).to.eq(undefined);
     expect(w.attributes('data-parl-vote-source-kind')).to.eq('lobby');
     const accent = () => (w.element as HTMLElement).style.getPropertyValue('--parl-accent');
     expect(accent()).to.eq(partyAccent(PartyName.GREENS));
-    expect((w.find('[data-parl-vrow]').element as HTMLElement).style.getPropertyValue('--con-parl-slot-count')).to.eq('2');
 
     // THE READING of the bill under the cursor: its party and name, the viewer's ONE number handed to the one renderer.
     const name = () => w.find('.con-parl__info-name').text();
