@@ -50,7 +50,7 @@ function signals(partial: Partial<AdmissionSignals> = {}): AdmissionSignals {
 }
 
 /** Run `n` watchdog passes with the same observations; returns recovery count. */
-function tick(n: number, pass: {surfaceRendered: boolean, promptLive: boolean, pageStarved?: string}): number {
+function tick(n: number, pass: {surfaceRendered: boolean, promptLive: boolean, pageStarved?: string, answerInFlight?: boolean}): number {
   let recovered = 0;
   for (let i = 0; i < n; i++) {
     if (runForegroundWatchdog(pass)) {
@@ -463,6 +463,14 @@ describe('consoleForegroundWatchdog', () => {
       } finally {
         Date.now = realNow;
       }
+    });
+
+    it('AN ANSWER ON THE WIRE is no stall (the census of the faults, 2026-12-26 — a lost answer to a choice): nothing is expired while the submit stands, and a claim that outlives it is the leak it always was', () => {
+      const release = acquireForegroundLease('mandatory-choice');
+      noteAdmissionSignals(signals({}));
+      expect(tick(60, {...STALLED, answerInFlight: true}), 'the transport bounds its own silence').eq(0);
+      expect(tick(STALL_CONFIRM_TICKS, STALLED)).eq(1);
+      release();
     });
 
     /*

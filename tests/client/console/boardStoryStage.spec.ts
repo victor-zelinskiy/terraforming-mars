@@ -135,6 +135,8 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     registerBoardCoverReasons(() => covers.value);
     asked.value = false;
     registerPlayerAskedProbe(() => asked.value);
+    // (A shell of another spec may have left its own word on the player's screens.)
+    registerPlayersScreenProbe(undefined);
     document.body.innerHTML = '<div id="main_board"><div data_space_id="05"></div></div>' +
       '<div class="scale-marker" data-scale-marker="venus"></div><div class="bonus-zone" data-arc-marker="venus-18"></div>';
     for (const el of document.querySelectorAll<HTMLElement>('[data_space_id], .scale-marker, .bonus-zone')) {

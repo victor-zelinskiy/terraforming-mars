@@ -958,7 +958,7 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
   // is the same querySelector pass the stranded check already needs, so this
   // costs one shared computation, not a second clock.
   const served = anyServingSurfaceRendered(task);
-  runForegroundWatchdog({surfaceRendered: served, promptLive: wf !== undefined, pageStarved: pageStarvedNow()});
+  runForegroundWatchdog({surfaceRendered: served, promptLive: wf !== undefined, pageStarved: pageStarvedNow(), answerInFlight: submitInFlight()});
 
   // 2b. THE ONE-BATCH INVARIANT — dev evidence, never a mask. At most ONE
   // card batch may be VISIBLE in the working scene per frame: a deck pick

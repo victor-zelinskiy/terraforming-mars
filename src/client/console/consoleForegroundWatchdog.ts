@@ -413,6 +413,8 @@ export type WatchdogPass = {
   promptLive: boolean;
   /** WHY the page is not painting right now (`frameWitness.pageStarvedNow`) — `undefined`: it paints. */
   pageStarved?: string;
+  /** The player's answer is on the wire (`pressState.submitInFlight`): what it holds, it holds till the submit's own end. */
+  answerInFlight?: boolean;
 };
 
 /**
@@ -441,7 +443,9 @@ export function runForegroundWatchdog(pass: WatchdogPass): boolean {
     foregroundWatchdogState.streak = 0;
     return false;
   }
-  if (!boardHomeIdle) {
+  // (A slow server is no leak: the choice's own lease was expired four seconds into the silence of a lost answer, and the queue let in over
+  //  a move being made — the census of the faults, 2026-12-26. The submit's bounds are the transport's, as for the leak detector.)
+  if (!boardHomeIdle || pass.answerInFlight === true) {
     foregroundWatchdogState.streak = 0;
     return false;
   }

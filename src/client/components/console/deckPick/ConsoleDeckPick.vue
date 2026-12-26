@@ -1483,7 +1483,7 @@ async function runOutgoing(kept: ReadonlyArray<CardName>, settle: SettleHeard): 
   const key = promptKey.value;
   if (frozen.value?.play === true) {
     try {
-      await runPreludeExit(kept[0]);
+      await runPreludeExit(kept[0], settle);
     } finally {
       await awaitAnswered(key, settle);
       endOutgoing(key);
@@ -1689,7 +1689,7 @@ function armPreludePlay(chosen: CardName | undefined): void {
  * a burn — stays in its slot under its burn mark and goes to the discard last. The surface stands until the hero
  * scene has finished paying from the seat.
  */
-async function runPreludeExit(chosen: CardName | undefined): Promise<void> {
+async function runPreludeExit(chosen: CardName | undefined, settle: SettleHeard): Promise<void> {
   beginDeckPickClearing();
   const burnt = chosen !== undefined && burns(chosen);
   const rest = entries.value.map((e) => e.name).filter((name) => name !== chosen);
@@ -1698,8 +1698,15 @@ async function runPreludeExit(chosen: CardName | undefined): Promise<void> {
     // PL-1469 — THE BURN PAYS FROM THE CARD: the answer's 15 M€ wait on the rail (seeded in the apply block); one
     // token is born on the burnt card's face where it stands, the row ticks on the touchdown; only then does the
     // card follow the others to the discard.
-    await waitUntil(() => preludeBurnOwed() || model.value === undefined || promptKey.value !== frozenKey.value, 4000, {id: 'deck-pick:prompt-left', what: 'the server moving off the pick',
-      standing: () => `burnt ${chosen} · burn reward ${preludeBurnOwed() ? 'owed' : 'not seeded'} · prompt ${model.value === undefined ? 'gone' : promptKey.value === frozenKey.value ? 'still the pick' : 'moved'}`});
+    const answered = frozenKey.value;
+    const stands = (): boolean => !preludeBurnOwed() && model.value !== undefined && promptKey.value === answered;
+    await awaitPromptMoved({
+      id: 'deck-pick:prompt-left', owner: 'ConsoleDeckPick', scope: flowScope, stands,
+      detail: () => `burnt ${chosen} · burn reward ${preludeBurnOwed() ? 'owed' : 'not seeded'}`,
+    }, settle);
+    if (stands()) {
+      return; // (the answer did not land: nothing was burnt, and the card is the question's again)
+    }
     if (preludeBurnOwed()) {
       const face = slotEl(chosen)?.querySelector<HTMLElement>(':is(.pcard, .card-container)') ?? slotEl(chosen) ?? undefined;
       await flyPreludeBurn(face !== undefined ? {el: face, fx: 0.5, fy: 0.5} : undefined);

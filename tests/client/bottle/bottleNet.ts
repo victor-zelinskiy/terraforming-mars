@@ -38,13 +38,18 @@ export type WireFault =
   /** THE SERVER MAKES THE MOVE; its answer never comes. */
   | 'lost'
   /** THE SERVER MAKES THE MOVE; its answer does not parse. */
-  | 'malformed';
+  | 'malformed'
+  /** Nothing breaks: the server is SLOW (`LATE_MS`), and every judge of the page has the time to call a wait a stall. */
+  | 'late';
 
 /**
  * What an injected refusal calls itself in the server's words. The page files a refusal of the rules as a defect of its
  * own (`transport/answer-refused` — the screen offered an answer the server says no to); this one is the bottle's.
  */
 export const INJECTED = '(an injected fault)';
+/** How long a slow server keeps an answer: past every net of the page, well inside the transport's minute. */
+export const LATE_MS = 20_000;
+/** The ways a request BREAKS (`late` breaks nothing: a pass asks for it by name). */
 export const WIRE_FAULTS: ReadonlyArray<WireFault> = ['network', 'refused', 'stale', 'error500', 'silent', 'lost', 'malformed'];
 
 /** The server's own id of «the question has moved on» (`common/app/AppErrorId.ts` — a literal: the wire is plain data). */
@@ -178,6 +183,9 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
         case 'malformed':
           await server.request(method, path, body);
           return answered(200, '{"this is not');
+        case 'late':
+          await new Promise<void>((resolve) => clock.setTimeout(resolve, LATE_MS));
+          break;
         }
       }
       const file = wire.files.get(path.split('?')[0]);

@@ -13,7 +13,7 @@ import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {submitInput, SubmitTicket} from '@/client/console/transport/gameTransport';
-import {automaticAnswerMayLeave} from '@/client/console/transport/pressUnwind';
+import {automaticAnswerMayLeave, onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {deckPickState} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
@@ -106,6 +106,17 @@ export type HydroPort = {
 };
 
 export function createHydroController(shell: HydroPort) {
+  /**
+   * THE MOVE IS TAKEN BACK WITH THE PLACE KEPT FOR WHAT IT PAYS. A claim waits for an answer still on its way, and one that came unreadable is
+   * fetched again (`UnlandedPress.answered`); but the commit whose stage would have hosted it is gone, and the draw's own question stood
+   * four seconds behind a claim nothing could fill (the census of the faults, 2026-12-26). It is presented as any draw is.
+   */
+  const commitArm = onPressUnlanded('hydro-commit-claim', () => {
+    if (workspaceOutcomeState.host === 'hydro' && workspaceOutcomeState.stage === 'awaiting') {
+      releaseWorkspaceOutcome('hydro-commit-unlanded');
+    }
+  }, 45);
+
   // The controller's own scope (architecture v2 — PLAN §10 · C1): it ends with the shell, and the result's read hold
   // with it.
   const flow = useFlowScope('hydro-controller');
@@ -1010,6 +1021,9 @@ export function createHydroController(shell: HydroPort) {
     repeat?: ConsoleRepeatPickResult,
     traversal?: ReadonlyArray<HydroTraversalSegmentRecord>, modifierCard?: CardName,
   }): void {
+    if (!commitArm.mayArm()) {
+      return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+    }
     // THE REPEATED ACTION'S OWN REWARD SPECS — the ONE extraction every
     // activation door uses (`commitRewardSpecs` → `extractPlayRewards`,
     // server-computed preview amounts, pre-selected targets included).
@@ -1060,6 +1074,7 @@ export function createHydroController(shell: HydroPort) {
         known[row] -= spec.amount;
       }
     }
+    commitArm.raise(); // (for THIS press — pressUnwind.ts)
     beginHydroCommit({
       kind: payload.kind,
       fromPosition: payload.fromPosition,
@@ -1175,6 +1190,9 @@ export function createHydroController(shell: HydroPort) {
    * and nothing else.
    */
   function beginEspionageExecution(espionage: {projection: DeltaEspionageProjectionModel, target?: Color, ownerAnswer?: DeltaStageAnswer}): void {
+    if (!commitArm.mayArm()) {
+      return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+    }
     const proj = espionage.projection;
     const owner = proj.owner;
     const targetEntry = espionage.target !== undefined ?
@@ -1220,6 +1238,7 @@ export function createHydroController(shell: HydroPort) {
         (tr.kind === 'repeat-action' && tr.candidates > 0) ||
         (tr.kind === 'card-resource' && tr.candidates > 0));
 
+    commitArm.raise(); // (for THIS press — pressUnwind.ts)
     beginHydroCommit({
       kind,
       fromPosition: owner.fromPosition,
