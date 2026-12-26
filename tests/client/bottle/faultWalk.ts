@@ -42,7 +42,7 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere'>, {out: BottleKey, pause: nu
   flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
   look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
   glance: {out: 'KeyX', pause: 80, back: 'Escape', offers: /./},
-  source: {out: 'KeyV', pause: 1_400, back: 'Escape', offers: /./},
+  source: {out: 'KeyC', pause: 1_400, back: 'Escape', offers: /./},
   journal: {out: 'KeyR', pause: 1_400, back: 'Escape'},
   info: {out: 'KeyY', pause: 1_400, back: 'Escape'},
   twice: {out: 'Enter', pause: 40, back: 'Enter', offers: /./},
