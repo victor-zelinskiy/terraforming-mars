@@ -25,7 +25,7 @@
  */
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {isActionMenuTitle} from '@/common/inputs/actionMenuTitles';
-import {AddressableInput, PreselectAddress, promptAddressOf, reaskedBy} from '@/common/inputs/preselectAddress';
+import {AddressableInput, PreselectAddress, promptAddressOf, reaskedBy, sameSource} from '@/common/inputs/preselectAddress';
 
 let pending: ReadonlyArray<PreselectAddress> = [];
 /** The serial of the prompt the last batch's HEAD answered — a view still standing on it is no news of the batch. */
@@ -57,6 +57,19 @@ export function notePreselectBatch(responses: ReadonlyArray<unknown>, headPrompt
   pending = addresses;
 }
 
+/** What of the last batch the server has not taken yet: each landed address takes ONE answer of its kind off. */
+function stillOwed(landed: ReadonlyArray<PreselectAddress>): ReadonlyArray<PreselectAddress> {
+  const owed = [...pending];
+  for (const done of landed) {
+    const at = owed.findIndex((address) => address.role === done.role &&
+      (address.source === undefined || done.source === undefined ? address.source === done.source : sameSource(address.source, done.source)));
+    if (at !== -1) {
+      owed.splice(at, 1);
+    }
+  }
+  return owed;
+}
+
 /** Every node of a prompt's tree — an `or` / `and` nests the real question (a discard as one branch of a choice). */
 function nodesOf(input: PlayerInputModel): Array<PlayerInputModel> {
   const out: Array<PlayerInputModel> = [input];
@@ -84,8 +97,11 @@ function describe(address: PreselectAddress): string {
  * that, the memory judged the NEXT question of the same asker and role a
  * re-ask (CI's autopilot, game 1037: Focused Organization's resource landed in
  * its play's batch, and Double Down's copy of it asked its own, a new one).
+ * `landed` — the view's `preselectLanded`: an answer the server says it has taken is off the memory, one for one. Research has two science
+ * tags, Olympus Conference asks once a tag, the batch answers the first, and the second was reported as the first asked again.
  */
-export function checkPreselectReask(waitingFor: PlayerInputModel | undefined, parked = 0): ReadonlyArray<string> {
+export function checkPreselectReask(
+  waitingFor: PlayerInputModel | undefined, parked = 0, landed: ReadonlyArray<PreselectAddress> = []): ReadonlyArray<string> {
   if (pending.length === 0 || waitingFor === undefined) {
     return [];
   }
@@ -95,8 +111,9 @@ export function checkPreselectReask(waitingFor: PlayerInputModel | undefined, pa
     return [];
   }
   const reports: Array<string> = [];
+  const owed = stillOwed(landed);
   for (const node of nodesOf(waitingFor)) {
-    const hit = pending.find((address) => reaskedBy(address, node as unknown as AddressableInput));
+    const hit = owed.find((address) => reaskedBy(address, node as unknown as AddressableInput));
     if (hit !== undefined) {
       reports.push(`${REASKED_PRESELECT}: the ${describe(hit)} was answered in the batch and is asked again`);
     }
