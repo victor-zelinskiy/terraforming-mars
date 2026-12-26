@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import {test, expect, Page} from './consoleTest';
-import {cinematicBeat, composerLoaded, openActionFocus, openCardActions, openConsole, openHandPlayComposer, press, settle, walkFocusUntil} from './consoleStart';
+import {cinematicBeat, composerLoaded, openActionFocus, openCardActions, openConsole, openHandPlayComposer, press, settle, waitForBoardHome, walkFocusUntil} from './consoleStart';
 import {noveltyWalk, walkMemory} from './noveltyWalk';
 import {openColoniesSection} from './cardTradeDoor';
 
@@ -30,8 +30,27 @@ type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?:
 /** The sheets a turn opens itself (`pressAtlas.ts`). */
 const isSheet = (kind: string): boolean => /^(?:play|action|hydro|colony) /.test(kind);
 
+/** Walk a grid's cursor onto `hit` — a snake over its rows (an arrow stops at the end of one). */
+async function walkGrid(page: Page, hit: () => Promise<boolean>, where: () => Promise<string>, tiles: number): Promise<boolean> {
+  let vertical: 'ArrowDown' | 'ArrowUp' = 'ArrowDown';
+  for (let row = 0; row < 8; row++) {
+    if (await walkFocusUntil(page, hit, where, Math.max(tiles, 4) + 2)) {
+      return true;
+    }
+    const was = await where();
+    await press(page, vertical, 260);
+    if (await where() === was) {
+      vertical = vertical === 'ArrowDown' ? 'ArrowUp' : 'ArrowDown';
+      await press(page, vertical, 260);
+    }
+  }
+  return hit();
+}
+
 /** Open the sheet from the board home: the play of `card`, its action, a colony's stage — or, with no card, the Hydronetwork's plan. */
 async function openSheet(page: Page, card: string | undefined, what: string): Promise<void> {
+  // (A game played with no page has cards nobody took: the page hands them over first, batch by batch.)
+  await waitForBoardHome(page);
   if (card === undefined) {
     const plan = page.locator('.con-hydro');
     for (let i = 0; i < 4 && await plan.count() === 0; i++) {
@@ -45,7 +64,7 @@ async function openSheet(page: Page, card: string | undefined, what: string): Pr
     await openColoniesSection(page);
     const focused = () => page.evaluate(() => document.querySelector('.con-coltile--focused')?.getAttribute('data-test') ?? '');
     const tiles = await page.locator('.con-coltile').count();
-    expect(await walkFocusUntil(page, async () => await focused() === `con-colony-${card}`, focused, 3 * Math.max(tiles, 1)), `«${card}» is focused among the colonies`).toBe(true);
+    expect(await walkGrid(page, async () => await focused() === `con-colony-${card}`, focused, tiles), `«${card}» is focused among the colonies`).toBe(true);
     // (A opens its trade; where no fleet may go it opens the colony itself, and an idle one may keep its place: whatever stands is looked at.)
     await press(page, 'Enter', 1_200);
     return;
@@ -57,7 +76,7 @@ async function openSheet(page: Page, card: string | undefined, what: string): Pr
   await openCardActions(page);
   const focused = () => page.evaluate(() => document.querySelector('.con-cardactions__tile--focused')?.getAttribute('data-action-card') ?? '');
   const tiles = await page.locator('.con-cardactions__tile[data-action-card]').count();
-  expect(await walkFocusUntil(page, async () => await focused() === card, focused, 3 * Math.max(tiles, 1)), `«${card}» is focused among the actions`).toBe(true);
+  expect(await walkGrid(page, async () => await focused() === card, focused, tiles), `«${card}» is focused among the actions`).toBe(true);
   await openActionFocus(page);
   await composerLoaded(page);
 }
