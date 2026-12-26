@@ -1,3 +1,4 @@
+import {runId} from '../utils/server-ids';
 import * as responses from '../server/responses';
 import {Handler} from './Handler';
 import {Context} from './IHandler';
@@ -33,7 +34,7 @@ export class ApiWaitingFor extends Handler {
       .map((player) => player.color);
   }
 
-  private getPlayerWaitingForModel(player: IPlayer, game: IGame, gameAge: number, undoCount: number, promptId: number | undefined): WaitingForModel {
+  private getPlayerWaitingForModel(player: IPlayer, game: IGame, gameAge: number, undoCount: number, promptId: number | undefined, pageRun: string | null): WaitingForModel {
     const inputs = this.playersWithRequiredInputs(game);
     // Did the game move past the client's advertised cursor? `REFRESH` IS this
     // fact for a promptless viewer; carrying it on `GO` too lets a mid-prompt
@@ -47,7 +48,11 @@ export class ApiWaitingFor extends Handler {
     // prompt at all where one was advertised — is a change whatever the age says.
     const current = player.getWaitingFor() !== undefined ? player.waitingForSerial : undefined;
     const promptMoved = promptId !== undefined && current !== promptId;
-    const changed = game.gameAge > gameAge || game.undoCount > undoCount || promptMoved;
+    // …AND IS IT THIS SERVER THE PAGE WAS DRAWN FROM? One that came back up on its last save is BEHIND the page's cursor: «past it»
+    // stayed false for every move until the count caught up, and the open page showed a table that was no more — until its own
+    // press was refused (`INVALID_RUN_ID`). Another run is a change, whatever the ages say; the view it fetches carries this one.
+    const anotherRun = pageRun !== null && pageRun !== '' && pageRun !== runId;
+    const changed = game.gameAge > gameAge || game.undoCount > undoCount || promptMoved || anotherRun;
     if (this.playerHasRequiredInput(player)) {
       return {result: 'GO', waitingFor: inputs, changed};
     } else if (changed) {
@@ -90,7 +95,7 @@ export class ApiWaitingFor extends Handler {
       // table that asks NOBODY is seen at all. A live table costs a scan of the seats; a dead one is said, and the
       // answer below already carries whatever the loader's road put back.
       lookAtTable(game);
-      responses.writeJson(res, ctx, this.getPlayerWaitingForModel(player, game, gameAge, undoCount, promptId));
+      responses.writeJson(res, ctx, this.getPlayerWaitingForModel(player, game, gameAge, undoCount, promptId, ctx.url.searchParams.get('runId')));
     } catch (err) {
       // This is basically impossible since getPlayerById ensures that the player is on that game.
       console.warn(`unable to find player ${id}`, err);
