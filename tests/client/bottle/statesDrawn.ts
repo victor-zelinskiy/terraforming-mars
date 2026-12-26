@@ -11,7 +11,7 @@ import {nodeProcess, nodeRequire} from './bottleNode';
  *
  * In the document is not on the screen (a parked surface, no layout here): this is evidence of a road, never a look at a screen.
  */
-const STATE = /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/;
+const STATE = /^(?:con|cm|cleg|ccard)[a-z0-9-]*(?:__|--)/;
 const drawn: Record<string, string> = {};
 
 /** Watch the page that has just opened; the returned end reads what is still pending and writes the process's union. */

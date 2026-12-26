@@ -1117,6 +1117,38 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       jutting.push({sig: sigOf(el), column: sigOf(column), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
     }
   }
+  // …AND A PLATE PINNED TO A CARD IS NO WIDER THAN THE CARD. (A mission's «СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ», placed over the corner of its card, was wider than
+  // the card with six of them on the route and hung over its edge: its words were whole in their own plate, and it stands in no flow — an eye
+  // again, 2026-12-26. A mark on a card's corner sticks out by design and is small: asked of a line that could not fit however it was placed.)
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('[class*="con-"], [class*="cm"], [class*="ccard"], [class*="cleg"]'))) {
+    if (jutting.length >= 40) {
+      break;
+    }
+    const r = el.getBoundingClientRect();
+    const own = r.width < 40 || r.height < 14 || r.height > 90 ? undefined : getComputedStyle(el);
+    if (own === undefined || own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || (el.textContent ?? '').trim() === '') {
+      continue;
+    }
+    let card: HTMLElement | null = el.parentElement;
+    let clipped = false;
+    for (let up = 0; up < 6 && card !== null && card !== document.body; up++, card = card.parentElement) {
+      const cs = getComputedStyle(card);
+      clipped ||= cs.overflowX !== 'visible';
+      if (clipped || framed(cs) || /inset/.test(cs.boxShadow)) {
+        break;
+      }
+    }
+    if (card === null || card === document.body || clipped) {
+      continue;
+    }
+    const c = card.getBoundingClientRect();
+    const cs = getComputedStyle(card);
+    const past = Math.max(r.right - c.right, c.left - r.left);
+    if (past > 4 && c.width * c.height >= 3 * r.width * r.height && c.width <= 0.6 * window.innerWidth && (r.left >= c.left - 1 || r.right <= c.right + 1) &&
+        r.width > c.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) && visible(el) && through(el) >= 0.5 && !jutting.some((j) => j.sig === sigOf(el))) {
+      jutting.push({sig: sigOf(el), column: sigOf(card), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
+    }
+  }
   out.jutting = jutting;
 
   // ── A PICTURE LARGER THAN ITS BOX ───────────────────────────────────────────────────────────────────────────────

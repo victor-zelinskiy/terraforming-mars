@@ -183,7 +183,7 @@ export function screenReader(args: ScreenCensusConfig): ScreenSeen | null {
   };
   /** Does the page draw a state of the console no look of this document stood on? (Asked of what the looks have not named yet.) */
   const drawsNew = (moving: boolean): boolean => Array.from(document.body.querySelectorAll('[class]')).some((el) =>
-    Array.from(el.classList).some((c) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profileNow ?? ''}|${moving ? 'm' : ''}|${c}`] !== true) && drawn(el));
+    Array.from(el.classList).some((c) => /^(?:con|cm|cleg|ccard)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profileNow ?? ''}|${moving ? 'm' : ''}|${c}`] !== true) && drawn(el));
   const look = (moving: boolean, confirm: boolean): ScreenSeen => {
     s.n++;
     const read = w.__tmLayoutRead!({max: args.max, units: args.units, unitsNotAsked: args.unitsNotAsked});
@@ -273,7 +273,7 @@ export function censusOwes({waive}: {waive: boolean}): '' | 'moving' | 'resting'
   const waived = (s.waived ??= {});
   let owed = false;
   for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
-    const fresh = Array.from(el.classList).filter((c) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profile}||${c}`] !== true && waived[c] !== true);
+    const fresh = Array.from(el.classList).filter((c) => /^(?:con|cm|cleg|ccard)[a-z0-9-]*(?:__|--)/.test(c) && s.stood[`${profile}||${c}`] !== true && waived[c] !== true);
     if (fresh.length === 0) {
       continue;
     }

@@ -40,7 +40,7 @@ function readScene(page: Page): Promise<Scene> {
     };
     const states = new Set<string>();
     for (const el of Array.from(document.body.querySelectorAll('[class]'))) {
-      const own = Array.from(el.classList).filter((name) => /^(?:con|cm|cleg)[a-z0-9-]*(?:__|--)/.test(name));
+      const own = Array.from(el.classList).filter((name) => /^(?:con|cm|cleg|ccard)[a-z0-9-]*(?:__|--)/.test(name));
       if (own.length > 0 && drawn(el)) {
         own.forEach((name) => states.add(name));
       }

@@ -120,7 +120,7 @@ export function statesOf(source) {
   const out = new Set();
   for (const match of body.matchAll(STATE)) {
     const cls = match[0];
-    if (/__|--/.test(cls) && /^(?:con|cm|cleg|pcard|ev|caanno)-?/.test(cls) && !cls.startsWith('--')) {
+    if (/__|--/.test(cls) && /^(?:con|cm|cleg|ccard|pcard|ev|caanno)-?/.test(cls) && !cls.startsWith('--')) {
       // (`'con-eg--n' + density`, `con-reveal__strip--n${n}`: the script completes the NAME — a family by its beginning, and no class of its own.)
       const completed = !cls.endsWith('--') && /^(?:\$\{|['"`]\s*\+)/.test(body.slice(match.index + cls.length, match.index + cls.length + 12));
       out.add(completed ? `${cls}*` : cls);
