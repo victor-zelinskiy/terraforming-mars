@@ -57,15 +57,29 @@ export function findingsOf(sum, run) {
   }));
 }
 
+/**
+ * WHY THE PASS IS NOT WHOLE (undefined — it is). A shard that left no file died before its first walk; one that left fewer walks than it set out to
+ * make (`plan-<run>-<shard>.json`) died on the way, and its file reads like any other.
+ */
+export function notWhole({expected, shards, walks, planned}) {
+  const missing = Math.max(0, expected - shards);
+  const unwalked = Math.max(0, planned - walks);
+  const why = [...(missing > 0 ? [`${missing} shard(s) left nothing`] : []), ...(unwalked > 0 ? [`${unwalked} of ${planned} walks were never made`] : [])];
+  return why.length > 0 ? why.join(', ') : walks === 0 ? 'no walk was made' : undefined;
+}
+
 function main(argv) {
   const flag = (name) => (argv.includes(`--${name}`) ? argv[argv.indexOf(`--${name}`) + 1] : undefined);
   const files = [];
+  const plans = [];
   const collect = (dir) => fs.readdirSync(dir, {withFileTypes: true}).forEach((entry) => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       collect(full);
     } else if (/^faults-\d+-\d+\.json$/.test(entry.name)) {
       files.push(full);
+    } else if (/^plan-\d+-\d+\.json$/.test(entry.name)) {
+      plans.push(JSON.parse(fs.readFileSync(full, 'utf8')).walks);
     }
   });
   collect(argv[0]);
@@ -73,22 +87,22 @@ function main(argv) {
   const sum = sumFaults(files.map((file) => JSON.parse(fs.readFileSync(file, 'utf8'))));
   console.log(`THE CENSUS OF THE FAULTS — run ${run}: ${sum.walks} walks of ${files.length} shard(s) · the answer broken in ${sum.taken} · clean ${sum.clean} · the pilot's own hands ${sum.hands}`);
   sum.classes.forEach((row) => console.log(`  ✘ ${row.cls} — ${row.walks.length}× (${row.walks.slice(0, 6).map((walk) => `#${walk.n} ${walk.fault}`).join(', ')})\n      ${row.said.slice(0, 260)}`));
-  const short = Number(flag('expect') ?? files.length) - files.length;
-  if (short > 0 || sum.walks === 0) {
-    console.log(`  ✘ THE PASS IS NOT WHOLE — ${short > 0 ? `${short} shard(s) left nothing` : 'no walk was made'}`);
+  const broken = notWhole({expected: Number(flag('expect') ?? files.length), shards: files.length, walks: sum.walks, planned: plans.reduce((all, n) => all + n, 0)});
+  if (broken !== undefined) {
+    console.log(`  ✘ THE PASS IS NOT WHOLE — ${broken}`);
   }
   const out = flag('out');
   if (out !== undefined) {
     const findings = findingsOf(sum, run);
-    if (short > 0 || sum.walks === 0) {
-      findings.push({key: 'fault-census|not-whole', kind: 'broken-run', title: '[fault-census] the pass is not whole', body: `${short} shard(s) of the census left no walks (run ${run}).`});
+    if (broken !== undefined) {
+      findings.push({key: 'fault-census|not-whole', kind: 'broken-run', title: '[fault-census] the pass is not whole', body: `${broken} (run ${run}).`});
     }
     fs.writeFileSync(out, JSON.stringify({source: 'fault-census', context: flag('context') ?? `run ${run}`, run: {
       id: process.env.GITHUB_RUN_ID ?? '', url: process.env.GITHUB_REPOSITORY === undefined ? '' : `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`,
       sha: process.env.GITHUB_SHA ?? '',
     }, findings}, null, 1) + '\n');
   }
-  return argv.includes('--gate') && (sum.classes.length > 0 || short > 0 || sum.walks === 0) ? 1 : 0;
+  return argv.includes('--gate') && (sum.classes.length > 0 || broken !== undefined) ? 1 : 0;
 }
 
 if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

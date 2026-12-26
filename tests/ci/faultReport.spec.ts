@@ -10,6 +10,7 @@ type Walk = {n: number, kind: string, seed: number, step: number, fault: string,
 type Lib = {
   classOf(finding: string, kind: string): string,
   sumFaults(shards: ReadonlyArray<ReadonlyArray<Walk>>): {walks: number, taken: number, clean: number, hands: number, classes: Array<{cls: string, said: string, walks: Array<{n: number, fault: string}>}>},
+  notWhole(pass: {expected: number, shards: number, walks: number, planned: number}): string | undefined,
   findingsOf(sum: ReturnType<Lib['sumFaults']>, run: string): Array<{key: string, kind: string, title: string, body: string}>,
 };
 const script = async (): Promise<Lib> => await import(pathToFileURL(path.resolve(__dirname, '../../scripts/ci/fault-report.mjs')).href) as unknown as Lib;
@@ -34,6 +35,14 @@ describe('the census of the faults, read', () => {
       .to.equal('liveness/stall/unserved/deckselect/hydro:browse/claim:hydro:awaiting');
     expect(classOf('door: card · gen 1 · frames none', 'card{cards[few:{}]}')).to.equal('door/card');
     expect(classOf('walk/capped: frames none', 'or{options}')).to.equal('walk/capped/or');
+  });
+
+  it('a part that died on its way is no whole pass: it left a file like any other, with fewer walks than it set out to make', async () => {
+    const {notWhole} = await script();
+    expect(notWhole({expected: 6, shards: 6, walks: 1431, planned: 1431})).to.equal(undefined);
+    expect(notWhole({expected: 6, shards: 6, walks: 999, planned: 1431})).to.equal('432 of 1431 walks were never made');
+    expect(notWhole({expected: 6, shards: 5, walks: 1200, planned: 1200})).to.equal('1 shard(s) left nothing');
+    expect(notWhole({expected: 1, shards: 1, walks: 0, planned: 0})).to.equal('no walk was made');
   });
 
   it('two questions of one class are one finding, and it says how to walk the first again', async () => {
