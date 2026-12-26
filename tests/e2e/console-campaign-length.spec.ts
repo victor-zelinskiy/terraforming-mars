@@ -207,3 +207,49 @@ test('D — the finale of a THREE-mission campaign DRAFTS its third corporation:
     .toEqual(lineages[0]);
   await shot(page, 'd-start-three-mission-finale-corp-pick');
 });
+
+/** E — what the legacy's window holds, each part by its words, and the rows of it that do not stand whole above the command bar. */
+async function legacyWindow(page: Page): Promise<{corps: number, titles: number, blocks: number, cut: Array<string>, bottom: number, bar: number}> {
+  await forceFrame(page);
+  return page.evaluate(() => {
+    const card = document.querySelector('.cmap__dossier--legacy')!.getBoundingClientRect();
+    const bar = document.querySelector('.con-cmdbar')!.getBoundingClientRect().top;
+    const parts = [...document.querySelectorAll<HTMLElement>('.cleg__card, .cleg__title, .cleg__fact, .cleg__cap')];
+    return {
+      corps: document.querySelectorAll('.cleg__zone--corps .cleg__card').length, titles: document.querySelectorAll('.cleg__title').length,
+      blocks: new Set([...document.querySelectorAll('.cleg__zone')].map((zone) => Math.round(zone.getBoundingClientRect().top))).size,
+      cut: parts.filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.bottom > Math.min(card.bottom, bar) + 1 || r.right > card.right + 1 || r.left < card.left - 1;
+      }).map((el) => (el.textContent ?? el.className).trim().slice(0, 40)),
+      bottom: Math.round(card.bottom), bar: Math.round(bar),
+    };
+  });
+}
+
+test('E — a seat\'s LEGACY before the finale of six: five corporations, the ledger and five titles stand whole in their window', async ({page, request}) => {
+  test.setTimeout(240_000);
+  const lineages: Record<number, Array<string>> = {
+    0: ['Ecoline', 'Mining Guild', 'Tharsis Republic', 'CrediCor', 'Interplanetary Cinematics'],
+    1: ['Helion', 'Saturn Systems', 'Teractor', 'Thorgate', 'Inventrix'],
+  };
+  const {id} = await createCampaign(request, {}, {missionCount: 6});
+  for (let slot = 0; slot < 5; slot++) {
+    await devCommit(request, id, slot % 2 === 0 ? [0, 1] : [1, 0], {
+      lineages: {0: lineages[0].slice(0, slot + 1), 1: lineages[1].slice(0, slot + 1)}, carryover: {0: ['Ants', 'Algae'], 1: []},
+    });
+  }
+  await seedIdentity(page, 'Alice');
+  await page.goto(`${campaignBase()}/campaign?id=${id}${TV.query}`);
+  await page.waitForSelector('.cmap__card', {timeout: 30_000});
+  await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000}).catch(() => undefined);
+  await press(page, 'ArrowDown', 300);
+  expect(await pressUntil(page, 'Enter', async () => await page.locator('.cmap__dossier--legacy').count() > 0, {tries: 3, settleMs: 700}), 'A on a seat opens its legacy').toBe(true);
+  const held = await readSettled(page, () => legacyWindow(page), {message: 'the legacy\'s window'});
+  await shot(page, 'e-legacy-five');
+  expect(held.corps, 'the whole lineage').toBe(5);
+  expect(held.titles, 'a title for every mission').toBe(5);
+  expect(held.blocks, 'the three blocks stand side by side').toBe(1);
+  expect(held.cut, `nothing of it is cut (the window ends at ${held.bottom}, the bar begins at ${held.bar})`).toEqual([]);
+  expect(held.bottom, 'the window ends above the command bar').toBeLessThanOrEqual(held.bar);
+});
