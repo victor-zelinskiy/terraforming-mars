@@ -102,7 +102,7 @@
       <!-- Passive effect fired — the SOURCE by name: a tableau card, or the ENACTED RESOLUTION (Turmoil Redux — the
            law that fired; hold X opens its own inspector). -->
       <template v-if="impactBand === undefined && notification.variant === 'passive-effect' && notification.effectSource !== undefined">
-        <div class="con-notif__line con-notif__source" :data-effect-source="notification.effectSource.kind">
+        <div v-if="!sourceSaidAbove" class="con-notif__line con-notif__source" :data-effect-source="notification.effectSource.kind">
           <span v-if="notification.effectSource.kind === 'resolution'" class="con-notif__dim" v-i18n>Enacted resolution</span>
           <!-- The name is said ONCE: when the law's own line follows, its resolution chip names the card. -->
           <b v-if="lawLineEntries.length === 0" class="con-notif__card">{{ $t(effectSourceName) }}</b>
@@ -532,6 +532,10 @@ const lawLineEntries = computed((): ReadonlyArray<string | LogMessageData> => {
     return [];
   }
   return withoutLeadingActor(parseLocalizedLog(h));
+});
+/** The head already says «Принятая резолюция», and the law's own line names which one: a source line between them would say the head again. */
+const sourceSaidAbove = computed((): boolean => {
+  return props.notification.effectSource?.kind === 'resolution' && lawLineEntries.value.length > 0 && props.notification.typeLabelKey === 'Enacted resolution';
 });
 /** The prompt as text — a plain string or a tokenised `Message`. */
 const promptText = computed((): string => {
