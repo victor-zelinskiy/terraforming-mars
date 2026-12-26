@@ -32,6 +32,7 @@ import {
 import {boardBeatParkState, registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {clearPanelRewardHold, heldCardResource, heldStock, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {scaleStepBirthPlace} from '@/client/console/scaleStepReward/scaleStepBirthPlace';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
 
 function census(seq: number, over: Partial<ScaleStepRewardModel> = {}): ScaleStepRewardModel {
@@ -213,6 +214,59 @@ describe('scaleStepRewardBeat (the director)', function() {
     }, 'both records paid, the ring empty');
     expect(order).deep.eq([5501, 5502]);
     expect(heldStock('megacredits')).eq(0);
+  });
+
+  describe('a PLATE over the marker (issue #516): the announce plate hangs over the crown of the Venus arc, above the flight layer', () => {
+    const own = document.elementsFromPoint;
+    const mounted: Array<HTMLElement> = [];
+    const boxed = (el: HTMLElement, left: number, top: number, side: number): HTMLElement => {
+      el.getBoundingClientRect = () => ({left, top, width: side, height: side, right: left + side, bottom: top + side, x: left, y: top, toJSON: () => ''}) as DOMRect;
+      document.body.appendChild(el);
+      mounted.push(el);
+      return el;
+    };
+    const el = (html: string): HTMLElement => {
+      const host = document.createElement('div');
+      host.innerHTML = html;
+      return host.firstElementChild as HTMLElement;
+    };
+    let plate: HTMLElement;
+    let icon: Element;
+    beforeEach(() => {
+      plate = boxed(el('<div class="con-mandatory"></div>'), 380, 180, 120);
+      const param = boxed(el('<span class="con-status__param con-status__param--venus"><i class="con-status__icon"></i></span>'), 900, 4, 40);
+      icon = param.firstElementChild!;
+      icon.getBoundingClientRect = param.getBoundingClientRect;
+      // The topmost thing at a point: the plate over the marker's box, the strip's own icon in the strip.
+      document.elementsFromPoint = (x: number, y: number) => (y < 60 ? [icon, param] : x > 380 && x < 500 && plate.isConnected ? [plate, marker!] : [marker!]);
+    });
+    afterEach(() => {
+      document.elementsFromPoint = own;
+      mounted.splice(0).forEach((node) => node.remove());
+    });
+
+    it('the token is born on the same scale\'s reading in the strip — nobody waits, and nothing is told as a degrade', async () => {
+      expect(scaleStepBirthPlace('venus', marker!)).to.deep.eq({el: icon, on: 'strip'});
+      noteScaleMarkerSettled('venus', 10);
+      seedScaleStepRewardHolds(view('blue', []), view('blue', [census(5650)]));
+      const quiet = scaleStepRewardsQuiet();
+      await motion.until(() => scaleStepRewardState.phase === 'paying', 'the scene pays under the standing plate');
+      await motion.drive(quiet, 'the scene ends quiet');
+      expect(scaleStepRewardState.bornOn).eq('strip');
+      expect(scaleStepRewardState.landed).eq(2);
+      expect(scaleStepRewardState.degraded).is.false;
+      expect(heldCardResource('data')).eq(0);
+    });
+
+    it('with the plate gone it is the marker again; and with no such scale in the strip the marker answers as before', () => {
+      const strip = mounted[1];
+      strip.remove();
+      expect(scaleStepBirthPlace('venus', marker!).on, 'no reading of it on the screen').eq('marker');
+      document.body.appendChild(strip);
+      expect(scaleStepBirthPlace('venus', marker!).on).eq('strip');
+      plate.remove();
+      expect(scaleStepBirthPlace('venus', marker!)).to.deep.eq({el: marker, on: 'marker'});
+    });
   });
 
   it('nothing to measure (no box): the holds go at once and the scene says DEGRADED', async () => {
