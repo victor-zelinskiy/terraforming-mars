@@ -348,7 +348,7 @@ import {
 import {whenParliamentSurfaceGone} from '@/client/console/parliament/consoleParliamentFlow';
 import {draftCommands, setConsoleDraftCommands, resetConsoleDraftUi, DraftCommandState} from '@/client/console/draft/consoleDraftUi';
 import {
-  buyAffordable as buyAffordableOf, buyCostPerCard as buyCostPerCardOf, buyTotal as buyTotalOf,
+  buyCostPerCard as buyCostPerCardOf, buyTotal as buyTotalOf,
   megacreditsOnHand as megacreditsOnHandOf, draftWaitIdleLine, DraftWorkspacePort, DraftZone,
 } from '@/client/components/console/draft/consoleDraftWorkspaceLogic';
 import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
@@ -660,7 +660,6 @@ const beatActive = computed((): boolean => {
 const buyCostPerCard = computed(() => buyCostPerCardOf(port));
 const buyTotal = computed(() => buyTotalOf(port));
 const megacreditsOnHand = computed(() => megacreditsOnHandOf(port));
-const buyAffordable = computed(() => buyAffordableOf(port));
 // ── the flow rail / crumb ─────────────────────────────────────────
 const journeyInput = computed((): DraftJourneyInput => {
   return {
@@ -779,18 +778,15 @@ const commandState = computed((): DraftCommandState => {
     singlePick: !multiKeep.value && zone.value === 'pick',
     focusedPicked: statusEntry.value !== undefined && isPicked(statusEntry.value.name),
     canPickFocused: zone.value === 'buy' ?
-      (!pickLimitReached.value && buyAffordableWithOneMore.value) :
+      !pickLimitReached.value :
       (!multiKeep.value || !pickLimitReached.value),
-    setValid: zone.value === 'buy' ? buyAffordable.value : picks.value.length === (pickInput.value?.min ?? 1),
+    setValid: zone.value === 'buy' || picks.value.length === (pickInput.value?.min ?? 1),
     hasCards: (zone.value === 'buy' ? buyEntries.value : packetEntries.value).length > 0 ||
       (zone.value === 'inspect' && collectedEntries.value.length > 0),
     hasCollected: collectedEntries.value.length > 0,
     buyingNothing: zone.value === 'buy' && picks.value.length === 0,
     buyCount: zone.value === 'buy' ? picks.value.length : 0,
   };
-});
-const buyAffordableWithOneMore = computed((): boolean => {
-  return (picks.value.length + 1) * buyCostPerCard.value <= megacreditsOnHand.value;
 });
 /** WHICH SET the current marks belong to — the memory's key, so a new
  *  packet / a new generation's buy never inherits a stale selection. */
@@ -898,9 +894,6 @@ function onPrimary(): void {
     const entry = buyEntries.value[focusIdx.value];
     if (entry === undefined) {
       return;
-    }
-    if (!isPicked(entry.name) && !buyAffordableWithOneMore.value) {
-      return; // the financial strip already explains the shortfall
     }
     togglePick(entry.name, buyMax.value);
     return;
@@ -1329,7 +1322,7 @@ function riseExtras(): RiseLaunchExtras | undefined {
  *  the hand dock, the rest tumbles to the discard, submit fires as the
  *  flights begin (never delayed behind the cinematic). */
 function confirmPurchase(): void {
-  if (submitting.value || !buyAffordable.value || beatActive.value) {
+  if (submitting.value || beatActive.value) {
     return;
   }
   if (!pressMayBeSent()) {

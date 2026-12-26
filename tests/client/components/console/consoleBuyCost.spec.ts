@@ -48,9 +48,9 @@ describe('console buy cost (server-authoritative)', () => {
       expect(taskHost.buyTotal(self)).to.eq(6);
     });
 
-    it('affordability and the readout use the SAME total', () => {
-      // 4 M€ in hand, 2 cards: unaffordable at 3 M€ each, affordable at 2.
-      for (const [cardCost, affordable, remaining] of [[3, false, -2], [2, true, 0]] as const) {
+    it('the readout says what the M€ leave and what they do not cover — and judges nobody: how many may be bought is the prompt\'s `max`', () => {
+      // 4 M€ in hand, 2 cards: at 3 M€ each two of the six are paid by something else (Helion's heat), at 2 the four are enough.
+      for (const [cardCost, rest, remaining] of [[3, 2, 0], [2, 0, 0], [1, 0, 2]] as const) {
         const ctx = host(cardCost, 4, 2);
         const self = {
           ...ctx,
@@ -63,7 +63,7 @@ describe('console buy cost (server-authoritative)', () => {
           },
         };
         expect(self.buyTotal).to.eq(cardCost * 2);
-        expect(taskHost.cardBuyAffordable(self)).to.eq(affordable);
+        expect(taskHost.buyRest(self)).to.eq(rest);
         expect(taskHost.megacreditsAfterPurchase(self)).to.eq(remaining);
       }
     });
@@ -93,15 +93,14 @@ describe('console buy cost (server-authoritative)', () => {
       expect(ws(2, 40, 0).buyCostPerCard).to.eq(2);
     });
 
-    it('agrees with the task host on total, remainder and affordability', () => {
+    it('agrees with the task host on total and remainder — never below nothing', () => {
       const cheap = ws(2, 4, 2);
       expect(cheap.buyTotal).to.eq(4);
       expect(draft.megacreditsAfterPurchase(cheap)).to.eq(0);
-      expect(draft.buyAffordable(cheap)).is.true;
 
       const full = ws(3, 4, 2);
       expect(full.buyTotal).to.eq(6);
-      expect(draft.buyAffordable(full)).is.false;
+      expect(draft.megacreditsAfterPurchase(full)).to.eq(0);
     });
   });
 });

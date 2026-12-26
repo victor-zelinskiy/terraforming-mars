@@ -426,7 +426,7 @@
     "per card": "за каждую карту",
     "Selected": "Выбрано",
     "Unselect": "Снять выбор",
-    "Not enough M€: need ${0}, have ${1}": "Недостаточно M€: нужно ${0}, доступно ${1}",
+    "The other ${0} M€ — at the payment step": "Ещё ${0} M€ — на шаге оплаты",
     "Waiting for draft cards": "Ожидаем карты для драфта",
     "DRAFTED CARDS": "ОТОБРАННЫЕ КАРТЫ",
     "Perform an action from a played card": "Выполнить действие с разыгранной карты",
