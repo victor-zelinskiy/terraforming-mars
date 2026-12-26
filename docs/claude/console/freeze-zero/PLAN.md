@@ -3085,6 +3085,15 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   and the story's watch read the page a hair over its share. The flight knows it exactly: more wall time since it left than the whole of
   its arc, and the arc not done (`TransferFlightReport.behindTheWall`). A token that was late to LEAVE has no such proof and stays a defect
   (`transferBehindTheWall.spec`); a token the page could not fly never speaks for one lost otherwise.
+- **What the questions' gallery and the third pass named (2026-12-26).**
+  1. *Two prices in one answer* (gallery 51883031974, question 127): Huge Asteroid played through the directors' verdict charged 12 M€ and its own
+     printed 5, the bill's check knew the first alone — «expected −12, applied −17» — and neither price flew. The mid-game pick reads the
+     price off the card (`preludePrintedPrice`; the server's preview does not say it), flies it after the verdict's, and each is a known move of
+     the other's check. `replayVerdictOwnPrice.bottle`, red with the gallery's very words before.
+  2. *A page reloaded on the verdict* (question 309) has the question and no workspace round it: the price goes into the card it pays for.
+  3. *An interface that is coming back* (CI's E2E 51885217601, one record of 1 956 green tests — `token:scale-step-rating` of
+     `console-amazonis-planitia`): the terraformed scene's flag falls by its beat, the rail's fade starts when the page paints. A home that stands
+     and is only faded is waited for a moment (`toldTransfers` · `fading`), as a lifting look is.
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
   readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
   brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long

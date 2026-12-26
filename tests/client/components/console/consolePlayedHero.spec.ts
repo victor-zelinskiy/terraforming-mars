@@ -464,6 +464,48 @@ describe('consolePlayedHero (the animation transaction)', function() {
       }
     });
 
+    /* The questions' gallery, 2026-12-26 (question 309): a page reloaded on the directors' verdict has no source card standing round it. */
+    it('a verdict\'s price with its source card NOT standing goes into the card it pays for; with neither, it is untold', async () => {
+      const slot = document.createElement('div');
+      slot.className = 'spec-slot';
+      slot.innerHTML = '<div class="pcard"><div class="pcard__mech"></div></div>';
+      slot.querySelectorAll<HTMLElement>('div').forEach((el) => {
+        el.getBoundingClientRect = () => ({x: 100, y: 100, width: 200, height: 300, left: 100, top: 100, right: 300, bottom: 400, toJSON: () => ({})}) as DOMRect;
+      });
+      const played = async (): Promise<Array<string>> => {
+        mountStandingCard();
+        armPlayedHero(CardName.PROJECT_INSPECTION, true, {manualTableOpen: false, bill: {
+          reward: {cause: [{channel: 'stock', resource: 'megacredits', amount: 12, direction: 'loss'}], reactions: [], known: {}},
+          targetSelector: '.con-cardactions .con-composer__actcardwrap',
+          playedSelector: '.spec-slot .pcard',
+        }});
+        const before = seat(0, 0, 50, []);
+        const after = seat(0, 0, 38, [CardName.PROJECT_INSPECTION]);
+        detectPlayedHero(after);
+        const said: Array<string> = [];
+        const warn = console.warn;
+        console.warn = (...args: Array<unknown>) => {
+          said.push(args.map(String).join(' '));
+        };
+        try {
+          await drive(runPlayedHero(after, before));
+        } finally {
+          console.warn = warn;
+        }
+        seedPlayedHeroRewardHold(before, after);
+        await drive(endPlayedHero());
+        standing?.remove();
+        return said.filter((line) => line.includes('to take it in'));
+      };
+      expect(await played(), 'neither stands').to.have.length(1);
+      document.body.appendChild(slot);
+      try {
+        expect(await played(), 'the card being played takes it').to.deep.eq([]);
+      } finally {
+        slot.remove();
+      }
+    });
+
     /*
      * #386 · #387 — THE ORDER IS THE TRANSPORT'S: the scheduled Autopilot (game 235003) and the first pass on the couch's
      * layout (48519209732 · 48571639010, game 240007) — «Soil Enrichment: the capsules — card-resource:microbe@Decomposers:

@@ -585,8 +585,11 @@ let pendingBill: PlayedHeroBill | undefined;
  * absorbs the tokens; `capsuleSelector` is where a card-resource token of the price is BORN (the source card's capsule
  * as the player sees it — a loss walks the geometry backwards: born on its row, absorbed at the origin). The capsule
  * ticks on the departure like a rail row (a departure hold on the card — `playedHeroHoldsCapsule`).
+ * `playedSelector` — the card being played, where the price goes when the source does not STAND: a page reloaded on the verdict has the
+ * question and no workspace round it (the questions' gallery, 2026-12-26, question 309 — Greens Campaign: «the law's face is not on screen
+ * to take it in»). Into its BODY — the cost printed on that card is another price.
  */
-export type PlayedHeroBill = {reward: RailReward, targetSelector: string, capsuleSelector?: string};
+export type PlayedHeroBill = {reward: RailReward, targetSelector: string, capsuleSelector?: string, playedSelector?: string};
 /** The departure holds this transaction seeded (gain-shaped) — released by the commit's block, or by an abort. */
 const departureHolds: Array<ResourceTransferSpec> = [];
 /** The applied view the answer is checked against (handed in with the answer — `runPlayedHero`). */
@@ -2007,7 +2010,8 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
     LAW_BILL_STORY.untold('mismatch', 'ticked', `${playedHeroState.card}: ${verdict.mismatches.join('; ')}`);
     return undefined;
   }
-  const el = firstVisibleEnd(bill.targetSelector) as HTMLElement | undefined;
+  const standing = firstVisibleEnd(bill.targetSelector) as HTMLElement | undefined;
+  const el = standing ?? (bill.playedSelector === undefined ? undefined : firstVisibleEnd(bill.playedSelector) as HTMLElement | undefined);
   if (el === undefined) {
     playedHeroState.bill = 'no-source';
     LAW_BILL_STORY.untold('no-destination', 'ticked', `${pricedAs(playedHeroState.card, verdict.cause)} — the law's face is not on screen to take it in`);
@@ -2015,7 +2019,7 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
   }
   const anchors = resolveActionCommitAnchors(el, undefined);
   const specs = verdict.cause;
-  const origins = resolveSpendIconEnds(anchors, specs);
+  const origins = standing === undefined ? undefined : resolveSpendIconEnds(anchors, specs);
   // A card's resource of the price (P45's director) is BORN on that card's capsule as the player sees it — never on the
   // satellite under the workspace's glass; a capsule not painted degrades by name (the counter ticks with the commit).
   const capsule = bill.capsuleSelector;
@@ -2027,8 +2031,9 @@ function shipLawBill(mine: () => boolean): Promise<void> | undefined {
   return runToldTransfers(LAW_BILL_STORY, pricedAs(playedHeroState.card, specs), {
     specs,
     source: {end: bodyEnd(anchors.cardEl)},
-    origins,
-    destinationOf: (spec) => (spec.channel === 'card-resource' ? capsuleEnd() : undefined),
+    ...(origins === undefined ? {} : {origins}),
+    // (With no source standing its capsule is nowhere either: the token is born on the resource's own home, as any other.)
+    ...(standing === undefined ? {} : {destinationOf: (spec: ResourceTransferSpec) => (spec.channel === 'card-resource' ? capsuleEnd() : undefined)}),
     arrival: 'auto',
     // A LOSS releases at its LAUNCH: the row ticks the moment the token leaves it (a departure hold — released by the
     // commit's block against the applied view, which then shows only the card's own price moving).
