@@ -55,6 +55,15 @@ describe('previewBranchByIndex — the runtime OR-index is a KEY', () => {
     expect(previewBranchByIndex(p, 0)?.reveal).to.eq(undefined);
   });
 
+  it('-1 names the branch that can be PLAYED: an unavailable branch before it carries the same number', () => {
+    // Regolith Eaters with one microbe: «remove 2, raise oxygen» is out of reach, so the server asks nothing and «+1» is played.
+    const oxygen = branch({index: -1, available: false, title: 'Remove 2 microbes to raise oxygen level 1 step'});
+    const microbe = branch({index: -1, title: 'Add 1 microbe to this card'});
+    expect(previewBranchByIndex(preview([oxygen, microbe]), -1)?.title).to.eq(microbe.title);
+    expect(previewBranchByIndex(preview([microbe, oxygen]), -1)?.title).to.eq(microbe.title);
+    expect(previewBranchByIndex(preview([oxygen]), -1)?.title, 'nothing playable: the only one of that number').to.eq(oxygen.title);
+  });
+
   it('answers undefined for a missing preview and a missing index', () => {
     expect(previewBranchByIndex(undefined, -1)).to.eq(undefined);
     expect(previewBranchByIndex(preview([branch({index: 0})]), 3)).to.eq(undefined);

@@ -337,11 +337,17 @@ export function politicalActionPreviewOf(storeKey: string): PoliticalActionPrevi
  * «Центр ИИ» armed no outcome claim and its draw escaped to the standalone
  * band. One resolver, so no call site can subscript again (guarded by
  * `tests/console/previewBranchLookupGuard.spec.ts`).
+ *
+ * …and `-1` is not one branch's own: an UNAVAILABLE branch carries it too, and so does the sole available one beside it (the
+ * server asks no question then). What a runtime index names is what was PLAYED, so the available branch answers first — by order
+ * alone Regolith Eaters' «+1 microbe» read as «remove 2 microbes, raise oxygen»: the repeat on the Hydronetwork was named so and
+ * its microbe was told by nobody (Autopilot 51904951597, game 305003).
  */
 export function previewBranchByIndex(
   preview: Pick<ActionPreview, 'branches'> | undefined, branchIndex: number,
 ): ActionPreview['branches'][number] | undefined {
-  return preview?.branches.find((b) => b.index === branchIndex);
+  const named = preview?.branches.filter((b) => b.index === branchIndex) ?? [];
+  return named.find((b) => b.available) ?? named[0];
 }
 
 /**
