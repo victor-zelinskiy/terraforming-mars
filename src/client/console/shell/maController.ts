@@ -10,6 +10,7 @@
  * is the PORT below. The template blocks (the two workspaces) still live in the shell and read these members by name.
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {claimMaVp, dropMaVp, flyMaVp} from '@/client/console/scoreCell/maVp';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {addressed, AddressableInput, promptAddressOf} from '@/common/inputs/preselectAddress';
@@ -488,6 +489,9 @@ export function createMaController(shell: MaPort) {
     if (!pressMayBeSent()) {
       return; // (another answer is on its way: this press would be refused, so it changes nothing — pressGate.ts)
     }
+    if (!claimArm.mayArm()) {
+      return;
+    }
     // THE PRICE LEAVES THE RAIL FIRST (PL-1621): armed at the press as PAID — the M€ (or the composed payment's rows),
     // held from the view that pays it and flown into the detail's printed price before the ceremony.
     armMaPrice(item.name, view.free ? {} : payment !== undefined ?
@@ -498,6 +502,7 @@ export function createMaController(shell: MaPort) {
     // THE SCORE CELL (TR55): the milestone's +5 / the award's place is the ceremony's to show — held to its token.
     claimMaVp(item.kind, item.name);
     armMaFocusSafety();
+    claimArm.raise(); // (for THIS press — pressUnwind.ts)
     // Deliberately NOT `submitInnerOption` — that helper closes the console
     // layers, and the whole point here is that the workspace stays up.
     const claim = wrapPath([...found.path, innerIdx], {type: 'option' as const});
@@ -565,14 +570,31 @@ export function createMaController(shell: MaPort) {
     cancelMaFocusSafety = flow.after(MA_COMMIT_SAFETY_MS, 'the MA commit\'s verdict (safety)', () => {
       cancelMaFocusSafety = () => {};
       if (maFocusState.phase === 'committing') {
-        abandonMaCeremonyEmbed();
-        disarmMaCeremony();
-        dropMaVp({reason: 'ceiling', what: 'the claim never resolved'});
-        releaseMaPrice('never resolved');
-        failMaFocusCommit('Unavailable right now');
+        takeClaimBack({reason: 'ceiling', what: 'the claim never resolved'}, 'never resolved', 'Unavailable right now');
       }
     });
   }
+
+  /** Everything the press armed for the claim lets go, and the detail is a reversible one again. */
+  function takeClaimBack(points: Parameters<typeof dropMaVp>[0], price: Parameters<typeof releaseMaPrice>[0], said: string): void {
+    clearMaFocusSafety();
+    abandonMaCeremonyEmbed();
+    disarmMaCeremony();
+    dropMaVp(points);
+    releaseMaPrice(price);
+    failMaFocusCommit(said);
+  }
+
+  /**
+   * THE CLAIM DID NOT LAND (the Autopilot's browser, game 306018: a 503 on an award's sponsorship). The verdict of a claim is read off the next
+   * view, and a move that was not made brings none: the detail stood «committing», with no bar and no verb, until the safety's fifteen
+   * seconds. (Nothing is written on the detail: the wire's own alert has said it.)
+   */
+  const claimArm = onPressUnlanded('ma-claim', () => {
+    if (maFocusState.phase === 'committing') {
+      takeClaimBack({reason: 'host-gone', what: 'the claim did not land'}, 'refused', '');
+    }
+  }, 105);
 
   function clearMaFocusSafety(): void {
     cancelMaFocusSafety();
@@ -640,15 +662,10 @@ export function createMaController(shell: MaPort) {
       leaveWorkspace();
       return;
     case 'refused': {
-      clearMaFocusSafety();
-      abandonMaCeremonyEmbed();
-      disarmMaCeremony();
-      dropMaVp({reason: 'host-gone', what: 'the claim was refused'});
-      releaseMaPrice('refused');
       const reason = outcome.cause === 'raced' ?
         (maFocusState.kind === 'milestone' ? 'Already claimed' : 'Already funded') :
         (maFocusBlockReason.value !== '' ? maFocusBlockReason.value : 'Unavailable right now');
-      failMaFocusCommit(reason);
+      takeClaimBack({reason: 'host-gone', what: 'the claim was refused'}, 'refused', reason);
       return;
     }
     default:
