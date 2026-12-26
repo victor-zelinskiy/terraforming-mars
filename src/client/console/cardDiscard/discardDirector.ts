@@ -32,6 +32,7 @@ import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {discardPileStackEl, landOnDiscardPile, releaseDiscardPile, settleDiscardPile} from '@/client/console/discardPile/discardPile';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
+import {HIDDEN_SOURCE_CLASS, leavesWithThePress} from '@/client/console/cardFlight/hiddenSources';
 import {
   HAND_DISCARD_PILE_LEASE,
   cardDiscardState,
@@ -52,7 +53,7 @@ import {
 } from '@/client/console/cardDiscard/discardModel';
 
 /** The shared "this slot is empty" cascade rule every exit flow uses. */
-const HOLD_CLASS = 'con-deal-hold';
+const HOLD_CLASS = HIDDEN_SOURCE_CLASS;
 /** The rim that marks a card as chosen — a box-shadow class, perf-safe. */
 const SEIZED_CLASS = 'con-discard-proxy--seized';
 /** Mid-turn: the drop shadow widens as the card comes off the table. Purely
@@ -137,7 +138,10 @@ export async function spawnDiscardProxies(sources: ReadonlyArray<DiscardSource>)
     });
     gsap.set(flip, {rotateY: 0});
     const card = e.source.el?.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? e.source.el;
-    card?.classList.add(HOLD_CLASS);
+    if (card !== undefined) {
+      card.classList.add(HOLD_CLASS);
+      leavesWithThePress(() => card.classList.remove(HOLD_CLASS));
+    }
     out.push({id: e.id, name: e.source.name, el, flip, rect: e.rect});
   }
   return out;

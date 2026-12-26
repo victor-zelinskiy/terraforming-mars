@@ -4,7 +4,8 @@
  *
  * The flying copy stands over the picked card and the card itself is hidden, on the element. The answer's render takes the element away; a
  * press the server never answered has no such render. The question stood, the grid was the same grid, and the picked card stayed a hole
- * in it: in the draft, where the round came back by a six-second safety, and in the purchase, where it never did.
+ * in it: in the draft, where the round came back by a six-second safety, and in the purchase, where it never did. The cards the answer
+ * throws away go by a mark of the same kind: at the start two preludes of three were gone from the question that still offered them.
  *
  * THE PROPERTY, for every fault of the wire: within a second of the refusal every card of the question is there to be seen, and the same
  * press, made again, is taken.
@@ -68,4 +69,31 @@ describe('A CARD HIDDEN FOR A PRESS THAT DID NOT LAND IS GIVEN BACK', function()
       });
     }
   }
+
+  it('the start\'s choice of one prelude of three, its answer lost: the two that tumbled to the discard are the question\'s again', async () => {
+    const live = await bootBottle(await bottleServer().bootFixture('valley-trust-burn'), {layout: 'synthetic', onscreen: ['.con-start']});
+    const press = async (key: BottleKey, ms: number): Promise<void> => {
+      await live.press(key);
+      await live.advance(ms);
+    };
+    const queue = (): Array<HTMLElement> => [...document.querySelectorAll<HTMLElement>('.con-start [data-queue-slot]')];
+    const away = (): Array<string> => queue().filter((slot) => slot.hasAttribute('data-exit-reject') || slot.classList.contains(HIDDEN))
+      .map((slot) => slot.getAttribute('data-queue-slot') ?? '');
+    await live.advance(12_000);
+    await press('Enter', 12_000);
+    expect(queue().length, `the corporation's first action drew three preludes — ${where(live)}`).to.equal(3);
+    // (The first of them would play with no effect and asks about it; its neighbour is taken at once.)
+    await press('ArrowRight', 800);
+    const asked = live.view()?.waitingFor?.promptId;
+    live.wire.faultNext((method, url) => method === 'POST' && url.includes('player/input'), 'network');
+    await press('Enter', 1_500);
+    expect(live.wire.faulted.length, 'the press broke on the wire').to.equal(1);
+    expect(away(), `every prelude is back — ${where(live)}`).to.deep.equal([]);
+    for (let i = 0; i < 3 && /OK/.test(live.bar()); i++) {
+      await press('Enter', 800);
+    }
+    expect(live.view()?.waitingFor?.promptId, 'nothing was taken').to.equal(asked);
+    await press('Enter', 6_000);
+    expect(live.view()?.waitingFor?.promptId, `the same press is taken now — ${where(live)}`).to.not.equal(asked);
+  });
 });
