@@ -15,7 +15,8 @@ import {noveltyWalk, walkMemory} from './noveltyWalk';
  * It asserts that the console stands over the question — never a stranded one — and nothing more: the census is the judge of what it saw.
  *
  * OPT-IN — `TM_E2E_ATLAS=<the atlas's file>` with the atlas's server as the shared one (`TM_E2E_SHARED_SERVER=1 BASE_URL=…`) and
- * `TM_E2E_VISUAL_CENSUS=1`; `TM_E2E_GALLERY_PART=2/6` takes every sixth kind, from the second. No test stands here without it.
+ * `TM_E2E_VISUAL_CENSUS=1`; `TM_E2E_GALLERY_PART=2/6` takes every sixth kind, from the second; `TM_E2E_GALLERY_TABLES='22 422'` — these
+ * numbers alone, whatever the part. No test stands here without it.
  */
 const ATLAS = process.env.TM_E2E_ATLAS ?? '';
 const memory = walkMemory();
@@ -26,8 +27,9 @@ type AtlasPage = {kind: string, seed: number, step: number, seat: string};
 function pagesOfThisPart(): ReadonlyArray<{at: number, page: AtlasPage}> {
   const part = /^(\d+)\/(\d+)$/.exec(process.env.TM_E2E_GALLERY_PART ?? '1/1');
   const [at, of] = part === null ? [1, 1] : [Number(part[1]), Number(part[2])];
-  return (JSON.parse(fs.readFileSync(ATLAS, 'utf8')) as ReadonlyArray<AtlasPage>).map((page, i) => ({at: i, page}))
-    .filter(({page}) => page.kind !== 'or:menu').filter((_, i) => i % of === at - 1);
+  const asked = (process.env.TM_E2E_GALLERY_TABLES ?? '').split(/[\s,]+/).filter((n) => n !== '').map(Number);
+  const pages = (JSON.parse(fs.readFileSync(ATLAS, 'utf8')) as ReadonlyArray<AtlasPage>).map((page, i) => ({at: i, page})).filter(({page}) => page.kind !== 'or:menu');
+  return asked.length > 0 ? pages.filter((page) => asked.includes(page.at)) : pages.filter((_, i) => i % of === at - 1);
 }
 
 if (ATLAS !== '') {

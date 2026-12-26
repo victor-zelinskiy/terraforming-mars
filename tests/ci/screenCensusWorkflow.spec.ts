@@ -44,7 +44,7 @@ describe('the screen census workflow', () => {
     expect(at, 'the job').to.be.greaterThan(0);
     expect(gallery).to.contain('if: ${{ inputs.gallery == \'yes\' || inputs.gallery == \'sample\' || inputs.gallery == \'wide\' || inputs.gallery == \'questions\' }}')
       .and.to.contain('TM_E2E_FIXTURE_GALLERY: \'1\'');
-    const parts = /part: \[([\d, ]+)\]/.exec(gallery)![1].split(',').length;
+    const parts = /part: \$\{\{ .* \|\| '\[([\d, ]+)\]'\) \}\}/.exec(gallery)![1].split(',').length;
     expect(gallery, 'as many parts as the walk is told').to.contain(`TM_E2E_GALLERY_PART: \${{ matrix.part }}/\${{ inputs.gallery == 'sample' && '${parts * 7}' || '${parts}' }}`);
     // The wide walk takes a seventh at a time and, by the run's own number, another seventh each time: seven runs walk every table once.
     expect(gallery, 'the walk is told').to.contain('TM_E2E_GALLERY_WALK: ${{ inputs.gallery }}');
@@ -62,6 +62,20 @@ describe('the screen census workflow', () => {
     // (Playwright empties `test-results` as it starts: what it is to read stands elsewhere.)
     expect(walk, 'the atlas stands outside the results').to.contain('TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json"');
     expect(readFileSync('tests/e2e/console-question-gallery.spec.ts', 'utf8')).to.match(/^if \(ATLAS !== ''\) \{$/m);
+  });
+
+  it('questions asked by NUMBER: the atlas of the run that named them, on one machine — and the spec opens those alone', () => {
+    expect(workflow).to.contain('part: ${{ fromJSON(inputs.gallery == \'questions\' && inputs.tables != \'\' && \'[1]\' ||');
+    expect(workflow, '`59: 22 422` — the run, then its questions')
+      .to.contain('case "$TM_E2E_GALLERY_TABLES" in *:*) RUN="${TM_E2E_GALLERY_TABLES%%:*}"; export TM_E2E_GALLERY_TABLES="${TM_E2E_GALLERY_TABLES#*:}";; esac');
+    expect(workflow.indexOf('case "$TM_E2E_GALLERY_TABLES"'), 'before the atlas is made').to.be.lessThan(workflow.indexOf('--from "$((5000000 + 1000 * RUN))"'));
+    expect(readFileSync('tests/e2e/console-question-gallery.spec.ts', 'utf8')).to.contain('asked.length > 0 ? pages.filter((page) => asked.includes(page.at))');
+  });
+
+  it('what went RED under a census is said by the report — its jobs are green whatever their tests said', () => {
+    expect(workflow).to.contain('node scripts/ci/censusReds.mjs census | tee census-reds.txt');
+    expect(workflow, 'in the summary').to.contain('head -n 60 census-reds.txt');
+    expect(workflow, 'and in the artifact').to.match(/census-report\.txt\s*\n\s*census-reds\.txt/);
   });
 
   it('a stand of named specs: pictures, the suite\'s own 4K frame, a name no spec answers is red — and nothing is filed', () => {
@@ -83,7 +97,7 @@ describe('the screen census workflow', () => {
   it('the report maps what the census REACHED — the console\'s components drawn at rest, by frame — and never fails on it', () => {
     expect(workflow).to.contain('node scripts/ci/censusCoverage.mjs census --only console/ --frame tv --unseen --json census-coverage.json > census-coverage.txt ||');
     expect(workflow, 'the map is in the run\'s summary').to.contain('head -n 17 census-coverage.txt');
-    expect(workflow, 'and in the report\'s artifact').to.match(/census-report\.txt\s*\n\s*census-coverage\.json\s*\n\s*census-coverage\.txt/);
+    expect(workflow, 'and in the report\'s artifact').to.match(/census-coverage\.json\s*\n\s*census-coverage\.txt/);
     expect(workflow, '…and by state').to.contain('node scripts/ci/censusCoverage.mjs census --states --only console/ --frame tv --unseen --json census-states.json > census-states.txt ||');
     expect(workflow).to.contain('head -n 2 census-states.txt').and.to.match(/census-states\.json\s*\n\s*census-states\.txt/);
   });

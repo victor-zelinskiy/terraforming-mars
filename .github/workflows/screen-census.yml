@@ -69,7 +69,7 @@ on:
         options: ['no', 'sample', 'yes', 'wide', 'questions']
         default: 'no'
       tables:
-        description: 'The gallery of THESE saved games alone (their names, a space between) — with gallery = yes'
+        description: 'The gallery of THESE alone — gallery = yes: saved games (their names, a space between); gallery = questions: `59: 22 422` — the questions 22 and 422 of run number 59, on one machine'
         default: ''
       file:
         description: 'File what is new (no = read and report only: the first reading of a new source goes into the baseline by hand)'
@@ -273,7 +273,8 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        # (Questions asked by number stand on one machine: the atlas is a quarter of an hour of every one.)
+        part: ${{ fromJSON(inputs.gallery == 'questions' && inputs.tables != '' && '[1]' || '[1, 2, 3, 4, 5, 6]') }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -308,6 +309,8 @@ jobs:
           # (THE QUESTIONS: every kind the server asks, found by the engine's own random games — fresh ones each run — over the atlas's server.)
           if [ "$TM_E2E_GALLERY_WALK" = 'questions' ]; then
             export TM_E2E_GALLERY_PART="$PART/6" TM_E2E_ATLAS="$RUNNER_TEMP/atlas.json" TM_E2E_SHARED_SERVER=1 BASE_URL=http://localhost:8090
+            # (`59: 22 422` — the atlas of run 59 again: the same games in the same order, so its questions keep their numbers.)
+            case "$TM_E2E_GALLERY_TABLES" in *:*) RUN="${TM_E2E_GALLERY_TABLES%%:*}"; export TM_E2E_GALLERY_TABLES="${TM_E2E_GALLERY_TABLES#*:}";; esac
             npx tsx tests/fuzz/atlasServer.ts --games 900 --notices 80 --from "$((5000000 + 1000 * RUN))" --port 8090 --out "$TM_E2E_ATLAS" > "$RUNNER_TEMP/atlas-server.log" 2>&1 &
             for i in $(seq 1 450); do curl -sf -o /dev/null http://localhost:8090/ && break; sleep 2; done
             tail -n 3 "$RUNNER_TEMP/atlas-server.log"
@@ -403,6 +406,10 @@ jobs:
           node scripts/ci/findings.mjs from-census census --baseline tests/e2e/censusScreensBaseline.json --issue-states issue-states.json \
             --context "$CONTEXT" --out ci-findings-census.json 2> census-report.txt
           cat census-report.txt
+      # (THE REDS: a census job is green whatever its tests said, so the report says it — nine reds of one gallery were found by hand.)
+      - name: What went red under it
+        if: ${{ !cancelled() }}
+        run: node scripts/ci/censusReds.mjs census | tee census-reds.txt || echo 'the list of the reds could not be read' > census-reds.txt
       # (THE COVERAGE MAP: which console component a screen at rest ever drew, on which frame — a screen no pass reaches
       # is a screen no audit asks. A reading, never a verdict.)
       - name: The coverage map
@@ -427,6 +434,10 @@ jobs:
             echo '```'
             cat census-report.txt 2>/dev/null || echo 'no report'
             echo '```'
+            echo '#### What went red under it'
+            echo '```'
+            head -n 60 census-reds.txt 2>/dev/null || echo 'no list of the reds'
+            echo '```'
             echo '#### What the census reached — the 4K mode first (console components drawn at rest, by frame)'
             echo '```'
             head -n 17 census-coverage.txt 2>/dev/null || echo 'no coverage map'
@@ -441,6 +452,7 @@ jobs:
           path: |
             ci-findings-census.json
             census-report.txt
+            census-reds.txt
             census-coverage.json
             census-coverage.txt
             census-states.json
