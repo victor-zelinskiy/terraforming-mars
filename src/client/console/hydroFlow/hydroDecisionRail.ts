@@ -67,6 +67,10 @@ export const HYDRO_PICK_COPY: Readonly<Record<HydroPickKind, {
     warnWaive: 'The stage reward is not chosen',
   },
 };
+/** Why the reward of a stage that asks for a card is lost when no card can answer it — `''` for a stage that asks for none. */
+export function skippedStageKey(position: number): string {
+  return position === 7 ? HYDRO_PICK_COPY['reuse-action'].fizzle : position === 9 ? HYDRO_PICK_COPY['animal-target'].fizzle : '';
+}
 
 /**
  * `open`     — the question stands and CAN be answered (candidates exist).

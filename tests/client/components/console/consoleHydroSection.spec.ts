@@ -16,6 +16,7 @@ import {expect} from 'chai';
 import {defineComponent, h, nextTick, reactive} from 'vue';
 import {mount} from '@vue/test-utils';
 import {globalConfig} from '../getLocalVue';
+import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
@@ -129,6 +130,34 @@ describe('ConsoleHydroSection — the console\'s Hydronetwork workspace', () => 
     state.actionAvailable = true;
     await nextTick();
     expect(surface.statusLabel).to.eq('Reinforcement available');
+  });
+
+  it('A PLAN IN CONFLICT KEEPS ITS DECISIONS: the refusal names the pick, and the pick stands beside it to be changed', async () => {
+    // Eight energy, seven steps to the repeat, and the chosen action wants two: the move is legal, its plan is not. (The column of the decisions
+    // was gone with the refusal — nothing on the screen could cure it.)
+    const viewer = {...viewerPlayer(0), energy: 8};
+    hydroNetworkState.previewColor = 'red' as never;
+    hydroNetworkState.preview = {
+      currentPosition: 0, availableEnergy: 8, availableSteelSubstitute: 0, usedThisGeneration: false, atEndOfTrack: false,
+      maxLegalSteps: 8, maxEnergySteps: 8, maxPreviewSteps: 11,
+      destinations: Array.from({length: 11}, (_, i) => ({
+        steps: i + 1, position: i + 1, legal: true, affordable: i < 8, energyDeficit: Math.max(0, i - 7), occupied: false, jumpedOverVp2: false,
+        requiredTags: [], wildCoveredTags: [], missingTags: [],
+      })),
+      reuseActionCards: [CardName.DEVELOPMENT_CENTER], reuseActionCosts: {[CardName.DEVELOPMENT_CENTER]: {energy: 2}}, animalTargetCards: [],
+    } as never;
+    const wrapper = mount(ConsoleHydroSection, {
+      props: {playerView: {id: '', thisPlayer: viewer, players: [viewer], game: {}, waitingFor: undefined} as unknown as PlayerViewModel, actionAvailable: true},
+      global: GLOBAL,
+    });
+    await nextTick();
+    // (The cursor's own walk clears the picks: the stop first, the pick on it.)
+    hydroNetworkState.selectedPosition = 7;
+    await nextTick();
+    hydroNetworkState.selectedCard = CardName.DEVELOPMENT_CENTER;
+    await nextTick();
+    expect(wrapper.text(), 'the refusal says what is wrong').to.contain('The payment mix conflicts with the selected action');
+    expect(wrapper.find('.con-hydro__pickrow--conflict').exists(), 'and the pick is there, in its own register').to.eq(true);
   });
 
   it('takes back what it raised when it leaves', async () => {

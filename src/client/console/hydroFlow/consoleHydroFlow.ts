@@ -92,6 +92,8 @@ export type HydroTraversalSegmentRecord = {
   composedRepeat?: boolean;
   /** The target-bearing reward was consciously declined (named, never silent). */
   waived?: boolean;
+  /** The stage asks for a card and no card could answer: why its reward is lost (an i18n key — `skippedStageKey`). */
+  skippedKey?: string;
   /** Pos 9: the target's pre-commit count (the presented face's freeze). */
   targetBefore?: number;
 };
