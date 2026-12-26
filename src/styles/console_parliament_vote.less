@@ -59,36 +59,6 @@
         &--up { visibility: visible; pointer-events: auto; }
         /* (v2, § Б5: no conclusion fade of its own — a finished vote leaves WITH the whole surface, one motion.) */
     }
-    /* ── THE CARD ROW — the three slots, larger. ── */
-    &__vrow {
-        --con-parl-vrow-gap: .8rem;
-        display: grid;
-        /* Every column is a THIRD of the row whatever the count: while fewer
-           cards are offered (a slot nothing fits stays empty) they stand
-           centred at their usual size, never stretched into a wider column. */
-        grid-template-columns: repeat(var(--con-parl-slot-count, 3), calc((100% - 2 * var(--con-parl-vrow-gap)) / 3));
-        justify-content: center;
-        gap: var(--con-parl-vrow-gap);
-        min-height: 0;
-        padding: 0 .3rem;
-        > .con-parl__slot {
-            /* The mode's slot chrome — a size up, still FIXED for all three. */
-            --con-parl-slot-label-h: 1.45rem;
-            --con-parl-slot-ribbon-h: 2.05rem;
-            --con-parl-slot-tally-h: 2.9rem;
-            row-gap: .3rem;
-            padding: .45rem .55rem .4rem;
-            background: rgba(255, 255, 255, 0.03);
-            .con-parl__card { zoom: var(--con-parl-vote-zoom); }
-            .con-parl__slot-label { font-size: .8rem; }
-            .con-parl__slot-party { font-size: .78rem; }
-            .con-parl__slot-emblem { width: 1.25rem; height: 1.25rem; }
-            .con-parl__tally { padding: .16rem .6rem; }
-            .con-parl__tally-line { height: 1.4rem; }
-            .con-parl__tally-line--mine { height: 1.1rem; }
-            .con-parl__tally-num { font-size: 1.4rem; }
-        }
-    }
     /* ── THE INFO SURFACE — ONE NUMBER (`voteInfoModel.ts`). Two columns of
        fixed geometry (the reading · the vote); the bodies crossfade in place.
        Every sentence and every «if» is the inspector's: the panel prints one
@@ -592,22 +562,6 @@ html.con-profile-handheld .con-parl {
     &__cta-cost-num { font-size: .84rem; }
     &__cta-cost-mc { width: .85rem; height: .85rem; }
     &__vote { gap: .35rem; }
-    &__vrow {
-        --con-parl-vrow-gap: .5rem; padding: 0 .1rem;
-        > .con-parl__slot {
-            --con-parl-slot-label-h: 1rem;
-            --con-parl-slot-ribbon-h: 1.35rem;
-            --con-parl-slot-tally-h: 2.3rem;
-            padding: .26rem .4rem .24rem; row-gap: .15rem;
-            .con-parl__slot-label { font-size: .66rem; }
-            .con-parl__slot-party { font-size: .64rem; }
-            .con-parl__slot-emblem { width: 1rem; height: 1rem; }
-            .con-parl__tally { padding: .1rem .4rem; }
-            .con-parl__tally-line { height: 1.1rem; }
-            .con-parl__tally-line--mine { height: .9rem; }
-            .con-parl__tally-num { font-size: 1.1rem; }
-        }
-    }
     &__info { grid-template-columns: minmax(0, 1fr) 17rem; column-gap: .6rem; padding: .35rem .6rem .35rem; }
     &__info-body { gap: .25rem; }
     &__info-emblem { width: 1.25rem; height: 1.25rem; }
@@ -651,7 +605,6 @@ html.con-profile-handheld .con-parl {
 
 /* ── the TV ladder (couch type at the .8rem floor). ── */
 html.con-profile-tv .con-parl {
-    &__vrow > .con-parl__slot { --con-parl-slot-label-h: 1.6rem; --con-parl-slot-ribbon-h: 2.2rem; --con-parl-slot-tally-h: 3.2rem; .con-parl__tally-line { height: 1.55rem; } .con-parl__tally-line--mine { height: 1.25rem; } }
     &__cta-label { font-size: 1.05rem; }
     &__cta-cost { font-size: .8rem; }
     &__cta-cost-num { font-size: 1.1rem; }

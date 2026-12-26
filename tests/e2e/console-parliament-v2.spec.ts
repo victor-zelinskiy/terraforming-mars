@@ -570,7 +570,7 @@ for (const preset of PRESETS) {
       await expectUniformGrid(page, `${preset.id} mode`);
       await expect(rowSlots(page), 'the three slots stay on the table — the same instances').toHaveCount(3);
       expect(await rowOrder(page), 'the tie order is kept').toEqual(before.slots.map((s) => s.instance));
-      await expect(page.locator('.con-parl__vrow .con-parl__slot'), 'no slot is carried into a row').toHaveCount(0);
+      await expect(page.locator('.con-parl__slot-home > .con-parl__slot'), 'each in its own home').toHaveCount(3);
       // The chamber RECEDES under the mode (a transform): its LAYOUT box is the panel's place, never its painted one.
       const onChamber = await readSettled(page, () => page.evaluate(() => {
         const panel = document.querySelector<HTMLElement>('[data-parl-vote-surface]')?.getBoundingClientRect();
