@@ -109,7 +109,7 @@ describe('ConsolePlaygroundStand — the fullscreen chassis of a dev showcase', 
     expect(wrapper.find('.cm-stand__title').text()).to.eq($t('Premium cards showcase'));
     expect(wrapper.findComponent(ScrollStub).classes()).to.include('cm-stand__scroll');
     expect(wrapper.findAll('.scroll-stub > .cm-stand__body > h2').map((head) => head.text()), 'the slot stands in the scroll area\'s body').to.deep.eq(['Automated', 'Active']);
-    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['stickR', 'bumperL', 'bumperR', 'back']);
+    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['stickScroll', 'bumperL', 'bumperR', 'back']);
     expect(wrapper.findAll('.cm-stand__hint').map((hint) => hint.text())).to.deep.eq([$t('Scroll'), $t('Sections'), $t('Back')]);
 
     // The section under the viewport's top is read off the showcase's own headers once the stand is mounted.
