@@ -6,7 +6,6 @@ import {Priority} from '../deferredActions/Priority';
 import {actionSteelFrontier, actionStockNeed, deltaAdvancePlanVerdict} from './deltaAdvancePlan';
 import {Units} from '../../common/Units';
 import {DELTA_STAGE_NAMES} from '../../common/delta/deltaStages';
-import {systemChoice} from '../inputs/choiceContext';
 import {CardName} from '../../common/cards/CardName';
 import {Tag} from '../../common/cards/Tag';
 import {Resource} from '../../common/Resource';
@@ -15,7 +14,7 @@ import {SelectCard} from '../inputs/SelectCard';
 import {OrOptions} from '../inputs/OrOptions';
 import {VictoryPointsBreakdownBuilder} from '../game/VictoryPointsBreakdownBuilder';
 import {DrawCards} from '../deferredActions/DrawCards';
-import {namedCardSource} from '../inputs/choiceContext';
+import {hydronetworkChoice, namedCardSource} from '../inputs/choiceContext';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {CardResource} from '../../common/CardResource';
 import {IActionCard, ICard} from '../cards/ICard';
@@ -1430,15 +1429,15 @@ export class DeltaProjectExpansion {
       // divergence / undo), it renders as a premium contextual choice modal
       // sourced to the Delta Project, not a bare option list.
       player.defer(() => new OrOptions(
-        new SelectOption('Gain 2 steel', 'Gain steel').andThen(() => {
+        new SelectOption('Gain 2 steel', 'Gain steel').withMetadata({kind: 'resourceGain', effects: [stockGain(player, Resource.STEEL, 2)]}).andThen(() => {
           gainBuilding(0);
           return undefined;
         }),
-        new SelectOption('Gain 2 plants', 'Gain plants').andThen(() => {
+        new SelectOption('Gain 2 plants', 'Gain plants').withMetadata({kind: 'resourceGain', effects: [stockGain(player, Resource.PLANTS, 2)]}).andThen(() => {
           gainBuilding(1);
           return undefined;
         }),
-      ).markChoiceContext(systemChoice('system', 'Choose your Hydronetwork reward', 'effect-choice')));
+      ).markChoiceContext(hydronetworkChoice('Choose your Hydronetwork reward')));
       break;
     }
 
@@ -1455,15 +1454,15 @@ export class DeltaProjectExpansion {
         break;
       }
       player.defer(() => new OrOptions(
-        new SelectOption('Increase energy production 1 step', 'Increase').andThen(() => {
+        new SelectOption('Increase energy production 1 step', 'Increase').withMetadata({kind: 'resourceGain', effects: [productionChange(player, Resource.ENERGY, 1)]}).andThen(() => {
           gainPower(0);
           return undefined;
         }),
-        new SelectOption('Increase heat production 1 step', 'Increase').andThen(() => {
+        new SelectOption('Increase heat production 1 step', 'Increase').withMetadata({kind: 'resourceGain', effects: [productionChange(player, Resource.HEAT, 1)]}).andThen(() => {
           gainPower(1);
           return undefined;
         }),
-      ).markChoiceContext(systemChoice('system', 'Choose your Hydronetwork reward', 'effect-choice')));
+      ).markChoiceContext(hydronetworkChoice('Choose your Hydronetwork reward')));
       break;
     }
 
@@ -1549,7 +1548,7 @@ export class DeltaProjectExpansion {
           // The RUNTIME pick reaches the same runner as the declared one — a
           // copy is a copy whichever door chose the card.
           return DeltaProjectExpansion.runCopied(player, card);
-        }).markChoiceContext(systemChoice('system', 'Use a blue card action that has already been used this generation', 'effect-choice')));
+        }).markChoiceContext(hydronetworkChoice('Use a blue card action that has already been used this generation')));
       }
       break;
     }
