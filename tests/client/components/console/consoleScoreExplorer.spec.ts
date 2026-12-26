@@ -23,6 +23,8 @@ import ConsoleScoreExplorer from '@/client/components/console/ConsoleScoreExplor
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {VictoryPointsBreakdown} from '@/common/game/VictoryPointsBreakdown';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {Phase} from '@/common/Phase';
+import {consoleEndgameUi, resetConsoleEndgame} from '@/client/console/endgame/consoleEndgameState';
 import {infoModeState} from '@/client/console/infoModeState';
 import {resetScoreExplorer, scoreExplorerUi} from '@/client/console/consoleScoreExplorer';
 import {buildLiveScoreModel} from '@/client/console/liveScoreModel';
@@ -91,11 +93,12 @@ const ME = seat('blue', 'Ada', MINE);
 const RIVAL = seat('red', 'Bruno', THEIRS);
 
 /** A base game: no bot, no parliament, no hydronetwork, no campaign. */
-function view(showOtherPlayersVP: boolean): PlayerViewModel {
+function view(showOtherPlayersVP: boolean, phase: Phase = Phase.ACTION): PlayerViewModel {
   return {
     players: [ME, RIVAL],
     thisPlayer: ME,
     game: {
+      phase,
       moon: undefined,
       pathfinders: undefined,
       parliament: undefined,
@@ -118,8 +121,8 @@ const OVERVIEW = buildScoreOverview(
   {isBot: false});
 const KEYS = OVERVIEW.tiles.map((tile) => tile.key);
 
-function mountUnderHost(showOtherPlayersVP = false) {
-  const playerView = view(showOtherPlayersVP);
+function mountUnderHost(showOtherPlayersVP = false, phase: Phase = Phase.ACTION) {
+  const playerView = view(showOtherPlayersVP, phase);
   const Host = defineComponent({
     render: () => h('div', [h(ConsoleScoreExplorer, {ref: 'scoreView', playerView})]),
   });
@@ -237,6 +240,17 @@ describe('ConsoleScoreExplorer — the score explorer', () => {
     expect(scoreExplorerUi.gridFocus, 'the cursor did not move').to.eq(0);
     expect(infoModeState.route, 'nothing was opened').to.eq('vp');
     expect(reach().consumeScoreBack(), 'B is the workspace\'s own').to.eq(false);
+  });
+
+  it('…and the finale OPENS it: the score that was sealed «until the final scoring» reads once the podium has told it', () => {
+    infoModeState.playerColor = 'red';
+    consoleEndgameUi.phase = 'scoring';
+    expect(mountUnderHost(false, Phase.END).wrapper.find('[data-vpx-sealed]').exists(), 'the count still runs').to.eq(true);
+    consoleEndgameUi.phase = 'actions';
+    const root = mountUnderHost(false, Phase.END).wrapper.find('.con-vpx');
+    expect(root.find('[data-vpx-sealed]').exists()).to.eq(false);
+    expect(root.find('.con-vpx__hero').exists(), 'the rival\'s total stands').to.eq(true);
+    resetConsoleEndgame();
   });
 
   it('a parent\'s ref sees `consumeScoreBack` and `handleIntent` — and nothing else', () => {
