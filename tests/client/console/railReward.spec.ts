@@ -167,7 +167,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       };
       const untold = (column: string) => storyBookSnapshot().tally['token:rail-reward']?.untold[column] ?? 0;
       const seed = () => seedRailReward(KEY, {cause: [TR], reactions: [GREENS]}, view({tr: 20, mc: 0}), view({tr: 21, mc: 2}));
-      const [gone, ceiling, covered] = ['host-gone@painted', 'ceiling@painted', 'host-gone@cover'].map(untold);
+      const [gone, ceiling] = ['host-gone@painted', 'ceiling@painted'].map(untold);
       try {
         seed();
         releaseRailReward(KEY, 'unmount');
@@ -182,12 +182,13 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
         seed();
         releaseRailReward(KEY, 'reset');
         expect(said.filter((line) => line.startsWith('[story]'))).deep.eq([]);
-        // The player folded the workspace that pays it: their own screen, planned.
+        // The player folded the workspace that pays it: skipped by their choice, in silence.
+        const skipped = storyBookSnapshot().tally['token:rail-reward']?.cut ?? 0;
         workspaceStackState.parked = [{kind: 'card-actions'}] as unknown as typeof workspaceStackState.parked;
         seed();
         releaseRailReward(KEY, 'unmount');
-        expect(untold('host-gone@cover')).eq(covered + 1);
-        expect(said.join('\n')).to.contain('(planned: ');
+        expect(storyBookSnapshot().tally['token:rail-reward']?.cut).eq(skipped + 1);
+        expect(said.filter((line) => line.startsWith('[story]'))).deep.eq([]);
       } finally {
         console.warn = warn;
         workspaceStackState.parked = [];

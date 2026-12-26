@@ -301,7 +301,7 @@ describe('vpShareLedger — the score cell obeys the law of causality', () => {
       expect(lines()).to.have.length(1);
     });
 
-    it('a share the PLAYER kept covered at every look is planned; one look with its turn come and the stage open is a defect', async () => {
+    it('a share the PLAYER kept covered at every look is their cut; one look with its turn come and the stage open is a defect', async () => {
       let cover: string | undefined = undefined;
       let turn: string | undefined = 'the tile it answers is still to land';
       const opts = {heldForPlayer: () => cover, waitsOn: () => turn};
@@ -311,9 +311,8 @@ describe('vpShareLedger — the score cell obeys the law of causality', () => {
       turn = undefined;
       await clock.advance(600);
       releaseVpShares('host', {untold: {reason: 'ceiling', what: 'its host never flew it'}});
-      expect(lines()).to.have.length(1);
-      expect(lines()[0]).to.contain('(planned: the player\'s own screen stood over its stage');
-      said = [];
+      expect(lines()).to.deep.eq([]);
+      expect(row()?.cut).to.eq(1);
       cover = undefined;
       seed(opts);
       await clock.advance(600);
