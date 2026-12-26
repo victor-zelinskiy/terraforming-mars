@@ -41,6 +41,8 @@ const SILENCE_MS = 61_000;
 /** What the page says of a fault because it happened. */
 /** The pairs of an answer and a way this run has broken (its games in turn). */
 const STRUCK = new Set<string>();
+/** NO PREVIEW AT ALL: every one the page asks fails this way, the whole game — a preview is an enrichment, and no question may stand on it. */
+const BLIND = ['network', 'error500', 'malformed', 'silent'].includes(env.TM_BOTTLE_AUTOPILOT_BLIND ?? '') ? env.TM_BOTTLE_AUTOPILOT_BLIND as WireFault : undefined;
 /** How a request that carries no answer breaks (a refusal by the rules is an answer's). */
 const ASKED_FAULTS: ReadonlyArray<WireFault> = ['network', 'error500', 'malformed', 'silent'];
 const OF_THE_WEATHER = /transport\/server-silent|caught by [^:]*: SyntaxError|not a waiting-for model|Error getting game data/;
@@ -148,8 +150,14 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         let since = 0;
         let waited = 0;
         let sinceAside = 0;
-        if (WEATHER > 0) {
+        if (WEATHER > 0 || BLIND !== undefined) {
           page.wire.storm = (answer) => {
+            if (BLIND !== undefined && /^GET .*preview/.test(answer)) {
+              return BLIND;
+            }
+            if (WEATHER === 0) {
+              return undefined;
+            }
             // …AND WHAT THE PAGE ASKS BESIDE THE ANSWERS (a preview, the journal, the news): every fourth, by its path. (The field's own log is
             // nobody's screen.)
             if (/^(?:GET|POST) /.test(answer)) {
@@ -174,7 +182,8 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         }
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
-            const silent = page.wire.faulted.filter((row) => row.fault === 'silent' || row.fault === 'lost').length;
+            // (Only an ANSWER that vanished is waited out: a preview nobody brings is no wait of the player's.)
+            const silent = page.wire.faulted.filter((row) => (row.fault === 'silent' || row.fault === 'lost') && row.answer !== undefined).length;
             if (silent > waited) {
               waited = silent;
               await page.advance(SILENCE_MS);
@@ -294,7 +303,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
-        const ofTheWeather = live.defects.filter((row) => WEATHER > 0 && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)));
+        const ofTheWeather = live.defects.filter((row) => (WEATHER > 0 || BLIND !== undefined) && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)));
         weatherSaid = ofTheWeather.reduce((sum, row) => sum + row.count, 0);
         for (const defect of live.defects.filter((row) => !ofTheWeather.includes(row))) {
           records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
@@ -332,7 +341,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           // (The input-type axis, as the browser files it — stage M ⑥: the shapes the screen answered, what the page sent.)
           shapes: played.shapes, sent: played.sent,
           // (THE STORM, counted: which way each answer broke, and what it was — a storm that broke nothing proves nothing.)
-          ...(WEATHER > 0 ? {
+          ...(WEATHER > 0 || BLIND !== undefined ? {
             storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? `${row.method} ${row.url.split('?')[0].replace(/^\/(?:api\/)?/, '')}`}`),
             // (…and in the words the report sums the browser's storms by.)
             weather: {
