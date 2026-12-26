@@ -128,8 +128,10 @@
        row's whole message there («No card can hold floaters»), never an ellipsis. */
     &--card &__state--skipped { white-space: normal; overflow: visible; line-height: 1.15; }
     /* A CARD's ledger PAYS in place: its state column reserves the widest step word («карта → сброс»), so the plate
-       keeps one width from «promised» through «received» — a row's word changing must not move the plate's edge. */
-    &--card &__state { min-width: 5.6rem; }
+       keeps one width from «promised» through «received» — a row's word changing must not move the plate's edge. MEASURED IN THE WORD'S OWN
+       SIZE (the em): in rem alone the room was that of the desk's letters, and the couch's larger ones outgrew it — the plate breathed
+       789 → 760 → 736 px under the paying rows (TR23's stand on 4K, 2026-12-26). */
+    &--card &__state { min-width: max(5.6rem, 8.9em); }
     /* …and a skipped single payout has no total to strike: its printed bonus is the size that is lost. */
     &--card &__row--skipped &__bonus &__num { text-decoration: line-through; text-decoration-thickness: .06rem; color: fade(@con-amber, 88%); }
 
