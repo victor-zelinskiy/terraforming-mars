@@ -10,6 +10,7 @@
  */
 import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomePainted} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
+import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StoryClass, StoryStage} from '@/client/console/story/storyBook';
@@ -33,21 +34,33 @@ export type FlightStage = StoryStage & {
 
 /** A full-screen look the player has just closed still paints for a moment: the longest a flight waits for it to lift. */
 export const VEIL_LIFT_MS = 600;
+/**
+ * …and the longest it waits for a look that STANDS: a glance at a card is a second or two, and the tokens leave after it; whoever
+ * reads on has cut them with their own press. (Bounded: a host counts on its wave — a landing, a sitting's stage — and the game
+ * never waits for a reader.)
+ */
+export const LOOK_PATIENCE_MS = 2_500;
 const VEIL_LOOK_MS = 40;
 
 /** A full-screen look stands over a home these tokens are to land on. */
 function veiled(run: ResourceTransferRun): boolean {
   return typeof document !== 'undefined' && run.destination === undefined && run.destinationOf === undefined &&
-    document.querySelector(FULLSCREEN_OVERLAYS) !== null && run.specs.some((spec) => !transferHomePainted(spec));
+    document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_LOOK_SELECTOR}`) !== null && run.specs.some((spec) => !transferHomePainted(spec));
+}
+
+/** …and it is the PLAYER's own: a view they opened to read (`PLAYER_LOOK_SELECTOR`), never a plate of the game. */
+function underPlayersLook(run: ResourceTransferRun): boolean {
+  return veiled(run) && document.querySelector(PLAYER_LOOK_SELECTOR) !== null;
 }
 
 /**
  * THE LOOK LIFTS BEFORE THE TOKENS LEAVE (#501 — Colony Trade Hub's M€ over a card viewer in its last 200 ms: the viewer was closed by
  * every book, its veil still stood over the rail, and the tokens had nowhere to land). Only while such an overlay is on screen
- * and a home is hidden; a look that STAYS is the player's own screen, and is said so.
+ * and a home is hidden. A look that stands is waited for longer (`LOOK_PATIENCE_MS`): fourteen of the twenty-four tokens one
+ * wide pass left untold (CI 51839136792) had left under a card the player was glancing at.
  */
 async function lookLifted(run: ResourceTransferRun): Promise<void> {
-  for (let ms = 0; ms < motionCeilingMs(VEIL_LIFT_MS) && veiled(run); ms += VEIL_LOOK_MS) {
+  for (let ms = 0; veiled(run) && ms < (underPlayersLook(run) ? LOOK_PATIENCE_MS : motionCeilingMs(VEIL_LIFT_MS)); ms += VEIL_LOOK_MS) {
     if (!await consoleSessionScope().sleep(VEIL_LOOK_MS)) {
       return;
     }
@@ -101,8 +114,8 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
       run.onDetach?.(spec);
     },
     onDegrade: (spec, why, detail) => {
-      // (Folded between the ask and the birth: the same press, the same word.)
-      const folded = stage.takenDown?.();
+      // (Folded between the ask and the birth: the same press, the same word — and a look opened over the homes is one too.)
+      const folded = stage.takenDown?.() ?? (underPlayersLook(run) ? 'look' : undefined);
       if (folded !== undefined && story.ended === undefined) {
         story.cut(folded);
       }
