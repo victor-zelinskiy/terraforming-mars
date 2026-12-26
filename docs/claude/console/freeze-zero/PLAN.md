@@ -3117,9 +3117,17 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   8. *A band of a card lifted as the card* (the questions' gallery 51883031974, question 74): on the start shelf Recyclon's title strip, under
      the corporation a Merger had just brought, was taken for a place, and the card moved to the top slot in that very moment. A band is no
      face (`onlyABandShows`). The question was stood in the bottle off the atlas itself: `bottleServer().bootQuestion(seed, step)`.
+  9. *A card that stays invisible after a lost answer* (games 305010 and 305004 — the shadow «a cursor on a card that is not painted», three
+     times, the first of the witnesses' words to prove true). The flying copy stands over the picked card and the card is hidden on its
+     element; the answer's render takes it away, and a press that did not land has none. In the draft the round came back by a six-second
+     safety with the card still missing, in the purchase it never came back. A hidden source is its press's now (`cardFlight/hiddenSources.ts`
+     — a ticket taken in the turn of the press; the transport's pass for an unlanded press gives the cards back), for every exit there is,
+     and the draft's pick is taken back at once. `replayUnlandedPickGivesTheCardBack.bottle`: two roads, two faults, four of four red before.
+  *Stage 9, measured:* over the thirty readings the crumb, the landing and the twin said nothing at all, the cursor three words, all true.
+  Whether they had LOOKED was not told: each judge counts its looks at rest now (`looked/<judge>` among the shadows); after a pass that
+  shows them the three silent ones become lines. The subject's word (300 times, nearly all of them the sitting's) is no law yet.
   Open: `promise/stock/plants` of 305002;
-  `held/megacredits` 307 over an applied 317 for six seconds inside the sitting (game 305004, the player's run);
-  a cursor on a card of the draft that is still fading in (shadow, three times).
+  `held/megacredits` 307 over an applied 317 for six seconds inside the sitting (game 305004, the player's run).
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
   readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
   brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long
