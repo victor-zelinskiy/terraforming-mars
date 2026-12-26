@@ -469,6 +469,11 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
         return;
       }
       const caughtUp = catchUp?.() === true;
+      if (caughtUp && report?.caughtUp === 'arc') {
+        // (…OR THE PAGE STOOD STILL BEFORE THE TOKEN COULD LEAVE: put to sleep between the wave's start and its birth, it came back to a
+        //  flight of one frame and a safety six seconds old — the Autopilot's player, game 306000. This watch has run since the start.)
+        report.behindTheWall ??= painted.starved();
+      }
       if (caughtUp) {
         // Caught up: its own touchdown now runs at the destination — a short grace for it, then resolved anyway.
         // (A catch-up whose completion already resolved the beat — a settle rendered to its rest — arms nothing: a
