@@ -2152,6 +2152,16 @@ html.con-profile-tv {
 html.con-profile-tv {
     /* The first action's «ДАЛЕЕ» plates: a consequence is a sentence — it takes the lines it needs (the card has the
        height of half a screen; on one line a plate lost up to 550 px of it). */
+    /* THE FIRST ACTION INSIDE «ФОРА» carries the prelude's two claims between its result and its button: seven blocks in a zone drawn for four. Its
+       top went under the journey's rail and its foot lay on the shelf. The same blocks stand closer — the result on one line with its caption. */
+    .con-start__firstact:has(.con-start__gains) {
+        gap: .45rem;
+        padding: 1.05rem 1.7rem 1rem;
+        .con-start__firstact-block { display: flex; align-items: center; gap: .9rem; }
+        .con-start__firstact-cap { margin-bottom: 0; }
+        .con-start__gains { gap: .3rem; margin-top: 0; padding: .55rem .9rem .5rem; }
+        .con-start__firstact-state { margin-top: 0; }
+    }
     .con-start__firstact-next { align-items: baseline; }
     .con-start__firstact-next-tile { align-self: center; }
     .con-start__firstact-next-label { flex: 0 0 auto; }
