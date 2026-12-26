@@ -255,3 +255,16 @@ html.con-profile-tv {
     .con-decision__opt-tradeoff { font-size: ~"calc(var(--con-t-read-sm) * var(--con-read-scale, 1))"; }
     .con-decision__unavailable-title { font-size: var(--con-t-floor); }
 }
+
+/* A LIST LONGER THAN THE BAND (`ConsoleEffectDecision.crowded` — an attack on five rivals, three goods of each): fifteen rows of the couch's
+   3.5rem are 1 340 px of a screen of 1 080. They stand closer, the readings at the compact scale of the family (`--con-chip-c-*`); the words
+   keep their size: 15 × 2.2rem + 14 × .3rem = 37.2rem of the 40 the panel has under its head. */
+html.console-native .con-decision--crowded {
+    --con-chip-fs: var(--con-chip-c-fs);
+    --con-chip-icon: var(--con-chip-c-icon);
+    --con-chip-pad: var(--con-chip-c-pad);
+    --con-chip-note: var(--con-chip-c-note);
+    .con-vchoice--list.con-vchoice--list { gap: .3rem; padding-block: .15rem; }
+    .con-vchoice--list.con-vchoice--list .con-vchoice__opt { min-height: 2.2rem; padding-block: .2rem; }
+    .con-decision__unavailable { margin-top: 0; }
+}
