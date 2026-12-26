@@ -29,6 +29,8 @@ export type CursorReading = {
   marked: number,
   /** …of them, the ones the player can see. */
   painted: number,
+  /** The surface has put its own mark by (hidden it on the element itself): a stage of its own stands in the cursor's place. */
+  putBy?: true,
   /** Why the first unseen one is not, which it is, and what hides it. */
   unseen?: {why: CursorHidden['why'], what: string, by?: string},
 };
@@ -53,6 +55,9 @@ export function observeCursor(spell: CursorSpell, look: CursorLook): {state: Cur
   const on: CursorSpell = look.screen === spell.screen ? spell : {screen: look.screen, had: false, lost: 0, said: false};
   if (look.painted > 0) {
     return {state: {...on, had: true, lost: 0}};
+  }
+  if (look.putBy === true) {
+    return {state: {...on, lost: 0}};
   }
   const kind = look.marked > 0 ? 'unseen' : on.had ? 'gone' : undefined;
   if (!look.rest || kind === undefined || on.said) {
@@ -121,9 +126,11 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
 /** Read one surface. A page with no layout (its root has no box) shows every cursor it carries: only `gone` can be told there. */
 export function readCursors(root: Element): CursorReading {
   // (A mark the surface has HIDDEN ITSELF — a tile whose twin stands as the hero, a row whose pick is open in its place — is put by, not lost.)
-  const marked = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? '') && getComputedStyle(el).visibility !== 'hidden');
+  const marks = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? ''));
+  const marked = marks.filter((el) => getComputedStyle(el).visibility !== 'hidden');
+  const putBy = marks.length > marked.length ? {putBy: true as const} : {};
   if (root.getBoundingClientRect().width === 0) {
-    return {marked: marked.length, painted: marked.length};
+    return {marked: marked.length, painted: marked.length, ...putBy};
   }
   let painted = 0;
   let unseen: CursorReading['unseen'];
@@ -136,5 +143,5 @@ export function readCursors(root: Element): CursorReading {
       unseen ??= {...hidden, what: `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').split(/\s+/).find((c) => CURSOR_CLASS.test(c)) ?? ''}`};
     }
   }
-  return {marked: marked.length, painted, ...(unseen === undefined ? {} : {unseen})};
+  return {marked: marked.length, painted, ...putBy, ...(unseen === undefined ? {} : {unseen})};
 }
