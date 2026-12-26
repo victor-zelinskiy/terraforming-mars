@@ -7,6 +7,7 @@
  * hands its run these three — the order the engine speaks in is known here alone.
  */
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
+import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -20,6 +21,8 @@ import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/clien
  * handler (the report is the truer word — a token its catch-up absorbed before it left its source is reported lost
  * AND unflown). A safety that fired and the late touchdowns behind it: the first word stands. The run resolved and a
  * unit no word reached: it is ended now — never left standing.
+ * A token with nowhere to land while a full-screen look of the PLAYER's stands (a card in the viewer, a dossier) is skipped by their choice
+ * (`cut look`), whoever tells it: the rule was `runToldTransfers`' alone, and Eden Alliance's rating under a card being read was a defect.
  * `subject` — whose tokens they are (a card, a seat): an untold unit's words begin with it, or the line names a wave of
  * nobody's.
  */
@@ -53,6 +56,11 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
     degraded: (spec, why, detail) => {
       if (why === 'source-gone' || why === 'destination-gone') {
         pending.set(spec, why);
+        return;
+      }
+      if (why === 'no-destination' && !over && typeof document !== 'undefined' && document.querySelector(PLAYER_LOOK_SELECTOR) !== null) {
+        ended.add(spec);
+        story.cut('look');
         return;
       }
       const verdict = transferDegraded(why);

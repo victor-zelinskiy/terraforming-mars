@@ -10,6 +10,7 @@
  *  · the player's own screen is not the story's time — the stage given back after it is played;
  *  · a due that falls while the marker is on its way does not cut the telling;
  *  · a player who is ASKED something does not wait for it: the rail is what they choose by;
+ *  · a player who LEFT for a screen of their own has skipped it (the owner, 2026-12-26): the rail reads the truth in a moment;
  *  · the player's time is bounded too: past two minutes the debt ages again, the rows tick, said as the player's time;
  *  · a board in view where the story never comes is still a defect, at the due.
  */
@@ -27,7 +28,7 @@ import {armVenusBonusCell, resetVenusBonusCell, seedVenusBonusCellHold, venusBon
 import {cellResourceState, resetCellResourceBeat, seedCellResourceHolds} from '@/client/console/cellResource/cellResourceBeat';
 import {SCALE_STEP_STAGE_DUE_MS} from '@/client/console/scaleStepReward/scaleStepRewardModel';
 import {noteScaleMarkerMoving, noteScaleMarkerSettled, resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
-import {clearPanelRewardHold, heldStock, noteTransferTrail, transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {clearPanelRewardHold, heldStock, noteTransferTrail, registerPlayersScreenProbe, transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {resetPresentationLedger} from '@/client/console/presentationLedger';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
@@ -154,6 +155,7 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     registerBoardWatchableProbe(undefined);
     registerBoardCoverReasons(undefined);
     registerPlayerAskedProbe(undefined);
+    registerPlayersScreenProbe(undefined);
     document.body.innerHTML = '';
     console.warn = realWarn;
     clock.uninstall();
@@ -207,6 +209,29 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
       expect(trail.slice(trail.lastIndexOf(ROW) + 1).filter((ev) => ev === 'board-story:let-go'), 'the trail keeps it').to.have.length(1);
     });
   }
+
+  for (const teller of TELLERS) {
+    it(`${teller.name}: the player OPENS A SCREEN OF THEIR OWN and stays there — skipped by their choice: the rail beside it reads the truth in a moment, in silence`, async () => {
+      const own = ref<string | undefined>('hand browse');
+      registerPlayersScreenProbe(() => own.value);
+      teller.seed();
+      await clock.advance(ASKED_DUE_MS - 500);
+      expect({phase: teller.phase(), held: teller.held() > 0}, 'a glance costs the story nothing').deep.eq({phase: 'waiting', held: true});
+      await clock.advance(1_000);
+      expect({phase: teller.phase(), held: teller.held()}).deep.eq({phase: 'idle', held: 0});
+      expect(warned.filter((line) => /ceiling|\[story\]/.test(line)), 'nothing is said').deep.eq([]);
+    });
+  }
+
+  it('…and a glance is over in time: the screen closed, the story waits on as before', async () => {
+    const own = ref<string | undefined>('hand browse');
+    registerPlayersScreenProbe(() => own.value);
+    TELLERS[0].seed();
+    await clock.advance(ASKED_DUE_MS - 500);
+    own.value = undefined;
+    await clock.advance(5_000);
+    expect({phase: TELLERS[0].phase(), held: TELLERS[0].held() > 0}).deep.eq({phase: 'waiting', held: true});
+  });
 
   /* The Venus bonus asked by the very step whose rating waits: the board in view, the plate on the marker (#490 · #491). */
   it('the question stands over the MARKER itself, the board in view: the rail reads the truth in a moment — never thirty-two seconds and a defect\'s line', async () => {
