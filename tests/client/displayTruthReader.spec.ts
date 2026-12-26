@@ -292,6 +292,18 @@ describe('the display-truth reader — a figure on the screen against the server
       return run(300);
     };
 
+    it('a stage still unfolding is held to nothing: its price waits at nought under the reward that already stands', async () => {
+      const stage = (opacity: string): void => {
+        document.body.innerHTML = '<div class="con-colfocus"><em data-unfold-late style="opacity: 1" data-chip-pool="stock/megacredits" data-chip-now="11" data-chip-then="12"></em>' +
+          `<div data-unfold-late style="opacity: ${opacity}"><em data-chip-pool="stock/megacredits" data-chip-now="20" data-chip-then="11"></em></div></div>`;
+      };
+      stage('0');
+      expect(await press(view({megacredits: 13})), 'the price is not out yet').to.deep.equal([]);
+      stage('1');
+      expect((await press(view({megacredits: 13}))).map((l) => l.instrument), 'the whole of it stands').to.deep.equal(['promise/stock/megacredits']);
+      expect(await press(view({megacredits: 12})), 'kept').to.deep.equal([]);
+    });
+
     it('a promise the answer does not keep is named: «+1» said, +2 paid', async () => {
       chips([['stock/plants', 5, 6]]);
       const lies = await press(view({plants: 7}));

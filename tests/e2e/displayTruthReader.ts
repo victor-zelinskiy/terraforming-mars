@@ -147,7 +147,16 @@ export function plantViewWitness(): void {
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)}), ...by} :
       {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt, ...by};
   });
-  w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0;
+  /** A STAGE STILL UNFOLDING HAS NOT SAID ITS WHOLE PROMISE: its late lines wait at nought until the geometry lands (`[data-unfold-late]`). Europa's trade
+   *  was confirmed 0.4 s after its stage opened: the reward stood, the price under it did not, and «+1» was held to −8 (2026-12-26). */
+  const unfolding = (): boolean => Array.from(document.querySelectorAll<HTMLElement>('[data-unfold-late]')).some((el) => {
+    if ((!el.matches('[data-chip-pool]') && el.querySelector('[data-chip-pool]') === null) || Number(getComputedStyle(el).opacity) !== 0) {
+      return false;
+    }
+    const ask = (el as Element & {checkVisibility?: (o: Record<string, boolean>) => boolean}).checkVisibility;
+    return typeof ask !== 'function' || ask.call(el, {visibilityProperty: false});
+  });
+  w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0 || unfolding();
   w.__tmTruthWhere = () => {
     const surfaces = Array.from(document.querySelectorAll('[data-motion-surface]')).map((el) => el.getAttribute('data-motion-surface') ?? '').filter((v) => v !== '').sort().join('+');
     const scene = Array.from(document.querySelector('.con-root')?.classList ?? []).filter((c) => /--(?:terraformed|finale|endgame|generation|scene|planet-focus|board-peek)/.test(c)).sort().join('+');
