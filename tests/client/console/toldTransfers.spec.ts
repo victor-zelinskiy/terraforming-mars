@@ -81,6 +81,26 @@ describe('a told flight at the moment the player changes the screen', () => {
     }
   });
 
+  it('A HOME THAT IS COMING BACK is waited for: the interface still faded after a ceremony, a moment from being a place — never longer', async () => {
+    rail.style.opacity = '0.2';
+    let asked: number | undefined;
+    const fly = (): Promise<void> => runToldTransfers(FLIGHT, 'the last step', {specs: [MC], source: {}, arrival: 'auto', onDegrade: () => {
+      asked ??= motion.now();
+    }});
+    const started = motion.now();
+    const flight = fly();
+    await motion.advance(200);
+    expect(asked, 'the rail is at a fifth of its ink').to.equal(undefined);
+    rail.style.opacity = '';
+    await motion.drive(flight, 'the flight after the return');
+    expect((asked ?? 0) - started, 'asked in the moment it is back').to.be.within(200, 400);
+    rail.style.opacity = '0.2';
+    asked = undefined;
+    const again = motion.now();
+    await motion.drive(fly(), 'the flight under an interface that stays away');
+    expect((asked ?? 0) - again).to.be.within(VEIL_LIFT_MS, VEIL_LIFT_MS + 800);
+  });
+
   it('A LOOK THE PLAYER OPENED is waited for as long as a glance lasts; whoever reads on has cut the tokens with their own press', async () => {
     const look = document.createElement('div');
     look.className = 'con-zoom';
