@@ -3081,8 +3081,10 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   presented turn by turn (`marsBotStagedCommits`) and the view is applied with its last — the reader learns that window.
   *The shadows' tier (2026-12-26).* The line, the landing and the twin are laws of the screen: `[invariant] flow-line · flow-landing · stage-twice`, a
   defect, on every page. Measured before: about 23 000 looks at rest of the line and of the stage and some 400 past a commit (four freeze gates, a
-  whole E2E, eleven whole games), and every word they said was the finale's, which is a ceremony (`CEREMONIES`). The cursor and the hidden
-  card stay shadows until a browser's pass is read with them.
+  whole E2E, eleven whole games), and every word they said was the finale's, which is a ceremony (`CEREMONIES`). *The cursor and the hidden
+  card followed the same evening* (`cursor-lost` · `card-hidden`), read over the E2E 51986358220: 9 156 and 10 783 looks at rest, two words and
+  none. Both words were of a panel still fading in on a starved page, and what is being moved now has the time of the longest motion. The
+  carried object's name was no law: 166 words of one E2E, all of flows that change hands by design; the painted line judges it.
 - **A flight proves its own starvation** (CI's E2E 51873630526 — the second pass of the nine, red on ONE record of 1 956 green tests: `token:law-bill`
   of `console-board-of-directors` F at 4K, one frame of 595 ms in a wave of 2.3 s). The safety carried the second token to its end, as designed,
   and the story's watch read the page a hair over its share. The flight knows it exactly: more wall time since it left than the whole of
@@ -3190,6 +3192,19 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   (#517, `transferBehindTheWall.spec`); the import cycle behind a landing's wait for the board is cut by a leaf
   (`remoteBoardWaitKeeper.ts`: which spec loaded first decided whether the module stood); the finale's one centred title is its own line for the
   crumb's witness (a workspace that closes onto it has left).
+- **What the storms' tail and 120 fresh openings named (2026-12-26, in the evening).** Each red first, each a class:
+  1. *Merger froze the opening in clear weather* (game 400120): the second corporation's first action was offered on an EDGE the scene had missed
+     while it stood aside. A step a stage takes on an edge is asked at the mount and by the heal too (`firstActionRestandDue`,
+     `replayMergerSecondFirstAction`; guard `startStepsAskedAtMount.spec`).
+  2. *Two waits facing each other* (game 500002, Titan Holdings answering twice after the last prelude): the chain of the card reactions and a host's
+     flight wrote ONE phase. The flight's `receding` stayed over the chain's `waiting`; the start waited for the reaction, the reaction for
+     the board under that start, the first action's question behind both. A run writes its own phase, the word is read off the runs that stand.
+  3. *A preview that failed was never asked again* (`utils/previewFetch.ts`: twice more, a silence is six seconds, a refusal is final); whole games with
+     no previews at all are played by the nightly storm.
+  4. *An alarm over a question that worked* (game 500065): the sitting folded and taken back twice inside a second, and the detector added two
+     openings of its zone up to one strand. Every count of the detector is over ONE stack (`workspaceStackStand`).
+  5. *A price that left with no token* (game 500009): Soil Enrichment takes a microbe off Decomposers, whose answer to that very play gives two. The price
+     leaves before the commit and asked only for what the scene held after it. One reading for every price off a card (`cardMovesOfThisAnswer`).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.

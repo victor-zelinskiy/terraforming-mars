@@ -12,16 +12,23 @@
  *               the scroller it stands in.
  * Said ONCE per screen, after `CURSOR_LOST_LOOKS` looks in a row. It names and cures nothing.
  *
- * A SHADOW for now (`shadowBook.ts`): the pilots' walks count how often it speaks of a healthy screen before it may call a defect.
+ * A LAW of the screen since 2026-12-26 (`[invariant] cursor-lost:…`), measured as a shadow first: over 9 156 looks at rest of a
+ * whole E2E it spoke twice, and both times of a panel still FADING IN on a page whose frames took seconds. What is being moved is
+ * no loss yet: it has the looks of the longest motion before it is called stuck (`CURSOR_MOVING_LOOKS`).
  *
  * The rule is pure (`observeCursor`); `readCursors` reads one surface's DOM, `supervisorController` asks once a second.
  */
 
+import {gsap} from 'gsap';
+import {pageIsLaidOut} from '@/client/console/story/storyBook';
+
 /** Looks in a row (one a second) before a lost cursor is said: an arrival gate, a list that re-deals are shorter. */
 export const CURSOR_LOST_LOOKS = 3;
+/** …and of one whose element is being MOVED (a tween, an animation, a transition on what hides it): longer than any of ours takes. */
+export const CURSOR_MOVING_LOOKS = 12;
 
 /** Why a carrier cannot be seen, and the element that hides it. */
-export type CursorHidden = {why: 'no-box' | 'faded' | 'off-screen' | 'clipped', by: string};
+export type CursorHidden = {why: 'no-box' | 'faded' | 'off-screen' | 'clipped', by: string, moving?: true};
 
 /** What one surface's DOM shows of its cursor. */
 export type CursorReading = {
@@ -32,7 +39,7 @@ export type CursorReading = {
   /** The surface has put its own mark by (hidden it on the element itself): a stage of its own stands in the cursor's place. */
   putBy?: true,
   /** Why the first unseen one is not, which it is, and what hides it. */
-  unseen?: {why: CursorHidden['why'], what: string, by?: string},
+  unseen?: {why: CursorHidden['why'], what: string, by?: string, moving?: true},
 };
 
 export type CursorLook = CursorReading & {
@@ -64,7 +71,7 @@ export function observeCursor(spell: CursorSpell, look: CursorLook): {state: Cur
     return {state: {...on, lost: 0}};
   }
   const lost = on.lost + 1;
-  if (lost < CURSOR_LOST_LOOKS) {
+  if (lost < (look.unseen?.moving === true ? CURSOR_MOVING_LOOKS : CURSOR_LOST_LOOKS)) {
     return {state: {...on, lost}};
   }
   return {
@@ -81,6 +88,12 @@ export function observeCursor(spell: CursorSpell, look: CursorLook): {state: Cur
 export const CURSOR_CLASS = /(?:--(?:focus|focused|cursor)|__slot--selected|__group--live|__vote-(?:cube|stack)--outgoing)(?=\s|$)/;
 const CURSOR_MARKS = '[class*="--focus"], [class*="--cursor"], [class*="__slot--selected"], [class*="__group--live"], [class*="--outgoing"]';
 const SEEN_OPACITY = 0.5;
+
+/** Is somebody moving this element right now: a tween of the page's clock, an animation or a transition of the browser's, one Vue has begun? */
+function beingMoved(el: Element): boolean {
+  return gsap.getTweensOf(el).some((tween) => tween.progress() < 1) || /-(?:enter|leave)-(?:from|active|to)(?=\s|$)/.test(el.getAttribute('class') ?? '') ||
+    (el.getAnimations?.() ?? []).some((animation) => animation.playState === 'running');
+}
 
 const nameOf = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').trim().split(/\s+/)[0]}`;
 
@@ -103,7 +116,7 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     const style = getComputedStyle(n);
     if (style.visibility === 'hidden' || (opacity *= Number(style.opacity)) < SEEN_OPACITY) {
-      return {why: 'faded', by: `${nameOf(n)} ${style.visibility === 'hidden' ? 'hidden' : opacity.toFixed(2)}`};
+      return {why: 'faded', by: `${nameOf(n)} ${style.visibility === 'hidden' ? 'hidden' : opacity.toFixed(2)}`, ...(beingMoved(n) ? {moving: true as const} : {})};
     }
     const holds = [style.transform, style.filter, style.perspective].some((value) => (value ?? '') !== '' && value !== 'none') ||
       (left === 'absolute' && style.position !== 'static') || left === 'static';
@@ -123,13 +136,13 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
   return undefined;
 }
 
-/** Read one surface. A page with no layout (its root has no box) shows every cursor it carries: only `gone` can be told there. */
+/** Read one surface. A page with no layout (its harness says so, or the root has no box) shows every cursor it carries: only `gone` can be told there. */
 export function readCursors(root: Element): CursorReading {
   // (A mark the surface has HIDDEN ITSELF — a tile whose twin stands as the hero, a row whose pick is open in its place — is put by, not lost.)
   const marks = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? ''));
   const marked = marks.filter((el) => getComputedStyle(el).visibility !== 'hidden');
   const putBy = marks.length > marked.length ? {putBy: true as const} : {};
-  if (root.getBoundingClientRect().width === 0) {
+  if (!pageIsLaidOut() || root.getBoundingClientRect().width === 0) {
     return {marked: marked.length, painted: marked.length, ...putBy};
   }
   let painted = 0;

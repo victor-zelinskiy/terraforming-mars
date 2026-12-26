@@ -1124,6 +1124,11 @@ export function setStoryWorld(next: StoryWorld): void {
   world = {layout: next.layout};
 }
 
+/** Does this page lay its boxes out — may a judge of the screen measure them? (A bottle's rects are zero or made up.) */
+export function pageIsLaidOut(): boolean {
+  return world.layout;
+}
+
 /* READ-ONLY probe of the page, in every build (the `__conFlow` idiom): the e2e harness files it beside a test's records. */
 if (typeof window !== 'undefined') {
   (window as unknown as {__conStories?: typeof storyBookSnapshot}).__conStories = storyBookSnapshot;
