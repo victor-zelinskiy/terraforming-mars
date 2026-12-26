@@ -926,6 +926,8 @@
                   <span v-else-if="seg.kind === 'repeat' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ repeatNote(seg.selectedCard) }}</span>
                   <span v-else-if="seg.kind === 'card-resource' && seg.selectedCard !== undefined" class="con-hydro__result-note">{{ resourcesOntoNote(seg.selectedCard) }}</span>
                   <span v-else-if="seg.waived === true" class="con-hydro__result-note">{{ $t(seg.position === 7 ? 'Action copy declined' : 'Animal placement declined') }}</span>
+                  <!-- …and one that had nothing to go to: said by its reason, never an empty row under the stage's name. -->
+                  <span v-else-if="seg.skippedKey !== undefined" class="con-hydro__result-note" data-hydro-result-skipped>{{ $t(seg.skippedKey) }}</span>
                 </template>
               </div>
               <span v-if="commitRec.vp !== undefined" class="con-hydro__vpline">
@@ -957,6 +959,7 @@
               <span v-else-if="commitRec.waivedTarget === true" class="con-hydro__result-note">
                 {{ $t(waivedNoteKey) }}
               </span>
+              <span v-else-if="fizzledNoteKey !== ''" class="con-hydro__result-note" data-hydro-result-skipped>{{ $t(fizzledNoteKey) }}</span>
             </div>
             <!-- «ДОПОЛНИТЕЛЬНО», frozen — the SAME rows the plan panel
                  promised before the confirm, in the same language, now stating
@@ -1239,7 +1242,7 @@ import ConsolePlayedTargetStep from '@/client/components/console/played/ConsoleP
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
 import ConsoleSourceDock from '@/client/components/console/ConsoleSourceDock.vue';
 import ConsoleHydroDecisionRail from '@/client/components/console/hydroFlow/ConsoleHydroDecisionRail.vue';
-import {HYDRO_PICK_COPY, HYDRO_RAIL_CTA, HydroPickKind, HydroRailDecision, buildHydroDecisions, buildTraversalDecisions, initialRailFocus, nextRailFocus, planConflictReasonKey, claimConflictReasonKey, railFocusNodes, railIdOf, railNodeOf, railStep} from '@/client/console/hydroFlow/hydroDecisionRail';
+import {HYDRO_PICK_COPY, HYDRO_RAIL_CTA, skippedStageKey, HydroPickKind, HydroRailDecision, buildHydroDecisions, buildTraversalDecisions, initialRailFocus, nextRailFocus, planConflictReasonKey, claimConflictReasonKey, railFocusNodes, railIdOf, railNodeOf, railStep} from '@/client/console/hydroFlow/hydroDecisionRail';
 import ConsoleHydroPlanSteps from '@/client/components/console/hydroFlow/ConsoleHydroPlanSteps.vue';
 import ConsoleHydroGains from '@/client/components/console/hydroFlow/ConsoleHydroGains.vue';
 import {HydroPlanDecision} from '@/client/console/hydroFlow/hydroPlanSteps';
@@ -1872,8 +1875,13 @@ const rewardView = computed((): HydroRewardView => {
     animalTargetCardName: model.value.selectedCard,
   });
 });
-const reasons = computed((): ReadonlyArray<HydroReason> => {
-  const base = hydroPlanReasons({
+/**
+ * THE STAGE'S OWN RULES — may this move be made at all. The refusals of the PLAN (its payment against a pick) are added after them, in `reasons`:
+ * they are the player's to cure, so nothing that asks «is there anything to decide» may read them. A repeat paid with the steel of stage 1
+ * stood refused by name, and the column where that pick is changed was gone (a table of the rare states, 2026-12-26).
+ */
+const stageReasons = computed((): ReadonlyArray<HydroReason> => {
+  return hydroPlanReasons({
     model: model.value,
     preview: preview.value,
     actionAvailable: props.actionAvailable,
@@ -1882,6 +1890,9 @@ const reasons = computed((): ReadonlyArray<HydroReason> => {
     occupantName: occupantName.value,
     blockadeByName: blockadeByName.value,
   });
+});
+const reasons = computed((): ReadonlyArray<HydroReason> => {
+  const base = stageReasons.value;
   // A TRAVERSAL's asks live on the RAIL (one decision per stop, drafted
   // per position) — the single-flow to-do gates read the wrong drafts and
   // would double-report a question the rail already answers.
@@ -2855,6 +2866,11 @@ const waivedNoteKey = computed((): string => {
   }
   return c.toPosition === 7 ? 'Action copy declined' : 'Animal placement declined';
 });
+/** …and the reward the stage had nobody to give: it asks for a card, and the server had no candidate (`resolutionKindFor` — `plain`). */
+const fizzledNoteKey = computed((): string => {
+  const c = flow.commit;
+  return c === undefined || c.kind !== 'plain' ? '' : skippedStageKey(c.toPosition);
+});
 /**
  * WHAT A DOES, FOLLOWING THE CURSOR. The bar is the only place a verb
  * lives, so it has to name the act the cursor is actually on — it read
@@ -2940,7 +2956,7 @@ const pickVerbKey = computed((): string => {
  */
 const planPickOffered = computed((): boolean => {
   return advanceOffer.value === undefined && model.value.mode === 'plan' &&
-    pickKind.value !== undefined && !hydroRuleBlocked(reasons.value);
+    pickKind.value !== undefined && !hydroRuleBlocked(stageReasons.value);
 });
 /** The PLAYER'S OWN advance is missing the landed stage's pick. Same
  *  omission, same warning — asked of the plan layer rather than the offer. */
@@ -2948,7 +2964,7 @@ const planPickMissing = computed((): boolean => {
   // A traversal warns about EVERY open optional pick at once — the second
   // press waives them all by name (the per-position `waivedSteps`).
   if (traversalActive.value && advanceOffer.value === undefined) {
-    return !hydroRuleBlocked(reasons.value) &&
+    return !hydroRuleBlocked(stageReasons.value) &&
       railDecisions.value.some((d) => d.state === 'open' && d.optional);
   }
   return planPickOffered.value && model.value.mustSelectCard && model.value.selectedCard === undefined;
@@ -3070,7 +3086,7 @@ const railDecisions = computed((): Array<HydroRailDecision> => {
   // plan's payment conflict rides in as the decision's own register.
   const conflict = model.value.planConflict;
   if (traversalActive.value && advanceOffer.value === undefined &&
-      !hydroRuleBlocked(reasons.value)) {
+      !hydroRuleBlocked(stageReasons.value)) {
     return buildTraversalDecisions(model.value.traversalStages,
       conflict !== undefined ? {position: conflict.position, resource: conflict.resource} : undefined);
   }
@@ -4782,6 +4798,8 @@ function buildTraversalCommit(): {
       selectedCard: plan?.pick,
       composedRepeat: plan?.ask === 'reuse-action' && repeat !== undefined && repeat.chosenCard === plan.pick,
       waived: waived.includes(step.position) ? true : undefined,
+      skippedKey: (plan?.ask === 'reuse-action' || plan?.ask === 'animal-target') && plan.pick === undefined && !waived.includes(step.position) ?
+        skippedStageKey(step.position) : undefined,
       targetBefore: plan?.ask === 'animal-target' && plan.pick !== undefined ?
         animalCurrentOf(plan.pick) : undefined,
     });
