@@ -140,7 +140,9 @@ export function plantViewWitness(): void {
     }
     // (A RECEIPT — a stage past its press that keeps «before → after» as it was pressed — says no «now» of this moment: a colony's trade, 2026-12-26.)
     const receipt = el.closest('[data-chip-receipt]') !== null ? {receipt: true as const} : {};
-    const host = el.closest('[data-motion-surface]')?.getAttribute('data-motion-surface') || el.closest('[class*="con-"]')?.classList[0];
+    // (Of the page's own surfaces: the classes of its root and its body say the mode, the profile — nobody's figure.)
+    const host = el.closest('[data-motion-surface]')?.getAttribute('data-motion-surface') ||
+      Array.from(el.closest('body [class*="con-"]')?.classList ?? []).find((c) => c.startsWith('con-'));
     const by = host === undefined ? {} : {by: host};
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)}), ...by} :
       {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt, ...by};
