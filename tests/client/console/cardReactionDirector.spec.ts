@@ -11,7 +11,7 @@ import {
   transferTrailTail,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
-  cardReactionAnswerFlight, cardReactionHurried, cardReactionPending, composeAnswerFlights, cutCardReactions, exactShare, hurryCardReactions, markReactionCause,
+  cardReactionAnswerFlight, cardReactionHurried, cardReactionPending, cardReactionTellsTableAnswer, cardReactionWaitsForTheBoard, composeAnswerFlights, cutCardReactions, exactShare, hurryCardReactions, markReactionCause,
   openReactionSeedBlock, reactionDeclarationBlock, reserveCardReaction, resetCardReactions, rivalReactionPending, rivalSpecsOf, seedCardReactionHolds, snapshotRailHolds,
 } from '@/client/console/cardReaction/cardReactionDirector';
 import {reactionGroupOf} from '@/client/console/cardReaction/cardReactionModel';
@@ -373,6 +373,50 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       cutCardReactions();
       unstage();
       satellite?.remove();
+      stageFace.remove();
+      motion.uninstall();
+    }
+  });
+
+  /*
+   * THE PHASE BELONGS TO THE RUN THAT WROTE IT (the bottle's opening 500002, 2026-12-26): the last prelude paid two answers — one
+   * flown by its host, one that waited for the board to land on. The host's flight wrote `receding` over the chain's `waiting`
+   * and never gave it back, because the chain still stood; the start waited for a reaction «receding» for good, the reaction for
+   * the board the start covered, and the first action's question behind both.
+   */
+  it('a host\'s flight that ends gives the stage back to the chain that waits: the word on the state is the waiting chain\'s again', async () => {
+    const motion = installMotionClock({pageNow: true});
+    const stageFace = document.createElement('div');
+    document.body.appendChild(stageFace);
+    const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+    try {
+      const before = snapshotRailHolds();
+      const answer: Array<ResourceTransferSpec> = [{channel: 'stock', resource: 'heat', amount: 6}, {channel: 'production', resource: 'megacredits', amount: 1}];
+      beginPanelRewardHold(answer);
+      declareHeldAnswers(answer);
+      seedCardReactionHolds(view([]), view([record(93), record(94, {kind: 'card', card: CardName.MEDICAL_INSTITUTE, printedEffect: 0,
+        impacts: [{kind: 'card-resource', resource: CardResource.MICROBE, amount: 1, target: CardName.PSYCHROPHILES, to: BLUE}]})]), before);
+      await motion.until(() => cardReactionState.waitsForPlace, 'the chain waits for its place', 20_000);
+      expect(cardReactionWaitsForTheBoard(), 'no workspace owes its leave to it').to.equal(true);
+      const flight = cardReactionAnswerFlight({rows: ['stock:heat', 'production:megacredits']});
+      expect(flight, 'the host gets its flight').is.not.undefined;
+      let prepared = false;
+      void Promise.resolve(flight?.prepare?.()).then(() => {
+        prepared = true;
+      });
+      await motion.until(() => prepared, 'the host\'s reactor stands on the stage', 20_000);
+      expect(cardReactionTellsTableAnswer(), 'the answer is being told').to.equal(true);
+      expect(cardReactionWaitsForTheBoard(), 'and a workspace waits for it').to.equal(false);
+      flight?.onDone?.();
+      await motion.until(() => cardReactionState.faces.every((f) => f.warm === true), 'the host\'s reactor has left the stage', 20_000);
+      await motion.advance(1_000);
+      expect(cardReactionState.waitsForPlace, 'the chain still waits').to.equal(true);
+      expect(cardReactionState.phase).to.equal('waiting');
+      expect(cardReactionWaitsForTheBoard(), 'the workspace that covers the board may leave').to.equal(true);
+      expect(cardReactionTellsTableAnswer(), 'and the next question may stand').to.equal(false);
+    } finally {
+      cutCardReactions();
+      unstage();
       stageFace.remove();
       motion.uninstall();
     }
