@@ -553,7 +553,7 @@ function beatAgenda(tl: gsap.core.Timeline, ctx: SittingDirectorContext, k: numb
   const walk = ctx.playAgendaWalk;
   const record: AgendaWalkRecordLike = {
     player: move.player, from: move.from, to: move.to,
-    steps: [agenda?.bonus === undefined ? {to: move.to} : {to: move.to, bonus: agenda.bonus}],
+    steps: [agenda?.bonus === undefined ? {to: move.to} : {to: move.to, bonus: agenda.bonus, ...(agenda.vetoed === true ? {vetoed: true as const} : {})}],
   };
   // The walk is the beat's OWN work: the master's arithmetic ends before the marker settles, so the run counts
   // the glide as airborne until its landing — the bonus then leaves the reached step. Its lead rides the clock

@@ -523,6 +523,10 @@ export function detectAgendaBonus(before: PlayerViewModel | undefined, after: Pl
   if (viewer === undefined || phase === undefined || agenda === undefined || agenda.player !== viewer || (agenda.bonus !== 'tr' && agenda.bonus !== 'card')) {
     return undefined;
   }
+  // (A rating the law refused never came — RX42: no token of it flies, and the rail holds nothing back.)
+  if (agenda.vetoed === true) {
+    return undefined;
+  }
   const was = sittingBaselineOf(before, after);
   if (was === undefined || was.summary?.agenda !== undefined) {
     return undefined;

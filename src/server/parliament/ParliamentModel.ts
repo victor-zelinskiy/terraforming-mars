@@ -657,6 +657,7 @@ function summaryModel(game: IGame, parliament: Parliament, summary: SerializedPh
   if (summary.agenda !== undefined) {
     model.agenda = {
       player: game.getPlayerById(summary.agenda.player).color, from: summary.agenda.from, to: summary.agenda.to, bonus: summary.agenda.bonus,
+      ...(summary.agenda.vetoed === true ? {vetoed: true as const} : {}),
       ...(summary.agenda.answer === undefined ? {} : {answer: copyStandardMoves(summary.agenda.answer)}),
     };
   }

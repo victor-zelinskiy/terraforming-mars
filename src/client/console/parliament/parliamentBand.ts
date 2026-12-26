@@ -330,7 +330,7 @@ export type BandQuest = {
   /** The office as it stood at the open (undefined = the seat was empty) — named while it changes hands. */
   seatWas?: Color;
   /** The Agenda move the answer produced, once the server has answered. */
-  move?: {from: number, to: number, bonus?: 'tr' | 'card'};
+  move?: {from: number, to: number, bonus?: 'tr' | 'card', vetoed?: true};
 };
 
 /**
@@ -611,7 +611,7 @@ function questLine(quest: BandQuest): BandLine {
     if (player !== undefined) {
       chips.push({kind: 'player', player});
     }
-    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus});
+    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus, ...(move.vetoed === true ? {vetoed: true as const} : {})});
     return {kicker: 'Agenda track', key: `quest:agenda:${player ?? ''}:${move.to}`, chips, committed: true};
   }
   if (quest.beat === 'seat') {
@@ -806,7 +806,7 @@ function enactLine(sitting: BandSitting): BandLine {
   if ((sitting.beat === 'agenda' || sitting.beat === 'answer') && summary.agenda !== undefined) {
     const move = summary.agenda;
     chips.push({kind: 'player', player: move.player});
-    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus});
+    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus, ...(move.vetoed === true ? {vetoed: true as const} : {})});
     return {kicker: 'Agenda track', key: `agenda:${move.player}:${move.to}`, chips, committed: true};
   }
   // THE CHAIN WAITS ON THE TABLE'S ANSWER TO THE STEP (TR78): the step stands read, and every other seat reads WHO
@@ -816,7 +816,7 @@ function enactLine(sitting: BandSitting): BandLine {
   if (sitting.beat === '' && wait !== undefined && summary.agenda !== undefined) {
     const move = summary.agenda;
     chips.push({kind: 'player', player: move.player});
-    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus});
+    chips.push({kind: 'agenda', to: move.to, bonus: move.bonus, ...(move.vetoed === true ? {vetoed: true as const} : {})});
     if (wait.self) {
       return {kicker: 'Agenda track', key: `agenda:${move.player}:${move.to}`, chips, committed: true};
     }
