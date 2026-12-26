@@ -575,9 +575,15 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
    * a PICTURE is an object, never a tile: what stands around it is its legend (the planet's disc is the board's box, and
    * the marks of its scales stand round it by design — they were «outside their tile» on every board a pass could see).
    */
+  // (…or a KANT: the hairline the console draws INSIDE its plates — `box-shadow: inset 0 0 0 .07rem` — over a ground too thin to count. A payout's
+  //  name ran two hundred pixels out of such a plate, under the cards beside it, and the read saw no tile there, 2026-12-26.)
+  const kant = (cs: CSSStyleDeclaration): boolean => (cs.boxShadow.match(/rgba?\([^)]*\)[^,]*/g) ?? []).some((shadow) => {
+    const [x, y, blur, spread] = (shadow.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+    return shadow.includes('inset') && x === 0 && y === 0 && blur === 0 && spread >= 0.8 && alphaOf(shadow.match(/rgba?\([^)]*\)/)![0]) >= 0.15;
+  });
   const framed = (cs: CSSStyleDeclaration): boolean =>
     (parseFloat(cs.borderTopWidth) >= 1 && alphaOf(cs.borderTopColor) >= 0.15 && cs.borderTopStyle !== 'none') || alphaOf(cs.backgroundColor) >= 0.05 ||
-    /gradient\(/.test(cs.backgroundImage);
+    /gradient\(/.test(cs.backgroundImage) || kant(cs);
   /** A box HIDES what is under it: a picture, words of its own, or a ground one cannot read through. */
   const hides = (el: Element): boolean => {
     if (/^(img|svg|canvas|video|picture)$/i.test(el.tagName) || el.closest('svg') !== null) {
@@ -1181,6 +1187,36 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     if (past > 4 && c.width * c.height >= 3 * r.width * r.height && c.width <= 0.6 * window.innerWidth && (r.left >= c.left - 1 || r.right <= c.right + 1) &&
         r.width > c.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) && visible(el) && through(el) >= 0.5 && !jutting.some((j) => j.sig === sigOf(el))) {
       jutting.push({sig: sigOf(el), column: sigOf(card), label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(past)});
+    }
+  }
+  // …AND A PLATE THAT STANDS IS NOT CUT BY ITS STAGE. (The first action inside «Фора»: seven blocks in a zone for four — the panel's top edge and
+  // its crown went under the stage's own, and no word of it did: every law here asked the words. An eye, 2026-12-26.) Asked of a plate mostly seen:
+  // a page beside this one, a drawer put away, a row under the fold are not standing.
+  for (const el of Array.from(document.body.querySelectorAll<HTMLElement>('[class*="con-"], [class*="cm-"], [class*="ccard"], [class*="cleg"]'))) {
+    if (jutting.length >= 40) {
+      break;
+    }
+    const r = el.getBoundingClientRect();
+    if (r.width < 160 || r.height < 80 || r.width * r.height > 0.6 * window.innerWidth * window.innerHeight || el.closest(unitsSelector) !== null) {
+      continue;
+    }
+    const own = getComputedStyle(el);
+    if (own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || !visible(el) || through(el) < 0.5) {
+      continue;
+    }
+    for (const c of clippers(el, true)) {
+      if (c.shut === true || (paged !== '' && c.el.matches(paged)) || c.el.hasAttribute('data-whole-or-none')) {
+        break;
+      }
+      const past = [c.box[0] - r.left, c.box[1] - r.top, r.right - (c.box[0] + c.box[2]), r.bottom - (c.box[1] + c.box[3])]
+        .map((px, side) => c.room[side] > 1 ? 0 : px / (side % 2 === 0 ? r.width : r.height) < 0.4 ? px : 0);
+      const px = Math.max(...past);
+      if (px > 6) {
+        if (!jutting.some((j) => j.sig === sigOf(el))) {
+          jutting.push({sig: sigOf(el), column: c.sig, label: labelOf(el), box: [r1(r.left), r1(r.top), r1(r.width), r1(r.height)], px: r1(px)});
+        }
+        break;
+      }
     }
   }
   out.jutting = jutting;

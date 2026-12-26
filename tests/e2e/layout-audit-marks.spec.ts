@@ -164,3 +164,41 @@ test('a line over the top of a panel that stands at its top is cut — the lines
   await page.locator('.panel').evaluate((el) => el.scrollTo(0, 90));
   expect(await cut(), 'CONTROL — turned down, and there is a way back').toEqual([]);
 });
+
+/**
+ * A TILE IS ALSO WHAT WEARS A KANT: the console's plates draw their edge inside, by a shadow, over a ground too thin to count. Named: a name that
+ * runs out of such a plate. Not named: the same name in it, and the same row with no edge at all.
+ */
+const plated = (edge: string, width: number): string => `<html><body style="margin: 40px; font: 20px/24px sans-serif">
+  <div class="plate" style="width: ${width}px; height: 40px; ${edge}"><span class="name" style="white-space: nowrap">Бактерии, выделяющие парниковые газы</span></div></body></html>`;
+
+test('a name that runs out of a plate drawn by its kant is outside its tile — in the plate, or with no edge, it is not', async ({page}) => {
+  const out = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return judgeLayout(read).filter((f) => f.kind === 'outside').map((f) => f.cls);
+  };
+  const kant = 'background: rgba(255, 255, 255, .025); box-shadow: inset 0 0 0 1.4px rgba(231, 200, 90, .6), 0 4px 12px rgba(0, 0, 0, .4)';
+  expect(await out(plated(kant, 200))).toEqual(['text/outside/span.name']);
+  expect(await out(plated(kant, 600)), 'CONTROL — it stands inside').toEqual([]);
+  expect(await out(plated('', 200)), 'CONTROL — a row with no edge is no tile').toEqual([]);
+});
+
+/** A PLATE THAT STANDS IS NOT CUT BY ITS STAGE: named — a panel centred in a zone lower than it is. Not: one that fits, one a list still scrolls to, a drawer put away. */
+const staged = (panel: string, stage = 'overflow: hidden'): string => `<html><body style="margin: 0; font: 20px/24px sans-serif">
+  <div class="con-stage" style="position: relative; margin: 60px; width: 700px; height: 300px; ${stage}">
+    <div class="con-panel" style="width: 400px; background: rgb(16, 26, 39); color: #fff; ${panel}"><p style="margin: 60px 20px">Выполнить первое действие</p></div>
+  </div></body></html>`;
+
+test('a panel cut by its stage is named, though none of its words is — one that fits, one a list scrolls to and a drawer put away are not', async ({page}) => {
+  const out = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return (read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`);
+  };
+  const centred = 'position: absolute; left: 0; top: 50%; transform: translateY(-50%);';
+  expect(await out(staged(`${centred} height: 340px`))).toEqual(['div.con-panel ← div.con-stage']);
+  expect(await out(staged(`${centred} height: 260px`)), 'CONTROL — it fits').toEqual([]);
+  expect(await out(staged('height: 340px', 'overflow-y: auto')), 'CONTROL — the list scrolls to its foot').toEqual([]);
+  expect(await out(staged('position: absolute; left: 640px; top: 0; height: 200px')), 'CONTROL — a drawer put away').toEqual([]);
+});
