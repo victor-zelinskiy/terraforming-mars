@@ -5,6 +5,10 @@ name: Fault census
 # came back or does not parse — or kept twenty seconds by a slow server. The question has to come back whole and be answered again on
 # the screen. Its first two hundred walks found one lost answer that left fourteen surfaces deaf for good.
 #
+# …AND THE STORM: whole games of the bottle's pilot whose answers break as they go, each KIND of answer in every way it has not been broken in yet
+# (`TM_BOTTLE_AUTOPILOT_WEATHER`). A question asked alone is walked by the census; the roads that begin on the turn's own menu — a trade, a claim,
+# a play from the hand — are walked by a game only.
+#
 # NIGHTLY, a range of the atlas nobody has walked (the run's own number). No browser: ~160 kinds × 3 ways over eight machines, about an hour.
 # What it names is filed, one issue per class (scripts/ci/fault-report.mjs → scripts/ci/findings.mjs).
 on:
@@ -79,9 +83,53 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  storm:
+    name: Storm · part ${{ matrix.part }}
+    # (Questions asked for by number are a replay, not a night.)
+    if: ${{ inputs.only == '' || inputs.only == null }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run make:static
+      - run: npm run make:cards
+      - name: Two whole games in a storm (part ${{ matrix.part }} of 4)
+        env:
+          TM_BOTTLE_AUTOPILOT: '1'
+          TM_BOTTLE_AUTOPILOT_WEATHER: '2'
+          TM_BOTTLE_AUTOPILOT_NAME: storm
+          TM_BOTTLE_AUTOPILOT_OUT: .e2e-remote/storm
+          RUN: ${{ inputs.run || github.run_number }}
+          PART: ${{ matrix.part }}
+          NODE_ENV: development
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          # (A range of its own: 7 000 000 + 10 × the run, two games a part. The verdict is the report's, over all eight.)
+          FIRST=$((7000000 + 10 * RUN + 2 * (PART - 1)))
+          TM_BOTTLE_AUTOPILOT_SEEDS="$FIRST-$((FIRST + 1))" node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts 2>&1 | tee storm.log | grep -E '· game |passing|failing|HARNESS' || true
+      - name: Upload the games
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: fault-storm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.part }}
+          path: |
+            .e2e-remote/storm/cause-classes
+            storm.log
+          if-no-files-found: warn
+          retention-days: 14
+
   report:
     name: What the census named
-    needs: census
+    needs: [census, storm]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:
@@ -97,10 +145,35 @@ jobs:
         run: |
           mkdir -p walks ci-findings
           node scripts/ci/fault-report.mjs walks --expect "$SHARDS" --out ci-findings/fault-census.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v5
+        if: ${{ needs.storm.result != 'skipped' }}
+        with:
+          pattern: fault-storm-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: storm
+      - name: The storm, summed and gated
+        id: storm
+        if: ${{ !cancelled() && needs.storm.result != 'skipped' }}
+        run: |
+          mkdir -p storm ci-findings
+          node scripts/monkey-report.mjs storm --against tests/client/bottle/autopilotBaseline.json --out fault-storm.json --gate --expect 8 | tee fault-storm.txt
+          exit ${PIPESTATUS[0]}
+      - name: The storm's findings
+        if: ${{ !cancelled() && needs.storm.result != 'skipped' }}
+        run: |
+          [ -s fault-storm.txt ] && { echo '```'; cut -c1-300 fault-storm.txt | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f fault-storm.json ]; then
+            node scripts/ci/findings.mjs from-monkey fault-storm.json --source fault-census --context "storm · run ${{ inputs.run || github.run_number }}" ${{ steps.storm.outcome != 'success' && '--gate-red' || '' }} \
+              --repro "TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_WEATHER=2 TM_BOTTLE_AUTOPILOT_NAME=storm TM_BOTTLE_AUTOPILOT_SEEDS=<the part's two games> NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
+              --out ci-findings/fault-storm.json
+          else
+            node scripts/ci/findings.mjs broken --source fault-census --context "storm" --what "The storm left no report (the build, or every part failed)" --out ci-findings/fault-storm.json
+          fi
       - name: One issue per class — opened, touched or reopened
-        if: ${{ github.ref == 'refs/heads/main' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/findings.mjs file ci-findings/fault-census.json
+        run: |
+          for f in ci-findings/fault-census.json ci-findings/fault-storm.json; do if [ -f "$f" ]; then node scripts/ci/findings.mjs file "$f"; fi; done
       - name: The verdict
+        if: ${{ !cancelled() }}
         run: node scripts/ci/fault-report.mjs walks --expect "$SHARDS" --gate > /dev/null

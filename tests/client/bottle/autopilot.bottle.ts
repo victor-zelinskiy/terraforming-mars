@@ -111,6 +111,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       let truth: ReturnType<ConsoleBottle['truth']> | undefined;
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
       let stories: ReturnType<ConsoleBottle['stories']> | undefined;
+      let weatherSaid = 0;
       try {
         // THE GAME'S WHOLE WORLD IS ITS SEED (as a walk's): every roll that is not the engine's own seeded one.
         restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${seed}:world`)());
@@ -277,7 +278,9 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
-        for (const defect of live.defects.filter((row) => WEATHER === 0 || !(row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)))) {
+        const ofTheWeather = live.defects.filter((row) => WEATHER > 0 && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)));
+        weatherSaid = ofTheWeather.reduce((sum, row) => sum + row.count, 0);
+        for (const defect of live.defects.filter((row) => !ofTheWeather.includes(row))) {
           records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
         }
         for (const blind of live.blind) {
@@ -313,7 +316,14 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           // (The input-type axis, as the browser files it — stage M ⑥: the shapes the screen answered, what the page sent.)
           shapes: played.shapes, sent: played.sent,
           // (THE STORM, counted: which way each answer broke, and what it was — a storm that broke nothing proves nothing.)
-          ...(WEATHER > 0 ? {storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? '?'}`)} : {}),
+          ...(WEATHER > 0 ? {
+            storm: (bottle?.wire.faulted ?? []).map((row) => `${row.fault} ${row.answer ?? '?'}`),
+            // (…and in the words the report sums the browser's storms by.)
+            weather: {
+              faults: bottle?.wire.faulted.length ?? 0, said: weatherSaid,
+              submits: bottle?.wire.log.filter((row) => row.method === 'POST' && /^\/player\/input/.test(row.url)).length ?? 0,
+            },
+          } : {}),
           // (The cards axis — the viewer's tableau at the game's end and the plays its log names, each with who played it:
           // the bottle's own hands are its keys; the fixture's and the door's are their own columns — `cardProvenance.ts`.)
           cards: table === undefined ? [] : cardsWithProvenance(bottleServer().seatPlayed(table.seats[0].id), played.cardsBy, 'keys'),
