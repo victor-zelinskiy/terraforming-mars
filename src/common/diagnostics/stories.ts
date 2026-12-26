@@ -126,7 +126,8 @@ export type StoryInstead = (typeof STORY_INSTEADS)[number];
 
 /**
  * The PLAYER ended it early. Closed. `left` — the game screen itself left under it. `look` — they opened a look over it (a card
- * read full-screen, a seat's dossier), the story waited for them, and they read on: the number is true when they come back.
+ * read full-screen, a seat's dossier, a workspace of their own), and it stood there for the whole of the story's time: the number is true
+ * when they come back, and nothing is replayed (the owner, 2026-12-26).
  */
 export const PLAYER_CUTS = ['hurry', 'back', 'collapse', 'look', 'left'] as const;
 export type PlayerCut = (typeof PLAYER_CUTS)[number];
