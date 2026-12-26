@@ -5,7 +5,8 @@ import {
   walkFocusUntil,
 } from './consoleStart';
 import {
-  awaitSittingUp, enterSittingByPass, focusParliamentZone, openParliament, parliament, passAs, passOnScreen, sittingStage, waitSittingAtRest,
+  answerAsksAs, awaitSittingUp, enterSittingByPass, focusParliamentZone, openParliament, parliament, passAs, passOnScreen, sittingStage, sittingStep,
+  waitSittingAtRest,
 } from './parliamentDrive';
 import {drive, fixtureTable, journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
 import {campaignModelAs, createCampaign, devCommit, launchMission} from './campaignFixtures';
@@ -290,6 +291,12 @@ test.describe('the rare states · the Parliament', () => {
     await passOnScreen(page, request, playerId);
     await passAs(request, seats[1]);
     await awaitSittingUp(page);
+    // The law pays a card per influence: the sitting stands at the viewer's until it is taken, then at the other seat's.
+    await expect.poll(() => sittingStep(page), {timeout: 120_000, message: 'the card the law pays is the viewer\'s to take'}).toBe('intake');
+    await waitSittingAtRest(page, 30_000);
+    expect(await pressUntil(page, 'Enter', async () => await askedOf(request, playerId) !== 'card', {tries: 3, settleMs: 4_000}), 'A takes the card').toBe(true);
+    await expect.poll(() => askedOf(request, seats[1]), {timeout: 30_000, message: 'the other seat is asked for its card'}).toBe('card');
+    await answerAsksAs(request, seats[1]);
     await reachResults(page);
     await drawn(page, {
       'con-sit__veto': 'the line of the seats under the veto',
@@ -564,21 +571,22 @@ test.describe('the rare states · the Parliament', () => {
 test.describe('the rare states · the cards and the Information', () => {
   test.use({viewport: COUCH.viewport});
 
-  test('Habitat Science beside two science cards: a bonus with no holder, three lone actions, a special score', async ({page, request}) => {
+  test('Habitat Science without its floater card: a bonus with no holder, three lone actions, a special score', async ({page, request}) => {
     test.setTimeout(420_000);
-    // THE DIFFERENCE: Dirigibles — the one card that could hold Titan's floaters — is gone, and two cards with an action each stand in its
-    // place: Search For Life with a science on it, Security Fleet with nothing yet.
+    // THE DIFFERENCE: Dirigibles — the one card that could hold Titan's floaters — is gone, and two others stand in its place: Search For Life
+    // with a science on it, whose action is the seat's third (Habitat Science's and the ruling Industrialists' are the two), and Pets, which
+    // has none — one animal, half a point short.
     const {playerId} = await bootFixtureSeats(page, request, 'habitat-science', {
       query: COUCH.query, arrange: arranged((save) => {
         const blue = seatOf(save, BLUE);
         blue.playedCards = blue.playedCards.filter((card) => card.name !== 'Dirigibles');
         save.projectDeck.discardPile.push('Dirigibles');
         fromDeckToTable(save, BLUE, {name: 'Search For Life', resourceCount: 1});
-        fromDeckToTable(save, BLUE, {name: 'Security Fleet', resourceCount: 0});
+        fromDeckToTable(save, BLUE, {name: 'Pets', resourceCount: 1});
       }),
     });
     expect((await wireOf(request, playerId)).thisPlayer.tableau.map((c) => c.name).sort(), 'the premise: the viewer\'s table')
-      .toEqual(['Habitat Science', 'Search For Life', 'Security Fleet', 'Teractor']);
+      .toEqual(['Habitat Science', 'Pets', 'Search For Life', 'Teractor']);
 
     // ── ① «ДЕЙСТВИЯ КАРТ» → Habitat Science: the ledger of the colonies, Titan's row skipped with its reason.
     await openCardActions(page);
@@ -589,10 +597,10 @@ test.describe('the rare states · the cards and the Information', () => {
     await rest(page, 'a skipped row of the ledger of the colonies');
     expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-cardactions').count() === 0, {tries: 5, settleMs: 1000}), 'back on the board').toBe(true);
 
-    // ── ② «ИНФОРМАЦИЯ» → the actions: three cards of one action stand in two columns, the last alone in its row.
+    // ── ② «ИНФОРМАЦИЯ» → the actions: two cards and the party, one action each, stand in two columns, the last alone in its row.
     await openInformation(page);
     await openZone(page, 'actions', '[data-dossier-gallery]');
-    await expect(page.locator('[data-dossier-gallery="3"]'), 'the premise: three cards with an action').toHaveCount(1);
+    await expect(page.locator('[data-dossier-gallery="3"]'), 'the premise: three actions').toHaveCount(1);
     await drawn(page, {'con-dgal__tile--alone': 'the tile left without a neighbour'});
     await rest(page, 'a gallery of three actions');
     await closeWith(page, 'Escape', '[data-dossier-gallery]');
@@ -607,7 +615,7 @@ test.describe('the rare states · the cards and the Information', () => {
     await rest(page, 'the store of Search For Life');
     await closeWith(page, 'Escape', '.con-exr');
 
-    // ── ④ …→ the points: Security Fleet holds nothing and scores nothing.
+    // ── ④ …→ the points: one animal on Pets is no point yet.
     await openFamily(page, 'cards-resource');
     await drawn(page, {'con-vpx__row--zero': 'a card worth nothing yet'});
     await rest(page, 'a zero among the cards with resources');
@@ -724,7 +732,10 @@ test.describe('the rare states · a rival\'s notice', () => {
 
   test('a loss that is a word, not a number', async ({page, request}) => {
     test.setTimeout(240_000);
-    const [attacker, viewer] = await loadFixtureSeats(request, 'floodgates-blockade-then-action');
+    // THE DIFFERENCE: the attacker's corporation has taken its first action (owed, it stands before the whole menu).
+    const [attacker, viewer] = await loadFixtureSeats(request, 'floodgates-blockade-then-action', arranged((save) => {
+      seatOf(save, BLUE).pendingInitialActions = [];
+    }));
     await openConsole(page, viewer, COUCH.query);
     await settle(page, {timeoutMs: 30_000});
     const card = 'Modular Floodgates';
@@ -807,7 +818,8 @@ test.describe('the rare states · a finished game', () => {
     const [viewer] = await loadFixtureSeats(request, 'bot-portfolio-dividends', arranged((save) => {
       save.generation = 19;
     }));
-    await drive(request, [viewer], (m) => m.game.phase === 'end');
+    await passAs(request, viewer);
+    await expect.poll(async () => (await wireOf(request, viewer)).game.phase, {timeout: 60_000, message: 'the premise: the clock has ended the game'}).toBe('end');
     await openConsole(page, viewer, COUCH.query);
     await settledResults(page);
     await openOverview(page, '.con-ovc');
