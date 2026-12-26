@@ -65,7 +65,7 @@
           <span v-if="finale !== undefined" class="con-context__f-yield" data-finale-yield>{{ $t(finale.yieldKey) }}</span>
         </div>
         <!-- The demoted server sentence — only when it adds a real constraint. -->
-        <div v-else-if="identity.actionLine !== ''" class="con-context__action-line">{{ identity.actionLine }}</div>
+        <div v-else-if="identity.actionLine !== ''" class="con-context__action-line" :class="{'con-context__action-line--quiet': taskQuiet}">{{ identity.actionLine }}</div>
         <!-- THE PLAN LINE — the SAME action's later placements («Затем ещё
              одно размещение: Океан», the two-ocean cards). CONSTANT for the
              whole prompt (it reads the prompt, never the focused cell), so it
@@ -337,7 +337,8 @@
          line NAMING the control. Last in the flow + sticky, so it rides the
          bottom edge, and it disappears the moment nothing is left to read. -->
     <div v-if="moreBelow" class="con-inspector__more" aria-hidden="true">
-      <GamepadGlyph control="stickR" /><span>{{ $t('Scroll') }}</span>
+      <!-- The stick TILTED (R), never its click: R3 is the bar's «Все клетки» on this very screen. -->
+      <GamepadGlyph control="stickScroll" /><span>{{ $t('Scroll') }}</span>
     </div>
   </aside>
 </template>
@@ -473,6 +474,11 @@ const portraitYield = ref(false);
  * first cell whose dossier would overflow (a long lore at 4K) settles the size for the rest of the inspection.
  */
 const portraitTight = ref(false);
+/**
+ * THE SECOND STEP of a placement whose dossier still does not fit: the task's sentence comes down to the size of a note. It is read once and
+ * stands over every cell; the facts under it are the cell's own. As the portrait — for the rest of that prompt, never a flicker cell to cell.
+ */
+const taskQuiet = ref(false);
 let resizeObserver: ResizeObserver | undefined;
 
 /** The staged card's art as the plate's thumbnail (the thumb tier — a 4.6rem swatch). */
@@ -735,6 +741,11 @@ function measureScroll(): void {
     nextTick(() => measureScroll());
     return;
   }
+  if (remaining > 2 && props.mode === 'placement' && props.conversion === undefined && identity.value.actionLine !== '' && !taskQuiet.value) {
+    taskQuiet.value = true;
+    nextTick(() => measureScroll());
+    return;
+  }
   if (remaining > 2 && props.mode === 'cell' && portrait.value !== undefined && !portraitTight.value) {
     portraitTight.value = true;
     nextTick(() => measureScroll());
@@ -765,6 +776,7 @@ watch(() => props.preview, () => {
 watch(() => placementPromptKey.value, () => {
   portraitYield.value = false;
   portraitTight.value = false;
+  taskQuiet.value = false;
   nextTick(() => measureScroll());
 });
 

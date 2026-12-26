@@ -313,6 +313,29 @@ describe('ConsoleContextPanel', () => {
       expect(wrapper.classes()).to.not.include('con-inspector--more');
     });
 
+    it('a dossier that still does not fit lowers the voice of its task before it asks for the stick — and names the stick TILTED, not its click', async () => {
+      const wrapper = mountPanel({
+        preview, info, selectedLegal: true, placementTitle: 'Select a space adjacent to one of your tiles', placementShape: {tileType: TileType.CITY},
+      });
+      const line = wrapper.find('.con-context__action-line');
+      const root = wrapper.element as HTMLElement;
+      // JSDOM measures nothing: the panel is told it is a hundred pixels short, until the task's sentence gives them back.
+      Object.defineProperty(root, 'clientHeight', {configurable: true, value: 500});
+      Object.defineProperty(root, 'scrollHeight', {configurable: true, get: () => wrapper.find('.con-context__action-line--quiet').exists() ? 500 : 600});
+      await wrapper.trigger('scroll');
+      await nextTick();
+      await nextTick();
+      await nextTick();
+      expect(line.exists(), 'the prompt has a task to say').to.be.true;
+      expect(line.classes()).to.include('con-context__action-line--quiet');
+      expect(wrapper.find('.con-inspector__more').exists(), 'it fits now').to.be.false;
+      Object.defineProperty(root, 'scrollHeight', {configurable: true, value: 700});
+      await wrapper.trigger('scroll');
+      await nextTick();
+      await nextTick();
+      expect(wrapper.find('.con-inspector__more').findComponent({name: 'GamepadGlyph'}).props('control')).to.eq('stickScroll');
+    });
+
     it('names the control and fades the cut edge once content overflows', async () => {
       const wrapper = mountPanel({preview, info});
       // JSDOM reports every element as zero-height, so drive the measured state

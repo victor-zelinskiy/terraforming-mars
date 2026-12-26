@@ -6206,6 +6206,9 @@ each(@players, {
         opacity: 0;
         transition: opacity calc(160ms * var(--motion-scale, 1)) ease;
         z-index: 2;
+        /* NEVER SHRUNK. An empty item of a full column gives up its whole height first, and its negative margin stays: the head of every
+           overflowing dossier was pulled 1.6rem over the panel's top, where no scroll reaches («ПЕРЕМЕЩЕНИЕ ТАЙЛА» cut in half, 2026-12-26). */
+        flex: none;
     }
     &::before {
         top: 0;
@@ -12053,6 +12056,8 @@ html.console-mode {
         font-size: calc(var(--con-t-read-sm) * var(--con-read-scale, 1));
         line-height: 1.35;
         color: @con-text-dim;
+        /* The dossier's second step down (`taskQuiet`): the task is read once, the cell's facts at every cell. */
+        &--quiet { font-size: .95rem; }
     }
     /* THE PLAN LINE — «затем ещё одно размещение: Океан» (multi-tile cards).
        Compact but NOTICEABLE: the pre-commit cyan accent on a quiet plate, one

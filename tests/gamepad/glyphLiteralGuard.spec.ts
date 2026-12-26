@@ -121,4 +121,15 @@ describe('gamepad glyph literals', () => {
       'content: var(--gp-label-<control>) from the glyph CSS bridge:\n' + offenders.join('\n'),
     ).to.be.empty;
   });
+
+  it('a stick that SCROLLS is drawn tilted, never as its click', () => {
+    // The dossier of a cell offered «R3 Прокрутка» over the bar's «R3 Все клетки»: one sign, two verbs (2026-12-26). The tilt has its own control.
+    const clicked = /control(?:="|: ')stick[LR]["'][^\n]{0,60}'Scroll'/;
+    expect(clicked.test('<GamepadGlyph control="stickR" /><span>{{ $t(\'Scroll\') }}</span>'), 'CONTROL').to.eq(true);
+    const files: Array<string> = [];
+    for (const scan of SCANNED) {
+      walk(path.join(ROOT, ...scan.dir), scan.match, files);
+    }
+    expect(files.filter((file) => clicked.test(fs.readFileSync(file, 'utf8'))).map((file) => path.relative(ROOT, file))).to.deep.eq([]);
+  });
 });
