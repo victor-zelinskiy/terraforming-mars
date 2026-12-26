@@ -7,7 +7,8 @@
  * Judged at rest, for looks in a row: a kind that stands ONCE in the stack is painted twice. (A nested instrument is a second frame of
  * its kind by design, and a surface playing its leave is not rest.) Said ONCE per screen.
  *
- * A SHADOW for now (`shadowBook.ts`). The rule is pure; the supervisor counts what is painted, once a second.
+ * A DEFECT where it is met (`stage-twice:…`): measured first as a shadow, and silent over 23 284 looks of four freeze gates, a whole E2E and eleven
+ * whole games (2026-12-26). The rule is pure; the supervisor counts what is painted, once a second.
  */
 export const TWIN_LOOKS = 3;
 

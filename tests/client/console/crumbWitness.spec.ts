@@ -54,24 +54,6 @@ describe('the crumb of a standing flow', () => {
     expect(said([{}, ...times(5, {flow: 'hand#1', root: 'КАРТЫ В РУКЕ', subject: ''})])).to.deep.equal([]);
   });
 
-  it('THE FINALE has a title of its own, and a workspace that closes onto it has left (the campaign\'s tender sheet, game 306021) — the line lost anywhere else is lost', () => {
-    const sheet = {root: 'ИТОГИ ПАРТИИ', subject: 'МИССИЯ 2', stage: '', committed: false};
-    expect(said([sheet, ...times(20, {...NOTHING, ceremony: true})])).to.deep.equal([]);
-    expect(said([sheet, ...times(5, {...NOTHING, ceremony: true}), ...times(20, NOTHING)]), 'the ceremony owes the workspace nothing').to.deep.equal([]);
-    expect(said([sheet, ...times(20, NOTHING)])).to.have.length(1);
-    const stage = document.body.appendChild(document.createElement('div'));
-    stage.innerHTML = '<div class="con-eg__kicker">ИТОГИ ПАРТИИ</div>';
-    try {
-      expect(readCrumb(stage)).to.deep.equal({...NOTHING, ceremony: true});
-      stage.innerHTML += '<header class="con-wshead"><span class="con-wshead__root">ИТОГИ ПАРТИИ</span></header>';
-      expect(readCrumb(stage), 'a workspace over it is judged as any').to.deep.equal({lines: 1, root: 'ИТОГИ ПАРТИИ', subject: '', stage: ''});
-      stage.innerHTML = '<div class="con-egov__kicker" style="display: none">ОБЗОР ПАРТИИ</div>';
-      expect(readCrumb(stage), 'a title nobody sees is no line').to.deep.equal(NOTHING);
-    } finally {
-      stage.remove();
-    }
-  });
-
   it('the page is read as it is painted: a head under a hidden parent is no line, and a crossfade reads the entering word', () => {
     const root = document.createElement('div');
     root.innerHTML = '<div><header class="con-wshead"><span class="con-wshead__root"> КОЛОНИИ </span><span class="con-wshead__subject">ЦЕРЕРА</span>' +

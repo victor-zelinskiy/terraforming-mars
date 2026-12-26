@@ -40,7 +40,7 @@ import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusW
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
-import {initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
+import {CEREMONIES, initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
 import {initialHiddenSpell, observeHiddenCards, readHiddenCards} from '@/client/console/supervisor/hiddenCardWitness';
 import {noteLooked, noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
@@ -703,40 +703,46 @@ export function createSupervisorController(shell: SupervisorPort) {
     //    against that very screen's past. A SHADOW (`shadowBook.ts`): counted on a pilot's page alone, until it is measured.
     const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() ? undefined : workspaceStackTop();
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
-    if (shadowsWatched() && cursorFrame !== undefined && cursorRoot !== null) {
+    if (cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
         stillOverTheBoard(flightsInTheAir()) && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null &&
         // (A look at the board from under the workspace: it recedes by opacity, by design.)
         boardPeekState.peek === undefined;
-      const cursors = readCursors(cursorRoot);
-      if (rest && cursors.painted > 0) {
-        noteLooked('cursor');
+      if (shadowsWatched()) {
+        const cursors = readCursors(cursorRoot);
+        if (rest && cursors.painted > 0) {
+          noteLooked('cursor');
+        }
+        const cursorLook = observeCursor(cursorSpell, {
+          ...cursors,
+          screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
+          // (A screen owes a cursor where A would act on it: an empty list, a verdict to read offer none.)
+          rest: rest && bar.some((verb) => verb.control === 'confirm' && verb.enabled),
+        });
+        cursorSpell = cursorLook.state;
+        if (cursorLook.say !== undefined) {
+          noteShadow(`cursor/lost/${cursorLook.say.kind}/${cursorLook.say.cls}`, `${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
+        }
       }
-      const cursorLook = observeCursor(cursorSpell, {
-        ...cursors,
-        screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
-        // (A screen owes a cursor where A would act on it: an empty list, a verdict to read offer none.)
-        rest: rest && bar.some((verb) => verb.control === 'confirm' && verb.enabled),
-      });
-      cursorSpell = cursorLook.state;
-      if (cursorLook.say !== undefined) {
-        noteShadow(`cursor/lost/${cursorLook.say.kind}/${cursorLook.say.cls}`, `${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
-      }
-      //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past. A shadow too.
+      //  THE SCREEN'S LAWS, on every page (measured as shadows first; each says itself once, with what stood):
+      const lawBroken = (id: string, what: string): void => withDiagEvidence(captureDiagEvidence(), () =>
+        invariantBroken(id, `${what}; asked: ${asked === '' ? 'nothing' : asked}`));
+      //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past.
       const flowFrames = workspaceStackState.frames.slice(Math.max(0, workspaceStackState.frames.findLastIndex((frame) => frame.overlay)));
-      const flowSurface = [...document.querySelectorAll(workspaceFrameSelector(flowFrames[0].kind))].at(-1);
+      const lineRest = rest && !CEREMONIES.has(flowFrames[0].kind);
+      const flowSurface = lineRest ? [...document.querySelectorAll(workspaceFrameSelector(flowFrames[0].kind))].at(-1) : undefined;
       const crumb = flowSurface === undefined ? {lines: 0, root: '', subject: '', stage: ''} : readCrumb(flowSurface);
-      if (rest && crumb.lines > 0) {
+      if (crumb.lines > 0) {
         noteLooked('crumb');
       }
       const crumbLook = observeCrumb(crumbSpell, {
         ...crumb,
         flow: `${flowFrames[0].kind}#${workspaceFrameStand(flowFrames[0].kind)}`, cls: `${flowFrames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
-        committed: cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing', rest,
+        committed: cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing', rest: lineRest,
       });
       crumbSpell = crumbLook.state;
       if (crumbLook.say !== undefined) {
-        noteShadow(`crumb/broken/${crumbLook.say.kind}/${crumbLook.say.cls}`, `${crumbLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+        lawBroken(`flow-line:${crumbLook.say.kind}:${crumbLook.say.cls}`, crumbLook.say.what);
       }
       //  · WHERE A FINISHED FLOW LANDS (`landingWitness.ts` — stage 9): past its commit, and on its own list again over a free turn.
       const landingLook = observeLanding(landingSpell, {
@@ -748,13 +754,13 @@ export function createSupervisorController(shell: SupervisorPort) {
         noteLooked('landing');
       }
       if (landingLook.say !== undefined) {
-        noteShadow(`landing/on-its-list/${landingLook.say.cls}`, `${landingLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+        lawBroken(`flow-landing:${landingLook.say.cls}`, landingLook.say.what);
       }
       //  · ONE STAGE, ONE INSTANCE (`twinWitness.ts` — stage 9): a surface of the stack painted more often than it has frames.
       const kinds = [...new Set(workspaceStackState.frames.map((frame) => frame.kind))];
       const twinLook = observeTwin(twinSpell, {
         screen: workspaceStackState.frames.map((frame) => frame.kind).join('>'), rest,
-        painted: kinds.map((kind) => ({
+        painted: !rest ? [] : kinds.map((kind) => ({
           kind, frames: workspaceStackState.frames.filter((frame) => frame.kind === kind).length,
           surfaces: [...document.querySelectorAll(workspaceFrameSelector(kind))].filter((el) => painted(el)).length,
         })),
@@ -764,18 +770,20 @@ export function createSupervisorController(shell: SupervisorPort) {
         noteLooked('twin');
       }
       if (twinLook.say !== undefined) {
-        noteShadow(`stage/twice/${twinLook.say.kind}`, twinLook.say.what);
+        lawBroken(`stage-twice:${twinLook.say.kind}`, twinLook.say.what);
       }
       //  · WHAT THE SCREEN OFFERS IS THERE TO BE SEEN (`hiddenCardWitness.ts` — stage 9): a card still hidden for a flight, or thrown away.
-      const hiddenLook = observeHiddenCards(hiddenSpell, {
-        screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}|${asked}`, cards: readHiddenCards(cursorRoot), rest,
-      });
-      hiddenSpell = hiddenLook.state;
-      if (rest) {
-        noteLooked('hidden-card');
-      }
-      if (hiddenLook.say !== undefined) {
-        noteShadow(`card/${hiddenLook.say.kind}/${cursorFrame.kind}:${cursorFrame.phase}`, `${hiddenLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+      if (shadowsWatched()) {
+        const hiddenLook = observeHiddenCards(hiddenSpell, {
+          screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}|${asked}`, cards: readHiddenCards(cursorRoot), rest,
+        });
+        hiddenSpell = hiddenLook.state;
+        if (rest) {
+          noteLooked('hidden-card');
+        }
+        if (hiddenLook.say !== undefined) {
+          noteShadow(`card/${hiddenLook.say.kind}/${cursorFrame.kind}:${cursorFrame.phase}`, `${hiddenLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+        }
       }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the

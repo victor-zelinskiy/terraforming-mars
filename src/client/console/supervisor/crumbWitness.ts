@@ -13,10 +13,11 @@
  *  · `subject` — past the commit, the object the line carried is no longer named on it (a finished flow folding home is not past it).
  * Said ONCE per flow and kind, after `CRUMB_LOOKS` looks in a row. It names and cures nothing.
  *
- * THE FINALE IS A CEREMONY, NOT A FLOW: one centred title that changes in its place («Final scoring» → «Game results» → «Game overview»). While
- * it is the screen's line there is nothing to hold it to, and a workspace that closes onto it (the tender's sheet) has left, not lost its own.
+ * THE FINALE IS A CEREMONY, NOT A FLOW (`CEREMONIES`): one centred title that changes in its place («Final scoring» → «Game results» → «Game
+ * overview»), and sheets that open over it and close onto it. There is no line to hold it to.
  *
- * A SHADOW for now (`shadowBook.ts`): the pilots' walks count how often it speaks of a healthy screen before it may call a defect.
+ * A DEFECT where it is met (`flow-line:…`): it was measured first, as a shadow — 23 169 looks of four freeze gates, the 571 specs of a whole E2E
+ * and eleven whole games, and not a word of a healthy flow (2026-12-26). Every word it had said was the finale's.
  *
  * The rule is pure (`observeCrumb`); `readCrumb` reads the page, `supervisorController` asks once a second.
  */
@@ -25,7 +26,10 @@
 export const CRUMB_LOOKS = 3;
 
 /** What is painted. `lines` — headers the player sees; the words — the first one's. */
-export type CrumbReading = {lines: number, root: string, subject: string, stage: string, /** No workspace's line: a ceremony's own title stands. */ ceremony?: true};
+export type CrumbReading = {lines: number, root: string, subject: string, stage: string};
+
+/** The frames that are no flow, by kind. */
+export const CEREMONIES: ReadonlySet<string> = new Set(['endgame']);
 
 export type CrumbLook = CrumbReading & {
   /** The flow: its outermost frame's own identity — another one is another book. */
@@ -63,7 +67,7 @@ function faultOf(spell: CrumbSpell, look: CrumbLook): CrumbFault | undefined {
 
 /** One look: the next book, and the word when the line is broken. */
 export function observeCrumb(spell: CrumbSpell, look: CrumbLook): {state: CrumbSpell, say?: {kind: CrumbFault, cls: string, what: string}} {
-  const on = look.flow === spell.flow && look.ceremony !== true ? spell : {...initialCrumbSpell(), flow: look.flow};
+  const on = look.flow === spell.flow ? spell : {...initialCrumbSpell(), flow: look.flow};
   if (!look.rest) {
     return {state: {...on, fault: undefined, looks: 0}};
   }
@@ -84,8 +88,6 @@ export function observeCrumb(spell: CrumbSpell, look: CrumbLook): {state: CrumbS
 }
 
 const HEAD = '.con-wshead';
-/** The finale's title, on its stage and in its overview (`ConsoleEndgameWorkspace` · `ConsoleEndgameOverview`). */
-const CEREMONY = '.con-eg__kicker, .con-egov__kicker';
 const SEEN_OPACITY = 0.5;
 
 /** Painted by the page's own word: a page with no layout (its body has no box) shows every surface it carries. */
@@ -116,9 +118,6 @@ export function readCrumb(surface: Element): CrumbReading {
   const laidOut = document.body.getBoundingClientRect().width > 0;
   const heads = [...surface.querySelectorAll(HEAD)].filter((head) => painted(head, laidOut));
   const first = heads[0];
-  if (first === undefined && [...surface.querySelectorAll(CEREMONY)].some((title) => painted(title, laidOut))) {
-    return {lines: 0, root: '', subject: '', stage: '', ceremony: true};
-  }
   return first === undefined ? {lines: 0, root: '', subject: '', stage: ''} :
     {lines: heads.length, root: word(first, 'root'), subject: word(first, 'subject'), stage: word(first, 'step')};
 }

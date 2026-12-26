@@ -9,7 +9,8 @@
  * Judged on one stand of the frame (reopened, it is another flow), never on a PHASE's own workspace: the sitting and the opening go
  * from step to step by design, and leave with their phase. Said ONCE per stand, after `LANDING_LOOKS` looks in a row.
  *
- * A SHADOW for now (`shadowBook.ts`): the pilots' walks say which kinds do so, before it may call a defect. The rule is pure.
+ * A DEFECT where it is met (`flow-landing:…`): measured first as a shadow, and silent over 414 looks past a commit in four freeze gates, a whole
+ * E2E and eleven whole games (2026-12-26). The rule is pure.
  */
 
 /** Looks in a row (one a second): the conclusion's own waits — a token in flight, a leave — are shorter, and are not rest. */
