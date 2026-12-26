@@ -8411,6 +8411,28 @@ parliamentFixture('parliament-results-colonial-three', {
   },
 });
 
+// ── THE LAST SITTING of a game: Mars is finished, the law has paid, and the viewer's «Закрыть заседание» is the last thing asked before the
+//    final greeneries. No vote follows it: the results stand in two columns, and nothing there speaks of a next one. ──
+parliamentFixture('parliament-last-sitting', {
+  resolution: ARCHITECTURE_AWARD_ID,
+  votes: [1],
+  agenda: [1, 1],
+  stopAt: 'close',
+  arrange: ({game, p1, p2}) => {
+    setTemperature(game, MAX_TEMPERATURE);
+    setOxygenLevel(game, MAX_OXYGEN_LEVEL);
+    maxOutOceans(p2);
+    p1.plants = 0;
+    p2.plants = 0;
+    game.generation = 12;
+  },
+  expect: ({parliament, p1}) => {
+    if (parliament.lastPhase?.final !== true || parliament.sittingAcks?.pending.includes(p1.id) !== true) {
+      throw new Error(`the parliament-last-sitting fixture expected the final sitting over and unread by blue, got final=${parliament.lastPhase?.final}`);
+    }
+  },
+});
+
 // ── P71 · THE RESULTS LEDGER, the owner's SECOND frame (MarsBot the winner): Colonial Affairs on two humans and the bot
 //    under `'politics'`, the BOT's free delegate alone on the card (it wins — the crown on the bot's row); the bot's
 //    cubes on Pluto and Ceres are paid in M€ (D16) — the ledger reads «+N M€» with the two planets as its marks, never

@@ -213,7 +213,7 @@
            [нашивка] ③» (the Career node on the block's first suffix only). The witnesses (`data-parl-vote-suffix` =
            the delta, `data-suffix-step`) stand on every line a win changes; a row it leaves as it is has none. -->
       <span v-if="oneNumber && group.suffix !== undefined && group.readings.length > 0" class="con-iyield__suffix"
-            :class="{'con-iyield__suffix--max': group.suffix.atCap === true, 'con-iyield__suffix--lost': suffixLost(group)}"
+            :class="{'con-iyield__suffix--max': group.suffix.atCap === true}"
             :data-parl-vote-suffix="group.suffix.delta"
             :data-suffix-step="group.suffix.agendaStep"
             :data-hint="suffixHint(group.suffix)">
@@ -530,14 +530,6 @@ function suffixText(group: Group): string {
     return '×' + ((y.amount ?? 0) + suffix.delta);
   }
   return (yieldTakesAway(group.effect) ? '−' : '+') + suffix.delta;
-}
-/**
- * The row's payout would not land (a forfeit) — neither would what the win adds: struck, as on the plate. A LEVEL already reached is no forfeit:
- * a hand of eight under Joint Research draws nothing now, and the card the win adds comes («+1 если победите» stood struck beside it).
- */
-function suffixLost(group: Group): boolean {
-  const y = group.readings[0];
-  return y !== undefined && y.skipped !== undefined && !levelYieldIsNone(y);
 }
 /** The suffix's one-phrase explanation (the premium tooltip; a step-less forecast explains nothing more than it says). */
 function suffixHint(suffix: WinSuffix): string | undefined {

@@ -288,16 +288,21 @@ describe('parliamentResultsModel — the sitting\'s last reading, in two section
     });
   });
 
-  it('THE FINAL PHASE still has a panel: no deal, no lobby — but every seat keeps its payout row and the stocks are stated', () => {
-    // The last sitting enacts and pays, then stops: the area is not refreshed and the lobby is not
-    // refilled. What is left must still be a reading, never an empty frame.
+  it('THE LAST SITTING still has a panel — every seat keeps its payout row — and promises no vote: no stock, no seat without a delegate', () => {
+    // The last sitting enacts and pays, then stops: the area is not refreshed and the lobby is not refilled. What stood there was
+    // the next vote's column with the stocks in it, over a game that has no vote left.
     const reading = resultsReadingOf(
       summary({final: true, refreshed: [], lobbyRefilled: [], outcomes: [outcome({}), outcome({player: RED, kind: 'stock', amount: 3, stock: Resource.STEEL})]}),
       [seat(BLUE), seat(RED)], SUPPORT);
     expect(reading.payouts.map((p) => p.parts.length), 'both seats are paid and both rows stand').deep.eq([1, 1]);
     expect(reading.table.fresh, 'nothing was dealt').deep.eq([]);
-    expect(reading.table.noDelegate, 'both seats still hold a delegate').deep.eq([]);
-    expect(reading.table.support.map((s) => s.party), 'the stocks are still the one thing seen nowhere else').deep.eq([PartyName.MARS]);
+    expect(reading.table.support, 'a stock is the next vote\'s').deep.eq([]);
+    // MarsBot's clock ends the game behind an ordinary sitting: the table was renewed, and nobody will vote on it.
+    const refreshed = [{instance: `${AQUIFER}#0`, resolution: AQUIFER, party: PartyName.GREENS, neutralVotes: 0}] as ParliamentPhaseSummaryModel['refreshed'];
+    const spent = seat(RED, {lobby: false, reserve: 0});
+    const table = (over: Partial<ParliamentPhaseSummaryModel>) => resultsReadingOf(summary({refreshed, ...over}), [seat(BLUE), spent], SUPPORT).table;
+    expect(table({endsGame: true})).deep.eq({...table({}), fresh: [], support: [], noDelegate: []});
+    expect([table({}).fresh.length, table({}).support.length, table({}).noDelegate], 'CONTROL — a sitting with a vote after it').deep.eq([1, 1, [RED]]);
   });
 
   it('a COLONY-PAID part (Colonial Affairs) carries its tile — the panel groups a seat\'s parts by it — and a HUD-side bonus its description; a discard speaks the card unit', () => {

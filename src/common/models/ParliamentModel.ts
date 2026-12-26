@@ -640,6 +640,11 @@ export type ParliamentRenewalEventModel =
 export type ParliamentPhaseSummaryModel = {
   generation: number;
   final: boolean;
+  /**
+   * THE GAME ENDS BEHIND THIS SITTING with no final greeneries (MarsBot's clock): not `final`, and yet no vote follows it. The results promise
+   * nothing then — `final || endsGame` is «the last one». Absent on every other sitting.
+   */
+  endsGame?: true;
   /** The sitting's monotonic number — the client's «played once» key (absent on a save from before the sittings). */
   seq?: number;
   /** The journal group of the whole phase (`political-phase`) — the protocol's key (absent on older saves). */

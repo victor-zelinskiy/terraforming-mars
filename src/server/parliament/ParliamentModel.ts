@@ -635,6 +635,7 @@ function summaryModel(game: IGame, parliament: Parliament, summary: SerializedPh
   const model: ParliamentPhaseSummaryModel = {
     generation: summary.generation,
     final: summary.final,
+    ...(!summary.final && summary.generation === game.generation && game.endsBehindThisGeneration() ? {endsGame: true} : {}),
     ...(summary.seq === undefined ? {} : {seq: summary.seq}),
     ...(summary.correlationId === undefined ? {} : {correlationId: summary.correlationId}),
     winner: {
