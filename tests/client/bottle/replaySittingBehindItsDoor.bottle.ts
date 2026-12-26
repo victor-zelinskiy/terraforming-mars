@@ -83,7 +83,18 @@ describe('A SITTING BEHIND ITS SHUT DOOR HOLDS NO ROW OF THE RAIL', function() {
         await press('Enter', 2_000);
       }
       expect(live.frames()[0], `the sitting is open — the screen: ${live.screen()}`).to.match(/^parliament:/);
-      await live.advance(20_000);
+      // …AND ITS REWARD PAGE SAYS WHAT WAS PAID, for as long as it takes to read (it stood 0.4 s, and nobody saw the line).
+      const stage = (): string => document.querySelector('[data-sitting-stage]')?.getAttribute('data-sitting-stage') ?? '';
+      const read: Array<number> = [];
+      for (let t = 0; t < 20_000; t += 100) {
+        await live.advance(100);
+        if (stage() === 'reward' && /Your reward/.test(document.querySelector('.con-band')?.textContent ?? '')) {
+          read.push(t);
+        }
+      }
+      if (paid.join() !== applied(live).join()) {
+        expect(read.length * 100, 'the reward\'s line stands long enough to be read').to.be.at.least(1_500);
+      }
       expect(rail(), 'and nothing of it is counted twice').to.deep.equal(applied(live));
     });
   }
