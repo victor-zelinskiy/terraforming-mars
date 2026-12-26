@@ -49,7 +49,7 @@ type ViewRead = {
   /** A staged cell waiting behind a question of the same play: the next answer lays it, with everything it pays. */
   stagedPlacementPending?: unknown,
   waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
-  game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>},
+  game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}}},
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
@@ -182,6 +182,10 @@ export function plantViewWitness(): void {
     if (after.game?.generation !== before.game?.generation || (phase !== before.game?.phase && phase !== 'action')) {
       return;
     }
+    // (THE BOT'S TURN CAME WITH THE ANSWER — a server that gives it no pace of its own, the atlas's: «Meteor Shower» took four of the plants the
+    //  cell had just paid, and said so. What the answer alone brought to the viewer is not in the view; the planet's scales are asked as ever.)
+    const turnOf = (view: ViewRead): number | undefined => view.game?.automa?.lastTurn?.id;
+    const botMoved = turnOf(after) !== turnOf(before);
     // (THE PARKED CELL lands with this answer: the ocean of 0 °C was asked first, and the cell confirmed before it pays now — its
     //  gains were told on the press before, where the player chose it.)
     if (before.stagedPlacementPending !== undefined) {
@@ -191,7 +195,7 @@ export function plantViewWitness(): void {
     //  to the last of them, beside whatever was played, told on that card's own face.)
     const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
     for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
-      if (owed.has(pool)) {
+      if (owed.has(pool) || (botMoved && !pool.startsWith('global/'))) {
         continue;
       }
       const was = w.__tmTruthPool!(before, pool);
