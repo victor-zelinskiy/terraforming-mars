@@ -133,6 +133,12 @@ describe('lobbyCardModel — one card of the pregame showcase', () => {
       expect(view.crew.map((p) => [p.name, p.isYou])).deep.eq([['Alice', true], ['Bruno', false]]);
     });
 
+    it('a finished campaign says so ONCE — by its state; the line above the name is the mission a campaign stands at', () => {
+      expect(campaignCardView(row(campaign())).kicker).deep.eq([{key: 'Mission ${0} of ${1}', params: ['2', '4']}]);
+      const done = campaignCardView(row(campaign({phase: 'finished', state: 'finished'})));
+      expect([done.state.key, done.kicker]).deep.eq(['Campaign complete', undefined]);
+    });
+
     it('an action required is the mint voice; a blocked campaign carries its reason; title points only when earned', () => {
       expect(campaignCardView(row(campaign({state: 'yourTurn'}))).state.tone).eq('turn');
       const blocked = campaignCardView(row(campaign({state: 'blocked', blockedReason: 'A seat left the campaign'})));

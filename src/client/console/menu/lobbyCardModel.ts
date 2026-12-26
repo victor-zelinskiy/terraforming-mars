@@ -187,7 +187,8 @@ export function campaignCardView(row: CampaignSourceRow, opts: {isNew?: boolean}
     key: c.id,
     name: c.name,
     board: c.currentBoard,
-    kicker: [{key: progress.key, params: progress.params}],
+    // (A finished campaign says so once — by the mark of its state; the line above the name is the mission it stands at.)
+    ...(c.phase === 'finished' ? {} : {kicker: [{key: progress.key, params: progress.params}]}),
     state: row.stale ? {key: 'not responding', tone: 'stale'} : {key: campaignStateLabelKey(c), tone: campaignTone(c)},
     createdTimeMs: c.createdTimeMs,
     crew: c.seats.map((s) => ({
