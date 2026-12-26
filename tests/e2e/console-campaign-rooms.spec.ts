@@ -14,18 +14,19 @@ test.describe('the campaign map: the states between', () => {
   test('the server is slow, then refuses, then answers: the wait and the refusal are said, and A asks again', async ({page, request}) => {
     test.setTimeout(180_000);
     const {id} = await createCampaign(request);
-    let asked = 0;
-    let answer: () => void = () => undefined;
-    const held = new Promise<void>((resolve) => {
-      answer = resolve;
+    // THE SERVER'S MOOD, never a count of requests: the map asks again on its own (the poll's floor, the push channel), and while only the FIRST request
+    // was held the second one brought the campaign — the refusal was never on the screen (one flaky run of the suite, 2026-12-26).
+    let mood: 'refuses' | 'answers' = 'refuses';
+    let speak: () => void = () => undefined;
+    const silence = new Promise<void>((resolve) => {
+      speak = resolve;
     });
     await page.route(/\/api\/campaign\?/, async (route) => {
-      if (route.request().method() !== 'GET' || asked >= 1) {
+      if (route.request().method() !== 'GET' || mood === 'answers') {
         await route.fallback();
         return;
       }
-      asked++;
-      await held;
+      await silence;
       await route.fulfill({status: 500, contentType: 'text/plain', body: 'the server is busy'});
     });
     await seedIdentity(page, 'Alice');
@@ -33,9 +34,10 @@ test.describe('the campaign map: the states between', () => {
     await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000}).catch(() => undefined);
     await expect(page.locator('.cmap__load'), 'the wait is said').toBeVisible({timeout: 30_000});
     await settle(page);
-    answer();
+    speak();
     await expect(page.locator('.cmap__load--error'), 'the refusal is said, with the way out of it').toBeVisible({timeout: 30_000});
     await cinematicBeat(page, 1_500, 'the refusal at rest — the census reads it before A takes it away');
+    mood = 'answers';
     expect(await pressUntilVisible(page, 'Enter', '.cmap__card', {tries: 3, settleMs: 1_500}), 'A asks again, and the map stands').toBe(true);
     await settle(page);
   });
