@@ -24,6 +24,9 @@
  *     very step whose rating waits; thirty-two seconds of a choice made over a rating one short, then a defect's line (#490,
  *     #491, the browser's game 298020). Answered sooner, the story waits on. It is an
  *     end by design, not a bound reached: the trail notes it, no line is said.
+ *     A PLAYER WHO LEFT FOR A SCREEN OF THEIR OWN HAS SKIPPED IT (the owner, 2026-12-26): a workspace they opened and may close
+ *     (`playersOwnScreen`) lets the rows go in the same `ASKED_DUE_MS`, for the rail stands beside that very screen; a glance is shorter, and
+ *     the story is told after it. What the GAME put before them (a drawn batch to take) is read as before.
  *  4. ONE BUDGET PER ENTRY: a wait taken up again (a cover that came inside the marker's breath) owes, bounds and names
  *     what is LEFT (`BoardStageBudget`).
  *  5. THE WAIT IS THE BEAT's RUN's (`run`): whatever ends the beat ends it in the same stroke. Its own bound stands past
@@ -38,7 +41,7 @@ import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, b
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
-import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {noteTransferTrail, playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
 /** The longest a story of the board waits on the player's own screen — the same two minutes the park gives a reader. */
@@ -152,13 +155,14 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
     endUnderCover.value = endCovered();
     return true;
   });
-  // The question over a board out of view, or over the story's own end (law 3): its own short due, taken back when it is
-  // answered or the stage returns.
+  // The question over a board out of view, or over the story's own end, and a screen of the player's own (law 3): their own short due,
+  // taken back when it is answered, closed, or the stage returns.
   let takeAskedBack: (() => void) | undefined;
   let askedOut = false;
-  const offAsked: WatchStopHandle = watch(() => playerIsAsked() && (boardOutOfViewForStory() !== undefined || endUnderCover.value), (asked) => {
+  const offAsked: WatchStopHandle = watch(() => (playerIsAsked() && (boardOutOfViewForStory() !== undefined || endUnderCover.value)) ||
+    (boardOutOfViewForStory() !== undefined && playersOwnScreen() !== undefined), (asked) => {
     takeAskedBack?.();
-    takeAskedBack = !asked ? undefined : spec.run.after(ASKED_DUE_MS, `${spec.what} — the player chooses over it`, () => {
+    takeAskedBack = !asked ? undefined : spec.run.after(ASKED_DUE_MS, `${spec.what} — the player chooses over it, or has left for a screen of their own`, () => {
       askedOut = true;
       due.value = true;
       spec.onDue?.();
@@ -201,7 +205,7 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   if (end === 'ready') {
     node.met();
   } else if (end === 'due' && askedOut) {
-    // The player is asked, so the rail says what they have: the designed end of this wait, no bound of it reached. The
+    // The player is asked, or has skipped it, so the rail says what they have: the designed end of this wait, no bound of it reached. The
     // trail keeps it beside the flights.
     node.end();
     noteTransferTrail('board-story:let-go', {wait: spec.wait, afterMs: ASKED_DUE_MS});
