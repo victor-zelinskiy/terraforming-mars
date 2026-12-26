@@ -95,6 +95,7 @@
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {RootElHolder} from '@/client/components/rootEl';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -143,7 +144,7 @@ const focusIdx = ref(0);
 /** The chosen loss per resource (fills up to `cost`). */
 const units = ref<Partial<Record<keyof Units, number>>>({});
 /** Blocks a duplicate submit between the emit and the next response. */
-const submitting = ref(false);
+const submitting = pressState('production-loss-answer', false);
 const model = computed((): SelectProductionToLoseModel | undefined => {
   const wf = props.playerView.waitingFor;
   return wf?.type === 'productionToLose' ? (wf as SelectProductionToLoseModel) : undefined;

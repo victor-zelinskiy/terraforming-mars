@@ -98,6 +98,7 @@
  * mounting anything.
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, onBeforeUnmount, PropType, ref, useTemplateRef, watch} from 'vue';
 import {RootElHolder} from '@/client/components/rootEl';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -144,7 +145,7 @@ const emit = defineEmits(['submit', 'defer']);
 const sourceDock = useTemplateRef<RootElHolder>('sourceDock');
 const focusIdx = ref(0);
 const picks = ref<BudgetState>({});
-const submitting = ref(false);
+const submitting = pressState('spend-heat-answer', false);
 
 const model = computed((): AndOptionsModel | undefined => {
   const wf = props.playerView.waitingFor;

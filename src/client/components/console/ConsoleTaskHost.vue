@@ -640,6 +640,7 @@
 
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
@@ -1063,7 +1064,7 @@ const payFlashNonce = ref(0);
 const nested = ref(directNestedOf(props.task, props.promptOverride ?? props.heldPrompt ?? props.playerView.waitingFor, handNamesOf(props.playerView)));
 /** Blocks a duplicate submit between the emit and the next server response
  *  (e.g. rapid A presses in the pick phase) — cleared on every response. */
-const submitting = ref(false);
+const submitting = pressState('task-answer', false, 'maybe');
 /** The deal cinematic lifecycle (holds slots, flies proxies, skips). */
 const deal = ref(createCardDealSequence());
 let cancelDealLaunch = (() => {}) as () => void;

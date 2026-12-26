@@ -61,14 +61,18 @@ export type AutopilotOptions = {
   targets?: ReadonlyArray<string>,
   /** …and every card the opening deals the game for (its corporation, its preludes, its projects): the start's steps take them. */
   startTargets?: ReadonlyArray<string>,
+  /** Asked before every step: the walk has what it came for (the census of the faults stands on ONE question) — it ends `done`. */
+  done?: () => boolean,
+  /** After every press and its pause: what the wire still owes the walk (a server gone silent is waited out — `monkeyWalk.waitOutSilence`). */
+  afterPress?: () => Promise<void>,
 };
 
 export type AutopilotResult = {
   /**
    * `finished` — the server reached END and the finale was walked; `capped` — the press cap; `stuck` — nobody asked and
-   * nothing moved; `left` — the page asked to leave, and not from the final screen (`leaveFinding`, #257).
+   * nothing moved; `left` — the page asked to leave, and not from the final screen (`leaveFinding`, #257); `done` — the caller's word.
    */
-  end: 'finished' | 'capped' | 'stuck' | 'left',
+  end: 'finished' | 'capped' | 'stuck' | 'left' | 'done',
   /** The page asked to leave (`pageLeft`), and the game ended there: where it stood as the page asked. */
   leave?: PageLeave,
   /** Why the game is `stuck` when it was the SCREEN that stood — the door's run under one screen (`autopilotDoor.ts`) — and not the table. */
@@ -414,6 +418,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     lastKey = key === 'KeyX' && committing ? undefined : key;
     result.presses++;
     await bottle.advance(pauseMs);
+    await options.afterPress?.();
     result.log.push(`${key}:${echo}${options.trace === undefined ? '' : `{+${pauseMs} ${options.trace()}}`}`);
   };
   /** A player's rhythm, a little brisker than the monkey's: the pilot is playing, not poking. */
@@ -528,6 +533,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     result.generation = truth.generation;
     result.phase = truth.phase;
     if (truth.phase === 'end') {
+      break;
+    }
+    if (options.done?.() === true) {
+      result.end = 'done';
       break;
     }
     if (truth.gameAge !== lastAge) {

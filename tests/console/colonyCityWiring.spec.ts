@@ -58,8 +58,12 @@ describe('a city on a colony tile — the wiring', () => {
     it('the live confirm pins the stage and crosses the commit boundary before it submits', () => {
       const confirm = memberOf(shell, 'onColonyPickConfirm');
       const branch = confirm.slice(confirm.indexOf('pick.tileSite !== undefined'), confirm.indexOf('pick.trackMoves !== undefined'));
-      for (const step of ['holdFocusStage()', 'markColonyFocusCommitting()', 'setWorkspaceFramePhase(\'colonies\', \'committed\')', 'armColonyCity(', 'this.submit(colonyResponse(']) {
+      for (const step of ['commitLiveStage()', 'armColonyCity(', 'this.submit(colonyResponse(']) {
         expect(branch, step).to.include(step);
+      }
+      expect(memberOf(shell, 'commitLiveStage'), 'one door past the boundary, with its road back').to.include('crossStageBoundary()').and.to.include('liveStageArm.raise()');
+      for (const step of ['holdFocusStage()', 'markColonyFocusCommitting()', 'setWorkspaceFramePhase(\'colonies\', \'committed\')']) {
+        expect(memberOf(shell, 'crossStageBoundary'), step).to.include(step);
       }
       expect(branch.indexOf('armColonyCity('), 'armed BEFORE the POST').to.be.lessThan(branch.indexOf('this.submit('));
     });
