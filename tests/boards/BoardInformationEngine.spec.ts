@@ -612,6 +612,12 @@ describe('BoardInformationEngine', () => {
       expect(groups.map((g) => g.recipient.kind)).to.deep.eq(['current-player', 'tile-owner', 'neutral']);
     });
 
+    it('one seat has one group, whatever it is addressed as — two seats have two', () => {
+      const asPlayer = (id: string, color: 'red' | 'green'): BoardFact => ({...opp, id, recipient: {kind: 'player', color}});
+      const groups = groupFactsByRecipient([opp, asPlayer('d', 'red'), asPlayer('e', 'green')], 'blue');
+      expect(groups.map((g) => g.facts.map((f) => f.id))).to.deep.eq([['b', 'd'], ['e']]);
+    });
+
     it('collapses the viewer-owned recipient into current-player', () => {
       const groups = groupFactsByRecipient([opp], 'red');
       expect(groups).to.have.lengthOf(1);
