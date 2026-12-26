@@ -28,6 +28,20 @@ describe('THE BOTTLE\'S READER: a face made ready is not a face shown', function
       await live.advance(8_000);
       expect(lies(), 'made ready').to.deep.equal([]);
       warm.remove();
+      // (…and a face on a surface put away: the element says so itself.)
+      const away = face('con-reaction__face');
+      away.style.display = 'none';
+      await live.advance(8_000);
+      expect(lies(), 'put away').to.deep.equal([]);
+      away.remove();
+      // (…and the desk's popover over a cell.)
+      const popover = document.body.appendChild(document.createElement('div'));
+      popover.className = 'board-cell-popover';
+      const inside = popover.appendChild(face('con-reaction__face'));
+      await live.advance(8_000);
+      expect(lies(), 'a popover the console never paints').to.deep.equal([]);
+      popover.remove();
+      inside.remove();
       const shown = face('con-reaction__face');
       await live.advance(8_000);
       shown.remove();
