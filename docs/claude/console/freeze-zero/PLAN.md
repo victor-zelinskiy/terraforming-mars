@@ -3060,6 +3060,9 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      a shadow). 81 walks and one whole game: not one.
   4. *The flow's one line* (`supervisor/crumbWitness.ts`): what is PAINTED of the crumb, against that flow's own past — gone, doubled, the
      workspace renamed, the object off it past the commit. A shadow; 58 walks silent, `consoleBottle` 15b plants the loss.
+  5. *Where a finished flow lands* (`supervisor/landingWitness.ts`): a workspace seen past its commit stands on its own list again, the turn
+     free and nothing owed. A shadow; 42 guided walks silent.
+  6. *One stage, one instance* (`supervisor/twinWitness.ts`): a kind that stands once in the stack is painted twice. A shadow.
   *A shadow is counted, never printed* (`supervisor/shadowBook.ts`). The three first stood as `info` lines of the console, and that was a
   fault of the measure: a line of ANY tier fails the zero bar of the whole games, and a player's journal is no place for a
   measurement. The book is open on a pilot's page alone (`__conCoverage().shadows`), `monkey-report` prints its sum beside the lies of the
@@ -3067,10 +3070,21 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   *The cursor's shadow, first read in a browser* (E2E 51850346525, seven shards, 1 090 records): `gone` not once; `unseen` some 550 times over
   screens the specs were driving, «clipped» and «faded» — a reading to be mistrusted before the screens are. Two of its rules were wrong by
   construction (a static ancestor does not clip a fixed or absolute element, nor does the page's body), and the line did not say WHO hides
-  the cursor: it does now. The next browser pass is read by that word. *The carried object*: every word but the sitting's was a step that
+  the cursor: it does now. *The second browser pass* (E2E 51863935138, nine shards, 1 383 records): some forty words where there were 550, and
+  each with its cause — the hand's album draws its cursor on `--selected` (`cursorClassGuard` reads the classes off the sheets now), a tile
+  hidden by its own surface while its twin stands as the hero, a workspace receding for a look at the board, a pick standing OVER its
+  composer with a line of its own. The witnesses know all four. *The carried object*: every word but the sitting's was a step that
   names its own object (a corporation after another, a stage of a traversal) — by design, to be told apart before a tier.
-  *Open of stage 9:* that reading, then the shadows' tier; «a finished flow lands where it says», «a stage has one instance»; the
-  instruments against the applied view at rest.
+  *The instruments against the server's view* are read over whole games and walks now, not only on the census's screens: the reader of
+  `displayTruth.ts` stands in the browser's autopilot and in the bottle (`bottleTruth.ts`: text needs no layout). First two games: the
+  rail read some 2 400 times a row with no word; one money row stood at 132 over a view of 123 for 12 s (game 300004), at a PASS by every sign: the bot's run is
+  presented turn by turn (`marsBotStagedCommits`) and the view is applied with its last — the reader learns that window.
+  *Open of stage 9:* a pass read with these witnesses, then the shadows' tier. Every row of the stage has its judge now.
+- **The zero bar of the whole games — what holds it (the wide pass 51839136792).** Beside the defects cured above, 24 stories ended untold
+  under the player's own screen: planned by the book's proof, and a line of the log all the same. Fourteen of them had left under a
+  LOOK — a card the pilot had opened full-screen in that very second. A told flight waits for the look now, as long as a glance
+  lasts (`LOOK_PATIENCE_MS`); whoever reads on has cut it with their own press (`cut look`), and no line is said of that.
+  *Open:* the ones under a workspace the player opened — a paid card that did not rise under the hand, a colony's track, a rival's tile.
 
 **STAGE 3 — THE CENSUS AT ZERO: EVERY WAIT OF THE CONSOLE IS IN THE KERNEL OR NAMES ITS REASON (2026-12-07).** The
 census's exit clause holds on main `5250fa396d`. Every wait of the console client stands in the kernel or names its

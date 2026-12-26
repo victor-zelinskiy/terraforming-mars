@@ -5,7 +5,8 @@
  * proves to the player that a stage is a level deeper and not another screen. The stack knows what the line should say; nobody
  * looked at what is PAINTED.
  *
- * Judged on one flow (its outermost frame), at rest, against that flow's own past — never against a table of what a host names:
+ * Judged on one flow — its outermost frame, or the frame standing OVER a host (a pick over its composer draws a line of its own, and
+ * the host's waits underneath) — and on the surface of that frame alone, at rest, against that flow's own past — never against a table of what a host names:
  *  · `gone`    — the flow had a line, and now none is painted;
  *  · `double`  — two lines are painted: a surface inside the flow titles itself;
  *  · `root`    — the workspace's own name changed under a flow that never left;
@@ -82,8 +83,8 @@ export function observeCrumb(spell: CrumbSpell, look: CrumbLook): {state: CrumbS
 const HEAD = '.con-wshead';
 const SEEN_OPACITY = 0.5;
 
-/** Painted by the page's own word: a page with no layout (its body has no box) shows every head it carries. */
-function painted(el: Element, laidOut: boolean): boolean {
+/** Painted by the page's own word: a page with no layout (its body has no box) shows every surface it carries. */
+export function painted(el: Element, laidOut = document.body.getBoundingClientRect().width > 0): boolean {
   if (laidOut) {
     const box = el.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) {
@@ -105,9 +106,10 @@ function word(head: Element, segment: string): string {
   return [...head.querySelectorAll(`.con-wshead__${segment}`)].at(-1)?.textContent?.trim() ?? '';
 }
 
-export function readCrumb(page: Document = document): CrumbReading {
-  const laidOut = page.body.getBoundingClientRect().width > 0;
-  const heads = [...page.querySelectorAll(HEAD)].filter((head) => painted(head, laidOut));
+/** The line of one surface (its hosted steps are teleported into it). */
+export function readCrumb(surface: Element): CrumbReading {
+  const laidOut = document.body.getBoundingClientRect().width > 0;
+  const heads = [...surface.querySelectorAll(HEAD)].filter((head) => painted(head, laidOut));
   const first = heads[0];
   return first === undefined ? {lines: 0, root: '', subject: '', stage: ''} :
     {lines: heads.length, root: word(first, 'root'), subject: word(first, 'subject'), stage: word(first, 'step')};

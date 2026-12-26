@@ -716,7 +716,14 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     document.querySelectorAll<HTMLElement>('.con-ma .con-wshead').forEach((head) => head.style.setProperty('display', 'none'));
     await bottle.advance(12_000);
     expect(shadows('crumb/')).to.deep.equal(['crumb/broken/gone/milestones:browse ×1']);
-    expect(bottle.journal().filter((entry) => /cursor|crumb/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
+    // …AND ONE STAGE HAS ONE INSTANCE (`twinWitness.ts`): a second copy of the surface stands beside it.
+    expect(shadows('stage/'), 'one surface for one frame is silent').to.deep.equal([]);
+    const copy = (document.querySelector('.con-ma') as HTMLElement).cloneNode(true) as HTMLElement;
+    document.body.appendChild(copy);
+    await bottle.advance(12_000);
+    expect(shadows('stage/')).to.deep.equal(['stage/twice/milestones ×1']);
+    copy.remove();
+    expect(bottle.journal().filter((entry) => /cursor|crumb|stage/.test(entry.cause?.cls ?? '')), 'and the journal knows nothing of a measurement').to.deep.equal([]);
   });
 
   it('15a · a loop that ENDS BY ITSELF inside the grace is forgotten — nothing is released, nothing is rebuilt', async () => {
