@@ -17,6 +17,7 @@
 
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {watchFrames} from '@/client/console/kernel/frameWitness';
+import {flowClock} from '@/client/console/kernel/flowClock';
 import {gsap} from 'gsap';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionBeat} from '@/client/console/session/sessionWaits';
@@ -168,6 +169,12 @@ export type TransferFlightReport = {
    */
   caughtUp?: 'arc' | 'settle' | 'unflown';
   /**
+   * THE PAGE DID NOT GIVE THE ARC ITS TIME — the flight's own proof, with its numbers (absent: no such proof). Said only of an arc
+   * caught up in the air after MORE WALL TIME THAN THE WHOLE OF IT: its clock ran slower than the wall, and nothing but the frames
+   * drives it. A token that was late to leave (its turn, its destination) has no such proof, and its safety is a defect's.
+   */
+  behindTheWall?: string;
+  /**
    * WHO RESOLVED THE TOUCHDOWN'S PROMISE when the flight's own touchdown did not (absent — it did, or a catch-up's own
    * touchdown did): `ceiling` — its guard ran out its ceiling with nothing to catch up (the chip gone from the layer;
    * an arc complete whose touchdown never ran — CI run 45220695930, «its timeline at 100 %»); `abort` — the transfers
@@ -191,6 +198,14 @@ export type TransferFlightHandles = {
 
 /** The chip's first PAINTED pose: at its source, the first frame of its pop (the pop then rises from here). */
 const TRANSFER_BIRTH_ALPHA = 0.35;
+
+/** The proof of an arc behind the wall clock ({@link TransferFlightReport.behindTheWall}), read before it is caught up. */
+function behindTheWall(arc: gsap.core.Timeline, startedAt: number): string | undefined {
+  const elapsed = flowClock().now() - startedAt;
+  const whole = arc.duration() * 1000;
+  return elapsed <= whole ? undefined :
+    `the page gave the flight ${Math.round(arc.time() * 1000)} of the ${Math.round(elapsed)} ms since it left, and the whole of it is ${Math.round(whole)} ms`;
+}
 
 /** A flight that has been asked for but not flown yet (see `bornThenFlown`), per chip — a kill cancels it too. */
 const pendingStarts = new WeakMap<HTMLElement, {cancel: () => void}>();
@@ -619,6 +634,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
   let unborn = false;
   // The flight's timeline, once it has started — what the safety catches up when the renderer starves (`guarded`).
   let flight: gsap.core.Timeline | undefined;
+  let flightStartedAt = 0;
   // …and where its touchdown stands — what the ceiling's word reads (`touchdownWord`): the stats of a line, never a decision.
   let touchdownRan = false;
   let settling: gsap.core.Timeline | undefined;
@@ -628,6 +644,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     askPaint('birth');
     const tl = gsap.timeline({onComplete: () => touchdown(done)});
     flight = tl;
+    flightStartedAt = flowClock().now();
     // Materialize at the source — the chip is BORN there, never teleported in (its first frame is already painted).
     tl.to(chip, {autoAlpha: 1, duration: popMs / 1000, ease: 'power1.out'}, 0);
     // …and LEAVES it once whole: the launch is the end of the pop.
@@ -733,6 +750,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     }
     if (flight !== undefined && flight.progress() < 1) {
       report.caughtUp = 'arc';
+      report.behindTheWall = behindTheWall(flight, flightStartedAt);
       flight.progress(1);
       return true;
     }
@@ -903,6 +921,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
   let restingAt: TransferPoint = opts.from;
   // The arc's timeline, once the destination has opened — what the safety catches up on a starved renderer (`guarded`).
   let flight: gsap.core.Timeline | undefined;
+  let flightStartedAt = 0;
   const touched = guarded((done) => bornThenFlown(chip, opts.delayMs, () => {
     // THE POP — the chip is born at its source and comes whole out of it; then it has LEFT its source.
     const pop = gsap.timeline({onComplete: () => {
@@ -929,6 +948,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
         const corr = {x: 0, y: 0, readAt: -1};
         const arc = gsap.timeline({onComplete: () => touchdownDetached(done)});
         flight = arc;
+        flightStartedAt = flowClock().now();
         arc.to(prog, {
           q: 1,
           duration: arcMs / 1000,
@@ -992,6 +1012,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
       return false;
     }
     report.caughtUp = 'arc';
+    report.behindTheWall = behindTheWall(flight, flightStartedAt);
     flight.progress(1);
     return true;
   }, undefined, undefined, report);
