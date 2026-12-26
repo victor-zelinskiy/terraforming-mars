@@ -1204,12 +1204,17 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     if (own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || !visible(el) || through(el) < 0.5) {
       continue;
     }
+    // (A side a list scrolls to is that list's own: the frame around the list cuts the same row by the same edge — the layer of effects, 2026-12-26.)
+    const scrolled = [false, false, false, false];
     for (const c of clippers(el, true)) {
       if (c.shut === true || (paged !== '' && c.el.matches(paged)) || c.el.hasAttribute('data-whole-or-none')) {
         break;
       }
+      c.room.forEach((room, side) => {
+        scrolled[side] ||= room > 1;
+      });
       const past = [c.box[0] - r.left, c.box[1] - r.top, r.right - (c.box[0] + c.box[2]), r.bottom - (c.box[1] + c.box[3])]
-        .map((px, side) => c.room[side] > 1 ? 0 : px / (side % 2 === 0 ? r.width : r.height) < 0.4 ? px : 0);
+        .map((px, side) => scrolled[side] ? 0 : px / (side % 2 === 0 ? r.width : r.height) < 0.4 ? px : 0);
       const px = Math.max(...past);
       if (px > 6) {
         if (!jutting.some((j) => j.sig === sigOf(el))) {

@@ -205,7 +205,10 @@ export function plantViewWitness(): void {
     // (THE SERVER'S OWN PROMPT OWES THIS POOL: «Фора»'s M€ and steel arrive by themselves after its actions — in the answer
     //  to the last of them, beside whatever was played, told on that card's own face.)
     const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
-    for (const pool of Array.from(new Set(chips.map((c) => c.pool)))) {
+    // (A ROW OF THE PAYMENT that takes nothing — «heat 8 → 8» — says what the bill takes, never what the thing paid for brings: a trade paid in M€
+    //  as a question of its own then gave six heat, told on the stage before it.)
+    const told = chips.filter((c) => c.step !== 0 || c.by === undefined || !c.by.startsWith('con-payrow'));
+    for (const pool of Array.from(new Set(told.map((c) => c.pool)))) {
       if (owed.has(pool) || (botMoved && !pool.startsWith('global/'))) {
         continue;
       }
@@ -213,8 +216,8 @@ export function plantViewWitness(): void {
       // (ANOTHER SEAT RAISED THE SCALE inside this answer, and the viewer's own card was paid for it: a trade gave the bot its colony's bonus, the
       //  fifth unit of its storage moved a track, the track Venus — «−9» of the trade came to −7 under Aphrodite. The server says whose raise it
       //  was; what it paid is taken off, and not a unit more — a raise of the viewer's own is the press's, and the sheet owes it.)
-      const told = new Set((before.game?.scaleStepRewards ?? []).map((r) => r.seq));
-      const byOthers = (after.game?.scaleStepRewards ?? []).filter((r) => !told.has(r.seq) && r.owner === after.thisPlayer?.color && r.by !== undefined && r.by !== r.owner &&
+      const paidBefore = new Set((before.game?.scaleStepRewards ?? []).map((r) => r.seq));
+      const byOthers = (after.game?.scaleStepRewards ?? []).filter((r) => !paidBefore.has(r.seq) && r.owner === after.thisPlayer?.color && r.by !== undefined && r.by !== r.owner &&
         r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, 0);
       const now = w.__tmTruthPool!(after, pool);
       const is = now === undefined ? undefined : now - byOthers;
