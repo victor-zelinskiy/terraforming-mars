@@ -27,7 +27,7 @@ import {ColonyTradeManifestModel} from './ColonyTradeManifestModel';
 import {ColonyTradeBlockModel} from './ColonyModel';
 import {PotentialActionsModel} from './PotentialActionsModel';
 import {ResolutionId} from '../parliament/ParliamentTypes';
-import {PreselectRole} from '../inputs/preselectAddress';
+import {PreselectAddress, PreselectRole} from '../inputs/preselectAddress';
 
 /**
  * A TAG COUNT ADDITION THAT IS NOT PRINTED ANYWHERE — how many more of `tag`
@@ -326,6 +326,9 @@ export interface PlayerViewModel extends ViewModel {
   // …and WHAT they answer (`PreselectRole`, in the order they wait): a promise the client made of one — the Venus bonus
   // flown off its cell — is kept by the response that applies it, never by the commit's while it waits here (#401).
   preselectParkedRoles?: ReadonlyArray<PreselectRole>;
+  // …and which of the batch's answers have LANDED on their own question (their addresses): a card that asks the same thing twice — Olympus
+  // Conference, once a science tag — asks a new question the second time, never the answered one again. Absent = none.
+  preselectLanded?: ReadonlyArray<PreselectAddress>;
   // Batches of cards the player just drew via an in-game effect / tile bonus,
   // awaiting the player's "take" acknowledgement in the reveal modal. Empty in
   // the common case. See CardDrawRevealModel.
