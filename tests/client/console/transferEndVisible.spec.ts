@@ -59,7 +59,10 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     section.style.display = '';
     section.style.opacity = String(TRANSFER_END_MIN_OPACITY - 0.1);
     stack(el);
-    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'faded'});
+    section.className = 'con-cards__strip con-cards__strip--receded';
+    expect(transferEndVerdict(el), 'WHO took the ink, in what state, and how much is left (#512: a fade is over before anybody looks)')
+      .to.deep.eq({visible: false, why: 'faded', by: 'section.con-cards__strip.con-cards__strip--receded at 0.40'});
+    section.className = '';
     section.style.opacity = '0.8';
     el.style.opacity = '0.8'; // 0.64 — a product of the chain, still a place
     expect(transferEndVerdict(el)).to.deep.eq({visible: true});
@@ -90,7 +93,7 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     // on CI: the charter rose over a column still on screen at 0.9).
     expect(transferEndVerdict(icon, {painted: true}), 'still painted — still in the way').to.deep.eq({visible: true});
     surface.style.opacity = '0.3';
-    expect(transferEndVerdict(icon, {painted: true}), '…until the fade has taken it, by the same half as ever').to.deep.eq({visible: false, why: 'faded'});
+    expect(transferEndVerdict(icon, {painted: true}), '…until the fade has taken it, by the same half as ever').to.deep.include({visible: false, why: 'faded'});
     surface.style.opacity = '0.9';
     delete surface.dataset.motionLeaving;
     surface.style.opacity = '';
@@ -104,7 +107,7 @@ describe('transferEndVerdict — a place a token may be born on or land on', () 
     root.appendChild(section);
     box(el, {left: 100, top: 100, width: 40, height: 40});
     section.style.opacity = '0.1';
-    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'faded'});
+    expect(transferEndVerdict(el)).to.deep.eq({visible: false, why: 'faded', by: 'section at 0.10'});
     expect(transferEndVerdict(el, {lenient: true}), 'a transient fade keeps the object').to.deep.eq({visible: true});
     section.style.display = 'none';
     expect(transferEndVerdict(el, {lenient: true}), 'hidden is gone').to.deep.eq({visible: false, why: 'hidden', by: 'section'});
