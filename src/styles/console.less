@@ -33914,6 +33914,8 @@ html.console-mode {
     /* The medal is wider than the way from the seam to the stage: a formula that fills its stage begins past it.
        (`fitActionCanvases` fits into what the padding leaves.) */
     &__or--joint ~ &__actbody > &__canvas { padding-left: .5rem; }
+    /* …and the words on its other side end a letter's width before it: «Положите сюда карту с» stood 5 px from the medal of the couch. */
+    &__acts--pair &__tile:not(:last-child) &__desc { padding-right: .65rem; }
     /* The variant tile — the same machined material language as the
        Standard-Projects rows: top seam, alloy fall-off, a STATUS RAIL on
        the left edge, and an ALWAYS-OPAQUE chassis (blocked/activated tiles

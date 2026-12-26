@@ -31,7 +31,8 @@
           <span class="con-colfocus__xcell-fixed-glyph">
             <BenefitGlyph :benefit="fixedBenefit" :idx="0" :cardResources="cardResourceKinds" />
           </span>
-          <span class="con-colfocus__xcell-plus" aria-hidden="true">+</span>
+          <!-- (Nothing is ADDED where the position takes or holds nothing: «+» over «−4» read as «+ −4». Its room stays — the marks stand in one line.) -->
+          <span class="con-colfocus__xcell-plus" :style="{visibility: cell.levy || cell.quantity === 0 ? 'hidden' : undefined}" aria-hidden="true">+</span>
         </span>
         <!-- THE CARD LAUNCH CELL: a card payout physically separates from
              the CARD BACK printed on the REWARD cell — the exact glyph whose

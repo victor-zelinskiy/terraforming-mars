@@ -1688,7 +1688,7 @@ function scheduleCanvasFit(): void {
     canvasFitFrame = undefined;
     fitActionCanvases(rootEl.value ?? undefined);
     // The caption's tier is the column's to decide (PL-123) — measured in the same paint.
-    fitDescTiers(rootEl.value ?? undefined, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc', regrow: descRegrow.value});
+    fitDescTiers(rootEl.value ?? undefined, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc', group: '.con-cardactions__group', regrow: descRegrow.value});
     descRegrow.value = false;
   });
 }

@@ -226,7 +226,7 @@ const pageIndices = computed((): ReadonlyArray<number> => {
 function fit(): void {
   const rootNow = root.value;
   fitActionCanvases(rootNow);
-  fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc'});
+  fitDescTiers(rootNow, {selector: '.con-cardactions__desc', classPrefix: 'con-cardactions__desc', group: '.con-cardactions__group'});
 }
 /** The bar for this screen — honest to what the pad does here (no verb nothing accepts). */
 function publish(): void {
