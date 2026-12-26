@@ -3209,6 +3209,12 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      open. The game stands BEHIND the page's cursor, and «is there anything newer than mine?» was «no» for every move until the count caught up:
      a table that was no more, until the page's own press was refused. The page says which run of the server it was drawn from, and another run
      is a change (`ApiWaitingFor` · `runId`). `replayServerRestarted` reads a real save back under a standing page, on both seats' turns.
+  7. *A page left open while its player went on from another device.* It woke thirty answers later and REPLAYED them: two generations of ceremonies,
+     rallies and foreign tiles, one after another for forty seconds as if they were happening now, with the frame of the finished opening on its
+     stack and an entry into a sitting that was over. The server counts the answers of a seat (`answersTaken`); a page that finds eight it never
+     gave opens anew under the curtain, on the table as it is (`transport/seatElsewhere.ts`, `replayPageLeftOpen`). A handful is told, as ever.
+- **Two ways more of the census: `restart` and `away` (2026-12-27).** The server comes back on its last save under a standing question; the page sleeps through
+  thirty answers of its own seat. `restart` over the 159 kinds of the atlas: 158 restarted, no question lost.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
