@@ -232,6 +232,15 @@ export function buriedUnderAnotherCard(el: HTMLElement): boolean {
 }
 
 /**
+ * ONLY A BAND OF THE CARD STANDS HERE — a cascade's title strip, a sliver and no face. The hit test cannot say so (the band's own centre is
+ * its own), so whoever offers a place asks this beside `buriedUnderAnotherCard`: the start shelf did not, and Recyclon's strip under the
+ * corporation a Merger had just brought was lifted as if it were the card (the questions' gallery 51883031974, question 74).
+ */
+export function onlyABandShows(el: HTMLElement): boolean {
+  return el.getBoundingClientRect().height < MIN_PLACE_H * conUiScale();
+}
+
+/**
  * The VISIBLE painted face of `card` on the product's own hooks — never the reaction layer's, never a sliver, never a
  * face buried under another card (`buriedUnderAnotherCard`): with no honest place the reactor rises at the stage.
  */
@@ -244,7 +253,7 @@ export function visibleReactorHome(card: CardName): HTMLElement | undefined {
       if (!(el instanceof HTMLElement) || el.closest('.con-reaction') !== null || !placeShowsCard(el, card) || !transferEndVerdict(el).visible) {
         continue;
       }
-      if (el.getBoundingClientRect().height < MIN_PLACE_H * conUiScale() || buriedUnderAnotherCard(el)) {
+      if (onlyABandShows(el) || buriedUnderAnotherCard(el)) {
         continue;
       }
       // ONE FACE PER LIFT (P82 · H3): the element a lift moves carries exactly ONE card face — its own. A wrapper holding

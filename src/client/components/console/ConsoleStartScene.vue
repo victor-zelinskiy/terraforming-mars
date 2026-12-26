@@ -1578,7 +1578,7 @@ import {
   armFirstActionRail, firstActionRailBusy, firstActionRailOf, firstActionRailState, flyFirstActionRail, releaseFirstActionRail,
 } from '@/client/console/startFirstActionRail';
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
-import {buriedUnderAnotherCard, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
+import {buriedUnderAnotherCard, onlyABandShows, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
   measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
@@ -9463,7 +9463,8 @@ function startReactorBuried(card: CardName): boolean {
     return false;
   }
   const slot = startShelfFace(card);
-  return slot !== undefined && slot.closest('.con-deal-hold') === null && transferEndVerdict(slot).visible && buriedUnderAnotherCard(slot);
+  return slot !== undefined && slot.closest('.con-deal-hold') === null && transferEndVerdict(slot).visible &&
+    (onlyABandShows(slot) || buriedUnderAnotherCard(slot));
 }
 /**
  * `card`'s home is PUT AWAY by the scene itself: its slot on the shelf is mounted and HIDDEN (the shelf yielded the row
@@ -9524,7 +9525,7 @@ function startVisibleFace(card: CardName): HTMLElement | undefined {
   // A strip of the shelf with another card on top is no face (the reactor would rise UNDER it — the card on top read as
   // the one that reacted).
   return candidates.find((el): el is HTMLElement => el !== null && el.closest('.con-deal-hold') === null && transferEndVerdict(el).visible &&
-    !buriedUnderAnotherCard(el)) ?? undefined;
+    !onlyABandShows(el) && !buriedUnderAnotherCard(el)) ?? undefined;
 }
 /**
  * The face — waited for (bounded, on the probe clock) while the ceremony is still bringing it, when `wait`. The budget
