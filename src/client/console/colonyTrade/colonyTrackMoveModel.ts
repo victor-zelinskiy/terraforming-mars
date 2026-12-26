@@ -72,6 +72,15 @@ export function colonyTrackMoveReading(metadata: ColonyMetadata, move: ColonyTra
   };
 }
 
+/**
+ * IS THE UNIT SAID ONCE — «2 → 3 [mech] or [asteroid] or [fighter]»: a tile whose one income is of SEVERAL kinds (the Redux Vesta) prints the
+ * whole choice between them, and printed at both ends it left the panel's column (the end's last «or» under its edge). A pool that changes its
+ * kind along the track (the Redux Pluto), and a single icon, are said at each end.
+ */
+export function trackUnitOnce(reading: ColonyTrackMoveReading | undefined, kinds: number): boolean {
+  return kinds > 1 && reading?.before.benefit.type === ColonyBenefit.ADD_RESOURCES_TO_CARD && reading.after.benefit.type === ColonyBenefit.ADD_RESOURCES_TO_CARD;
+}
+
 /** The server's projection for ONE tile of a pick (undefined when the tile is not a candidate, or the pick moves no track). */
 export function trackMoveOf(moves: ReadonlyArray<ColonyTrackMove> | undefined, colony: string): ColonyTrackMove | undefined {
   return moves?.find((move) => move.colony === colony);

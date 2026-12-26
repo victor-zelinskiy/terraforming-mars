@@ -318,6 +318,17 @@ describe('the display-truth reader — a figure on the screen against the server
         .to.deep.equal([['promise/stock/megacredits', '+2', '-5']]);
     });
 
+    it('(the page\'s own root is nobody: its classes say the mode and the profile)', async () => {
+      const own = document.body.className;
+      document.body.className = 'console-mode con-profile-tv';
+      try {
+        chips([['stock/plants', 5, 6]]);
+        expect((await press(view({plants: 7})))[0].by).to.equal(undefined);
+      } finally {
+        document.body.className = own;
+      }
+    });
+
     it('…and WHOSE CHIPS SAID IT: the surface they stand on, so a lie of another screen is not looked for on this one', async () => {
       document.body.innerHTML = '<div class="con-colfocus" data-motion-surface="colony-stage"><span data-chip-pool="stock/plants" data-chip-now="5" data-chip-then="6"></span></div>' +
         '<aside class="con-context"><b data-chip-pool="stock/plants" data-chip-step="3"></b></aside>';

@@ -583,9 +583,9 @@
                   <BenefitGlyph :benefit="trackFixedBenefit" :idx="0" :cardResources="cardResourceKinds" />
                   <span aria-hidden="true">+</span>
                 </span>
-                <b v-if="end.end.quantity > 1 || (end.end.levy && end.end.quantity > 0)"
+                <b v-if="end.end.quantity > 1 || unitOnce || (end.end.levy && end.end.quantity > 0)"
                    :class="{'con-colfocus__trackread-qty--levy': end.end.levy}">{{ end.end.levy ? '−' : '' }}{{ end.end.quantity }}</b>
-                <span class="con-colfocus__rglyph con-colfocus__rglyph--lg">
+                <span v-if="!unitOnce || end.key === 'after'" class="con-colfocus__rglyph con-colfocus__rglyph--lg">
                   <BenefitGlyph :benefit="end.end.benefit" :idx="end.end.position" :cardResources="cardResourceKinds" />
                 </span>
                 <span v-if="end.key === 'before'" class="con-colfocus__trackread-arrow" aria-hidden="true">→</span>
@@ -935,7 +935,7 @@ import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
 import ConsoleColonyTrackInstrument from '@/client/components/console/ConsoleColonyTrackInstrument.vue';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import {ColonyTrackMove} from '@/common/parliament/colonyTrackAdvance';
-import {ColonyTrackMoveReading, colonyTrackMoveReading, TrackMoveBenefit, TrackMoveEnd} from '@/client/console/colonyTrade/colonyTrackMoveModel';
+import {ColonyTrackMoveReading, colonyTrackMoveReading, TrackMoveBenefit, TrackMoveEnd, trackUnitOnce} from '@/client/console/colonyTrade/colonyTrackMoveModel';
 import {colonyTrackMoveFlow} from '@/client/console/colonyTrade/colonyTrackMove';
 import {colonyRosterState} from '@/client/console/colonyRoster/consoleColonyRoster';
 import {ColonyRosterStageView} from '@/client/console/colonyRoster/colonyRosterModel';
@@ -1572,6 +1572,10 @@ const trackReading = computed((): ColonyTrackMoveReading | undefined => {
 const trackReadingEnds = computed((): Array<{key: 'before' | 'after', end: TrackMoveEnd}> => {
   const r = trackReading.value;
   return r === undefined ? [] : [{key: 'before', end: r.before}, {key: 'after', end: r.after}];
+});
+/** The choice of several kinds is printed at the far end alone (`trackUnitOnce`). */
+const unitOnce = computed((): boolean => {
+  return trackUnitOnce(trackReading.value, cardResourceKinds.value.length);
 });
 const trackFixedBenefit = computed((): TrackMoveBenefit | undefined => {
   const fixed = trackReading.value?.fixed;

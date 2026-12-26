@@ -223,10 +223,10 @@
                 <span class="con-colonies__rail-sep" aria-hidden="true">·</span>
                 <span class="con-colonies__rail-cell con-colonies__rail-cell--get">
                   <span class="con-colonies__rail-label">{{ $t('Trade here') }}</span>
-                  <b v-if="focusedTrackReading.before.quantity > 1">{{ focusedTrackReading.before.quantity }}</b>
-                  <BenefitGlyph :benefit="focusedTrackReading.before.benefit" :idx="focusedTrackReading.before.position" :cardResources="cardResourceKinds" />
+                  <b v-if="focusedTrackReading.before.quantity > 1 || railUnitOnce">{{ focusedTrackReading.before.quantity }}</b>
+                  <BenefitGlyph v-if="!railUnitOnce" :benefit="focusedTrackReading.before.benefit" :idx="focusedTrackReading.before.position" :cardResources="cardResourceKinds" />
                   <span class="con-colonies__rail-arrow" aria-hidden="true">→</span>
-                  <b v-if="focusedTrackReading.after.quantity > 1">{{ focusedTrackReading.after.quantity }}</b>
+                  <b v-if="focusedTrackReading.after.quantity > 1 || railUnitOnce">{{ focusedTrackReading.after.quantity }}</b>
                   <BenefitGlyph :benefit="focusedTrackReading.after.benefit" :idx="focusedTrackReading.after.position" :cardResources="cardResourceKinds" />
                 </span>
               </template>
@@ -495,7 +495,7 @@ import {
   colonyDockCursor, openFleetDockFocus, resetColonyDockCursor, colonyPickIntent, consoleColoniesUi,
 } from '@/client/console/consoleColoniesModel';
 import {ColonyTrackMove} from '@/common/parliament/colonyTrackAdvance';
-import {ColonyTrackMoveReading, colonyTrackMoveReading, trackMoveOf} from '@/client/console/colonyTrade/colonyTrackMoveModel';
+import {ColonyTrackMoveReading, colonyTrackMoveReading, trackMoveOf, trackUnitOnce} from '@/client/console/colonyTrade/colonyTrackMoveModel';
 import {colonyTrackMoveFlow} from '@/client/console/colonyTrade/colonyTrackMove';
 import {ColonyCityReceipt, colonyCityOwnSceneLive, colonyCityState, endWatchedColonyCity} from '@/client/console/colonyCity/consoleColonyCity';
 import {COLONY_CITY_STAGE, ColonyCityReading, ColonyCityStageView, colonyCityReading} from '@/client/console/colonyCity/colonyCityModel';
@@ -1543,6 +1543,10 @@ const focusedTrackReading = computed((): ColonyTrackMoveReading | undefined => {
   const colony = props.colonies[props.index];
   const move = colony === undefined ? undefined : trackMoveOf(props.pick?.trackMoves, colony.name);
   return move === undefined || focusedMeta.value === undefined ? undefined : colonyTrackMoveReading(focusedMeta.value, move);
+});
+/** The choice of several kinds is printed at the far end alone (`trackUnitOnce`). */
+const railUnitOnce = computed((): boolean => {
+  return trackUnitOnce(focusedTrackReading.value, cardResourceKinds.value.length);
 });
 /** The berth a new settlement lands in — the ONE reading (`colonyBerths.nextBuildSlot`), never a clamp. */
 const focusedBuildSlot = computed((): number => {

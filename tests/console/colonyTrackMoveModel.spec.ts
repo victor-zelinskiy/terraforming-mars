@@ -2,11 +2,12 @@ import {expect} from 'chai';
 import {ColonyName} from '../../src/common/colonies/ColonyName';
 import {ColonyBenefit} from '../../src/common/colonies/ColonyBenefit';
 import {Resource} from '../../src/common/Resource';
-import {trackTop} from '../../src/common/colonies/ColonyMetadata';
+import {colonyCardResources, trackTop} from '../../src/common/colonies/ColonyMetadata';
 import {Luna} from '../../src/server/colonies/Luna';
 import {VenusRedux} from '../../src/server/colonies/VenusRedux';
 import {PlutoRedux} from '../../src/server/colonies/PlutoRedux';
-import {colonyTrackMoveReading, trackMoveOf} from '../../src/client/console/colonyTrade/colonyTrackMoveModel';
+import {Vesta} from '../../src/server/colonies/Vesta';
+import {colonyTrackMoveReading, trackMoveOf, trackUnitOnce} from '../../src/client/console/colonyTrade/colonyTrackMoveModel';
 
 /**
  * A CHOSEN TRACK'S MOVE, READ (TR07 Colony Sponsors): the surfaces print the
@@ -43,6 +44,15 @@ describe('colonyTrackMoveModel', () => {
     expect(reading.before.benefit.type).eq(ColonyBenefit.ADD_RESOURCES_TO_CARD);
     expect(reading.after.benefit.type).eq(ColonyBenefit.DRAW_CARDS);
     expect(reading.after.quantity).eq(3);
+  });
+
+  it('THE UNIT IS SAID ONCE where it is a choice of kinds (the Redux Vesta) — never where the kind moves, nor for a single icon', () => {
+    const once = (metadata: Parameters<typeof colonyTrackMoveReading>[0]) =>
+      trackUnitOnce(colonyTrackMoveReading(metadata, {colony: metadata.name, before: 1, after: trackTop(metadata)}), colonyCardResources(metadata).length);
+    expect(once(new Vesta().metadata)).is.true;
+    expect(once(new PlutoRedux().metadata), 'data low, cards at the top').is.false;
+    expect(once(new Luna().metadata)).is.false;
+    expect(trackUnitOnce(undefined, 3)).is.false;
   });
 
   it('trackMoveOf: a candidate\'s projection, nothing for a tile the pick does not move', () => {

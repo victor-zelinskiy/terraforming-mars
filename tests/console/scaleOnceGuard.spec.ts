@@ -66,6 +66,17 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
     expect(fresh, 'put the zoom on the px content, or divide the scale back out of the word (the header is the law)').to.deep.equal([]);
   });
 
+  it('A WORD OF A CHILD COMPONENT\'S GLYPH is no word of its host\'s template: `BenefitGlyph` stands in zoomed slots alone, and what it writes is in px', () => {
+    // («или» between a colony's goods, raised to the couch's floor in rem: right on a 1920 page, whose scale is 1, and double on the true 4K, 2026-12-26.)
+    const STYLES = path.join(ROOT, 'src', 'styles');
+    const inRem = fs.readdirSync(STYLES).filter((f) => f.endsWith('.less')).flatMap((f) => {
+      const sheet = fs.readFileSync(path.join(STYLES, f), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
+      return [...sheet.matchAll(/([^{};]*\.benefit-glyph__(?:or|num|card-cycle-arrow)\b[^{};]*)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => /font-size:\s*(?:[\d.]+rem|var\()/.test(body)).map(([, selector]) => `${f}: ${selector.trim().replace(/\s+/g, ' ')}`);
+    });
+    expect(inRem, 'px of the glyph itself, once scaled by its host').to.deep.equal([]);
+  });
+
   it('…AND A CARD\'S FACE IS SCALED AT ALL — a face is authored in px, so a slot that zooms it by a bare number draws half a card on a 4K panel', () => {
     // (The prologues of a campaign's carry-over were 170 px of a 4K screen under a band whose rem words had doubled: «✓ В ФИН…».)
     const STYLES = path.join(ROOT, 'src', 'styles');

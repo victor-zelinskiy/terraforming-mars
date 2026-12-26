@@ -2229,8 +2229,12 @@ html.con-profile-tv {
        газы», 38 px over it) takes a second line, as the journal's own chip does: a card's name is never cut. */
     .con-notif .journal-chip__label { max-width: 20rem; white-space: normal; overflow: visible; text-overflow: clip; text-wrap: balance; line-height: 1.2; }
 
-    /* «…или…» between the kinds of a colony's one gain (Vesta): a word, and it stood at ten. */
-    .benefit-glyph__or { font-size: var(--con-t-floor); }
+    /* «…или…» between the kinds of a colony's one gain (Vesta): a word, and it stood at ten of the couch's sixteen. IN PX, for it lives inside a glyph
+       every host of which zooms by the UI scale: in rem it was scaled twice, and the true 4K drew it double what a 1920 page showed. */
+    .benefit-glyph__or,
+    .con-colfocus__rglyph > .con-colfocus__ror,
+    .con-colinspect__gain-glyph > .con-colinspect__gain-or { font-size: 16px; } /* keep-px: inside the ×ui-scale zoom */
+    .con-colfocus__rglyph--lg :is(.benefit-glyph__or, .con-colfocus__ror) { font-size: 13px; } /* keep-px: …of a slot a quarter larger */
 
     /* THE DOSSIER'S ACTION TILES ARE READ BY THEIR NAMES: one line of the caption type held seven letters («Индустр…»,
        «Горные м…», «Поедате…» — six names of seven). Two lines, every tile the same; the plate's own fit counts the taller tile
@@ -2691,12 +2695,10 @@ html.con-profile-tv {
     .con-colfocus__bonusmult,
     .con-colfocus__payrow-next,
     .con-colfocus__rcard-only,
-    .con-colfocus__ror,
     .con-colfocus__rosterseat-kicker,
     .con-colfocus__srcchip,
     .con-colfocus__state,
     .con-colfocus__tracknote-adv,
-    .con-colinspect__gain-or,
     .con-composer__opt-tab,
     .con-composer__reqrow-kicker,
     .con-composer__rule-label,
