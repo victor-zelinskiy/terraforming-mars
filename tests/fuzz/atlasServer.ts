@@ -20,6 +20,24 @@ import {processRequest} from '../../src/server/server/requestProcessor';
 import {setTestGameLoader} from '../testing/setup';
 import {AtlasPage, questionAtlas, standOn, tableAfter} from './questionAtlas';
 import {NOTICE, noticeAtlas} from './noticeAtlas';
+import {isPress, pressAtlas, sheetMoved} from './pressAtlas';
+
+/** The table of a page: on its question, one answer before its notice, or at the menu its sheet is opened from. */
+function tableOf(page: AtlasPage, next: boolean): IGame {
+  if (page.kind.startsWith(NOTICE)) {
+    return tableAfter(page.seed, next ? page.step : page.step - 1);
+  }
+  if (!isPress(page.kind)) {
+    return standOn(page);
+  }
+  const game = tableAfter(page.seed, page.step);
+  const seat = game.players.find((player) => player.id === page.seat);
+  const moved = seat === undefined ? 'no such seat' : sheetMoved(page, seat);
+  if (moved !== undefined) {
+    throw new Error(`the atlas's sheet is not where it was: ${page.card}, seed ${page.seed}, answer ${page.step} — «${page.kind}» became «${moved}»`);
+  }
+  return game;
+}
 
 /** The one table that stands. */
 class OneTable implements IGameLoader {
@@ -78,7 +96,7 @@ export function serveAtlas(pages: ReadonlyArray<AtlasPage>, port: number): http.
       if (page === undefined) {
         throw new Error(`the atlas has ${pages.length} pages`);
       }
-      loader.table = !page.kind.startsWith(NOTICE) ? standOn(page) : tableAfter(page.seed, url.pathname === '/atlas/next' ? page.step : page.step - 1);
+      loader.table = tableOf(page, url.pathname === '/atlas/next');
       res.writeHead(200, {'content-type': 'application/json'});
       res.end(JSON.stringify({seat: page.seat, kind: page.kind}));
     } catch (error) {
@@ -94,7 +112,7 @@ if (require.main === module) {
   const from = Number(option('from', '5000000'));
   const out = path.resolve(option('out', 'test-results/atlas.json'));
   const seeds = (count: number) => Array.from({length: count}, (_, i) => from + i);
-  const pages = [...questionAtlas(seeds(games)), ...noticeAtlas(seeds(Number(option('notices', '0'))))];
+  const pages = [...questionAtlas(seeds(games)), ...noticeAtlas(seeds(Number(option('notices', '0')))), ...pressAtlas(seeds(Number(option('presses', '0'))))];
   fs.mkdirSync(path.dirname(out), {recursive: true});
   fs.writeFileSync(out, JSON.stringify(pages, undefined, 1));
   const port = Number(option('port', '8090'));

@@ -1,6 +1,6 @@
 import * as fs from 'fs';
-import {test, expect} from './consoleTest';
-import {cinematicBeat, openConsole, settle} from './consoleStart';
+import {test, expect, Page} from './consoleTest';
+import {cinematicBeat, composerLoaded, openActionFocus, openCardActions, openConsole, openHandPlayComposer, settle, walkFocusUntil} from './consoleStart';
 import {noveltyWalk, walkMemory} from './noveltyWalk';
 
 /**
@@ -12,6 +12,9 @@ import {noveltyWalk, walkMemory} from './noveltyWalk';
  *
  * …AND EVERY KIND OF NOTICE (`tests/fuzz/noticeAtlas.ts`): the seat stands on the table one answer before it, and the answer comes while it looks.
  *
+ * …AND EVERY KIND OF SHEET A TURN OPENS ITSELF (`tests/fuzz/pressAtlas.ts`): a card played from the hand, an action of a card on the table. The
+ * seat stands at its menu, and the sheet is opened by the suite's own hands.
+ *
  * It asserts that the console stands over the question — never a stranded one — and nothing more: the census is the judge of what it saw.
  *
  * OPT-IN — `TM_E2E_ATLAS=<the atlas's file>` with the atlas's server as the shared one (`TM_E2E_SHARED_SERVER=1 BASE_URL=…`) and
@@ -21,7 +24,21 @@ import {noveltyWalk, walkMemory} from './noveltyWalk';
 const ATLAS = process.env.TM_E2E_ATLAS ?? '';
 const memory = walkMemory();
 
-type AtlasPage = {kind: string, seed: number, step: number, seat: string};
+type AtlasPage = {kind: string, seed: number, step: number, seat: string, card?: string};
+
+/** Open the sheet of `card` from the board home: its play, or its action. */
+async function openSheet(page: Page, card: string, action: boolean): Promise<void> {
+  if (!action) {
+    await openHandPlayComposer(page, card);
+    return;
+  }
+  await openCardActions(page);
+  const focused = () => page.evaluate(() => document.querySelector('.con-cardactions__tile--focused')?.getAttribute('data-action-card') ?? '');
+  const tiles = await page.locator('.con-cardactions__tile[data-action-card]').count();
+  expect(await walkFocusUntil(page, async () => await focused() === card, focused, 3 * Math.max(tiles, 1)), `«${card}» is focused among the actions`).toBe(true);
+  await openActionFocus(page);
+  await composerLoaded(page);
+}
 
 /** The kinds of this part, each with its place in the atlas. The turn's own menu is the board home: every game stands on it. */
 function pagesOfThisPart(): ReadonlyArray<{at: number, page: AtlasPage}> {
@@ -35,7 +52,7 @@ function pagesOfThisPart(): ReadonlyArray<{at: number, page: AtlasPage}> {
 if (ATLAS !== '') {
   test.describe('THE GALLERY OF THE QUESTIONS — every kind the server asks, on the couch\'s layout', () => {
     for (const {at, page: asked} of pagesOfThisPart()) {
-      test(`the question ${at} · ${asked.kind.slice(0, 90)}`, async ({page, request}) => {
+      test(`the question ${at} · ${asked.card === undefined ? '' : `${asked.card} · `}${asked.kind.slice(0, 90)}`, async ({page, request}) => {
         test.setTimeout(300_000);
         await page.setViewportSize({width: 1920, height: 1080});
         const stood = await request.post(`/atlas/stand?page=${at}`);
@@ -45,6 +62,14 @@ if (ATLAS !== '') {
         await settle(page, {timeoutMs: 12_000}).catch(() => undefined);
         await cinematicBeat(page, 1_500, 'the question as it stands — the census reads a screen at rest');
         await expect(page.locator('.con-stranded'), 'a question the console has no surface for').toHaveCount(0);
+        if (asked.card !== undefined) {
+          await openSheet(page, asked.card, asked.kind.startsWith('action '));
+          await settle(page, {timeoutMs: 8_000}).catch(() => undefined);
+          await cinematicBeat(page, 1_500, 'the sheet as it opens — the census reads a screen at rest');
+          await noveltyWalk(page, memory, `sheet ${at}`, 15_000);
+          await expect(page.locator('.con-stranded'), 'a sheet that left the console without a surface').toHaveCount(0);
+          return;
+        }
         if (asked.kind.startsWith('notice ')) {
           const came = await request.post(`/atlas/next?page=${at}`);
           expect(came.ok(), `the answer comes: ${came.ok() ? '' : await came.text()}`).toBe(true);
