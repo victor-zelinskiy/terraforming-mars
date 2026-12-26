@@ -403,7 +403,8 @@ function beatAgenda(): void {
     return;
   }
   const bonus = chairmanQuestFlow.bonus;
-  state.ctx.playAgendaWalk({player: move.player, from: move.from, to: move.to, steps: [bonus === undefined ? {to: move.to} : {to: move.to, bonus}]}, {
+  state.ctx.playAgendaWalk({player: move.player, from: move.from, to: move.to,
+    steps: [bonus === undefined ? {to: move.to} : {to: move.to, bonus, ...(chairmanQuestFlow.vetoed ? {vetoed: true as const} : {})}]}, {
     onLanded: () => {
       parliamentHolds.agendaAwaits = undefined;
       launchAgendaBonus();

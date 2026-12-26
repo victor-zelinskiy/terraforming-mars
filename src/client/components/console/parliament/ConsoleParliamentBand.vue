@@ -294,7 +294,8 @@ const walk = computed((): BandWalk | undefined => {
     player,
     ...(seat === undefined ? {} : {seat: {from: seat.from, beat: flow.beat === 'seat' ? 'seat' as const : 'walk' as const}}),
     landed: flow.landed.map((step) => step.bonus === undefined ?
-      {to: step.to, level: influenceAtAgenda(step.to), ...influenceOn(player, step.to)} : {to: step.to, bonus: step.bonus}),
+      {to: step.to, level: influenceAtAgenda(step.to), ...influenceOn(player, step.to)} :
+      {to: step.to, bonus: step.bonus, ...(step.vetoed === true ? {vetoed: true as const} : {})}),
   };
 });
 /**
@@ -311,7 +312,8 @@ const quest = computed((): BandQuest | undefined => {
     beat: chairmanQuestFlow.beat,
     ...(chairmanQuestFlow.player === undefined ? {} : {player: chairmanQuestFlow.player}),
     ...(chairmanQuestFlow.seatWas === undefined ? {} : {seatWas: chairmanQuestFlow.seatWas}),
-    ...(move === undefined ? {} : {move: {from: move.from, to: move.to, ...(chairmanQuestFlow.bonus === undefined ? {} : {bonus: chairmanQuestFlow.bonus})}}),
+    ...(move === undefined ? {} : {move: {from: move.from, to: move.to, ...(chairmanQuestFlow.bonus === undefined ? {} : {bonus: chairmanQuestFlow.bonus}),
+      ...(chairmanQuestFlow.vetoed ? {vetoed: true as const} : {})}}),
   };
 });
 /** The sitting's own context, or `undefined` for the overview's line. */

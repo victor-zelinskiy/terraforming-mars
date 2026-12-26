@@ -648,9 +648,10 @@ export type ParliamentPhaseSummaryModel = {
   winner: {instance: ResolutionInstanceId; resolution: ResolutionId; party: ReduxParty; votes: number; player?: Color | 'neutral'; tieBreak?: 'slot-priority' | 'earlier-delegate'; slot?: number};
   /**
    * The winner's step of the Career. `answer` — what the TABLE paid back on it (the ruling Greens' 2 M€ for its rating),
-   * measured by the walk: ПОВЕСТКА tells it a beat after the step's chip, the record attached to the step.
+   * measured by the walk: ПОВЕСТКА tells it a beat after the step's chip, the record attached to the step. `vetoed` — the law in force
+   * refused the step's rating (RX42, `AgendaAdvanceStep.vetoed`): it is told struck, and no token flies.
    */
-  agenda?: {player: Color; from: number; to: number; bonus?: 'tr' | 'card'; answer?: StandardMoves};
+  agenda?: {player: Color; from: number; to: number; bonus?: 'tr' | 'card'; vetoed?: true; answer?: StandardMoves};
   /** The enacted resolution's effect as it was ACTUALLY applied, step by step (absent on older saves / no effect). */
   outcomes?: ReadonlyArray<ParliamentEnactOutcomeModel>;
   support: ReadonlyArray<{party: ReduxParty; gained: number; total: number; reason: 'absent' | 'lost' | 'lost-with-player-vote'}>;

@@ -429,6 +429,8 @@ export class ParliamentPhase {
         // chain's second story at the rail's edge).
         this.summary.agenda = {
           player: player.id, from: walk.from, to: walk.to, bonus: last.bonus,
+          // (…and whether the law in force refused the step's rating — RX42: the console told a «+1» that never came.)
+          ...(last.vetoed === true ? {vetoed: true as const} : {}),
           ...(last.answer === undefined ? {} : {answer: copyStandardMoves(last.answer)}),
         };
       }
