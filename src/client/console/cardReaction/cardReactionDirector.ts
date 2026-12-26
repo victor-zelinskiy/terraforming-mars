@@ -1098,8 +1098,9 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
         // Each face recedes in ITS TURN OF THE RUN (M1 of the box's game 3025: a delayed call that fired whatever had
         // happened meanwhile receded, after a cut, a face the cut had already settled — its place asked twice).
         yield* run.all(faces.map((r, i) => run.later(motionMs(60 * i) / paceNow(), 'a reactor\'s face recedes in its turn', () => recede(run, r))));
-        if (cardReactionState.phase === 'receding' && !chainStands()) {
-          setReactionPhase(run, 'idle');
+        // (The stage goes back to whoever still stands — a chain that waits, another host's flight; nobody: idle.)
+        leaveReactionPhase(run);
+        if (cardReactionState.phase === 'idle' && !chainStands()) {
           hurried = false;
           cardReactionState.hurried = false;
           dropWarmReactors();
@@ -1109,6 +1110,7 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       } finally {
         // (Releases: the flight takes only ITSELF off the stage, and its run is over.)
         flightsOnStage.delete(run);
+        leaveReactionPhase(run);
         run.end();
       }
     });
@@ -1400,6 +1402,7 @@ function runStandalone(): void {
       if (batch !== undefined && running === batch) {
         running = [];
       }
+      leaveReactionPhase(run);
       run.end();
       if (queuedEntries().length > 0 && !chainStands()) {
         runStandalone();
@@ -1469,14 +1472,39 @@ function* playBatch(run: ReactionRun, batch: Array<Standalone>): RunBody<void> {
  * stand writes NOTHING (said to the trail); the caller returns. Only the cut writes past it (`cutCardReactions`). (Since
  * the box's game 3025 no continuation of a cut run comes this far at all — every wait is the run's step; the refusal
  * stays the writer's own law.)
+ *
+ * …AND A RUN WRITES ITS OWN PHASE, never another's. The chain and a host's flight stand at once: the flight wrote
+ * `receding` over the chain's `waiting` and left it there because the chain still stood — the start waited for a reaction
+ * that was «receding» for good, the reaction for the board that start covered (the bottle's opening 500002, 2026-12-26).
+ * The word on the state is READ OFF the runs that stand (`readReactionPhase`), so a run that leaves gives the stage back.
  */
 function setReactionPhase(run: ReactionRun, phase: typeof cardReactionState.phase): boolean {
   if (!run.stands()) {
     noteTransferTrail('reaction:stale-phase', {run: run.label, generation: chainRuns.generation(), phase});
     return false;
   }
-  cardReactionState.phase = phase;
+  // (Written anew at the end of the order: of two runs on the stage the one that moved last is the one told.)
+  phaseOfRun.delete(run);
+  phaseOfRun.set(run, phase);
+  readReactionPhase();
   return true;
+}
+
+/** The phase each standing run is in, the last to move last. */
+const phaseOfRun = new Map<ReactionRun, typeof cardReactionState.phase>();
+
+/** `run` has no phase any more — its faces are gone, or it let the stage go. */
+function leaveReactionPhase(run: ReactionRun): void {
+  if (phaseOfRun.delete(run)) {
+    readReactionPhase();
+  }
+}
+
+/** The word on the state: what stands ON THE STAGE (the last run that moved), else a chain that waits, else nothing. */
+function readReactionPhase(): void {
+  const phases = [...phaseOfRun.values()];
+  cardReactionState.phase = phases.findLast((phase) => phase !== 'idle' && phase !== 'waiting') ??
+    (phases.includes('waiting') ? 'waiting' : 'idle');
 }
 
 function endChain(run: ReactionRun): void {
@@ -1945,6 +1973,8 @@ function* waitAttachedQuiet(run: ReactionRun): RunBody<void> {
     while (flightsOnStage.size > 0) {
       if (typeof performance !== 'undefined' && performance.now() - started > BLOCKING_QUIET_MAX_MS) {
         wait?.ceiling();
+        // (The chain takes the stage from a flight its host never let go: such a flight has no say in the phase any more.)
+        flightsOnStage.forEach(leaveReactionPhase);
         return;
       }
       cardReactionState.waitingOnOther = true;
@@ -2341,6 +2371,7 @@ export function cutCardReactions(reason = 'cut'): void {
   cardReactionState.waitingOnOther = false;
   cardReactionState.waitingOnPlayer = '';
   cardReactionState.waitsOut = '';
+  phaseOfRun.clear();
   cardReactionState.phase = 'idle';
 }
 
