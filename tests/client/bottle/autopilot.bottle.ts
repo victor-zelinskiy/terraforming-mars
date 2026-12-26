@@ -16,12 +16,15 @@
  *   TM_BOTTLE_AUTOPILOT_SEEDS (`<from>-<to>` or a list `3,17,40`; default `1-4`) · TM_BOTTLE_AUTOPILOT_NAME (the pass's
  *   name in the seeds: `<name>:<n>`, default `ap0`) · TM_BOTTLE_AUTOPILOT_PRESSES (the cap, default 4000) ·
  *   TM_BOTTLE_AUTOPILOT_LAYOUT (`synthetic` — measured ends are non-empty; default `none`: jsdom's 0×0, the border the gate is measured on) ·
- *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`).
+ *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: every n-th answer of
+ *   the viewer's breaks on the wire, the seven ways of `bottleNet.ts` in turn — the roads that begin on the turn's own menu, which the census
+ *   of the faults, over single questions, never walks).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
+import {INJECTED, WIRE_FAULTS} from './bottleNet';
 import type {BottleTable} from './server/bottleServerHost';
 import {dealFor, modulesOfOptions, SCENARIO_TARGETS, scenarioFor, DealSource} from '../../testing/autopilotDeal';
 import {cardsWithProvenance} from '../../testing/cardProvenance';
@@ -32,6 +35,11 @@ const NAME = env.TM_BOTTLE_AUTOPILOT_NAME ?? 'ap0';
 const PRESSES = Number(env.TM_BOTTLE_AUTOPILOT_PRESSES ?? 4_000);
 const OUT = env.TM_BOTTLE_AUTOPILOT_OUT ?? '.e2e-remote/bottle-autopilot';
 const DEBUG = env.TM_BOTTLE_AUTOPILOT_DEBUG === '1';
+const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
+/** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it. */
+const SILENCE_MS = 61_000;
+/** What the page says of a fault because it happened. */
+const OF_THE_WEATHER = /transport\/server-silent|caught by the submit: SyntaxError/;
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /** The untouched spell after a game: past the arbiter's grace and the loop's twenty looks — the page's last word. */
 const IDLE_MS = 25_000;
@@ -130,7 +138,25 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // PILOT-RULE first-seat
         const viewer = table.seats[0].id;
         let dumps = 0;
+        // THE WEATHER: the answers are counted on the wire, and the n-th breaks — each fault once, in turn.
+        const answers = (): number => page.wire.log.filter((row) => row.method === 'POST' && /^\/player\/input/.test(row.url)).length;
+        let broken = 0;
+        let waited = 0;
+        const breakNext = (): void => {
+          if (WEATHER > 0 && !page.wire.faultArmed() && answers() >= (broken + 1) * WEATHER) {
+            page.wire.faultNext((method, url) => method === 'POST' && url.startsWith('/player/input'), WIRE_FAULTS[(n + broken) % WIRE_FAULTS.length]);
+            broken++;
+          }
+        };
         played = await autopilotGame(bottle, table.seats, seed, {
+          afterPress: async () => {
+            breakNext();
+            const silent = page.wire.faulted.filter((row) => row.fault === 'silent' || row.fault === 'lost').length;
+            if (silent > waited) {
+              waited = silent;
+              await page.advance(SILENCE_MS);
+            }
+          },
           maxPresses: PRESSES,
           targets,
           startTargets,
@@ -245,7 +271,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
-        for (const defect of live.defects) {
+        for (const defect of live.defects.filter((row) => WEATHER === 0 || !(row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`)))) {
           records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
         }
         for (const blind of live.blind) {
