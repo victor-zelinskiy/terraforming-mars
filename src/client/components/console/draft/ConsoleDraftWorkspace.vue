@@ -1895,6 +1895,19 @@ watch(() => packetKey.value, (next: string, prev: string) => {
 watch(() => props.playerView, () => {
   submitting.value = false;
 });
+/**
+ * THE PICK DID NOT LAND: the round is offered again, as it stood before the press — the leavers come back to their places, the packet is
+ * the live one, and the next press is taken. (With no newer view to wait for: a dead network brings none.)
+ */
+watch(() => draftTrayState.recoverNonce, () => {
+  cancelPassFlip();
+  cancelPass();
+  passingNames.value = [];
+  passingActive.value = false;
+  presentedPacketFrozen.value = undefined;
+  picks.value = [];
+  submitting.value = false;
+});
 /** Entering the buy: freeze the set + arm the rise launch. */
 /*
  * THE INSPECT BELONGS TO THE DRAFT's CHAPTER, AND LEAVES WITH IT (#294 — the autopilot's walks, run 47588317840: five

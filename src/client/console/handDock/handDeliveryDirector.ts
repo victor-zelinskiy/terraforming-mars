@@ -67,6 +67,7 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {FlowScope, motion, polled} from '@/client/console/kernel/flowScope';
 import {STABLE_RECT_LOOK_MS} from '@/client/console/stableRect';
+import {sourcesOfThePress, SourcesTicket} from '@/client/console/cardFlight/hiddenSources';
 import {
   deliveryEl, handDeliveryState, nextDeliveryId, clearDeliveryFlights,
   releaseInFlight, removeDeliveryFlights,
@@ -347,7 +348,6 @@ function stagger(n: number): number {
   return n <= 3 ? 160 : n <= 6 ? 115 : 82;
 }
 
-const HOLD_CLASS = 'con-deal-hold';
 
 function esc(name: string): string {
   return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(name) : name.replace(/"/g, '\\"');
@@ -573,11 +573,18 @@ async function runHandIntakeInner(entries: ReadonlyArray<HandIntakeEntry>, opts?
   // batch, reduced motion, missing dock, abort) — a take that never commits
   // strands the batch, a double commit double-takes it.
   let committed = false;
+  // (The cards hidden under the proxies are the commit's press's: refused, they come back — `cardFlight/hiddenSources.ts`.)
+  let sources: SourcesTicket | undefined;
   const runCommit = () => {
     if (!committed) {
       committed = true;
+      sources ??= sourcesOfThePress();
       opts?.commit?.();
     }
+  };
+  const hideSources = (cards: ReadonlyArray<HTMLElement>) => {
+    sources ??= sourcesOfThePress();
+    sources.hide(cards);
   };
   if (names.length === 0) {
     runCommit();
@@ -663,7 +670,7 @@ async function runHandIntakeInner(entries: ReadonlyArray<HandIntakeEntry>, opts?
   };
   liveRunEnds.add(endRun);
   try {
-    await fly(entries, snapshots, opts, dock, {myGen, land, releaseRemaining, runCommit, onFinish: (fn) => {
+    await fly(entries, snapshots, opts, dock, {myGen, land, releaseRemaining, runCommit, hideSources, onFinish: (fn) => {
       flightFinish = fn;
     }});
   } finally {
@@ -677,6 +684,8 @@ type RunCtx = {
   releaseRemaining: () => void,
   /** Fire the host's commit (once, whichever path gets there first). */
   runCommit: () => void,
+  /** Hide the real cards the proxies stand over — for as long as the commit's press stands. */
+  hideSources: (cards: ReadonlyArray<HTMLElement>) => void,
   /** The flight hands its own `finish` to the run, so the run's ending (the hold's recovery) can cut it. */
   onFinish: (finish: () => void) => void,
 };
@@ -842,10 +851,8 @@ async function fly(entries: ReadonlyArray<HandIntakeEntry>, snapshots: ReadonlyA
   for (const entryIdx of landFallback) {
     ctx.land(entryIdx);
   }
+  ctx.hideSources(staged.flatMap((s) => (s.holdCard === undefined ? [] : [s.holdCard])));
   for (const s of staged) {
-    if (s.holdCard !== undefined) {
-      s.holdCard.classList.add(HOLD_CLASS);
-    }
     if (s.src !== undefined) {
       const scaleFrom = s.src.width / CARD_NATURAL_W;
       gsap.set(s.el, {

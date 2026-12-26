@@ -58,6 +58,7 @@ import {reactivePredicate} from '@/client/components/presentation/reactivityWitn
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {addCardCarry} from '@/client/console/cardDeal/cardCarry';
 import {birthFrame} from '@/client/console/cardFlight/birthFrame';
+import {HIDDEN_SOURCE_CLASS, sourcesOfThePress} from '@/client/console/cardFlight/hiddenSources';
 import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/console/cardDeal/cardExitState';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -73,7 +74,7 @@ export type ExitSource = {
   card?: CardModel,
 };
 
-const HOLD_CLASS = 'con-deal-hold'; // the shared "slot is empty" cascade rule
+const HOLD_CLASS = HIDDEN_SOURCE_CLASS; // the shared "slot is empty" cascade rule
 
 function cardRect(el: HTMLElement): DOMRect {
   const card = el.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? el;
@@ -117,10 +118,9 @@ type Spawned = {id: number, el: HTMLElement, rect: DOMRect};
  * !important`, no transition) in the SAME synchronous block, BEFORE the
  * browser paints. So the proxy appears and the real card vanishes in one
  * frame — never both at once (the "card flies while still sitting in its
- * slot" double-vision). The source is an EXITING element (the ensuing
- * re-render removes it), so the class is never released here — a stuck
- * hold can only happen if the commit no-ops, which exits never do (the
- * draft beat's recovery path is the one exception, and it un-holds).
+ * slot" double-vision). The source is an EXITING element: the answer's
+ * re-render removes it — and a press that did not land gives it back
+ * (`commitOver` → `cardFlight/hiddenSources.ts`).
  */
 async function spawnProxies(sources: ReadonlyArray<ExitSource>, hero: boolean, holdSource = false): Promise<Array<Spawned>> {
   const entries = sources
@@ -149,12 +149,21 @@ async function spawnProxies(sources: ReadonlyArray<ExitSource>, hero: boolean, h
       transformOrigin: 'top left',
     });
     if (holdSource) {
-      const card = e.src.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? e.src;
-      card.classList.add(HOLD_CLASS);
+      sourceCard(e.src).classList.add(HOLD_CLASS);
     }
     out.push({id: e.id, el, rect: e.rect});
   }
   return out;
+}
+
+function sourceCard(el: HTMLElement): HTMLElement {
+  return el.querySelector<HTMLElement>(':is(.card-container, .pcard)') ?? el;
+}
+
+/** THE HOST'S PRESS IS MADE NOW, over the cards its copies hide: they are that press's, and come back if it does not land. */
+function commitOver(sources: ReadonlyArray<ExitSource>, onLift: () => void): void {
+  sourcesOfThePress().hide(sources.map((source) => sourceCard(source.el)).filter((card) => card.classList.contains(HOLD_CLASS)));
+  onLift();
 }
 
 /** Kill + unregister a finished (or abandoned) flight set. */
@@ -236,7 +245,7 @@ export async function runCardTake(source: ExitSource, onLift: () => void): Promi
     return;
   }
   const spawned = await spawnProxies([source], false, true);
-  onLift();
+  commitOver([source], onLift);
   if (spawned.length === 0) {
     return;
   }
@@ -271,7 +280,7 @@ export async function runCardCollect(sources: ReadonlyArray<ExitSource>, onLift:
     return;
   }
   const spawned = await spawnProxies(sources, false, true);
-  onLift();
+  commitOver(sources, onLift);
   if (spawned.length === 0) {
     return;
   }
@@ -315,7 +324,7 @@ export async function runHeroPick(source: ExitSource, onLift: () => void): Promi
     return;
   }
   const spawned = await spawnProxies([source], true, true);
-  onLift();
+  commitOver([source], onLift);
   if (spawned.length === 0) {
     return;
   }
@@ -353,7 +362,7 @@ export async function runCardHome(source: ExitSource, home: () => DOMRect | unde
     return;
   }
   const spawned = await spawnProxies([source], true, true);
-  onLift();
+  commitOver([source], onLift);
   if (spawned.length === 0) {
     return;
   }
@@ -499,7 +508,7 @@ export function runDraftPickToTray(args: DraftPickToTrayArgs): DraftPickHandle {
     // the already-flying proxy). The round is over for these cards; the
     // frame swap replaces the set.
     spawnedAll = await spawnProxies(args.picks, true, true);
-    args.onLift();
+    commitOver(args.picks, args.onLift);
     if (spawnedAll.length === 0 || skipped) {
       safety();
       finish();

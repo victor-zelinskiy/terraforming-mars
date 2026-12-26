@@ -30,8 +30,10 @@ const START = 'THE START ASKS BY ITS OWN RULE: `startPressRefusal` reads the tra
 const SCENE = 'no press: a scene raises its own cover as it plays an answer (`armBoardCardBonus(…, \'scene\')`)';
 const AUTO = 'no press: an automatic answer. Nobody would press it again, so it goes out only when nothing is on its way — ' +
   'what triggers it reads `automaticAnswerMayLeave()` or, behind a press, `pressCanBeTaken()` (checked below)';
-const LATE = 'the press asked (`commitSinglePick`, `commitPickSet`, `confirmPurchase`). A drafted card goes out as it lifts and is not ' +
-  'asked about again (an open point — pressGate.ts); the purchase asks again at its send (`submitPurchase`)';
+const LATE = 'the press asked (`commitSinglePick`, `commitPickSet`, `confirmPurchase`). Both ask again ' +
+  'at their send, by their own arm (`commitPick` of the draft tray, `submitPurchase`)';
+const SOURCES = 'the ticket of the cards an exit hides: its host asked before it lifted them, and with a press on its way already the ticket ' +
+  'binds itself to nothing (`sourcesOfThePress` reads `pressCanBeTaken`)';
 const ADOPT = 'no press: a claim adopted for an answer already in, or for a step that stands (`withoutPress`)';
 const ALBUM = 'the album\'s press resolves it, and asks before the album lets its pick go (`handSelectExecuteSingle`, ' +
   '`confirmHandSelect`, the pad\'s RT)';
@@ -54,6 +56,9 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
   [`${C}consoleOutcomeAdoption.ts · applyOutcomeAdoption · arm claimWorkspaceOutcome`]: ADOPT,
   [`${C}shell/colonyController.ts · whenTradePayoutIncomingChanges · arm claimWorkspaceOutcome`]: ADOPT,
   [`${C}supervisor/supervisorController.ts · registerLivenessRungs · arm claimWorkspaceOutcome`]: ADOPT,
+  [`${C}cardDeal/cardExitDirector.ts · commitOver · arm sourcesOfThePress`]: SOURCES,
+  [`${C}handDock/handDeliveryDirector.ts · runCommit · arm sourcesOfThePress`]: SOURCES,
+  [`${C}handDock/handDeliveryDirector.ts · hideSources · arm sourcesOfThePress`]: SOURCES,
   // ── the automatic answers ──────────────────────────────────────────────────────────────────────────────────────────
   [`${C}shell/colonyController.ts · enterColonyBonusStage · arm claimWorkspaceOutcome`]:
     'the stage of a payout that is already owed; its collect goes out only when nothing is on its way (`openColonyBonusCollect`)',

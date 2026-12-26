@@ -27,7 +27,7 @@
  *
  * AN ANSWER THAT LEAVES LATER (a chosen or a drafted card lifts first, the government support closes first, the start's
  * seat is given back first) is asked about AT ITS PRESS ONLY. Were the funnel taken between the press and the send, that
- * send would still be refused as busy, with the card already in the air. Only the bot's attack and the draft's purchase
+ * send would still be refused as busy, with the card already in the air. Only the bot's attack, the draft's pick and its purchase
  * ask again as they send, and take their press back. An open point, not a property of this gate.
  *
  * AN AUTOMATIC ANSWER has no press to repeat: what triggers it reads `automaticAnswerMayLeave()`, so it goes out once the
