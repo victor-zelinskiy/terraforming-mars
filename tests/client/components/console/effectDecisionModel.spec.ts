@@ -276,7 +276,7 @@ describe('effectDecisionModel', () => {
     const hydro = buildEffectDecision(
       or([leaf('a'), leaf('b')], {source: {kind: 'system', name: 'Mars Hydronetwork'}, mode: 'effect-choice'}), {handNames: HAND});
     expect(hydro?.eyebrowKey).eq('Mars Hydronetwork');
-    expect(hydro?.source?.inspectable).eq(false);
+    expect(hydro?.source, 'the eyebrow is its source').eq(undefined);
 
     // The MODE outranks the source for the context chip.
     const attack = buildEffectDecision(
