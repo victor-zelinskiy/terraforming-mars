@@ -285,7 +285,9 @@ export function eyebrowKeyOf(context: ChoiceContext): string {
   if (context.mode === 'spend-source') {
     return EYEBROW_SPEND_SOURCE;
   }
-  return EYEBROW_BY_SOURCE[context.source.kind] ?? EYEBROW_BY_SOURCE.system;
+  // (A subsystem that says its name — the Hydronetwork — is who asks; «game rule» is for a rule nobody can name.)
+  const {kind, name} = context.source;
+  return kind === 'system' && typeof name === 'string' ? name : EYEBROW_BY_SOURCE[kind] ?? EYEBROW_BY_SOURCE.system;
 }
 
 /**

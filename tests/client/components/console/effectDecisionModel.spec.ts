@@ -272,6 +272,12 @@ describe('effectDecisionModel', () => {
     expect(colony?.source).deep.eq({kind: 'colony', card: undefined, inspectable: false});
     expect(colony?.eyebrowKey).eq('Colony effect');
 
+    // A subsystem of the board says its own name: «Mars Hydronetwork», never «game rule» — and there is nothing to open.
+    const hydro = buildEffectDecision(
+      or([leaf('a'), leaf('b')], {source: {kind: 'system', name: 'Mars Hydronetwork'}, mode: 'effect-choice'}), {handNames: HAND});
+    expect(hydro?.eyebrowKey).eq('Mars Hydronetwork');
+    expect(hydro?.source?.inspectable).eq(false);
+
     // The MODE outranks the source for the context chip.
     const attack = buildEffectDecision(
       or([leaf('a'), decline], cardContext('attack')), {handNames: HAND});

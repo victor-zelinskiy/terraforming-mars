@@ -197,6 +197,24 @@ describe('DeltaProjectExpansion', () => {
       expect(player.steel).eq(2);
     });
 
+    it('a reward asked on its own names the Hydronetwork and says what each choice gives', () => {
+      // (The section composes it before the press; a page reloaded over a spent batch asks it alone — «GAME RULE · Gain 2 steel», 2026-12-26.)
+      const asked = (from: number) => {
+        const [table, seat] = testGame(2, {deltaProjectExpansion: true});
+        seat.energy = from + 1;
+        seat.plants = 3;
+        playAllDeltaTrackTags(seat);
+        seat.deltaProjectData!.position = from;
+        DeltaProjectExpansion.advance(seat, 1);
+        runAllActions(table);
+        const input = cast(seat.popWaitingFor(), OrOptions);
+        expect(input.choiceContext?.source, 'the subsystem, by its name').to.deep.eq({kind: 'system', name: 'Mars Hydronetwork'});
+        return input.options.map((option) => (option as SelectOption).metadata?.effects?.map(({icon, amount, current, resulting, note}) => [icon, amount, current, resulting, note]));
+      };
+      expect(asked(0)).to.deep.eq([[['steel', 2, 0, 2, undefined]], [['plants', 2, 3, 5, undefined]]]);
+      expect(asked(1)).to.deep.eq([[['energy', 1, 0, 1, 'production']], [['heat', 1, 0, 1, 'production']]]);
+    });
+
     it('position 2: choose energy or heat production', () => {
       player.energy = 2;
       playAllDeltaTrackTags(player);
@@ -296,7 +314,7 @@ describe('DeltaProjectExpansion', () => {
       // The track is a BOARD SUBSYSTEM, so its prompts are sourced to the
       // system — never to the internal subsystem CARD, which the player is
       // not supposed to know exists (tests/i18n/hydronetworkNaming.spec.ts).
-      expect(selectCard.choiceContext?.source).deep.eq({kind: 'system'});
+      expect(selectCard.choiceContext?.source).deep.eq({kind: 'system', name: 'Mars Hydronetwork'});
       selectCard.cb([regolith]);
       runAllActions(game);
 
