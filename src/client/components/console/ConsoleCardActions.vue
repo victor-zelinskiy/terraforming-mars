@@ -113,10 +113,6 @@
              vertical stack — the one screen where the fleets looked different
              was the one screen whose whole point is «я попал туда же». -->
         <template #trailing>
-          <span v-if="contextPlayer !== undefined" class="con-cardactions__player" :class="'player_bg_color_' + contextPlayer.color">
-            <span class="con-cardactions__player-dot" aria-hidden="true"></span>
-            <span>{{ contextPlayer.name }}</span>
-          </span>
           <transition name="con-cardactions-swap">
             <span v-if="colonyStepHosted" key="fleets" class="con-cardactions__fleetberth"
                   data-colony-fleet-berth></span>
@@ -584,7 +580,6 @@ const props = defineProps({
    * player» flow). Drives the header's player chip; the current player's
    * own visit passes nothing and shows no name tag.
    */
-  contextPlayer: {type: Object as PropType<PlayerViewModel['thisPlayer']>, required: false, default: undefined},
   /**
    * A committed action of THIS workspace is minimized right now. The list is
    * still browsable — the player asked to see it and there is nothing secret
@@ -1907,11 +1902,13 @@ function onInspectSource(): void {
     return;
   }
   if (comp.party !== undefined) {
-    openConsoleCardZoom([partyEffectZoomEntry(comp.party)], 0, undefined, undefined, {
+    // (The hero slot wears the party's own key: asked for the card's name under an element nobody drew, the viewer rose from nowhere.)
+    const face = partyEffectZoomEntry(comp.party);
+    openConsoleCardZoom([face], 0, undefined, undefined, {
       contextLabel: 'Card actions',
       origin: slotZoomOrigin(
-        () => rootEl.value?.querySelector<HTMLElement>('.con-cardactions__pact'),
-        () => comp.cardName),
+        () => rootEl.value?.querySelector<HTMLElement>('[data-motion-surface="action-composer"]'),
+        () => face.name),
     });
     return;
   }

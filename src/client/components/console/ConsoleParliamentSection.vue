@@ -2889,7 +2889,7 @@ function handleEffectsIntent(intent: GamepadIntent): void {
     if (group === undefined) {
       return;
     }
-    const origin = () => effectsTileOf(group.key)?.querySelector<HTMLElement>('.con-cardactions__plate-seal, img') ?? null;
+    const origin = () => effectsTileOf(group.key)?.querySelector<HTMLElement>('img') ?? null;
     const law = group.resolutionAction !== undefined ? effectsInput.value.enacted : undefined;
     const party = group.party ?? group.resolutionParty;
     if (law !== undefined) {

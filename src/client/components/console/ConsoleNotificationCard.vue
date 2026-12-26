@@ -5,7 +5,7 @@
              'con-notif--' + notification.kind,
              'con-notif--sign-' + notification.sign,
              'con-notif--imp-' + notification.importance,
-             {'con-notif--prestige': prestige, 'con-notif--holding': notification.holdsFlow === true, 'con-notif--hold-active': holdActive, 'con-notif--banded': impactBand !== undefined},
+             {'con-notif--holding': notification.holdsFlow === true, 'con-notif--hold-active': holdActive, 'con-notif--banded': impactBand !== undefined},
            ]"
            :data-notif-id="notification.id"
            role="status"
@@ -28,8 +28,6 @@
     </header>
 
     <div class="con-notif__body">
-      <div v-if="metaLine !== undefined" class="con-notif__meta">{{ metaLine }}</div>
-
       <!-- ── THE HERO BAND — what changed FOR YOU: the card's largest numbers, the sign stated three ways (label +
            glyph + tone), losses first, the transfer arrow to whoever took it, gains after. One delta shares the
            label's line; several wrap under it. -->
@@ -216,14 +214,6 @@
         <span class="con-notif__skip-reason" v-i18n>{{ line.reason }}</span>
       </li>
     </ul>
-    <!-- THE PLAY WENT THROUGH THANKS TO A MODIFIER (TR49 class) — rides only a model the content policy kept it on. -->
-    <ul v-if="easedLines.length > 0" class="con-notif__skips con-notif__eased" data-notif-eased>
-      <li v-for="(line, i) in easedLines" :key="i" class="con-notif__skip">
-        <span class="con-notif__skip-tag con-notif__eased-tag" v-i18n>Requirement</span>
-        <span class="con-notif__skip-label">{{ easedLineText(line) }}</span>
-      </li>
-    </ul>
-
     <!-- THE PAD CONTRACT, in GLYPHS, on ONE row with the lifetime (TR59 decision 8): the detail first when the card
          has one — hold X, the ring around the glyph filling on the input's own clock (NOTIF_HOLD_MS), «→ where it
          leads»; then the close glyph. A visible toast overrides B wherever it shows (the shell consumes the press). -->
@@ -317,9 +307,7 @@ import {noticeOpensParliament, NOTIF_HOLD_MS, notifHoldState} from '@/client/con
 import {ViewerImpactMeta} from '@/client/components/notifications/notificationSemantics';
 import {causeLinesOf, NotificationCauseLine} from '@/client/components/notifications/notificationCauseView';
 import {BAND_PHRASE_LABEL, BandStatements, bandStatements, clusterSides, notificationGlyph, transferTaker} from '@/client/components/notifications/notificationBandView';
-import {LiveNotification, NotificationEasedLine, NotificationPillGroup, NotificationSkippedLine, NotificationVariant} from '@/client/components/notifications/notificationTypes';
-import {EASING_KEYS, lawName} from '@/client/console/requirementEasingText';
-import {partyNameKey} from '@/client/console/parliament/partyNames';
+import {LiveNotification, NotificationPillGroup, NotificationSkippedLine, NotificationVariant} from '@/client/components/notifications/notificationTypes';
 import {vI18n} from '@/client/directives/vDirectives';
 
 // The spoken UNIT of a band chip — the resource's NAME beside its icon, so the
@@ -384,9 +372,6 @@ const bandDense = computed((): boolean => {
   }
   return bandSays.value.losses.length + bandSays.value.gains.length === 1 && bandSays.value.phrases.length === 0 && taker.value === undefined;
 });
-const prestige = computed((): boolean => {
-  return props.notification.variant === 'milestone' || props.notification.variant === 'award';
-});
 const actorName = computed((): string => {
   const a = props.notification.actor;
   if (a === undefined) {
@@ -397,10 +382,6 @@ const actorName = computed((): string => {
 /** The kicker's card (PL-150) — only when the headline that would name it is NOT on screen (TR59: once). */
 const kickerCard = computed((): CardName | undefined => {
   return headlineVisible.value ? undefined : props.notification.typeLabelCard;
-});
-/** The requirement-eased lines (TR49 class) — two at most, like the skips. */
-const easedLines = computed((): ReadonlyArray<NotificationEasedLine> => {
-  return (props.notification.eased ?? []).slice(0, 2);
 });
 /** The skipped-effect lines — two at most: the card is a toast, the journal holds the rest. */
 const skippedLines = computed((): ReadonlyArray<NotificationSkippedLine> => {
@@ -549,12 +530,6 @@ const promptText = computed((): string => {
 const glyph = computed((): string => {
   return notificationGlyph(props.notification.variant);
 });
-const metaLine = computed((): string | undefined => {
-  if (props.notification.kind === 'important' && props.notification.typeLabelKey === 'New generation') {
-    return `${$t('Generation')} ${props.notification.generation}`;
-  }
-  return undefined;
-});
 const showProgress = computed((): boolean => {
   return !props.notification.persistent && props.notification.ttl > 0;
 });
@@ -604,17 +579,6 @@ const holdActive = computed((): boolean => {
 const holdMs = NOTIF_HOLD_MS;
 
 /** «Требования игнорируются · Новаторская разработка» / «±2 · Особая разработка» (+ «один розыгрыш»). */
-function easedLineText(line: NotificationEasedLine): string {
-  const what = line.kind === 'waive' ? translateText(EASING_KEYS.requirementIgnored) :
-    line.kind === 'ally' ? translateTextWithParams(EASING_KEYS.throughAlly, [line.via !== undefined ? translateText(partyNameKey(line.via)) : '']) :
-      `±${line.steps ?? 0}`;
-  // A LAW's waiver (RX36) is named by the law — never a card it is not.
-  const parts = [what, line.law !== undefined ? lawName(line.law) : translateText(line.source ?? '')];
-  if (line.oneShot) {
-    parts.push(translateText(EASING_KEYS.oneShot));
-  }
-  return parts.join(' · ');
-}
 /** «за 14 тайлов на Марсе» — the journal's own reading of a counted gain's basis (JournalChildRow.basisLabel). */
 function basisLabel(basis: {count: number, unitKey: string}): string {
   return translateTextWithParams('for ${0} ${1}', [String(basis.count), translateText(basis.unitKey)]);

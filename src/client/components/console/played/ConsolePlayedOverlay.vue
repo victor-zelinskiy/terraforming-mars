@@ -71,7 +71,6 @@
             <ConsolePlayedEventsPile v-else-if="st.key === 'events' && st.count > 0"
                                      :count="displayedEventsCount"
                                      :reserved="eventsPileReserved"
-                                     :focused="false"
                                      :out="eventsOut"
                                      :slotW="stacks.slotW" :cardH="stacks.slotH" />
             <!-- A PREPARED PLACE (PL-620) — the corporation before the choice, the events before the first: a dashed

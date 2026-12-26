@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="con-carry" :class="{'con-carry--embedded': embedded, 'con-carry--confirmed': confirmed, 'con-carry--tendermode': tenderMode !== undefined}"
+  <div ref="rootEl" class="con-carry" :class="{'con-carry--confirmed': confirmed, 'con-carry--tendermode': tenderMode !== undefined}"
        role="dialog" :aria-label="$t('Project legacy')" data-carry-stage :data-carry-tender-mode="tenderMode?.id">
     <div class="con-carry__shade" aria-hidden="true"></div>
     <!-- The certificates' flight layer (the start's own engine — `startDockMotion`; the start scene is not mounted here). -->
@@ -277,7 +277,6 @@ const props = defineProps({
   confirmed: {type: Boolean, default: false},
   submitting: {type: Boolean, default: false},
   error: {type: String, default: ''},
-  embedded: {type: Boolean, default: false},
   /** The «Тендеры» mode: how many of `limit` are seats an executed «Расширенное наследие» added (the manifest marks them). */
   tenderSeats: {type: Number, default: 0},
   /** The «Тендеры» mode: the viewer's played preludes of the finished mission («Продление программы» candidates). */

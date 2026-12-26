@@ -404,7 +404,6 @@ html.con-profile-tv {
        the SOLVED per-pose maxima against the zone list at 2160. */
     .con-strat__zone { --strat-medal: 4.2rem; --strat-num: 1.4rem; --strat-num2: 1.1rem; }
     .con-strat__zone--dense { --strat-medal: 3.5rem; }
-    .con-strat__zone--ultra { --strat-medal: 2.05rem; }
     .con-strat__zone--milestones.con-strat__zone--done { --strat-medal: 5.6rem; }
     .con-strat__zone--milestones.con-strat__zone--done .con-strat__gem { width: .92rem; height: .92rem; }
     .con-strat__zone--awards.con-strat__zone--done { --strat-medal: 4.9rem; --strat-num: 1.5rem; --strat-num2: 1.2rem; }
@@ -544,7 +543,6 @@ html.con-profile-tv {
         &__slot-body { gap: .45rem; padding: 1rem 1.2rem .8rem; }
         &__slot-label { font-size: 1.25rem; line-height: 1.15; }
         &__slot-meta { font-size: 0.95rem; }
-        &__slot-glyph { font-size: 2.1rem; }
         &__slot-reason { font-size: var(--con-t-floor); max-width: 100%; }
         &__slot-badge { top: .5rem; right: .55rem; min-width: 1.9rem; height: 1.9rem; font-size: 1.15rem; }
         &__slot-key { padding: .16rem .4rem; }
@@ -971,8 +969,6 @@ html.con-profile-tv {
            5/7.2/5 numeric columns + the 7.6 dial tail + gaps + padding.) */
         &__paychoice .hydro-reward { zoom: calc(1.3 * var(--con-ui-scale, 1)); }
         /* The decision strip at couch scale. */
-        &__plansteps-progress { font-size: var(--con-t-caption); }
-        &__plansteps-chip { font-size: var(--con-t-floor); padding: .35rem .7rem; }
         &__payline-price { font-size: 1.05rem; b { font-size: 1.25rem; } }
         &__payline-family { font-size: var(--con-t-secondary); }
         &__payline-mix { font-size: var(--con-t-secondary); b { font-size: 1.1rem; } }
@@ -1071,8 +1067,6 @@ html.con-profile-tv {
         &__fleetberth { width: 2.2rem; height: 2.2rem; }
         &__fleetship { width: 1.7rem; height: 1.7rem; }
         &__fleetship .colony-fleet-icon { width: 1.7rem; height: 1.7rem; }
-        &__fleetchip-count { font-size: var(--con-t-secondary); }
-        &__fleetchip-count .colony-fleet-icon { width: 1.6rem; height: 1.6rem; }
         .colony-fleet-pad { width: 2.2rem; height: 1.05rem; }
         /* Compact status rail — one line, couch-readable. FIXED height
            (content varies per mode/colony; a varying height jumped the grid).
@@ -1302,7 +1296,7 @@ html.con-profile-tv {
         &__summary-line--more { font-size: var(--con-t-floor); }
         &__chip { font-size: 0.95rem; }
         &__chip-icon { width: 1.2rem; height: 1.2rem; }
-        &__meta, &__result { font-size: var(--con-t-floor); }
+        &__result { font-size: var(--con-t-floor); }
         &__dim { font-size: var(--con-t-caption); }
         &__skip-tag { font-size: var(--con-t-floor); }
         &__skip-label, &__skip-reason { font-size: 0.92rem; }
@@ -2440,7 +2434,6 @@ html.con-profile-tv {
     .cm-launchc__kicker,
     .cm-type__desc,
     .cm-type__note,
-    .cm-type__warn,
     .cm-type__blocked { font-size: var(--con-t-floor); }
     .cm-launch__rule::before { font-size: var(--con-t-floor); }
     /* The on-screen keyboard's own lines (the keys themselves are 2.8rem caps). */
@@ -2763,8 +2756,6 @@ html.con-profile-tv {
     .con-start__startnote-kicker,
     .con-startdock__label,
     .con-stdp__note,
-    .con-tagpick__chip,
-    .con-tagpick__count,
     .con-task__lawseal-kind,
     .con-tchip,
     .con-tchip__status,

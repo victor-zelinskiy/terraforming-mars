@@ -74,11 +74,7 @@
          places, a steel cube per neutral delegate waiting for the party's
          next resolution. A party outside the vote states nothing — the dim
          ring is its state. -->
-    <!-- While the plaque is FOCUSED and its action cannot be taken, the foot
-         says the ONE reason instead of the state (the ring and the badge keep
-         saying the state) — the reason stands where the eye already is, and
-         the row never reserves an empty line for it. -->
-    <div v-if="state !== undefined" class="con-pseal__state" :class="['con-pseal__state--' + state.tone, {'con-pseal__state--reason': reason !== ''}]" :data-state-kind="state.kind">
+    <div v-if="state !== undefined" class="con-pseal__state" :class="'con-pseal__state--' + state.tone" :data-state-kind="state.kind">
       <!-- THE SUPPORT-AREA MODE (TR12 «САНКЦИИ») takes the same reserved row: a candidate reads what the press
            leaves in its area («3 → 0»), a refused one its ONE reason — the server's own row, nothing computed. -->
       <span v-if="pick !== undefined" class="con-pseal__pick" :class="{'con-pseal__pick--refused': !pick.available}"
@@ -86,12 +82,11 @@
         <template v-if="pick.available"><b>{{ pick.current }}</b><span class="con-pseal__pick-arrow" aria-hidden="true">→</span><b>{{ pick.resulting }}</b></template>
         <template v-else>{{ $t(pickRefusal) }}</template>
       </span>
-      <span v-if="pick === undefined && reason !== ''" class="con-pseal__reason" :class="'con-pseal__reason--' + reasonTone" data-pseal-reason>{{ reason }}</span>
       <!-- THE THRESHOLD PLACES are the PRINTED two, always in the flow; a place past the viewer's OWN threshold
            (a card lowered it — TR36 «Место в совете») is VOID: hidden, its room kept, so the law changing under a
            standing cube lights the place and moves nothing (the support sockets' own idiom). The count reads the
            viewer's threshold — «1/1», never «1/2» — beside a single live place. -->
-      <span v-if="pick === undefined && reason === '' && showPlaces && viewerColor !== undefined" class="con-pseal__places" :data-pseal-places="liveCount" :data-pseal-count="Math.min(state?.delegates ?? 0, liveCount) + '/' + liveCount" aria-hidden="true">
+      <span v-if="pick === undefined && showPlaces && viewerColor !== undefined" class="con-pseal__places" :data-pseal-places="liveCount" :data-pseal-count="Math.min(state?.delegates ?? 0, liveCount) + '/' + liveCount" aria-hidden="true">
         <span v-for="n in placesCount" :key="n" class="con-pseal__place"
               :class="{'con-pseal__place--on': n <= (state?.delegates ?? 0) && n <= liveCount, 'con-pseal__place--void': n > liveCount, 'con-pseal__place--ally': state?.ring === 'allied' && n <= liveCount}"
               :data-pseal-place="n" :data-pseal-place-void="n > liveCount ? '' : undefined">
@@ -100,12 +95,10 @@
         <!-- THE BORROWED RING (TR62): both arcs lit in the PARTNER's accent, the link at the seam — the effect and the
              cards are the viewer's through the other party, never by cubes of their own and never by the crown. -->
         <span v-if="state?.ring === 'allied'" class="con-pseal__ring-link" data-pseal-ring-link aria-hidden="true"></span>
-        <!-- «Зал» v7: the MEDALLION sizes read the places alone (the digits are the dossier's). -->
-        <span v-if="size !== 'row' && size !== 'ruler'" class="con-pseal__places-count">{{ Math.min(state?.delegates ?? 0, liveCount) }}/{{ liveCount }}</span>
       </span>
       <!-- The held WORD enters as a phrase when it ARRIVES on a standing tile (a one-shot on its own node — the node is keyed on
            its text; a tile mounted already holding plays nothing): the moment the effect becomes the viewer's is read, not blinked. -->
-      <span v-if="pick === undefined && reason === '' && stateText !== ''" :key="stateText" class="con-pseal__state-text" :class="{'con-pseal__state-text--held': state?.held === true && heldAtMount === false}">{{ stateText }}</span>
+      <span v-if="pick === undefined && stateText !== ''" :key="stateText" class="con-pseal__state-text" :class="{'con-pseal__state-text--held': state?.held === true && heldAtMount === false}">{{ stateText }}</span>
       <!-- POPULAR SUPPORT — three places, ALWAYS reserved (v3 В3): a socket that appears when the first
            cube lands would make the arrival its own layout jump. Empty sockets read as empty sockets; the
            landing socket answers ONCE, on contact (`--landed`, the director adds it at the touchdown).
@@ -226,9 +219,6 @@ const props = defineProps({
   focused: {type: Boolean, default: false},
   /** ONE translated context line under the name (the `aside` size) — undefined draws none. */
   note: {type: String as PropType<string | undefined>, default: undefined},
-  /** The ONE translated reason the party's action cannot be taken right now (the focused tile's foot); '' draws the state. */
-  reason: {type: String, default: ''},
-  reasonTone: {type: String as PropType<'dim' | 'warn'>, default: 'dim'},
   /**
    * This tile WEARS the ruler's state: it is the ruling party's, so its state row says «правит» instead
    * of an access counter (v4 §2.5) and its EMPTY support sockets are void (they could never fill). During

@@ -47,7 +47,6 @@ const PlaqueStub = defineComponent({
     pick: Object,
     supportOutgoing: Number,
     supportCounted: Number,
-    reason: String,
   },
   render: () => h('i', {class: 'plaque-stub'}),
 });
@@ -145,7 +144,7 @@ describe('ConsoleParliamentParties — the parties tier', () => {
     expect(plaques.map((p) => p.props('support'))).to.deep.eq(REDUX_PARTIES.map((p) => (p === PartyName.REDS ? 2 : 0)));
     expect(plaques.every((p) => p.props('formula') === false), 'the overview prints no formula').to.eq(true);
     expect(plaques.every((p) => p.props('rulesByCard') === false), 'generation 1: the Greens rule by the starting rule').to.eq(true);
-    expect(plaques.every((p) => p.props('viewerColor') === RED && p.props('reason') === '' && p.props('roll') === '')).to.eq(true);
+    expect(plaques.every((p) => p.props('viewerColor') === RED && p.props('roll') === '')).to.eq(true);
     expect(plaques.every((p) => p.props('pick') === undefined && p.props('supportOutgoing') === 0 && p.props('supportCounted') === 0)).to.eq(true);
   });
 

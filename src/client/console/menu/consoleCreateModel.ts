@@ -314,8 +314,6 @@ export type ParticipantTypeOption = {
   noteKey: string | undefined,
   enabled: boolean,
   disabledReasonKey: string | undefined,
-  /** Amber pre-warning (seating the bot will shrink the roster). */
-  warnKey: string | undefined,
 };
 
 export function participantTypeOptions(): ReadonlyArray<ParticipantTypeOption> {
@@ -329,7 +327,6 @@ export function participantTypeOptions(): ReadonlyArray<ParticipantTypeOption> {
       noteKey: 'Invites are coming later — for now, enter the name manually.',
       enabled: humanReason === undefined,
       disabledReasonKey: humanReason,
-      warnKey: undefined,
     },
     {
       id: 'bot',
@@ -341,7 +338,6 @@ export function participantTypeOptions(): ReadonlyArray<ParticipantTypeOption> {
         undefined,
       enabled: !botAlready,
       disabledReasonKey: botAlready ? 'Only one MarsBot per party' : undefined,
-      warnKey: undefined,
     },
   ];
 }

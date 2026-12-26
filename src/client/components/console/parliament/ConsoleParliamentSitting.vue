@@ -1,6 +1,6 @@
 <template>
   <div class="con-sit"
-       :class="{'con-sit--field': field, 'con-sit--embedded': embedded}"
+       :class="{'con-sit--field': field}"
        :data-sit-stage="stage"
        :data-sit-step="position.rewardStep"
        :data-sit-mode="mode"
@@ -359,8 +359,6 @@ const props = defineProps({
   drawSource: {type: Object as PropType<CardDrawRevealSource | undefined>, default: undefined},
   /** …and that card's live model. */
   drawHero: {type: Object as PropType<CardModel | undefined>, default: undefined},
-  /** Hosted inside another surface's zone (nothing of the chassis to strip — the sitting never titles itself). */
-  embedded: {type: Boolean, default: false},
   /** `live` — the phase in progress; `review` — a finished sitting re-read (the protocol, later). */
   mode: {type: String as PropType<'live' | 'review'>, default: 'live'},
 });
