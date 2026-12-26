@@ -391,6 +391,11 @@ html.con-profile-tv .mb-glyph--priced > .mb-glyph__multi { letter-spacing: -.06e
     .mb-glyph .tag-count { transform: scale(1); margin: 0; }
     .mb-ico { width: 24px; height: 24px; }
     .mb-ico + .mb-glyph__multi { right: -3px; bottom: -5px; padding: 0 2px; font-size: 11px; }
+    /* THE COUCH READS A CELL'S FIGURE AT ITS FLOOR (16 px here, 32 of 4K): the board's own screen gives a cell 67 px, so the
+       badge stands on the icon's corner and runs into the free side of the cell, and a price keeps its line under the mark
+       (the screen census, 2026-12-26, `text/tiny`: «×2» at 22, «−5» at 24). */
+    html.con-profile-tv & .mb-glyph__multi { font-size: 16px; }
+    html.con-profile-tv & .mb-ico + .mb-glyph__multi { right: -14px; bottom: -4px; }
     .mb-track__pos { flex-basis: 60px; font-size: 19px; }
     .mb-track__pos-max { font-size: 13px; }
 }
