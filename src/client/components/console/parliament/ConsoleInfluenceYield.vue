@@ -531,10 +531,13 @@ function suffixText(group: Group): string {
   }
   return (yieldTakesAway(group.effect) ? '−' : '+') + suffix.delta;
 }
-/** The row's payout would not land (a forfeit) — neither would what the win adds: struck, as on the plate. */
+/**
+ * The row's payout would not land (a forfeit) — neither would what the win adds: struck, as on the plate. A LEVEL already reached is no forfeit:
+ * a hand of eight under Joint Research draws nothing now, and the card the win adds comes («+1 если победите» stood struck beside it).
+ */
 function suffixLost(group: Group): boolean {
   const y = group.readings[0];
-  return y !== undefined && y.skipped !== undefined;
+  return y !== undefined && y.skipped !== undefined && !levelYieldIsNone(y);
 }
 /** The suffix's one-phrase explanation (the premium tooltip; a step-less forecast explains nothing more than it says). */
 function suffixHint(suffix: WinSuffix): string | undefined {
