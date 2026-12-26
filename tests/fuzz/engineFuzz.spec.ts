@@ -25,7 +25,14 @@ import {testGame} from '../TestGame';
 import {runAllActions} from '../TestingUtils';
 import {createMarsSelectSpace} from '../../src/server/boards/marsSelectSpaceHelper';
 import {LakefrontResorts} from '../../src/server/cards/turmoil/LakefrontResorts';
+import {CardResource} from '../../src/common/CardResource';
+import {AddResourcesToCard} from '../../src/server/deferredActions/AddResourcesToCard';
+import {AsteroidRights} from '../../src/server/cards/promo/AsteroidRights';
+import {MainBeltAsteroids} from '../../src/server/cards/prelude2/MainBeltAsteroids';
+import {SelectCard} from '../../src/server/inputs/SelectCard';
+import {ICard} from '../../src/server/cards/ICard';
 import {CellIsPaid, cellPreviewOf} from './cellIsPaid';
+import {PickIsPaid} from './pickIsPaid';
 import {previewsOf} from './chipsArePaid';
 import {rewardPageReading} from './shownIsPaid';
 
@@ -108,7 +115,7 @@ function summary(report: FuzzReport): string {
     `reads of the pages: ${Object.values(report.reads).reduce((total, count) => total + count, 0)} — ${Object.entries(report.reads).map(([route, count]) => `${route} ${count}`).join(' · ') || '—'}`,
     `reward pages read while a sitting paid: ${report.shown.looks}, numbers of them held to what was paid: ${report.shown.compared}`,
     `plays and actions whose chips were read: ${report.chips.looks}, held to what the card paid: ${report.chips.compared}, answers of the table held to theirs: ${report.chips.reactions}`,
-    `tiles whose cell's dossier was held to what the tile paid: ${report.cells}`,
+    `tiles whose cell's dossier was held to what the tile paid: ${report.cells}, picked cards held to their picker's word: ${report.picks}`,
     `whole views built: ${report.views} of ${report.steps} · saves: ${report.reload.saved}, the game moved on from ${report.reload.moved}, loaded and judged ${report.reload.judged} · saves a restart comes back to, loaded: ${report.reload.rolledBack}`,
     ...FUZZ_AXES.map((axis) => {
       const {of, covered, missing, outside} = coverageOf(report.coverage.played)[axis];
@@ -360,6 +367,33 @@ describe('engineFuzz — random legal games on the real engine', () => {
       expect(player.production.megacredits, 'Lakefront Resorts answered the ocean').to.eq(1);
       expect(judge.judge(game).map((finding) => finding.what)).to.deep.eq([]);
       expect(judge.compared, 'the greenery was held to its dossier').to.eq(1);
+    });
+
+    it('P-pick — a picker that says of a candidate what the pick does not pay', () => {
+      // (Two asteroid holders, an asteroid to place: Main Belt Asteroids answers one landing HERE with a titanium, and the picker says it on that card alone.)
+      const pick = (card: 'Main Belt Asteroids' | 'Asteroid Rights', lie?: (select: SelectCard<ICard>) => void) => {
+        const [game, player] = testGame(2);
+        player.playedCards.push(new MainBeltAsteroids(), new AsteroidRights());
+        const judge = new PickIsPaid();
+        game.events.beginAction(player, {kind: 'system'}, {category: 'card-play'});
+        game.defer(new AddResourcesToCard(player, CardResource.ASTEROID, {count: 1, autoSelect: false}));
+        runAllActions(game);
+        const select = player.getWaitingFor() as SelectCard<ICard>;
+        lie?.(select);
+        judge.look(player, {type: 'card', cards: [card as never]});
+        player.process({type: 'card', cards: [card as never]});
+        runAllActions(game);
+        game.events.endScope();
+        return {findings: judge.judge(game).map((finding) => finding.parts), compared: judge.compared, told: judge.told.size, titanium: player.titanium};
+      };
+      expect(pick('Main Belt Asteroids')).to.deep.eq({findings: [], compared: 1, told: 1, titanium: 1});
+      expect(pick('Asteroid Rights')).to.deep.eq({findings: [], compared: 1, told: 0, titanium: 0});
+      expect(pick('Asteroid Rights', (select) => {
+        select.resourceGainPrompt!.extraByCard = {'Asteroid Rights': select.resourceGainPrompt!.extraByCard!['Main Belt Asteroids']} as never;
+      }).findings, 'a titanium nobody pays').to.deep.eq([['Asteroid Rights', 'stock:titanium']]);
+      expect(pick('Main Belt Asteroids', (select) => {
+        select.resourceGainPrompt!.amount = 2;
+      }).findings, 'two units said, one landed').to.deep.eq([['Main Belt Asteroids', 'units']]);
     });
 
     it('I2 — a question nobody can answer (the judge of the engine, then the generator over the wire model)', () => {
@@ -790,6 +824,8 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *  · 2081220855 (#454) — no defect of the game: Lava Flows on Hellas, and the ocean its cell prints opened the judge's count again
    *    behind the card's own tile. The cut stays where the rule puts it;
    *  · 2081221057 (#460) — Special Permit's four plants over a MarsBot corporation card that held fewer, held by a game too.
+   *  · 2081311179 (#505) — no defect of the game: an asteroid of the cell, put on Main Belt Asteroids by the player's own pick of two
+   *    holders, and the titanium that card answers with. The picker had said it; the cell cannot. The picker's word has a judge now (`P-pick`).
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -801,7 +837,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
   }
   for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
     2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950,
-    2082001007, 2082030288, 2081210050, 2081220855, 2081221057, 2081200897, 2081250846]) {
+    2082001007, 2082030288, 2081210050, 2081220855, 2081221057, 2081200897, 2081250846, 2081311179]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');
