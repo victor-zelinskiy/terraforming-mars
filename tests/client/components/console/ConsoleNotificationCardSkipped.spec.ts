@@ -2,6 +2,9 @@ import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import ConsoleNotificationCard from '@/client/components/console/ConsoleNotificationCard.vue';
+import {LogMessage} from '@/common/logs/LogMessage';
+import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
+import {LogMessageType} from '@/common/logs/LogMessageType';
 import {LiveNotification, NOTIFICATION_PRIORITY, NOTIFICATION_TTL} from '@/client/components/notifications/notificationTypes';
 
 /**
@@ -39,6 +42,19 @@ describe('ConsoleNotificationCard — the «Пропущено» line', () => {
     const w = mountCard(card([lost, lost, lost]));
     expect(w.findAll('.con-notif__skip')).has.lengthOf(2);
     expect(w.find('.con-notif__skip .con-notif__dot').classes()).to.include('player_bg_color_blue');
+  });
+
+  it('THE HEAD IS NOT SAID AGAIN: a law\'s notice whose own line names it has no source line under «Enacted resolution» — another head keeps it', () => {
+    const law = (typeLabelKey: string): LiveNotification => ({
+      ...card(undefined), variant: 'passive-effect', typeLabelKey, effectSource: {kind: 'resolution', resolution: 'RDX_GREENS_1'},
+      header: new LogMessage(LogMessageType.DEFAULT, '${0} now binds you: your terraform rating is the highest (${1})', [
+        {type: LogMessageDataType.RESOLUTION, value: 'RDX_GREENS_1'}, {type: LogMessageDataType.STRING, value: '28'},
+      ]),
+    });
+    const veto = mountCard(law('Enacted resolution'));
+    expect(veto.find('.con-notif__source').exists()).is.false;
+    expect(veto.find('.con-notif__lawline').text(), 'the law\'s own line says it all').to.contain('now binds you');
+    expect(mountCard(law('Effect triggered')).find('.con-notif__source').text()).eq('Enacted resolution');
   });
 
   it('no skip → no block', () => {
