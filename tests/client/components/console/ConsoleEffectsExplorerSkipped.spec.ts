@@ -24,16 +24,20 @@ function fact(over: Partial<EffectForecastFact>): EffectForecastFact {
   } as EffectForecastFact;
 }
 
-function dossier(of: EffectForecastFact) {
+function dossier(of: EffectForecastFact, ...others: ReadonlyArray<EffectForecastFact>) {
   const w = mount(ConsoleEffectsExplorer, {
     global: globalConfig.global,
-    props: {cards: [], color: 'blue', mode: 'forecast', forecast: {...emptyEffectForecast(10), facts: [of]}, players: [{color: 'blue', name: 'Blue', tableau: []}]},
+    props: {cards: [], color: 'blue', mode: 'forecast', forecast: {...emptyEffectForecast(10), facts: [of, ...others]}, players: [{color: 'blue', name: 'Blue', tableau: []}, {color: 'red', name: 'Red', tableau: []}]},
   });
   const questions = w.find('.con-efx__detail [data-forecast-questions]');
   return {
     title: questions.find('.con-efx__fq-title').text(),
     asked: questions.findAll('.con-efx__fq-label').map((label) => label.text()),
     notes: questions.findAll('.con-efx__fq-note').map((note) => note.text()),
+    answers: questions.findAll('.con-efx__fq-text').map((text) => text.text()),
+    promised: w.findAll('[data-chip-pool]').map((chip) => chip.attributes('data-chip-pool')),
+    chips: w.findAll('.action-effect-chip').length,
+    filters: w.find('.con-efx__filters').exists(),
   };
 }
 const t = (keys: ReadonlyArray<string>): Array<string> => keys.map((key) => translateText(key));
@@ -55,6 +59,26 @@ describe('ConsoleEffectsExplorer — the dossier of an effect that will not come
     expect(read.title).to.eq(translateText('What will happen'));
     expect(read.asked).to.deep.eq(t(['What', 'Why', 'Condition', 'To whom', 'When']));
     expect(read.notes, 'no «·» between two sentences to hang at a line\'s end').to.deep.eq(t(['Beyond its own effect', NOTE]));
+  });
+
+  // The gallery of the presses, 2026-12-26: three things the dossier said twice, of the wrong seat, or for nothing.
+  it('a sum nobody described is said once: the answer is not its own note', () => {
+    const read = dossier(fact({certainty: 'unknown', effects: [], note: 'Not calculated', condition: undefined}));
+    expect(read.answers.filter((said) => said === translateText('Not calculated'))).to.have.length(1);
+    expect(read.notes).to.deep.eq([]);
+  });
+
+  it('a RIVAL\'s figures promise nothing of the viewer\'s pools — the viewer\'s own do', () => {
+    const gain = {direction: 'gain', icon: 'megacredits', amount: 4, current: 20, resulting: 24} as const;
+    const rival = dossier(fact({certainty: 'exact', effects: [gain], recipient: {kind: 'player', color: 'red'} as EffectForecastFact['recipient']}));
+    expect(rival.chips, 'the premise: it is drawn').to.be.greaterThan(1);
+    expect(rival.promised).to.deep.eq([]);
+    expect(dossier(fact({certainty: 'exact', effects: [gain]})).promised, 'CONTROL').to.include('stock/megacredits');
+  });
+
+  it('a filter with one group to choose is not drawn — with two it is', () => {
+    expect(dossier(fact({})).filters).to.eq(false);
+    expect(dossier(fact({}), fact({id: 'second', certainty: 'exact'})).filters).to.eq(true);
   });
 });
 
