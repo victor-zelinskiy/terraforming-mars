@@ -204,15 +204,20 @@ describe('THE PLANET FINISHED IN THE ANSWER THAT ENDS THE GENERATION — the two
     presentedAt?: number,
     /** When each of the field's two lines was filed. */
     filedAt: Record<string, number>,
+    /** The verbs the bar offered while the planet showed — the pad is the scene's then, and a verb of the screen under it is a promise nobody keeps. */
+    offered: Array<string>,
     /** The generation scene's phases, in order ('' — idle). */
     generation: Array<string>,
   };
   async function watch(live: ConsoleBottle, from: number): Promise<Timeline> {
-    const line: Timeline = {filedAt: {}, generation: [generationPhase(live)]};
+    const line: Timeline = {filedAt: {}, offered: [], generation: [generationPhase(live)]};
     while (live.clock.now() - from < WATCH_MS) {
       await live.advance(100);
       const at = live.clock.now() - from;
       const tf = terraformed();
+      if (tf !== undefined && tf.phase !== 'idle' && tf.phase !== 'armed') {
+        line.offered.push(...live.offered().map((verb) => verb.label).filter((label) => !line.offered.includes(label)));
+      }
       const generation = generationPhase(live);
       if (line.generation[line.generation.length - 1] !== generation) {
         line.generation.push(generation);
@@ -298,6 +303,8 @@ describe('THE PLANET FINISHED IN THE ANSWER THAT ENDS THE GENERATION — the two
     const said = `timeline ${JSON.stringify(line)} · ${told(live)}`;
     expect(line.generation, `the premise: the generation scene never stands · ${said}`).to.deep.equal(['']);
     expect(theField(live), `no bound, no ceiling · ${said}`).to.deep.equal({overdue: [], armedQuiet: false});
+    // (Autopilot 51904951597, game 305011: «Выбрать» lit over a colony, pressed three times into the planet's scene.)
+    expect(line.offered, `the bar offers nothing while the pad is the scene's · ${said}`).to.deep.equal([]);
     expect(line.showAt !== undefined && line.showAt < GATE_BOUND_MS, `the planet shows (${line.showAt} ms) · ${said}`).to.equal(true);
     expect({ended: terraformed()?.lastEnd, scenes: terraformed()?.nonce}, `one scene, ended by its own phrase · ${said}`).to.deep.equal({ended: 'concluded', scenes: 1});
     expect(server.seatTruth(viewer).phase, 'the generation goes on').to.equal('action');

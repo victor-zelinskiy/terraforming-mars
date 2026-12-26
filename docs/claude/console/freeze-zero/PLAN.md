@@ -3111,7 +3111,13 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   5. *A sitting that has paid before a door nobody opens* (display truth, the seven `held/…` lies of three games in the bottle; two of the
      three replayed, the sitting owed and unopened in both): the rows waited for the walk for as long as the player looked at the board, the wheel, the played cards. Ten quiet seconds, then the rail tells the truth.
   6. *The bottle's reader* took a reactor's warm face, unpainted by a style sheet the bottle has not, for a shown one.
-  Open: a «Select» on the colonies' grid that moved nothing three times (game 305011, bottle, once); `promise/stock/plants` of 305002;
+  7. *A verb lit under a scene that owns the pad* (game 305011, «Select» on the colonies' grid pressed three times): «Mars terraformed» had
+     risen over the grid, and the bar kept the grid's verbs as the interface came back. It says the beat, as in the other scenes
+     (`commandBarController`, held by `barBeatStatusGuard` and `replayTerraformedUnderRise.bottle`).
+  8. *A band of a card lifted as the card* (the questions' gallery 51883031974, question 74): on the start shelf Recyclon's title strip, under
+     the corporation a Merger had just brought, was taken for a place, and the card moved to the top slot in that very moment. A band is no
+     face (`onlyABandShows`). The question was stood in the bottle off the atlas itself: `bottleServer().bootQuestion(seed, step)`.
+  Open: `promise/stock/plants` of 305002;
   `held/megacredits` 307 over an applied 317 for six seconds inside the sitting (game 305004, the player's run);
   a cursor on a card of the draft that is still fading in (shadow, three times).
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million

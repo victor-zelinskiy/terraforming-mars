@@ -53,6 +53,7 @@ import {PARLIAMENT_DRAW_ZONE} from '@/client/console/parliament/parliamentDraw';
 import {COLONY_LEDGER_STAGE, colonyBonusPayoutArmed} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
+import {terraformedSceneUp} from '@/client/console/terraformedScene/terraformedScene';
 import {layerRung, noteBarRung} from '@/client/console/servingOwnerMeasure';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {placementFlowState} from '@/client/console/tilePlacement/placementFlow';
@@ -617,6 +618,13 @@ export function createCommandBarController(shell: CommandBarPort) {
     // its module's hold on the same predicate, so the status is never one with nothing behind it. The trade-reward
     // gate is PHASE-aware: it frees the pad for the reveal take and for a Pluto discard between bonus draws.
     if (isTradeFleetActive() || isColonyTradeInputLocked() || isHydroMarkerActive() || isBoardCardBonusActive() || isPatentSaleActive() || shell.tilePlacementHolds || isDeckDrawActive()) {
+      noteBarRung('cinematic');
+      return [...BEAT_STATUS];
+    }
+    // «МАРС ТЕРРАФОРМИРОВАН» owns the pad from its camera to the interface's return — a press skips it, unsaid on purpose. The grid it had
+    // risen over kept its verbs lit as the interface came back: «Выбрать» on a colony, pressed three times into the scene (Autopilot
+    // 51904951597, game 305011).
+    if (terraformedSceneUp()) {
       noteBarRung('cinematic');
       return [...BEAT_STATUS];
     }

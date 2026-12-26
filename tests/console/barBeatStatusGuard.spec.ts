@@ -62,6 +62,7 @@ describe('the bar of a standing screen is never empty — a beat is said, and on
   it('every branch that says the beat hands out a COPY of the one status (never a cell of its own)', () => {
     expect(conditionsOf('return [...BEAT_STATUS];')).to.deep.equal([
       'isTradeFleetActive() || isColonyTradeInputLocked() || isHydroMarkerActive() || isBoardCardBonusActive() || isPatentSaleActive() || shell.tilePlacementHolds || isDeckDrawActive()',
+      'terraformedSceneUp()',
       'shell.playedHeroHolds && shell.placementStagedBar === undefined',
       'govScaleFocusState.holding || govScaleFocusState.closing',
     ]);
@@ -73,6 +74,7 @@ describe('the bar of a standing screen is never empty — a beat is said, and on
       {flag: 'isHydroMarkerActive', hold: 'hydro-marker', module: ['client', 'console', 'hydroMarker', 'consoleHydroMarker.ts']},
       {flag: 'isBoardCardBonusActive', hold: 'board-card-bonus', module: ['client', 'console', 'boardCardBonus', 'consoleBoardCardBonus.ts']},
       {flag: 'isDeckDrawActive', hold: 'deck-draw', module: ['client', 'console', 'deckDraw', 'consoleDeckDraw.ts']},
+      {flag: 'terraformedSceneUp', hold: 'terraformed-scene', module: ['client', 'console', 'terraformedScene', 'terraformedScene.ts']},
     ];
     for (const pair of SAME_FUNCTION) {
       it(`${pair.flag}() IS the supplier of the hold «${pair.hold}»`, () => {
