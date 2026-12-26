@@ -21,12 +21,10 @@ type StubResponse = {
 describe('fetchPreview', () => {
   const realFetch = globalThis.fetch;
   let jsonCalls = 0;
-  let lastInit: unknown;
 
   function stub(response: StubResponse | Error): void {
     jsonCalls = 0;
-    (globalThis as {fetch: unknown}).fetch = (_url: string, init?: unknown) => {
-      lastInit = init;
+    (globalThis as {fetch: unknown}).fetch = () => {
       return response instanceof Error ? Promise.reject(response) : Promise.resolve(response);
     };
   }
@@ -71,11 +69,21 @@ describe('fetchPreview', () => {
     expect(await fetchPreview('/api/action-preview')).is.undefined;
   });
 
-  it('passes the init through (the action store aborts stale requests)', async () => {
-    stub(answer(200, {}));
+  it('an abort of the caller\'s ends the request, and it is not asked again (the action store aborts stale requests)', async () => {
+    // (The request carries a signal of its own — a silence is cut too — and the caller's abort reaches it.)
+    let asked = 0;
+    let onTheWire: AbortSignal | undefined;
+    (globalThis as {fetch: unknown}).fetch = (_url: string, init: {signal: AbortSignal}) => new Promise((_, reject) => {
+      asked++;
+      onTheWire = init.signal;
+      init.signal.addEventListener('abort', () => reject(new Error('aborted')));
+    });
     const controller = new AbortController();
-    await fetchPreview('/api/action-preview', {signal: controller.signal});
-    expect((lastInit as {signal?: unknown}).signal).eq(controller.signal);
+    const preview = fetchPreview('/api/action-preview', {signal: controller.signal});
+    expect(onTheWire?.aborted).eq(false);
+    controller.abort();
+    expect(await preview).is.undefined;
+    expect({aborted: onTheWire?.aborted, asked}).deep.eq({aborted: true, asked: 1});
   });
 
   it('degrades where there is no fetch at all (JSDOM / a headless host)', async () => {
