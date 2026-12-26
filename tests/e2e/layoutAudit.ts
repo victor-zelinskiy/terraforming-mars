@@ -437,8 +437,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       if (c.shut === true) {
         tight = [0, 0];
       }
+      // (WHAT NO SCROLL BRINGS BACK IS CUT: a run past the edge a list has no way left towards — over the top of a panel that stands at its
+      //  top. The first line of an overflowing dossier was pulled there by a negative margin, and every read called it scrollable, 2026-12-26.)
       if (c.scrollsX || c.scrollsY) {
-        scrollable = true;
+        const past = [c.box[0] - left, c.box[1] - top, right - (c.box[0] + c.box[2]), bottom - (c.box[1] + c.box[3])];
+        scrollable = scrollable || !past.some((px, side) => px > 2 && c.room[side] <= 1);
       }
       if (c.own !== undefined && (tight === undefined || c.own[0] * c.own[1] < tight[0] * tight[1])) {
         tight = c.own;
