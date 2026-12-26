@@ -1051,7 +1051,8 @@ function sectionStyle(section: PlayedTargetSection, owner: PlayedTargetOwner): R
   // A board's band takes its OWN rows (`ownerRows` — the height shared by need), every other layout the grid's.
   const rows = sizing.value.ownerRows?.[owner.id] ?? sizing.value.rows;
   const cols = Math.max(1, Math.ceil(section.candidates.length / Math.max(1, rows)));
-  const cardW = cardWidthPx.value;
+  // (The proxy alone is no card's width — `playedTargetSelfBox`: a span of the solved card held a plate a hundred pixels wider than itself.)
+  const cardW = section.self ? Math.max(selfBox.value.w, hasCardCandidates.value ? cardWidthPx.value : 0) : cardWidthPx.value;
   // CEIL plus a pixel of slack: the cards row wraps at exactly this
   // width, so a half-pixel of rounding the other way would push the last
   // card of a span onto a second line — the very stack this span exists
