@@ -18,7 +18,20 @@ export function walkMemory(): WalkMemory {
   return {stood: new Set(), pressed: new Map()};
 }
 
-function sceneOf(page: Page): Promise<Scene> {
+/** The scene now — or the next page's, where the last press left this one (a map's way to its mission, a menu's to a room). */
+async function sceneOf(page: Page): Promise<Scene> {
+  try {
+    return await readScene(page);
+  } catch (error) {
+    if (!/Execution context was destroyed|navigation/i.test(String(error))) {
+      throw error;
+    }
+    await page.waitForLoadState('load', {timeout: 30_000});
+    return readScene(page);
+  }
+}
+
+function readScene(page: Page): Promise<Scene> {
   return page.evaluate(() => {
     const word = (selector: string): string => (document.querySelector(selector)?.textContent ?? '').replace(/[\d\s]+/g, ' ').trim();
     const drawn = (el: Element): boolean => {
