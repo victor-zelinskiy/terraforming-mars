@@ -2,6 +2,7 @@
   <div class="con-colfocus"
        ref="rootEl"
        data-forecast-host
+       :data-chip-receipt="pinnedConfig !== undefined ? '' : undefined"
        :class="['con-colfocus--' + presentMode, {
          'con-colfocus--resolving': resolving,
          'con-colfocus--gliding': trackGliding,
