@@ -89,7 +89,7 @@ const AGENDA_ANSWER_STORY = declareStory('token:agenda-answer', {
 export {RATING_RAIL_KEY};
 
 /** THE REASONS a stage ends with holds still standing — every release names one (the trail reads it). */
-export type RewardReleaseReason = 'board' | 'close' | 'collapse' | 'unmount' | 'stage-settled' | 'ceiling' | 'new-sitting' | 'reset' | 'no-glide' | 'unmeasurable-step' | 'stage-finished' | 'landed' | 're-seed' | 'elsewhere';
+export type RewardReleaseReason = 'board' | 'close' | 'collapse' | 'unmount' | 'stage-settled' | 'ceiling' | 'new-sitting' | 'reset' | 'no-glide' | 'unmeasurable-step' | 'stage-finished' | 'landed' | 're-seed' | 'elsewhere' | 'waited';
 
 export type RewardBeatKey = string;
 
