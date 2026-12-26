@@ -98,8 +98,9 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {isColonyTrackRecord} from './colonyTrackModel';
 import {isTileRemovalRecord} from './tileRemovalModel';
 import {
-  boardCovered, boardCoverTerms, isRemotePlacementActive, registerRemoteBoardWaitKeeper, remoteLandingOnBoard, remoteLandingOwed,
+  boardCovered, boardCoverTerms, isRemotePlacementActive, remoteLandingOnBoard, remoteLandingOwed,
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {registerRemoteBoardWaitKeeper} from '@/client/console/tilePlacement/remoteBoardWaitKeeper';
 import {consoleParliamentUi} from './consoleParliamentFlow';
 import {holdColonyTracks, releaseColonyTracks, requestColonyTrackWave} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';

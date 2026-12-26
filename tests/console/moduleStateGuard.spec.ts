@@ -53,6 +53,9 @@ const PAGE_LIFETIME_MODULES: Readonly<Record<string, string>> = {
 
 /** One name of a module that is the page's: file → name → why. */
 const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'src/client/console/tilePlacement/remoteBoardWaitKeeper.ts': {
+    keeper: 'who the sitting\'s module is, registered once as it loads; what it answers is the sitting\'s own state',
+  },
   'src/client/console/resourceTransfer/consoleResourceTransfer.ts': {
     answerHosts: 'filled at import: the two modules that promise the table\'s answers register how they give one up (`registerAnswerHost`) — what they hold is theirs to reset',
   },
