@@ -71,6 +71,23 @@ const COLUMN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width:
   <div class="con-col" style="overflow-x: auto"><div class="con-p con-listed" style="width: 320px">в листаемом ряду</div></div>
 </body></html>`;
 
+/**
+ * …AND OF A PLATE PINNED TO A CARD: a line of words placed over a card and wider than it hangs over its edge. Not: the same line where the card
+ * has the room, a small mark on the card's corner, a tab that stands across the whole edge of a card it was centred on.
+ */
+const PINNED = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
+  <style>.con-card { position: relative; width: 240px; height: 300px; margin: 30px; padding: 10px; background: #124; display: inline-block; vertical-align: top }
+    .con-tag { position: absolute; left: 10px; top: 10px; padding: 2px 8px; white-space: nowrap; box-shadow: inset 0 0 0 1px #a8f; color: #fff }</style>
+  <div class="con-card"><div class="con-tag con-wide">СЛУЧАЙНЫЕ ДОСТИЖЕНИЯ</div></div>
+  <div class="con-card"><div class="con-tag con-fits">КЛЕТКИ</div><div class="con-tag con-mark" style="left: auto; right: -30px; width: 44px">×2</div></div>
+</body></html>`;
+
+test('a line of words pinned over a card and wider than it is read off the page — one that fits and a mark on the corner are not', async ({page}) => {
+  await page.setContent(PINNED);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect((read.jutting ?? []).map((j) => `${j.sig} ← ${j.column}`), JSON.stringify(read.jutting)).toEqual(['div.con-tag.con-wide ← div.con-card']);
+});
+
 test('a plate that runs past the edge of its column is read off the page — a wrapped, a moved, a placed and a scrolled one are not', async ({page}) => {
   await page.setContent(COLUMN);
   const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
