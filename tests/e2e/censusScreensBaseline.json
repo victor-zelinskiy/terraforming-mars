@@ -58,6 +58,15 @@
     "text/cut/span.con-handdock__pager-now.con-handdock__pager-now--next>b": {
       "accepted": "the hand dock's pager digit: a few pixels of its line's leading under the foot of its pill — no ink is lost"
     },
+    "copy/warning-sign/span.con-start__firstact-warn-glyph": {
+      "accepted": "the first action's own caution glyph beside the effect that will be lost and its reason — the icon of its row, as the composer's"
+    },
+    "copy/warning-sign/span.con-ptsel__railwarn": {
+      "accepted": "a true caution before an attack on the player's own card, said under the cursor — the sign is its tone"
+    },
+    "copy/warning-sign/div.con-tdossier__warn": {
+      "accepted": "the same caution in the dossier of the same card"
+    },
     "copy/warning-sign/span.con-composer__warn-glyph": {
       "accepted": "the composer's own caution glyph beside a real warning of a play — a sign that is the icon of its row, not a note dressed as a warning"
     },

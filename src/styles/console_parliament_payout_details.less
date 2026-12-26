@@ -149,6 +149,11 @@
     &__got.con-sit__totals, &__total .con-sit__totals { align-items: flex-start; }
     /* ИТОГО — the card's own renderer, one size up from the lines. */
     &__total { --sit-total-size: 1.45rem; }
+    /* A PAYOUT SPREAD OVER CARDS names each with its share: the second name ran past the seat's column and was cut by the step's edge. The names
+       fold under one another, a name with its share never apart. */
+    .con-sit__total { max-width: 100%; }
+    .con-sit__total-card { flex-wrap: wrap; min-width: 0; gap: .1em .6em; }
+    .con-sit__total-card-entry { white-space: nowrap; }
 }
 
 /* ── the HANDHELD ladder (Steam Deck): the seats stand one under the other. ── */
@@ -193,7 +198,9 @@ html.con-profile-tv .con-sitpd {
     &__influence > .con-sitpd__influence-total + .con-sitpd__composition { margin-left: -.35rem; }
     &__term { white-space: normal; text-wrap: balance; }
     .con-sitpd__influence > .con-sitpd__kicker { flex: 0 0 100%; }
-    &__line { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .25rem 1.1rem; padding: .2rem 0; }
+    /* (…the source's line by the same law: beside a payout skipped in two lines «Эффект резолюции» stood lower than its twin in the next column.) */
+    &__line { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: .25rem 1.1rem; padding: .2rem 0; }
+    .con-sitpd__line > .con-sitpd__line-label { margin-top: .25rem; }
     &__total { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: .3rem .8rem; }
     .con-sitpd__total > .con-sitpd__kicker { margin-top: .55rem; }
 }

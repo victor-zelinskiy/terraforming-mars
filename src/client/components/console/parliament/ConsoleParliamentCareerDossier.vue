@@ -43,6 +43,8 @@
           <span v-if="step.step.kind !== 'influence'" class="con-parl-qd__rung-label">{{ rewardText(step) }}</span>
         </div>
       </div>
+      <!-- WHY a rung is struck: one line under the ladder — inside the rung the words lay over its neighbours, struck with the reward. -->
+      <span v-if="vetoedRungs.size > 0" class="con-parl-qd__vetonote" data-parl-cd-veto-note>{{ $t('TR under the veto') }}</span>
     </section>
     <section class="con-parl-qd__side con-parl-qd__side--rules" data-parl-cd-rules>
       <span class="con-parl-qd__kicker"><span class="con-parl-qd__section-mark" aria-hidden="true">§</span>{{ $t('Rules') }}</span>
@@ -113,9 +115,6 @@ function stepText(agenda: number): string {
 }
 /** A TR or a card rung's reward in words (an influence rung is its coin) — a struck rung says why. */
 function rewardText(step: ParliamentAgendaStepVm): string {
-  if (step.step.kind === 'tr' && vetoedRungs.value.has(step.index)) {
-    return translateText('+1 TR') + ' · ' + translateText('TR under the veto');
-  }
   return translateText(step.step.kind === 'tr' ? '+1 TR' : '+1 card');
 }
 const figurePx = delegateFigurePx;
