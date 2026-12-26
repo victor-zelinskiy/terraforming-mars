@@ -8,7 +8,7 @@
  * scene whose surface folded); a cut kills no token, and it lands all the same. So the units and the close hang on the
  * flight alone — a host hands its own callbacks in as it always did, and they stay the host's to guard.
  */
-import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomeFading, transferHomePainted} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomeState} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
 import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -42,10 +42,11 @@ export const VEIL_LIFT_MS = 600;
 export const LOOK_PATIENCE_MS = 2_500;
 const VEIL_LOOK_MS = 40;
 
-/** A full-screen look stands over a home these tokens are to land on. */
+/** A full-screen look stands over a place these tokens are to land on — a rival's chip in the strip as much as the player's rail. */
 function veiled(run: ResourceTransferRun): boolean {
-  return typeof document !== 'undefined' && run.destination === undefined && run.destinationOf === undefined &&
-    document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_LOOK_SELECTOR}`) !== null && run.specs.some((spec) => !transferHomePainted(spec));
+  return typeof document !== 'undefined' &&
+    document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_LOOK_SELECTOR}`) !== null &&
+    run.specs.some((spec, i) => transferHomeState(run, spec, i) !== 'painted');
 }
 
 /**
@@ -54,7 +55,12 @@ function veiled(run: ResourceTransferRun): boolean {
  * the last step's rating had nowhere to land, CI's E2E 51885217601). The same short wait; a home that stays away is said so.
  */
 function fading(run: ResourceTransferRun): boolean {
-  return run.destination === undefined && run.destinationOf === undefined && run.specs.some(transferHomeFading);
+  return run.specs.some((spec, i) => transferHomeState(run, spec, i) === 'faded');
+}
+
+/** …and the player is about to take it down with a press: a view they opened, or the wire's alert, which A dismisses. */
+function liftedByPress(run: ResourceTransferRun): boolean {
+  return veiled(run) && document.querySelector(`${PLAYER_LOOK_SELECTOR}, .con-alert`) !== null;
 }
 
 /** …and it is the PLAYER's own: a view they opened to read (`PLAYER_LOOK_SELECTOR`), never a plate of the game. */
@@ -69,7 +75,7 @@ function underPlayersLook(run: ResourceTransferRun): boolean {
  * wide pass left untold (CI 51839136792) had left under a card the player was glancing at.
  */
 async function lookLifted(run: ResourceTransferRun): Promise<void> {
-  for (let ms = 0; (veiled(run) || fading(run)) && ms < (underPlayersLook(run) ? LOOK_PATIENCE_MS : motionCeilingMs(VEIL_LIFT_MS)); ms += VEIL_LOOK_MS) {
+  for (let ms = 0; (veiled(run) || fading(run)) && ms < (liftedByPress(run) ? LOOK_PATIENCE_MS : motionCeilingMs(VEIL_LIFT_MS)); ms += VEIL_LOOK_MS) {
     if (!await consoleSessionScope().sleep(VEIL_LOOK_MS)) {
       return;
     }

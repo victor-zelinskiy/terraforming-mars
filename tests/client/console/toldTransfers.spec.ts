@@ -136,6 +136,50 @@ describe('a told flight at the moment the player changes the screen', () => {
     }
   });
 
+  it('A PLACE THE HOST NAMES ITSELF is waited for as the rail is: a rival\'s chip that is fading back in, or under the wire\'s alert', async () => {
+    // (Autopilot 51904951597: a rival's plants, game 305011 — the strip was coming back in; game 305004 — «Ошибка сети» stood over it.)
+    const chip = at(document.createElement('span'), 400, 10, 20, 20);
+    chip.className = 'con-status__dot';
+    document.body.appendChild(chip);
+    const alert = document.createElement('div');
+    alert.className = 'con-alert';
+    const doc = document as unknown as {elementsFromPoint?: (x: number, y: number) => Array<Element>};
+    const own = doc.elementsFromPoint;
+    doc.elementsFromPoint = () => alert.isConnected ? [alert, chip] : [chip];
+    let landed: number | undefined;
+    const fly = (): Promise<void> => runToldTransfers(FLIGHT, 'a rival\'s token', {
+      specs: [MC], source: {point: {x: 200, y: 200}}, destinationOf: () => ({el: chip, fx: 0.5, fy: 0.5}), arrival: 'auto',
+      onArrive: () => {
+        landed ??= motion.now();
+      },
+      onDegrade: (_spec, why) => missed.push(why),
+    });
+    const missed: Array<string> = [];
+    try {
+      chip.style.opacity = '0.2';
+      const back = fly();
+      await motion.advance(300);
+      expect(landed, 'the strip is still coming back').to.equal(undefined);
+      chip.style.opacity = '';
+      await motion.drive(back, 'the flight once the strip is back');
+      // (No layer to fly in under jsdom: what is asked is that the place was THERE when the tokens asked for it.)
+      expect(missed, 'the chip was a place to land on').to.not.include('no-destination');
+      landed = undefined;
+      document.body.appendChild(alert);
+      const under = fly();
+      await motion.advance(1_500);
+      expect(landed, 'the alert still stands').to.equal(undefined);
+      alert.remove();
+      await motion.drive(under, 'the flight once the alert is dismissed');
+      expect(missed, 'and so it was here').to.not.include('no-destination');
+      expect(landed !== undefined, 'the numbers ticked').to.equal(true);
+    } finally {
+      doc.elementsFromPoint = own;
+      alert.remove();
+      chip.remove();
+    }
+  });
+
   it('#504 — a city\'s point with no landed neighbour on record is born on the city itself', () => {
     const cell = at(document.createElement('div'), 300, 200, 60, 70);
     cell.className = 'board-space';
