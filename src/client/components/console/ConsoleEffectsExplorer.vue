@@ -1745,6 +1745,8 @@ watch(() => ui.value.focusKey, (key: string): void => {
 });
 /** Keep the cursor on a valid, present tile (filter change / seat switch /
  *  update) — the nearest-survivor rule, never a jarring reset to first. */
+/** The tally under a dossier («Ещё не срабатывал») comes with the seat's statistics, after the dossier was measured: the ladder is asked again. */
+watch(() => (forecastMode.value && focusedFTile.value !== undefined ? ftileStatLine(focusedFTile.value) : ''), () => scheduleCanvasFit(), {flush: 'post'});
 watch(() => flatKeys.value, (keys: ReadonlyArray<string>) => {
   if (keys.length === 0) {
     ui.value.focusKey = '';
