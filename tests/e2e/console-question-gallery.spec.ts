@@ -56,7 +56,11 @@ if (ATLAS !== '') {
         // (The end of a game is a ceremony and a workspace of its own behind it: it takes the time of several questions.)
         const walked = await noveltyWalk(page, memory, `question ${at}`, asked.kind.startsWith('over') ? 150_000 : 30_000);
         test.info().annotations.push({type: 'walk', description: `${walked.presses} presses, ${walked.looks} looks`});
-        await expect(page.locator('.con-root, .con-start__frame').first(), 'the console stands').toBeVisible();
+        // (A finished game has a way out, and the hand that looks round takes it: the menu, the next game's creation. No table asks there.)
+        const home = asked.kind.startsWith('over') ? '.con-root, .con-start__frame, [data-screen-pane^="menu:"], [data-screen-pane^="create:"]' : '.con-root, .con-start__frame';
+        await expect(page.locator(home).first(), 'the console stands').toBeVisible();
+        // (A question may stand behind the scene the page opened with: it is asked for its surface again once the hand has looked round.)
+        await expect(page.locator('.con-stranded'), 'a question the console has no surface for, behind what stood first').toHaveCount(0);
       });
     }
   });
