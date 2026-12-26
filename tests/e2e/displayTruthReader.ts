@@ -52,7 +52,7 @@ type ViewRead = {
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
  *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). */
-type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true};
+type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
 type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true};
 type TruthWindow = {
@@ -127,7 +127,9 @@ export function plantViewWitness(): void {
     for (let sib = el.previousElementSibling; sib !== null && !fall; sib = sib.previousElementSibling) {
       fall = sib.getAttribute('data-phase') === 'Then'; // (`THEN_PHASE`, actionPreviews.ts — the word is the key, never the print)
     }
-    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {})};
+    // (A RECEIPT — a stage past its press that keeps «before → after» as it was pressed — says no «now» of this moment: a colony's trade, 2026-12-26.)
+    const receipt = el.closest('[data-chip-receipt]') !== null ? {receipt: true as const} : {};
+    return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)})} : {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt};
   });
   w.__tmTruthPartial = () => shown('[data-chips-more], [data-chips-partial]').length > 0;
   w.__tmTruthWhere = () => {
@@ -431,7 +433,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     for (const chip of chips.filter((c) => c.pool === pool)) {
       if (chip.now === undefined) {
         ahead += chip.step;
-      } else if (chip.fall !== true) {
+      } else if (chip.fall !== true && chip.receipt !== true) {
         nows.push(chip.now);
         starts.push(chip.now, chip.now - ahead);
       }
