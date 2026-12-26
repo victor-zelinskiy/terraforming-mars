@@ -75,6 +75,14 @@ describe('ConsoleSitTotals — what one seat got', () => {
     expect(tokens[4].find('i.con-sit__total-unit').classes()).to.include.members(sprite('cards'));
   });
 
+  it('a payout SPREAD over cards: the breakdown names each with its share, the ledger\'s one line says how many', () => {
+    const spread = [total({id: 'spread', unit: 'Microbe', family: 'cardResource', amount: 4, cards: [{card: 'Tardigrades', amount: 1}, {card: 'Ants', amount: 3}]})];
+    expect(ledger({totals: spread}).findAll('.con-sit__total-card-entry').map((e) => e.text())).to.deep.eq([`${$t('Tardigrades')} +1`, `${$t('Ants')} +3`]);
+    const line = ledger({totals: spread, brief: true});
+    expect(line.findAll('.con-sit__total-card-entry').length).to.eq(0);
+    expect(line.find('[data-sit-total-card]').text()).to.eq('on 2 card(s)');
+  });
+
   it('an object and a skip are ONE record each, drawn by the one record renderer — and the FOLD counts what it hides', async () => {
     const built = part({id: 'built', tile: 'colony', colony: 'Luna'});
     const skip = part({id: 'skip', kind: 'skipped', skipped: {title: 'Draw a card', reason: 'The deck is empty'}});
