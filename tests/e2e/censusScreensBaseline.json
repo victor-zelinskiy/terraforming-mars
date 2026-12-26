@@ -7,6 +7,12 @@
     "A class is `<kind>/<signature>` and a signature is a tag with its first two classes: a bare tag (`b`, `span`) is a weak name — when a ticket that holds one closes, look at what else wore it."
   ],
   "classes": {
+    "text/overlap/span.journal-text/div.con-journal__inspect-desc": {
+      "accepted": "the same opaque plate of the journal's inspect card, by its description's line"
+    },
+    "text/echo/span.journal-chip__label/span.journal-child-row__tile.journal-em": {
+      "accepted": "a card and the special tile it lays share a printed name (Solar Farm): the headline names the card that was played, the row under it the tile that was placed"
+    },
     "text/echo/span.con-dossier-row__why-term>span/div.con-dossier-row__title>span": {
       "accepted": "the placement's dossier says why the rating rises («РТ 28 → 30: Температура +1, Кислород +1») and then the scale itself («Кислород 0 % → 1 %»): one word is the reason of a gain, the other the parameter that moves"
     },
