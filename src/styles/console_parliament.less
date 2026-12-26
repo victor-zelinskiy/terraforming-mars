@@ -1327,7 +1327,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: .64rem;
+        --band-kicker-size: .64rem;
+        font-size: var(--band-kicker-size);
         font-weight: 800;
         letter-spacing: .16em;
         text-transform: uppercase;
@@ -1444,7 +1445,8 @@
        the next (the screen census, 2026-12-08) — and the row that should have measured the overflow measured nothing.
        Rigid, they run past the row instead; the row sees it and the line concedes, in the order the handheld had as a
        PROFILE rule:
-         1  the inputs of a plate («1 + 2 + 2 + 2 →») — what made the result is the vote panel's and the dossier's;
+         1  the inputs of a plate («1 + 2 + 2 + 2 →») — what made the result is the vote panel's and the dossier's; and a kicker
+            that has a short form takes it («НАГРА…» of «Награда победителю голосования» — the crumb over the line says the rest);
          2  a reaction's party name — its emblem says the party;
          3  what a WAIT means for the viewer («· Вас ещё могут спросить») — the bar's «Закрыть заседание» says it;
          4  the CAPTION of a seat («Победитель голосования» before its figure and its name — the verdict of a tie);
@@ -1454,6 +1456,11 @@
          6  a SEAT chip's name — its figure says whose it is.
        The levy, the result, who receives, every number and every count are on no rung. */
     &__yield .con-iyield__group { flex-shrink: 0; }
+    &__line[data-band-fit]:not([data-band-fit="0"]) &__kicker[data-kicker-short] {
+        flex-shrink: 0;
+        font-size: 0;
+        &::after { content: attr(data-kicker-short); font-size: var(--band-kicker-size, .74rem); }
+    }
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in,
     &__line[data-band-fit]:not([data-band-fit="0"]) &__yield .con-iyield__in + .con-iyield__arrow { display: none; }
     &__line[data-band-fit]:not([data-band-fit="0"]):not([data-band-fit="1"]) &__reaction .con-preact__party { display: none; }

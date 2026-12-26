@@ -258,7 +258,8 @@
                          dims like a disabled card. -->
                     <span v-if="g.cardName !== undefined && fleetDockedOn(g.cardName) !== undefined" class="con-efx__plate-state" data-efx-fleet-docked>
                       <ColonyFleetIcon class="con-efx__plate-ship" :color="fleetDockedOn(g.cardName!) ?? 'neutral'" />
-                      <span v-i18n>Trade fleet docked · returns next generation</span>
+                      <!-- (The state in short: the whole statement cut itself AND the card's name on one line of a plate; the colonies' rail says it whole.) -->
+                      <span>{{ $t(DOCK_DOCKED_SHORT_KEY) }}</span>
                     </span>
                   </div>
                   <div class="con-efx__slots" :class="{'con-efx__slots--pair': g.wide && columns === 2}">
@@ -490,6 +491,7 @@ import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
 import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {$t, translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
+import {DOCK_DOCKED_SHORT_KEY} from '@/client/console/colonyTrade/fleetDockModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {reasonParams} from '@/client/cards/tagLabel';
 import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
