@@ -30,7 +30,10 @@
  *    re-fetch): the latch is left to the module's own release on that view, as before — falling under the OLD view
  *    would re-open a question already answered;
  *  · raised with NO submit made in the same task → it falls and says so (`[invariant] press-state:<label>`): an arm
- *    with no press is a latch nobody will ever lower.
+ *    with no press is a latch nobody will ever lower. TWO DOORS SAY OTHERWISE, by name: `sends: 'later'` — the press plays a
+ *    beat first (the bot attack's cube leaves, the government's modal closes) and the NEXT submit is its own; whoever drops
+ *    the beat lowers the latch by hand — and `sends: 'maybe'` — a host whose answer may be a step of the page's own (a
+ *    pick before its price): with no submit it falls in silence.
  *
  * It is a `scopedState` for every reader and writer (a `Ref`; the tree names its raised span `step:<label>#n`; it
  * falls with its session), and it may still be lowered by hand — an unwind that also puts back what the press took
@@ -48,8 +51,12 @@ import {onSubmitTicket} from '@/client/console/transport/submitTicket';
 import type {SubmitSettle} from '@/client/console/transport/submitTicket';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 
+/** When the press that raises the latch makes its submit (the header, the last point). */
+export type PressSends = 'now' | 'later' | 'maybe';
+
 type PressLatch = {
   label: string,
+  sends: PressSends,
   /** One raised span of the latch (a later raise is another press). */
   span: number,
   /** The submit this span is bound to — `undefined` while it waits for its press's ticket. */
@@ -123,11 +130,13 @@ onSubmitTicket((ticket) => {
 /** An arm with no press: a latch raised in a task that made no submit is lowered at the task's end, and named. */
 function sweepUnbound(): void {
   sweepArmed = false;
-  const orphaned = [...unbound];
-  unbound.clear();
+  const orphaned = [...unbound].filter((latch) => latch.sends !== 'later');
   for (const latch of orphaned) {
+    unbound.delete(latch);
     if (latch.raised() && latch.ticket === undefined) {
-      invariantBroken(`press-state:${latch.label}`, 'raised for a press, and no submit was made in the same task — lowered: nothing would ever have lowered it');
+      if (latch.sends === 'now') {
+        invariantBroken(`press-state:${latch.label}`, 'raised for a press, and no submit was made in the same task — lowered: nothing would ever have lowered it');
+      }
       latch.fall();
     }
   }
@@ -137,11 +146,11 @@ function sweepUnbound(): void {
  * A latch a PRESS raises before its answer exists — `scopedState(label, rest)` whose every raised span is bound to
  * the submit that press makes, and cannot outlive it (the header has the law).
  */
-export function pressState<T>(label: string, rest: T): Ref<T> {
+export function pressState<T>(label: string, rest: T, sends: PressSends = 'now'): Ref<T> {
   const inner = scopedState(label, rest);
   const isRaised = (): boolean => !Object.is(toRaw(inner.value), toRaw(rest));
   const latch: PressLatch = {
-    label, span: 0, ticket: undefined, raised: isRaised,
+    label, sends, span: 0, ticket: undefined, raised: isRaised,
     fall: () => {
       inner.value = rest;
     },

@@ -93,6 +93,7 @@
  *   (ocean → go to board placement) · B = minimize (inspect the board).
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {computed, onBeforeUnmount, PropType, ref, watch} from 'vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -137,7 +138,7 @@ const emit = defineEmits(['submit', 'defer', 'space-pick', 'gov-confirm']);
 
 const focusIdx = ref(0);
 /** Blocks a duplicate leaf submit between the emit and the next response. */
-const submitting = ref(false);
+const submitting = pressState('government-answer', false, 'later');
 const options = computed((): ReadonlyArray<PlayerInputModel> => {
   const wf = props.playerView.waitingFor;
   return wf?.type === 'or' ? (wf as OrOptionsModel).options : [];

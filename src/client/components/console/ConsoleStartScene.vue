@@ -1409,6 +1409,7 @@
  */
 
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
+import {pressState} from '@/client/console/session/pressState';
 import {transportRequestInProgress} from '@/client/console/transport/gameTransport';
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -2163,8 +2164,10 @@ const variantChosen = ref(new Map<CardName, number>());
  * step keeps standing on the answered prompt until the scene yields to the board: no deployment flash between).
  */
 const orderFocus = ref(0);
-const orderSealed = ref(false);
 const orderKept = ref<PreludeVariant | undefined>(undefined);
+/** …the answer on the wire: an answer that did not land gives the rows back (`pressState.ts` — nobody did, and the ceremony stood with an
+ *  empty bar over a question the server still asked). */
+const orderSent = pressState('start-order-answer', false);
 /** The play preview per pressable card (this game-state version) — the variant step's rows. */
 const playPreviews = ref(new Map<CardName, ActionPreview>());
 /** Fetched first-action previews by corp (`has(name)` = fetch settled) —
@@ -2227,7 +2230,7 @@ const seatFlight = ref(0);
 // pressed nothing. A press must never be pre-aimed at a claim.
 const stageCursor = ref<number | undefined>(undefined);
 /** One claim on the wire at a time (reset when the prompt answers). */
-const gainClaimPending = ref(false);
+const gainClaimPending = pressState('start-gain-claim', false);
 /** GAME FRAME MATERIALIZATION: the summary layer has been SWAPPED OUT
  *  under the flying cards (the deployment stands in its place). */
 const matSwap = ref(false);
@@ -2419,9 +2422,13 @@ const orderLive = computed((): PreludeVariant | undefined => {
   const source = startPlacementOrderOf(props.playerView);
   return source === undefined ? undefined : placementOrderStepOf(props.playerView.waitingFor, getCard(source)?.metadata.renderData);
 });
-/** …the step on screen: the live one, or the answered one while its answer is on its way (sealed). */
+/** …the step on screen: the live one, or the answered one until the scene yields to what it asked for. */
 const orderStep = computed((): PreludeVariant | undefined => {
-  return orderLive.value ?? (orderSealed.value ? orderKept.value : undefined);
+  return orderLive.value ?? orderKept.value;
+});
+/** The rows take no press: the answer is on its way, or it was taken and the step only stands. */
+const orderSealed = computed((): boolean => {
+  return orderSent.value || (orderLive.value === undefined && orderKept.value !== undefined);
 });
 /** Would A on the order step be refused right now (the funnel busy, a hero in flight)? — the bar dims A on it. */
 const orderPressRefusal = computed((): ReturnType<typeof startPressRefusal> => {
@@ -9182,12 +9189,12 @@ function onOrderPick(index: number): void {
     return;
   }
   orderKept.value = step;
-  orderSealed.value = true;
+  orderSent.value = true;
   emit('submit', answer);
 }
-/** Lets the answered order step go (the scene yielded to the board, a new step arrived, the server refused). */
+/** Lets the answered order step go (the scene yielded to the board, a new step arrived). */
 function releaseOrderStep(): void {
-  orderSealed.value = false;
+  orderSent.value = false;
   orderKept.value = undefined;
 }
 function closeVariantStep(): void {

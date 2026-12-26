@@ -137,6 +137,23 @@ describe('pressState — a latch of a press is bound to its submit, and cannot o
     expect(committing.value).to.eq(false);
   });
 
+  it('A PRESS THAT SENDS LATER (its beat first): the latch stands over the beat and is the next submit\'s — and one that MAY send nothing falls in silence', async () => {
+    const later = pressState('bot-attack-answer', false, 'later');
+    const maybe = pressState('task-answer', false, 'maybe');
+    const lines = await warned(async () => {
+      later.value = true;
+      maybe.value = true;
+      await flush();
+    });
+    expect(lines, 'nothing is said of either').to.deep.eq([]);
+    expect([later.value, maybe.value]).to.deep.eq([true, false]);
+    const sent = press('submit#1');
+    announceSubmitTicket(sent.ticket);
+    expect(later.value, 'in flight').to.eq(true);
+    await sent.end('failed');
+    expect(later.value, 'the move was not made').to.eq(false);
+  });
+
   it('one press, two latches: both are its submit\'s; a ticket binds only what was raised for it', async () => {
     const committing = pressState('committing', false);
     const pick = pressState('pick-answered', '' as string);

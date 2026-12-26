@@ -70,7 +70,7 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
     'the pick is resolved by `onHydroBlockadePicked`, which asks',
   // ── the door asks another way ──────────────────────────────────────────────────────────────────────────────────────
   [`${V}ConsoleStartScene.vue · onOrderPick · send emit submit`]: START,
-  [`${V}ConsoleStartScene.vue · onOrderPick · lock orderSealed.value`]: START,
+  [`${V}ConsoleStartScene.vue · onOrderPick · lock orderSent.value`]: START,
   [`${V}ConsoleStartScene.vue · onVariantPick · lock variantSealed.value`]: START + '; the seal is taken back at once when the press is refused',
   [`${V}ConsoleStartScene.vue · actByName · send emit submit`]: START,
   [`${V}ConsoleStartScene.vue · submit · send emit submit`]: START,
@@ -127,6 +127,42 @@ const READ_BEFORE_A_QUESTION = [
   'stagedPlayActive', 'startFlowCorpPrompt',
 ];
 
+/**
+ * A LOCK FALLS WITH ITS PRESS. The surface of a question writes «sent» on itself and lowered it on the next view — and an answer that did not
+ * land brings none: fourteen screens stood with their button lit and dead over the question the server still asked (the census of the faults,
+ * 2026-12-26: the attack's target, the Venus bonus, Ares' thresholds, the purchase). So a lock IS a `pressState` — or its own road back is
+ * named here.
+ */
+const NO_PRESS = 'nothing of an answer to the server: see the doors above';
+const LOWERED_BY: Readonly<Record<string, string>> = {
+  [`${V}ConsoleActionComposer.vue · submitting.value`]: 'the commit\'s unwind (`abortConsoleActionCommit` → `abortNonce`)',
+  [`${V}ConsoleActionComposer.vue · commitSent.value`]: 'the same: `commitActive` falls with the commit',
+  [`${V}ConsoleActionComposer.vue · stagedVoteSent.value`]: 'the staged play\'s unwind (`abortStagedPlayCommit`): the vote\'s commit is no longer mine',
+  [`${V}ConsolePlayCardConfirm.vue · submitting.value`]: 'the hero\'s unwind calls `resetSubmitting` (`abortPlayedHero`)',
+  [`${V}ConsoleStartScene.vue · variantSealed.value`]: 'taken back in the press itself',
+  [`${V}ConsoleStartScene.vue · state.tenderBusy`]: 'the tender\'s unwind (`abortStartTender`)',
+  [`${V}deckPick/ConsoleDeckPick.vue · submitting.value`]: 'the pick\'s own end reads whether the question moved (`endOutgoing`)',
+  [`${V}draft/ConsoleDraftWorkspace.vue · submitting.value`]: 'the draft\'s unwinds (`draft-pick`, `draft-purchase`)',
+  [`${V}externalDraw/ConsoleExternalDrawWorkspace.vue · submitting.value`]: 'the take\'s own end reads the settle (`runTakeBeats`)',
+  [`${C}consoleColoniesModel.ts · colonyFocusState.committing`]: 'the live stage\'s own unwind (`colony-stage-commit`), a staged play\'s return (`whenStagedColonyCommittingChanges`)',
+  [`${C}consoleStartState.ts · consoleStartState.firstAct.submitting`]: 'the first action\'s unwind (`abortStartTender`) and its safety',
+  [`${C}deckPick/consoleDeckPick.ts · deckPickState.committing`]: 'the pick\'s own end (`rollbackDeckPickCommit`)',
+  [`${C}externalDraw/consoleExternalDraw.ts · externalDrawState.committing`]: 'the take\'s own end (`rollbackExternalDrawSend`)',
+  [`${C}stagedPlay.ts · stagedPlayState.committing`]: 'the staged play\'s unwind (`abortStagedPlayCommit`)',
+  [`${V}ConsoleStartScene.vue · dockBusy.value`]: NO_PRESS,
+  [`${V}campaign/ConsoleCampaignMap.vue · tenderBusy.value`]: 'another request: its own `finally`',
+  [`${V}menu/adminRollbackState.ts · adminRollbackState.submitting`]: 'another request: its own `finally`',
+  [`${V}played/ConsolePlayedOverlay.vue · consolePlayedUi.categoryBusy`]: NO_PRESS,
+  ['src/client/components/desktop/steamShortcutState.ts · steamShortcutState.busy']: 'another request: its own `finally`',
+  ['src/client/components/drawnCards/drawnCardsState.ts · existing.sealed']: NO_PRESS,
+  ['src/client/components/rematch/rematchState.ts · rematchState.submitting']: 'another request: its own ends',
+  [`${C}colonyFleet/consoleTradeFleet.ts · launchPending`]: NO_PRESS,
+  [`${C}colonyTrade/settlementTable.ts · settlementTable.focusSealed`]: NO_PRESS,
+  [`${C}preludeVariant/preludeVariantModel.ts · row.sealed`]: NO_PRESS,
+  ['src/client/diagnostics/diagnosticsContext.ts · lastSent']: NO_PRESS,
+  ['src/client/gamepad/gamepadCore.ts · nativePadsWantedSent']: NO_PRESS,
+};
+
 const keyOf = (point: PressPoint): string => `${point.file} · ${point.fn === '' ? '(top)' : point.fn} · ${point.kind} ${point.what}`;
 
 describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the press can be sent', () => {
@@ -143,6 +179,23 @@ describe('THE DOORS OF THE PRESSES: none writes before it has asked whether the 
     const open = points.filter((point) => !point.asked && NOT_ASKED[keyOf(point)] === undefined)
       .map((point) => `${point.file}:${point.line} ${point.fn || '(top)'} · ${point.kind} ${point.what} — before it: ${point.wroteBefore || '(nothing, and it never asks)'}`);
     expect(open, 'ask `pressMayBeSent()` before the first write (transport/pressGate.ts)').to.deep.eq([]);
+  });
+
+  it('every lock falls with its press: a `pressState`, or its road back is named here', () => {
+    const locks = [...new Set(points.filter((point) => point.kind === 'lock').map((point) => `${point.file} · ${point.what}`))];
+    const bound = (key: string): boolean => {
+      const [file, what] = key.split(' · ');
+      // (The host's logic writes its lock through a port: the lock is the host's.)
+      const home = file.endsWith('consoleTaskHostLogic.ts') ? file.replace('consoleTaskHostLogic.ts', 'ConsoleTaskHost.vue') : file;
+      const name = what.replace(/^self\./, '').replace(/\.value$/, '');
+      const declared = new RegExp(`const ${name.replace(/\./g, '\\.')} = pressState(?:<[^=]*>)?\\(`);
+      // (…or the module it is imported from declares it: `startLaunchPending`.)
+      const own = fs.readFileSync(path.resolve(__dirname, '../..', home), 'utf8');
+      const from = new RegExp(`import \\{[^}]*\\b${name.replace(/\./g, '\\.')}\\b[^}]*\\} from '@/client/([^']+)'`).exec(own)?.[1];
+      return declared.test(own) || (from !== undefined && declared.test(fs.readFileSync(path.resolve(__dirname, '../../src/client', `${from}.ts`), 'utf8')));
+    };
+    expect(locks.filter((key) => !bound(key) && LOWERED_BY[key] === undefined), 'make it a `pressState` (session/pressState.ts)').to.deep.eq([]);
+    expect(Object.keys(LOWERED_BY).filter((key) => !locks.includes(key) || bound(key)), 'gone, or bound now: take its row out').to.deep.eq([]);
   });
 
   it('…and every name still stands', () => {

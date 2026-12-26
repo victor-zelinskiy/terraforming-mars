@@ -64,7 +64,7 @@ export function promptDraftVerdict(shell: string, read: (file: string) => string
         out.push(`③ ${name}: exempt because ${row.why} — but \`${row.uses}\` is not in its source`);
       }
       if (row.onlyRefs !== undefined) {
-        const refs = [...src.matchAll(/^const ([A-Za-z]+) = (?:ref|shallowRef)\b/gm)].map((m) => m[1]).sort();
+        const refs = [...src.matchAll(/^const ([A-Za-z]+) = (?:ref|shallowRef|pressState)\b/gm)].map((m) => m[1]).sort();
         if (refs.join(',') !== [...row.onlyRefs].sort().join(',')) {
           out.push(`③ ${name}: exempt because ${row.why} — but its state is now ${refs.join(', ')}: lay its draft out here or name it`);
         }
