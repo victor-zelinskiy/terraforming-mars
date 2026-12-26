@@ -73,6 +73,7 @@ import {
   stackLandingRect, coverDescentPlan,
   SPROUT_PROFILE, TILE_SPROUT_MS, TIER_DUST_MS, tileContactKind, remoteBirthPoint, REMOTE_BEACON_LEAD_MS, REMOTE_BEACON_OUT_MS, REWARD_WAVE_STAGGER_MS,
 } from '@/client/console/tilePlacement/tilePlacementModel';
+import {remoteBoardWaitKept} from '@/client/console/tilePlacement/remoteBoardWaitKeeper';
 import {claimTileMove, pairTileMoves} from '@/client/console/tilePlacement/tileMoveRecords';
 import {stackRelease, clearStackRelease, stackDried} from '@/client/console/tilePlacement/cityStackScene';
 import {TileMoveRecordModel} from '@/common/boards/TileMove';
@@ -197,15 +198,8 @@ const BOARD_WAIT_MAX_MS = 20000;
  */
 const BOARD_WAIT_KEPT_MAX_MS = 60000;
 
-let boardWaitKeeper: (() => boolean) | undefined;
-
 /** The screen was handed over while a landing waited behind the player's own (`handRemoteLandingsOver`). */
 let handedOver = false;
-
-/** A surface that will yield the board for an owed landing says so here (one keeper — the sitting's world beat). */
-export function registerRemoteBoardWaitKeeper(keeper: (() => boolean) | undefined): void {
-  boardWaitKeeper = keeper;
-}
 
 let boardShownDespiteStack: (() => boolean) | undefined;
 
@@ -1966,10 +1960,10 @@ function ownPlacementStoryTerms(): Array<string> {
 
 /**
  * THE BOARD IS BEHIND THE PLAYER's OWN SCREEN — a workspace stands over it, and no surface has promised to step aside
- * for this very landing (the sitting's world beat — `boardWaitKeeper`: that wait is the sitting's walk, on its clock).
+ * for this very landing (the sitting's world beat — `remoteBoardWaitKept`: that wait is the sitting's walk, on its clock).
  */
 function boardBehindPlayersScreen(): boolean {
-  return boardWaitKeeper?.() !== true && boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM);
+  return !remoteBoardWaitKept() && boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM);
 }
 
 /** A landing waits behind the player's own screen right now — its clock stands, and nothing waits for it. */
@@ -2026,7 +2020,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   // 2026-11-25, each filed «planned»: a net doing on schedule what the flow did not know how to do).
   const clock = boardWaitClock(Date.now());
   let stoodMs = 0;
-  const expired = (): boolean => stoodMs > BOARD_WAIT_MAX_MS && (boardWaitKeeper?.() !== true || stoodMs > BOARD_WAIT_KEPT_MAX_MS);
+  const expired = (): boolean => stoodMs > BOARD_WAIT_MAX_MS && (!remoteBoardWaitKept() || stoodMs > BOARD_WAIT_KEPT_MAX_MS);
   // The wait has to wait: a node of the wait graph, its ceiling ending it said (`ceilingWait.ts`).
   const wait = beginCeilingWait({
     id: 'remote-placement:watchable-board', owner: 'consoleRemotePlacement', what: 'a board free for the landing of another seat',
@@ -2038,7 +2032,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   const cover = watchBoardCover();
   /** What one look reads — the stage still this one, the hand-over, what keeps the board, the keeper's promise. */
   const boardKey = (): string => `${epoch === myEpoch ? 'stage' : 'over'}|${handedOver ? 'handed' : ''}|${boardBusyForRemote() ? 'busy' : 'free'}|` +
-    `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${boardWaitKeeper?.() === true ? 'kept' : ''}`;
+    `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${remoteBoardWaitKept() ? 'kept' : ''}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
   // Each look waits for what it reads to MOVE — the cover's terms and the own placement's story (reactive), the stage's
   // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look a row of
@@ -2053,7 +2047,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
     if (busy) {
       wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], Date.now()));
       // (The node's bound is the wait's own at every look: kept while the keeper's promise stands — `expired`.)
-      wait.bound(boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
+      wait.bound(remoteBoardWaitKept() ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
       wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
     }
     // …AND AN EVENT ENDS IT THERE, never a clock: the screen is handed over (`handRemoteLandingsOver` — the
@@ -2091,7 +2085,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
       return;
     }
     const seen = boardKey();
-    const limit = boardWaitKeeper?.() === true ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS;
+    const limit = remoteBoardWaitKept() ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS;
     const result = await landing.wait(
       until('a board free for the landing of another seat — or what keeps it moved', () => boardKey() !== seen, {polledMs: BOARD_LOOK_REREAD_MS}),
       {bound: {ms: behind ? BOARD_LOOK_MAX_MS : Math.min(BOARD_LOOK_MAX_MS, Math.max(1, limit - stoodMs + 1)), quiet: 'the wait\'s next look — its own ceiling is said'}},

@@ -226,7 +226,7 @@
   "src/client/console/tilePlacement/aresAdjacencyFlights.ts": 1,
   "src/client/console/tilePlacement/cityDataPayoutBeat.ts": 1,
   "src/client/console/tilePlacement/cityDataPayoutModel.ts": 1,
-  "src/client/console/tilePlacement/consoleRemotePlacement.ts": 3,
+  "src/client/console/tilePlacement/consoleRemotePlacement.ts": 2,
   "src/client/console/tilePlacement/consoleTilePlacement.ts": 8,
   "src/client/console/tilePlacement/placementFlow.ts": 5,
   "src/client/console/tilePlacement/placementMove.ts": 1,
