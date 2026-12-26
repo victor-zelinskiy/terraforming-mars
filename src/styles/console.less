@@ -24151,17 +24151,6 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     .con-scrollbars();
 }
 
-/* ── ONE detail surface: no duplicate hover popovers in console mode ─ *
- * The selected-cell dossier (inspector) is THE cell-info surface; the
- * desktop cursor-anchored popovers reading the SAME boardInfoState would
- * duplicate it (feedback bug #5). Mouse hover still feeds the inspector. */
-html.console-mode {
-    .board-cell-popover,
-    .special-cell-info-overlay {
-        display: none !important;
-    }
-}
-
 /* ── CTS T1: the console task host ───────────────────────────────── */
 .con-task-host {
     /* THE MODAL BAND (the shared contract): the host spans EXACTLY the space
@@ -36017,21 +36006,6 @@ html.con-profile-tv {
     }
     &__stepper-range { font-size: .75rem; color: @con-text-dim; }
 
-    /* WHOSE card a card-shaped target row is. A quiet apposition on the name,
-       never a column: the hue already rides the row's owner dot, so this only
-       has to be readable and clearly secondary to the card it qualifies. */
-    &__opt-owner {
-        margin-left: .4rem; font-size: .72rem; font-weight: 600;
-        color: @con-text-dim; letter-spacing: .02rem;
-        &::before { content: "· "; }
-    }
-    /* A tabbed-target category badge (Virus: animals vs plants). */
-    &__opt-tab {
-        flex: 0 0 auto; font-size: .6rem; letter-spacing: .03rem; text-transform: uppercase;
-        padding: .1rem .45rem; border-radius: .3rem;
-        &--animal { color: #ffce92; background: rgba(90, 60, 20, 0.5); }
-        &--plant { color: #8ff0c4; background: rgba(20, 60, 44, 0.5); }
-    }
     /* The premium metadata chip of an OrOptions option (steal/gain preview). */
     /* Nested or-option chips: one notch under the system size. Doubled chip
        classes — see the chip-system rule at the top of this file. */

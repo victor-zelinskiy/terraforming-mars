@@ -53,7 +53,7 @@
              level of its own (`nestedPick`). Here it is ONE row — the chosen card with its «current → resulting», or the
              ask with how many cards answer it; A enters the pick, where the console's target selector takes the whole
              column (pages, tags, X with the dossier). -->
-        <div v-else-if="spec.nestedPick === true" class="con-wildstep__cards con-wildstep__cards--door"
+        <div v-else class="con-wildstep__cards con-wildstep__cards--door"
              :class="{'con-wildstep__face--off': wildChoice !== 'onCard'}" data-wild-face="cards" data-wild-door
              :aria-hidden="wildChoice === 'onCard' ? undefined : 'true'">
           <div class="con-wildstep__card con-wildstep__card--door"
@@ -91,30 +91,6 @@
             </template>
             <span v-if="cards.length > 1" class="con-wildstep__door-verb">
               <GamepadGlyph control="confirm" />{{ $t(doorCard !== undefined ? 'Change the card' : 'Choose') }}
-            </span>
-          </div>
-        </div>
-        <div v-else class="con-wildstep__cards" :class="{'con-wildstep__face--off': wildChoice !== 'onCard'}" data-wild-face="cards"
-             :style="{'--wild-cards': String(Math.max(1, cards.length))}" :aria-hidden="wildChoice === 'onCard' ? undefined : 'true'">
-          <div v-for="(card, ci) in cards" :key="card.name" class="con-wildstep__card"
-               :class="{'con-wildstep__card--focused': focus.zone === 'card' && focus.index === ci,
-                        'con-wildstep__card--chosen': chosenCard === card.name}"
-               :data-wild-card="card.name" :data-chosen="chosenCard === card.name ? '' : undefined"
-               v-bind="venusAttrs({'data-venus-card': card.name})">
-            <span class="con-wildstep__card-mini" :data-composer-card="card.name" aria-hidden="true">
-              <ConsoleCardFaceLite v-if="card.model !== undefined" :name="card.name" :card="card.model" lightweight />
-              <ConsoleCardFaceLite v-else :name="card.name" lightweight />
-            </span>
-            <span class="con-wildstep__card-body">
-              <span class="con-wildstep__card-name">{{ $t(card.name) }}</span>
-              <span class="con-wildstep__card-count">
-                <i v-if="card.icon !== ''" class="con-wildstep__card-icon" :class="card.icon" aria-hidden="true"></i>
-                <span>{{ card.count }}</span>
-                <span class="con-wildstep__arrow" aria-hidden="true">→</span>
-                <b>{{ card.count + 1 }}</b>
-              </span>
-              <span v-if="card.vp !== undefined" class="con-wildstep__card-vp" data-wild-card-vp>{{ $t('VP') }} {{ card.vp.from }} → {{ card.vp.to }}</span>
-              <span v-if="cards.length === 1" class="con-wildstep__sole">{{ $t('The only target') }}</span>
             </span>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import {inspectCell} from './boardCellBonus';
 import {bootSeededGame, createGameWithCards, settle, soloGameConfig} from './consoleStart';
 
 /**
@@ -22,7 +23,7 @@ for (const profile of PROFILES) {
   test.describe(`Hellas · the South Pole marker · ${profile.id}`, () => {
     test.use({viewport: profile.viewport, deviceScaleFactor: 1, screen: profile.viewport});
 
-    test('the South Pole is the map\'s one marker, calm at rest, and its popover names the cell and the toll', async ({page, request}) => {
+    test('the South Pole is the map\'s one marker, calm at rest, and its dossier names the cell and the toll', async ({page, request}) => {
       test.setTimeout(240_000);
       const playerId = await createGameWithCards(request, [], {config: soloGameConfig({board: 'hellas', customCorporationsList: ['Teractor']})});
       await bootSeededGame(page, request, playerId, {buy: 0, corporation: 'Teractor', query: profile.query});
@@ -34,11 +35,12 @@ for (const profile of PROFILES) {
       expect(markers, 'exactly the South Pole carries a marker on the surface').toEqual([`board-space-${SOUTH_POLE}`]);
       await expect.poll(() => page.locator('.special-cell-marker--active').count(), {message: 'no marker lights up for an invisible cursor'}).toBe(0);
 
-      await page.locator(`[data_space_id="${SOUTH_POLE}"]`).hover();
-      await expect.poll(async () => (await page.locator('.board-cell-popover').innerText().catch(() => '')).replace(/\s+/g, ' '),
-        {timeout: 15_000, message: 'the popover names the South Pole and its toll'}).toMatch(/Южный полюс.*6 M€/);
+      await inspectCell(page, SOUTH_POLE);
+      const dossier = page.locator('.con-context');
+      await expect(dossier, 'the dossier names the South Pole').toContainText(/Южный полюс/i, {timeout: 15_000});
+      await expect(dossier, '…and its toll').toContainText(/6\s*M€/);
       await settle(page);
-      await shoot(page, '01-south-pole-hover');
+      await shoot(page, '01-south-pole-dossier');
     });
   });
 }

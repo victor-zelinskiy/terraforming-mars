@@ -115,8 +115,8 @@
                                    :focus="sub.focus" :stock="venusStock" />
 
             <!-- ── SUB-STATE: a PREMIUM pick list (card / player / or w/ metadata
-                 chips / nested-input target / tabbed target). ─────────── -->
-            <template v-else-if="sub !== undefined && (sub.kind === 'list' || sub.kind === 'orNested' || sub.kind === 'tabbed')">
+                 chips / nested-input target). ─────────── -->
+            <template v-else-if="sub !== undefined && (sub.kind === 'list' || sub.kind === 'orNested')">
               <!-- THE QUESTION LINE: the ask, and an optional choice's DECLINE plate — the refusal is a button (RT),
                    never one more row among the answers (2026-10-13). -->
               <div class="con-composer__sub-head" data-unfold-item>
@@ -130,9 +130,6 @@
                                     :options="listOptions" :label="subTitle">
                 <template #body="{index}">
                   <template v-for="item in [listItems[index]]" :key="item.key">
-                    <span v-if="item.tab !== undefined" class="con-composer__opt-tab" :class="'con-composer__opt-tab--' + item.tab">{{ $t(item.tab === 'animal' ? 'Animals' : 'Plants') }}</span>
-                    <!-- WHOSE card this is — an attribute of the name, a quiet apposition. -->
-                    <span v-if="item.owner !== undefined" class="con-composer__opt-owner">{{ item.owner }}</span>
                     <span v-for="(eff, k) in (item.chips ?? [])" :key="'ch' + k" class="con-composer__opt-chip"><ActionEffectChip :effect="eff" /></span>
                     <span v-if="item.impact" class="con-composer__opt-impact">
                       <i v-if="item.impactIcon" class="con-composer__opt-impact-icon" :class="iconClass(item.impactIcon)" aria-hidden="true"></i>{{ item.impact }}
@@ -142,7 +139,6 @@
                     <span v-for="(w, k) in (item.warnings ?? [])" :key="'wn' + k" class="con-composer__opt-warn">⚠ {{ $t(w) }}</span>
                     <!-- «Это вы» on a PLAYER row; the same caution on a CARD row the viewer owns (Virus). -->
                     <span v-if="item.selfHarm" class="con-composer__opt-warn">⚠ {{ $t('This is you') }}</span>
-                    <span v-if="item.selfCard" class="con-composer__opt-warn">⚠ {{ $t('This is your card') }}</span>
                   </template>
                 </template>
               </ConsoleVariantChoice>
@@ -1044,7 +1040,6 @@ type SubState =
      tabbed?: number}
   | {kind: 'list', choiceId: string, index: number}
   | {kind: 'orNested', choiceId: string, item: ConsoleOrItem, index: number}
-  | {kind: 'tabbed', stepIndex: number, index: number}
   | {kind: 'payment', index: number}
   /** THE VENUS BONUS'S INNER STEP (P89 · EM) — the 30 % wild, its card and the 2 × 3 standard grid (`venusBonusInner.ts`). */
   | {kind: 'venus', choiceId: string, focus: VenusInnerFocus};
@@ -1053,21 +1048,14 @@ type ListItem = {
   color?: string, card?: CardModel,
   /** Premium metadata chips (an OrOptions option's steal/gain preview). */
   chips?: ReadonlyArray<ActionEffect>,
-  /** `current → resulting` impact (a card / player / tabbed target). */
+  /** `current → resulting` impact (a card / player target). */
   impact?: string,
   /** The resource icon for the impact (so "0 → 2" names WHICH resource). */
   impactIcon?: string,
-  /** Tab badge for a tabbed target ('animal' | 'plant'). */
-  tab?: string,
   /** The engine's own cautions for this option, already sentences (i18n keys). */
   warnings?: ReadonlyArray<string>,
-  /** WHO the row takes from, when the row's own label names a CARD instead of a
-   *  player (a tabbed animal target). */
-  owner?: string,
   /** This row is the VIEWER, the move costs them, and another target existed. */
   selfHarm?: boolean,
-  /** …the same, for a CARD row standing in the viewer's own tableau. */
-  selfCard?: boolean,
   /** The whole or-item, when this row is an OrOptions option (leaf or nested). */
   orItem?: ConsoleOrItem,
 };
@@ -1539,7 +1527,7 @@ const reviewShown = computed((): boolean => {
   if (subNow?.kind === 'playedTarget' && playedTargetModel.value !== undefined) {
     return false;
   }
-  return !(subNow !== undefined && (subNow.kind === 'list' || subNow.kind === 'orNested' || subNow.kind === 'tabbed' || subNow.kind === 'venus'));
+  return !(subNow !== undefined && (subNow.kind === 'list' || subNow.kind === 'orNested' || subNow.kind === 'venus'));
 });
 /** The bonus row the inner step answers. */
 const venusSubChoice = computed((): ComposerChoice | undefined => {
@@ -2234,7 +2222,7 @@ const variantPrinted = computed((): ReadonlyArray<ReadonlyArray<ItemType>> | und
 /** The pick list in the variant grammar — one option per row of `listItems`. */
 const listOptions = computed((): ReadonlyArray<VariantChoiceOption> => {
   const subNow = sub.value;
-  const at = subNow !== undefined && (subNow.kind === 'list' || subNow.kind === 'orNested' || subNow.kind === 'tabbed') ? subNow.index : undefined;
+  const at = subNow !== undefined && (subNow.kind === 'list' || subNow.kind === 'orNested') ? subNow.index : undefined;
   return listItems.value.map((item, i): VariantChoiceOption => ({
     key: item.key,
     state: {focused: at === i, selected: item.chosen === true, off: item.disabled === true},
@@ -2697,7 +2685,7 @@ const footHints = computed((): Array<FootHint> => {
   const quickAdjust = (!focusedStepper && row !== undefined) ?
     {canDecrease: row.canDecrease, canIncrease: row.canIncrease} : undefined;
   return playComposerFootHints({
-    // Every list-like sub (list / orNested / tabbed) shares the pick contract;
+    // Every list-like sub (list / orNested) shares the pick contract;
     // the embedded played-target step has its own (D-pad + owner tabs).
     sub: sub.value === undefined ?
       'none' :
@@ -2712,7 +2700,7 @@ const footHints = computed((): Array<FootHint> => {
       valid: playedTargetPicksValid(playedTargetSelection.value),
       verb: (playedTargetChoice.value?.input as SelectCardModel | undefined)?.buttonLabel || 'Select',
     } : undefined,
-    subIsCardList: subChoice.value?.input.type === 'card' || sub.value?.kind === 'orNested' || sub.value?.kind === 'tabbed',
+    subIsCardList: subChoice.value?.input.type === 'card' || sub.value?.kind === 'orNested',
     // The open choice's DECLINE — RT, with the refusal's own words.
     decline: subDecline.value !== undefined ? textOf(subDecline.value.label) : undefined,
     // More than the lone CTA row → there's something to navigate between.
@@ -2742,9 +2730,6 @@ const subChoice = computed((): ComposerChoice | undefined => {
   return stepChoices.value.find((c) => c.id === (sub.value as {choiceId: string}).choiceId);
 });
 const subTitle = computed((): string => {
-  if (sub.value?.kind === 'tabbed') {
-    return translateText('Choose a target');
-  }
   if (sub.value?.kind === 'orNested') {
     return textOf(sub.value.item.label);
   }
@@ -2759,28 +2744,6 @@ const listItems = computed((): ReadonlyArray<ListItem> => {
   const subNow = sub.value;
   if (subNow === undefined) {
     return [];
-  }
-  // TABBED targets (Virus: remove ≤2 animals OR ≤5 plants) — a flat list.
-  if (subNow.kind === 'tabbed') {
-    const ts = tabbedSteps.value.find((t) => t.index === subNow.stepIndex);
-    if (ts === undefined) {
-      return [];
-    }
-    const chosenKey = picks.value['tabbed#' + subNow.stepIndex];
-    const targets = tabbedTargets(ts.step);
-    // The self-caution follows the PLAYER-row rule exactly: it fires only
-    // when another target was selectable — a forced self-hit is not a
-    // mistake to prevent.
-    const hasAlternative = targets.filter((t) => !t.disabled).length > 1;
-    return targets.map((t): ListItem => ({
-      key: t.key, label: translateText(t.label), meta: '', disabled: t.disabled,
-      reason: textOf(t.reason), chosen: chosenKey === t.key, color: t.playerColor, impact: t.impact, impactIcon: t.icon, tab: t.tab,
-      // The sub-list already advertises «ОСМОТРЕТЬ»; carrying the model is
-      // what makes that press do anything on a card row.
-      card: t.card,
-      owner: t.ownerName,
-      selfCard: t.ownerSelf === true && !t.disabled && hasAlternative,
-    }));
   }
   // NESTED-input or option (Comet for Venus's SelectPlayer sitting in the or).
   if (subNow.kind === 'orNested') {
@@ -2831,11 +2794,6 @@ const listItems = computed((): ReadonlyArray<ListItem> => {
  */
 const subDecline = computed((): DeclineModel | undefined => {
   const subNow = sub.value;
-  if (subNow?.kind === 'tabbed') {
-    // A tabbed removal (Virus) declares its own refusal on the step.
-    const decline = tabbedSteps.value.find((t) => t.index === subNow.stepIndex)?.step.decline;
-    return decline !== undefined ? {index: decline.optionIndex, label: decline.label, forgone: []} : undefined;
-  }
   // A played-target step carries it only on a SINGLE pick answering an or-option (a merged up-to-N ask spends RT
   // on its own submit) — the action composer's rule, one grammar for both.
   if (subNow?.kind === 'playedTarget' && subNow.tabbed !== undefined) {
@@ -4570,9 +4528,8 @@ function openRow(row: PlayRow): void {
     // An optional choice whose one answer is a pick: no list — the pick itself, the decline inside it.
   } else if (row.kind === 'step' && (row.choice.kind === 'card' || row.choice.kind === 'player' || row.choice.kind === 'or')) {
     sub.value = {kind: 'list', choiceId: row.choice.id, index: 0};
-  } else if (row.kind === 'tabbed' && !openTabbedZone(row.stepIndex)) {
-    // Virus's targets are ONE zone (`tabbedTargetZone`); the flat list only when the zone has nothing to point at.
-    sub.value = {kind: 'tabbed', stepIndex: row.stepIndex, index: 0};
+  } else if (row.kind === 'tabbed') {
+    openTabbedZone(row.stepIndex);
   }
 }
 /**
@@ -4733,21 +4690,16 @@ function measurePlayedTargetBand(): void {
  * embedded target step — the animal cards in their owners' groups, every player-target a stand-in tile (the bot's
  * animals, each player's plants; a protected one shown refused), LB/RB between the groups, RT the decline. The
  * answer is the step's own target key and response (`buildTabbedTargets`), so the draft and the batch are the
- * historical ones. False: nothing to point at — the caller keeps the flat list.
+ * historical ones. (The step is sent with a live target only, and the zone takes every one of them.)
  */
-function openTabbedZone(stepIndex: number): boolean {
+function openTabbedZone(stepIndex: number): void {
   measurePlayedTargetBand();
   const owners = tabbedZoneModelFor(stepIndex)?.owners ?? [];
-  if (owners.length === 0) {
-    return false;
-  }
   const chosen = tabbedZoneKeyOf(stepIndex, picks.value['tabbed#' + stepIndex]);
   const focus = findPlayedTargetFocus(chosen, owners) ?? reseatPlayedTargetFocus(undefined, owners);
-  if (focus === undefined) {
-    return false;
+  if (focus !== undefined) {
+    sub.value = {kind: 'playedTarget', choiceId: 'tabbed#' + stepIndex, focus, picked: [], tabbed: stepIndex};
   }
-  sub.value = {kind: 'playedTarget', choiceId: 'tabbed#' + stepIndex, focus, picked: [], tabbed: stepIndex};
-  return true;
 }
 /** The zone candidate (a card's name / a stand key) the step's answered target key stands for. */
 function tabbedZoneKeyOf(stepIndex: number, pickKey: string | undefined): string | undefined {
@@ -5466,9 +5418,7 @@ function onSubPress(action: ConsoleAction): void {
       return;
     }
     // …and on an OPTIONAL choice RT is its DECLINE (the refusal is a button, never a row, never B).
-    if (subNow.kind === 'tabbed' && subDecline.value !== undefined) {
-      answerTabbedDecline(subNow.stepIndex, subDecline.value);
-    } else if (subDecline.value !== undefined && subChoice.value !== undefined) {
+    if (subDecline.value !== undefined && subChoice.value !== undefined) {
       answerDecline(subChoice.value);
     }
     return;
@@ -5582,19 +5532,6 @@ function pickListItem(index: number): void {
   const subNow = sub.value;
   const item = listItems.value[index];
   if (subNow === undefined || item === undefined || item.disabled) {
-    return;
-  }
-  // TABBED target (Virus) — captures the top-level or-response into its step.
-  if (subNow.kind === 'tabbed') {
-    const ts = tabbedSteps.value.find((t) => t.index === subNow.stepIndex);
-    const target = ts !== undefined ? tabbedTargets(ts.step).find((t) => t.key === item.key) : undefined;
-    if (target === undefined) {
-      return;
-    }
-    picks.value['tabbed#' + subNow.stepIndex] = target.key;
-    captured.value[subNow.stepIndex] = target.response;
-    sub.value = undefined;
-    landCursor();
     return;
   }
   const c = subChoice.value;

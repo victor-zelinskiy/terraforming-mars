@@ -89,7 +89,6 @@ describe('Board', () => {
     spaceId: typeof boardInfoState.spaceId,
     info: typeof boardInfoState.info,
     loading: boolean,
-    cellRect: typeof boardInfoState.cellRect,
     quiet: boolean,
     participantId: string | undefined,
     boardName: BoardName | undefined,
@@ -101,7 +100,6 @@ describe('Board', () => {
       spaceId: boardInfoState.spaceId,
       info: boardInfoState.info,
       loading: boardInfoState.loading,
-      cellRect: boardInfoState.cellRect,
       quiet: boardInfoState.quiet,
       participantId: boardInfoState.cfg.participantId,
       boardName: boardInfoState.cfg.boardName,
@@ -116,7 +114,6 @@ describe('Board', () => {
     boardInfoState.spaceId = saved.spaceId;
     boardInfoState.info = saved.info;
     boardInfoState.loading = saved.loading;
-    boardInfoState.cellRect = saved.cellRect;
     boardInfoState.quiet = saved.quiet;
     boardInfoState.cfg.participantId = saved.participantId;
     boardInfoState.cfg.boardName = saved.boardName;
@@ -201,7 +198,6 @@ describe('Board', () => {
 
       move('mouseover', inner, root);
       expect(boardInfoState.spaceId).to.eq(OCEAN);
-      expect(boardInfoState.cellRect, 'the rect the delegate already holds goes with the hover').to.not.eq(undefined);
 
       move('mouseout', inner, cell);
       expect(boardInfoState.spaceId, 'from the child back onto the cell\'s own body — no leave').to.eq(OCEAN);

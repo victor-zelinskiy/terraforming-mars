@@ -198,16 +198,9 @@
  *
  * The ::before sits at z-index: 1 — above the inner tile's hex_white.png
  * outline (so amber doesn't get muddied) and above the Mars surface,
- * but below positioned children with explicit z-index (info marker z=6,
- * special-active overlay z=9500). Bonus icons (z auto / level 6) AREN'T
+ * but below positioned children with explicit z-index (info marker z=6). Bonus icons (z auto / level 6) AREN'T
  * covered visually because the ::before background is OUTLINE-ONLY —
  * its centre is transparent, so bonuses at hex centre show through.
- *
- * Co-existence with `.board-space--special-active` (cyan inner tint for
- * info-marker hover) — placement uses amber, info uses cyan, so the
- * two languages never collide. A hovered special cell that's also a
- * placement target stacks amber outline + cyan inner tint cleanly
- * (reads as "two interactions available").
  */
 
 /*
@@ -586,12 +579,9 @@
  * lift; the vignette was redundant + harmful. Removed.
  *
  * Why the INNER tile div, not the wrapper:
- *   - The wrapper `::after` slot is already owned by
- *     `special_cell_info.less` for the cyan inner tint when a cell
- *     is being scanned. Stacking rim there overrode that tint on
- *     placed cells (specificity (0,6,1) vs (0,2,1)) — a real
- *     regression caught during the override audit. Moving to the
- *     inner tile div leaves wrapper ::after entirely to special-cell.
+ *   - A rim on the wrapper's `::after` once overrode another layer's tint on
+ *     placed cells (specificity (0,6,1) vs (0,2,1)) — a real regression caught
+ *     during the override audit.
  *   - The inner tile div's ::after slot IS used by the placement
  *     animation (`--placing` settle pulse) but only for the ~900 ms
  *     window of that animation. The `:not(.board-space-tile--placing)`

@@ -4,7 +4,7 @@ import {SpaceName} from '@/common/boards/SpaceName';
 import {getSpecialCellInfo} from '@/client/components/board/specialCellInfo';
 
 // Titles/descriptions are English source strings rendered through
-// translateText() in SpecialCellInfoOverlay, so we assert the English keys.
+// translateText() in the cell dossier, so we assert the English keys.
 describe('specialCellInfo', () => {
   it('scopes overlapping Mars space ids to the current board', () => {
     expect(getSpecialCellInfo('14', BoardName.THARSIS)?.title).eq('Ascraeus Mons');

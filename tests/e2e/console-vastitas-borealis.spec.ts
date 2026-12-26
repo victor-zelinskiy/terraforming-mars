@@ -5,6 +5,7 @@ import {
   bootSeededGame, cinematicBeat, commitFocusedSpace, createGameWithCards, fetchPlayerModel, press, settle,
   soloGameConfig, walkToSpace,
 } from './consoleStart';
+import {inspectCell} from './boardCellBonus';
 import {armLeakWitness, parliamentWire, strandedReports} from './parliamentDrive';
 import {readSettled} from './settledRead';
 
@@ -107,13 +108,15 @@ for (const profile of PROFILES) {
       }, board.pole!.image.replace(/^url\("?/, '').replace(/"?\)$/, ''));
       expect(natural, 'the premium temperature plate').toBeGreaterThanOrEqual(200);
 
-      // Hover the North Pole's marker region → its dossier names the step and the 4 M€.
-      await page.locator(`[data_space_id="${NORTH_POLE}"]`).hover();
+      // The two named cells, inspected: each dossier says what the board only marks.
+      await inspectCell(page, NORTH_POLE);
+      await expect(page.locator('.con-context'), 'the dossier names the pole').toContainText(/Северный полюс/i, {timeout: 15_000});
       await settle(page);
-      await shoot(page, '01-north-pole-hover');
-      await page.locator(`[data_space_id="${VIKING_1}"]`).hover();
+      await shoot(page, '01-north-pole-dossier');
+      await inspectCell(page, VIKING_1);
+      await expect(page.locator('.con-context'), 'the dossier names the landing site').toContainText(/Викинг/i, {timeout: 15_000});
       await settle(page);
-      await shoot(page, '02-viking-hover');
+      await shoot(page, '02-viking-dossier');
     });
 
     test('Viking 1: a city on the landing site adds a delegate through the Parliament\'s own grant', async ({page, request}) => {
