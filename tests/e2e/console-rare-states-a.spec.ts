@@ -781,7 +781,8 @@ test.describe('rare states · the Hydronetwork', () => {
     await openTrack(page);
     await walkToStage(page, 7);
     await answerPlan(page);
-    await expect(page.locator('.con-hydro__pickrow--conflict'), 'the premise: with the steel of stage 1 the plan holds').toHaveCount(0);
+    await expect(page.locator('.con-hydro__pickrow .con-composer__repeatpick'), 'the premise: the elevator is the action to repeat').toBeVisible();
+    await expect(page.locator('.con-hydro__verdict'), 'the premise: with the steel of stage 1 the plan can be confirmed').toHaveCount(0);
 
     // Stage 1 is answered again: the plants instead of the steel.
     const first = page.locator('.con-hydro__pickrow').first();
@@ -790,8 +791,11 @@ test.describe('rare states · the Hydronetwork', () => {
     expect(await pressUntilVisible(page, 'Enter', '.con-hydro__layer--choice', {tries: 3, settleMs: 1_000}), 'A opens it again').toBe(true);
     await press(page, 'ArrowRight', 450);
     expect(await pressUntilGone(page, 'Enter', '.con-hydro__layer--choice', {tries: 3, settleMs: 1_000}), 'the other reward is taken').toBe(true);
+    await expect(page.locator('.con-hydro__verdict'), 'the premise: with the plants the plan is refused').toBeVisible({timeout: 15_000});
+    // A PICK THE PLAN CANNOT KEEP STAYS ON THE RAIL AND SAYS WHY (`hydroDecisionRail.ts` · `conflict`): it is where the player goes to change it.
+    // The first run found the whole rail gone with the refusal (2026-12-26): the conflict was taken for a rule that forbids the stage.
     await expectDrawn(page, {
-      '.con-hydro__pickrow--conflict': 'the row of the repeated action is in conflict',
+      '.con-hydro__pickrow--conflict': 'the row of the repeated action stays on the rail, in conflict',
       '.con-hydro__pickrow-conflict': 'the line that says so',
       '.con-hydro__pickwarn-mark--warn': 'and its sign',
     });
@@ -844,9 +848,12 @@ test.describe('rare states · the Hydronetwork', () => {
 
   test('the rival\'s turn: the track is read, and the refused plate says whose turn it is not', async ({page, request}) => {
     test.setTimeout(180_000);
-    // THE DECLARED DIFFERENCE from `hydro-terminal-2p`: the turn is red's.
+    // THE DECLARED DIFFERENCE from `hydro-terminal-2p`: blue's first action is behind it, and the turn is red's. (Owed, it keeps the start on the
+    // screen for as long as red thinks: `firstActionOwed`.)
     const {seats} = await bootFixtureSeats(page, request, 'hydro-terminal-2p', {query: TV, arrange: (serialized) => {
-      serialized.activePlayer = (serialized.players as Array<Wire>)[1].id;
+      const [blue, red] = serialized.players as Array<Wire>;
+      blue.pendingInitialActions = [];
+      serialized.activePlayer = red.id;
     }});
     expect((await fetchPlayerModel(request, seats[0])).waitingFor, 'the premise: the viewer is asked nothing').toBeUndefined();
     expect((await fetchPlayerModel(request, seats[1])).waitingFor, 'the premise: the rival is').toBeDefined();
@@ -908,11 +915,13 @@ test.describe('rare states · the reveals', () => {
   test('Search For Life finds nothing, and the page is opened after it: the verdict stands by itself', async ({page, request}) => {
     test.setTimeout(180_000);
     const CARD = 'Search For Life';
-    // THE DECLARED DIFFERENCE from `rival-search-for-life`: the card and the turn are the viewer's, and the deck's two top cards have changed
-    // places — Vesta Shipyard, with no microbe on it, lies over the Tardigrades.
+    // THE DECLARED DIFFERENCE from `rival-search-for-life`: the seats have changed parts — the card and the turn are the viewer's, and it is the rival
+    // who has passed; and the deck's two top cards have changed places — Vesta Shipyard, with no microbe on it, lies over the Tardigrades.
     const [viewer] = await loadFixtureSeats(request, 'rival-search-for-life', (serialized) => {
       ontoTheTable(serialized, 0, CARD);
-      serialized.activePlayer = (serialized.players as Array<Wire>)[0].id;
+      const [blue, red] = serialized.players as Array<Wire>;
+      serialized.activePlayer = blue.id;
+      serialized.passedPlayers = [red.id];
       const {drawPile} = serialized.projectDeck as {drawPile: Array<string>};
       drawPile.push(...drawPile.splice(-2).reverse());
     });
