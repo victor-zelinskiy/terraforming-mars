@@ -13,6 +13,7 @@
  * (the unit suite's fake of `tests/testing/setup.ts` — nothing is persisted, so UNDO is not served), the WebSocket
  * (`onInvalidate` hands the hub's wake to the bottle instead).
  */
+import {tableAfter} from '../../../fuzz/questionAtlas';
 import '../../../testing/setup';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -213,6 +214,16 @@ export async function bootFixture(name: string, edit: (game: SerializedGame) => 
   const serialized = JSON.parse(fs.readFileSync(file, 'utf8')) as SerializedGame;
   edit(serialized);
   const game = await bootFixtureGame(serialized, loader);
+  return tableOf(game);
+}
+
+/**
+ * A QUESTION OF THE GALLERY, IN THE BOTTLE — the live table of a game of the atlas standing on its question (`tests/fuzz/questionAtlas.ts`:
+ * its page's `seed` and `step`; the gallery's report names both). What a gallery's picture shows a moment of can be pressed here.
+ */
+export function bootQuestion(seed: number, step: number): BottleTable {
+  const game = tableAfter(seed, step);
+  loader.games.set(game.id, game);
   return tableOf(game);
 }
 

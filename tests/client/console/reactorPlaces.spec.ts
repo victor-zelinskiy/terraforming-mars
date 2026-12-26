@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
 import {
-  buriedUnderAnotherCard, domReactorPlace, findReactorPlace, liftTargetOf, placeShowsCard, reactorHomeSelectors, reactorPlaceArriving, registerReactorPlace,
+  buriedUnderAnotherCard, domReactorPlace, findReactorPlace, liftTargetOf, onlyABandShows, placeShowsCard, reactorHomeSelectors, reactorPlaceArriving, registerReactorPlace,
   resetReactorPlaces,
   visibleReactorHome,
 } from '@/client/console/cardReaction/reactorPlaces';
@@ -125,6 +125,21 @@ describe('reactorPlaces — where a reacting card already stands', () => {
     expect(visibleReactorHome(CardName.PETS), 'the buried card rises at the stage, never under Birds').is.undefined;
     expect(findReactorPlace(CardName.PETS)).is.undefined;
     expect(visibleReactorHome(CardName.BIRDS), 'the card on top is its own place').eq(onTop);
+  });
+
+  it('a BAND of a card is no face, and the hit test cannot say so: its own centre is its own', () => {
+    // (The start shelf's strip of a card with another on top of it, 1080p: 31 px of title.)
+    const strip = document.createElement('div');
+    strip.setAttribute('data-played-key', CardName.PETS);
+    box(strip, {left: 100, top: 100, width: 320, height: 31});
+    root.appendChild(strip);
+    document.elementsFromPoint = () => [strip];
+    expect(buriedUnderAnotherCard(strip), 'nothing lies on its centre').is.false;
+    expect(onlyABandShows(strip)).is.true;
+    expect(visibleReactorHome(CardName.PETS)).is.undefined;
+    box(strip, {left: 100, top: 100, width: 320, height: 460});
+    expect(onlyABandShows(strip), 'the whole card').is.false;
+    expect(visibleReactorHome(CardName.PETS)).eq(strip);
   });
 
   it('a slot that KEYS one card and SHOWS another (the start shelf while its top card is on loan) is a place only for the face it shows', () => {
