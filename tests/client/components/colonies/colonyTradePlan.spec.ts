@@ -13,6 +13,7 @@ import {
   describeBenefit,
   effectiveTradePosition,
   freeTradeFleets,
+  lostResourceNotices,
   rewardAtPosition,
   rewardDestinationKey,
   tradeNotices,
@@ -90,6 +91,19 @@ describe('colonyTradePlan', () => {
     const notices = tradeNotices(p);
     expect(notices[0].kind).to.eq('lostResource');
     expect(notices[1].kind).to.eq('afterConfirm');
+  });
+
+  it('a resource no card can hold is named ONCE, however many steps bring it — and not at all where the total says it', () => {
+    const lost = (role: 'tradeReward' | 'colonyBonus', resource: CardResource) => ({kind: 'cardTarget' as const, role, resource, amount: 1, lost: true});
+    const titan = tradeNotices(preview({followUps: [
+      lost('tradeReward', CardResource.FLOATER), lost('colonyBonus', CardResource.FLOATER), lost('colonyBonus', CardResource.FLOATER),
+    ]}));
+    expect(titan, 'the premise: three steps, three notices').to.have.length(3);
+    expect(lostResourceNotices(titan, false)).to.deep.eq([CardResource.FLOATER]);
+    expect(lostResourceNotices(titan, true), 'the total over them says it').to.deep.eq([]);
+    // Another resource of the same trade keeps its own line.
+    const mixed = tradeNotices(preview({followUps: [lost('tradeReward', CardResource.FLOATER), lost('colonyBonus', CardResource.ANIMAL)]}));
+    expect(lostResourceNotices(mixed, true)).to.deep.eq([CardResource.ANIMAL]);
   });
 
   it('trackChoiceResponse maps the chosen advance to the OrOptions index', () => {

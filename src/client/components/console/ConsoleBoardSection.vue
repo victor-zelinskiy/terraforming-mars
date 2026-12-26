@@ -1093,6 +1093,7 @@ function playTerraformedBurst(): void {
     accent: 'terra',
     reduced: consoleReducedMotionActive(),
     intensity: 'full',
+    sweep: false,
     delayMs: TERRAFORMED_BURST_DELAY_MS,
   });
 }

@@ -900,6 +900,7 @@ import {
   tradeSteps,
   buildSteps,
   buildNotices,
+  lostResourceNotices,
 } from '@/client/components/colonies/colonyTradePlan';
 import {
   presentedColonyModel, colonyPayoutPending, colonyTradeState, colonyTrackAdvancing, colonyTrackWaveState, setColonyStageYielded,
@@ -2517,13 +2518,7 @@ const noticeRows = computed((): Array<NoticeRow> => {
         iconClass: resourceIconClass(notice.resource),
         text: translateTextWithParams('+${0} to ${1} (the only eligible card)', [String(notice.amount), translateText(notice.card)]),
       });
-    } else if (notice.kind === 'lostResource') {
-      rows.push({
-        tone: 'warn',
-        iconClass: resourceIconClass(notice.resource),
-        text: translateText('No eligible card — this resource is not added.'),
-      });
-    } else {
+    } else if (notice.kind === 'afterConfirm') {
       // (Two settlements ask the same question twice: ONE line and its count, never the sentence printed again.)
       const text = translateText(notice.note);
       const times = notices.value.filter((n) => n.kind === 'afterConfirm' && n.note === notice.note).length;
@@ -2532,6 +2527,9 @@ const noticeRows = computed((): Array<NoticeRow> => {
         rows.push({tone: 'info', iconClass: '', text: line});
       }
     }
+  }
+  for (const resource of lostResourceNotices(notices.value, resourceLost.value)) {
+    rows.push({tone: 'warn', iconClass: resourceIconClass(resource), text: translateText('No eligible card — this resource is not added.')});
   }
   return rows;
 });

@@ -36,6 +36,11 @@ export type CeremonyBurstOptions = {
   intensity?: 'full' | 'ping' | 'wave' | 'wave-quiet',
   /** Base start delay in ms (pre-motionMs) — lets a CSS entrance land first. */
   delayMs?: number,
+  /**
+   * The travelling light bar of a full burst (default true) — made for a medallion on a stage of its own. Over the PLANET it left the
+   * disc and crossed the stars as a grey wedge cut by the board's edge («Марс терраформирован», the pictures of 2026-12-26).
+   */
+  sweep?: boolean,
 };
 
 export type CeremonyBurstHandle = {
@@ -170,7 +175,9 @@ export function playCeremonyBurst(opts: CeremonyBurstOptions): CeremonyBurstHand
     layer.appendChild(flash);
     tl.fromTo(flash, {autoAlpha: 0}, {autoAlpha: 0.85, duration: s(150), ease: 'power1.out'}, at0);
     tl.to(flash, {autoAlpha: 0, duration: s(520), ease: 'power2.out'}, at0 + s(160));
+  }
 
+  if (full && opts.sweep !== false) {
     // SWEEP — a single travelling light bar across the stage.
     const sweep = document.createElement('div');
     sweep.className = 'con-ceremony-fx__sweep';

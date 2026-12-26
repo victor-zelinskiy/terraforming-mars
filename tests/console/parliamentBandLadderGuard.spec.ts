@@ -16,7 +16,8 @@ import * as path from 'path';
  *   · the band reads every line of its strip after each change of the line and of its own box, and gives the line the
  *     gentlest rung at which its members stand inside the row (`resolveLineFit`, the shared composer);
  *   · the rungs are the sheet's, on the line itself: 1 — a plate's inputs, 2 — a reaction's party name, 3 — what
- *     a wait means for the viewer, 4 — the caption of a seat, 5 — a party chip's name (its emblem stays), 6 — a seat chip's name (its figure stays). The levy, the result, who receives,
+ *     a wait means for the viewer, 4 — the caption of a seat, 5 — a party chip's name (its emblem stays), 6 — a seat chip's name (its figure stays),
+ *     7 — the kicker beside a word of state (the crumb over the line says it). The levy, the result, who receives,
  *     every number and every COUNT are on no rung (the rally's recount on the handheld's 720 stood 240 px past the
  *     band, cut by the row — #371 · #388).
  *
@@ -54,11 +55,12 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
     ]);
   });
 
-  it('RUNGS 3 TO 6: what the bar says already, then the caption of a seat, go before any name; a party chip keeps its emblem, then a seat chip its figure — and no count, no number is on any rung', () => {
-    expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"]) [data-sit-asking-viewer] { display: none; }');
-    expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"]) [data-parl-band-caption="player"] { display: none; }');
-    expect(sheet).to.contain('&__line:is([data-band-fit="5"], [data-band-fit="6"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
-    expect(sheet).to.contain('&__line[data-band-fit="6"] [data-parl-band-chip="player"] .con-band__text { display: none; }');
+  it('RUNGS 3 TO 7: what the bar says already, then the caption of a seat, go before any name; a party chip keeps its emblem, then a seat chip its figure; the kicker goes last, whole, and only beside a word of state — and no count, no number is on any rung', () => {
+    expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-sit-asking-viewer] { display: none; }');
+    expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-caption="player"] { display: none; }');
+    expect(sheet).to.contain('&__line:is([data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
+    expect(sheet).to.contain('&__line:is([data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-chip="player"] .con-band__text { display: none; }');
+    expect(sheet).to.contain('&__line[data-band-fit="7"] &__kicker:has(+ .con-band__state) { display: none; }');
     const hides = sheet.match(/&__line[^{\n]*\{ display: none; \}/g) ?? [];
     expect(hides.filter((r) => /con-band__num|data-parl-band-chip="count"|con-parl__tick|con-iyield__result/.test(r)), 'a count stands on every rung').to.deep.equal([]);
   });
@@ -77,7 +79,7 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
   });
 
   it('the band reads every line of its strip, after each change of the line and of its box', () => {
-    expect(band).to.match(/const BAND_FIT_MAX = 6;/);
+    expect(band).to.match(/const BAND_FIT_MAX = 7;/);
     expect(band).to.match(/for \(const lineEl of Array\.from\(band\.querySelectorAll<HTMLElement>\('\[data-parl-band-line\]'\)\)\) \{/);
     expect(band).to.match(/resolveLineFit\(row, \(level\) => lineEl\.setAttribute\('data-band-fit', String\(level\)\), BAND_FIT_MAX,\s*\(\) => words\.reduce\(/);
     expect(band).to.match(/watch\(line, fitLines, \{flush: 'post'\}\);/);

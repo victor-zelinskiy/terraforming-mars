@@ -753,8 +753,9 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
  * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
  */
 // (Rung 3 — what a wait means for the viewer: the bar's own verb says it. Rung 4 — the caption before a seat, whose figure and name say it.
-// Rungs 5 and 6 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.)
-const BAND_FIT_MAX = 6;
+// Rungs 5 and 6 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.
+// Rung 7 — the kicker beside a word of state: the crumb over the line says it, and «ВА…» says nothing.)
+const BAND_FIT_MAX = 7;
 const bandEl = useTemplateRef<HTMLElement>('bandEl');
 function fitLines(): void {
   const band = bandEl.value ?? undefined;
