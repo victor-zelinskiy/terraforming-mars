@@ -774,14 +774,19 @@ export function extractPlayRewards(args: ExtractPlayRewardsArgs): Array<Resource
   const claimTargetStep = (icon: string): {card: CardName | undefined, declined: boolean} => {
     for (let i = 0; i < args.steps.length; i++) {
       const step = args.steps[i];
-      if (claimedSteps.has(i) || step.kind !== 'input' || step.cardResource !== icon) {
+      if (claimedSteps.has(i) || step.kind !== 'input') {
+        continue;
+      }
+      // The step's kind is the PICKED card's where the step names none for all of them (a pick over several kinds).
+      const picked = pickedCardOf(args.stepResponses[i]);
+      if ((picked === undefined ? step.cardResource : stepCardResource(step, picked)) !== icon) {
         continue;
       }
       if ((step.amount ?? 0) <= 0) {
         continue; // a REMOVE pick — never a reward target
       }
       claimedSteps.add(i);
-      return {card: pickedCardOf(args.stepResponses[i]), declined: declinedOptionalChoice(args.stepResponses[i])};
+      return {card: picked, declined: declinedOptionalChoice(args.stepResponses[i])};
     }
     return {card: undefined, declined: false};
   };

@@ -447,6 +447,20 @@ describe('resourceTransferModel (pure math of the shared resource-transfer langu
       ]);
     });
 
+    it('a "to a card" gain finds its host where the step names the kind PER CARD (a pick over several kinds)', () => {
+      const picked = (card: CardName) => extractPlayRewards({
+        cardName: CardName.IMPORTED_NITROGEN,
+        effects: [gain('microbe', 3, 'to a card')],
+        steps: [{kind: 'input', amount: 3, input: {resourceGainPrompt: {amount: 3, cardResourceByCard: {
+          [CardName.TARDIGRADES]: 'microbe', [CardName.BIRDS]: 'animal',
+        }}} as never}],
+        stepResponses: {0: {type: 'card', cards: [card]}},
+      });
+      expect(picked(CardName.TARDIGRADES)).to.deep.eq([
+        {channel: 'card-resource', resource: 'microbe', amount: 3, targetCard: CardName.TARDIGRADES},
+      ]);
+    });
+
     it('an unanswered "to a card" pick still transfers (target undefined → satellite)', () => {
       const specs = extractPlayRewards({
         cardName: CardName.IMPORTED_NITROGEN,

@@ -25,11 +25,11 @@ import {tileRemovalRoom} from '../../common/parliament/tileRemoval';
 import {ActionPreview, ActionPreviewBranch, ActionPreviewStep, ActionEffect, ActionEffectBasis, ActionEffectBasisSetSide, ActionRevealDescriptor, ActionRevealSplitDescriptor, ActionRevealVerdictDescriptor, StagedPlacementModel, TableImpactRow, VictoryPointsDelta, AgendaWalkModel, NeutralRallyModel} from '../../common/models/ActionPreviewModel';
 import {AllColonyBonusesModel} from '../../common/models/ColonyBonusLedgerModel';
 import {DeltaAdvanceOffer} from '../../common/models/DeltaBonusPromptModel';
-import {AmountConversionModel, AmountCostModel, AmountResultModel, DiscardPromptMeta, PlacementEffect, PlayerInputModel, SelectColonyModel} from '../../common/models/PlayerInputModel';
+import {AmountConversionModel, AmountCostModel, AmountResultModel, DiscardPromptMeta, PlacementEffect, PlayerInputModel, SelectCardModel, SelectColonyModel} from '../../common/models/PlayerInputModel';
 import {effectsForBehavior, copiedProductionUnits, resourceVictoryPoints, resourcesToNextVictoryPoint} from '../models/actionPreview';
 import {Units} from '../../common/Units';
 import {RemoveResourcesFromCard} from '../deferredActions/RemoveResourcesFromCard';
-import {AddResourcesToCard, cardResourceKinds, Options as AddResourceOptions} from '../deferredActions/AddResourcesToCard';
+import {AddResourcesToCard, cardResourceKinds, holderResourceIcons, Options as AddResourceOptions} from '../deferredActions/AddResourcesToCard';
 import type {SelectResourceTarget} from '../deferredActions/SelectResourceTarget';
 import {SelectPaymentDeferred, Options as SelectPaymentOptions} from '../deferredActions/SelectPaymentDeferred';
 import {PlaceDelegatesOnResolution} from '../parliament/PlaceDelegatesOnResolution';
@@ -1286,16 +1286,24 @@ export function selectCardStep(
       }
     }
   }
+  const vpBox = targetVictoryPoints(player, cards, opts?.amount);
+  const gained = gainedByPick(cards, opts);
+  const input = cardInput(player, title, label, cards, {
+    showOwner: opts?.showOwner,
+    disabled: opts?.disabled,
+    min: opts?.min,
+    max: opts?.max,
+    showSelectAll: opts?.showSelectAll,
+    discard: opts?.discard,
+  });
   return {
     kind: 'input',
-    input: cardInput(player, title, label, cards, {
-      showOwner: opts?.showOwner,
-      disabled: opts?.disabled,
-      min: opts?.min,
-      max: opts?.max,
-      showSelectAll: opts?.showSelectAll,
-      discard: opts?.discard,
-    }),
+    input: gained.byCard === undefined ? input : {...(input as SelectCardModel), resourceGainPrompt: {
+      amount: opts?.amount,
+      cardResourceByCard: gained.byCard,
+      ...(vpBox !== undefined ? {vpBox} : {}),
+    }},
+    ...(gained.kind !== undefined ? {cardResource: gained.kind} : {}),
     amount: opts?.amount,
     dedupeFromSteps: opts?.dedupeFromSteps,
     ...(opts?.candidatesAfter !== undefined ? {candidatesAfter: opts.candidatesAfter} : {}),
@@ -1303,11 +1311,33 @@ export function selectCardStep(
     // AUTOMATIC, never opt-in: a step that moves a card resource ALWAYS knows
     // what that does to the card's victory points, so every card in this family
     // gets the reading for free — and none of them can forget to ask for it.
-    vpBox: targetVictoryPoints(player, cards, opts?.amount),
+    vpBox,
     multiSelect: opts?.multiSelect,
     repeatAction: opts?.repeatAction,
     ...(opts?.for !== undefined ? {for: opts.for} : {}),
   };
+}
+
+/**
+ * WHAT A GAINING PICK PUTS ON THE CHOSEN CARD — automatic like `vpBox`, never a caller's to remember. A step that said
+ * «+3» and not «of what» left the console to guess: Air-Scrapping Expedition's floaters were promised to no card and
+ * ticked unseen (the Autopilot of 2026-12-26, game 305000), and a pick over two kinds (Freyja Biodomes: microbes or
+ * animals) was promised to nobody at all. One kind among the candidates → the step's own `cardResource`; several → the
+ * marker's per-card map, the form the live «any resource» prompts carry. A copied production and a repeated action are
+ * picks of another matter, and a removal states its price in the branch's own chip.
+ */
+function gainedByPick(cards: ReadonlyArray<ICard>, opts: {amount?: number, copyProductionBox?: boolean, repeatAction?: boolean} | undefined): {
+  kind?: string, byCard?: Partial<Record<CardName, string>>,
+} {
+  if ((opts?.amount ?? 0) <= 0 || opts?.copyProductionBox === true || opts?.repeatAction === true) {
+    return {};
+  }
+  const byCard = holderResourceIcons(cards);
+  const kinds = new Set(Object.values(byCard));
+  if (kinds.size === 0) {
+    return {};
+  }
+  return kinds.size === 1 ? {kind: [...kinds][0]} : {byCard};
 }
 
 /**

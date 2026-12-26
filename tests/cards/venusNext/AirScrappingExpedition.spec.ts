@@ -74,5 +74,7 @@ describe('AirScrappingExpedition', () => {
     expect(branch.steps.some((s) => s.kind === 'input' && s.input.type === 'card')).is.true;
     expect(branch.steps.some((s) => s.kind === 'note' && s.noteKind === 'warning')).is.false;
     expect(branch.effects.some((e) => e.note === 'to a card')).is.true;
+    // …and the picker says WHAT it adds: a «+3» of nothing was promised to no card (Autopilot, game 305000).
+    expect(branch.steps.flatMap((s) => (s.kind === 'input' ? [s.cardResource] : []))).to.deep.eq(['floater']);
   });
 });
