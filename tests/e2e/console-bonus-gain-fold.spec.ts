@@ -89,10 +89,10 @@ async function focusRow(page: Page, re: RegExp): Promise<void> {
  */
 type Fold = {state: string, presses: number, pressedAt: number};
 
-type GainEnd = {opened: number, told: number, untold: Record<string, number>, open: number};
+type GainEnd = {opened: number, told: number, cut: number, untold: Record<string, number>, open: number};
 async function gainEnd(page: Page): Promise<GainEnd | undefined> {
   return page.evaluate((id) => {
-    type Count = {opened: number, told: Record<string, number | undefined>, untold: Record<string, number | undefined>};
+    type Count = {opened: number, told: Record<string, number | undefined>, cut: number, untold: Record<string, number | undefined>};
     const read = (window as unknown as {__conStories?: () => {tally: Record<string, Count | undefined>, open: Record<string, number | undefined>}}).__conStories;
     if (typeof read !== 'function') {
       return undefined;
@@ -103,7 +103,7 @@ async function gainEnd(page: Page): Promise<GainEnd | undefined> {
     for (const [column, n] of Object.entries(row?.untold ?? {})) {
       untold[column] = n ?? 0;
     }
-    return {opened: row?.opened ?? 0, told: Object.values(row?.told ?? {}).reduce<number>((a, n) => a + (n ?? 0), 0), untold, open: book.open[id] ?? 0};
+    return {opened: row?.opened ?? 0, told: Object.values(row?.told ?? {}).reduce<number>((a, n) => a + (n ?? 0), 0), cut: row?.cut ?? 0, untold, open: book.open[id] ?? 0};
   }, GAIN_STORY);
 }
 
@@ -116,7 +116,7 @@ async function flightsTrail(page: Page): Promise<ReadonlyArray<TrailEvent>> {
 }
 
 test.describe('console — «Фора»: the returning start folded while its gain is owed', () => {
-  test('B on the returning start the moment a press lands: the gain\'s stage never vanishes — it ends once, told or covered by the park (planned) — and the opening goes on', async ({page, request}) => {
+  test('B on the returning start the moment a press lands: the gain\'s stage never vanishes — it ends once, told or skipped with the fold — and the opening goes on', async ({page, request}) => {
     test.setTimeout(420_000);
     const playerId = await createGameWithCards(request, [], {config: preludeConfig()});
     const said: Array<string> = [];
@@ -212,17 +212,18 @@ test.describe('console — «Фора»: the returning start folded while its ga
     const gainTrail = trail.filter((event) => event.ev.startsWith('bonus-gain:'));
     const why = `the road: ${road.join(' → ')} · ${pressed} B pressed\nthe end: ${JSON.stringify(end)}\nits lines: ${storyLines.join(' | ') || '—'}\n` +
       `the gain's trail: ${JSON.stringify(gainTrail)}\ntrail: ${JSON.stringify(trail)}`;
-    const parkedUnderIt = (end?.untold['covered@cover'] ?? 0) > 0;
+    // (THE FOLD IS THE PLAYER'S OWN: what was owed behind it is skipped by their choice — the owner, 2026-12-26. A cut of theirs, never a
+    // story untold, and no line of the console's.)
+    const parkedUnderIt = (end?.cut ?? 0) > 0;
     // ① the stage never vanished under the owed gain.
     expect(road.filter((state) => state === 'owed:gone'), `the gain's stage vanished while it was owed — ${why}`).toEqual([]);
-    // ② one end — told, or the park's planned cover; never a defect's column, never the ledger's due.
+    // ② one end — told, or cut with the player's own fold; never a defect's column, never the ledger's due.
     expect(end?.opened, `one promise — ${why}`).toBe(1);
     expect(parkedUnderIt, `B parked the start under the owed gain (a gain told first is another run's subject) — ${why}`).toBe(true);
-    expect(Object.keys(end?.untold ?? {}).filter((column) => (end?.untold[column] ?? 0) > 0 && column !== 'covered@cover'),
-      `an untold end other than the park's planned cover — ${why}`).toEqual([]);
-    expect((end?.told ?? 0) + (end?.untold['covered@cover'] ?? 0), `ended once — ${why}`).toBe(1);
+    expect(Object.keys(end?.untold ?? {}).filter((column) => (end?.untold[column] ?? 0) > 0), `an untold end — ${why}`).toEqual([]);
+    expect((end?.told ?? 0) + (end?.cut ?? 0), `ended once — ${why}`).toBe(1);
     expect(said.filter((line) => line.includes('[presentation-ledger] story «bonus-gain»')), `the ledger's due — ${why}`).toEqual([]);
-    expect(storyLines.join('\n'), `the end names the park — ${why}`).toMatch(/covered, shown ticked — the player set the start workspace aside \(planned: /);
+    expect(storyLines, `a story the player skipped is no line — ${why}`).toEqual([]);
     // …and it was the LOOK of the park's own flush that ended it: the gain was still owed, the start's frame parked.
     expect(gainTrail.filter((event) => event.ev === 'bonus-gain:covered').map((event) => event.detail?.by),
       `the fold parked the start under the owed gain, and that look ended it — ${why}`).toEqual([SET_ASIDE]);

@@ -50,6 +50,7 @@ import {consoleStartState, releaseStartScene, startSceneHeld} from '@/client/con
 import {boardExcursionActive, releaseBoardExcursion} from '@/client/console/boardExcursion';
 import {firstActionOwed} from '@/client/console/startFirstAction';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
+import {actionCommitState} from '@/client/console/consoleActionCommit';
 import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
 import {registerPlayersScreenProbe, frameLeftDetail, isResourceTransferActive, noteTransferTrail, resourceTransferDiagnostics} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {LEAVE_WAITS_TOKENS_ATTR} from '@/client/console/surfaceMotion/leaveAfterTokens';
@@ -1098,9 +1099,13 @@ ${ownerEdge.facts}`;
     // …and WHO covers the board when it is not — read only by the park's degrade (the tier of its line: `shapes.ts`).
     registerBoardCoverReasons(() => shell.boardCoverReasons());
     // A screen of the PLAYER's own: a workspace they may still close (never a phase's root, never one past its commit), a look.
+    // NOR ONE THEIR OWN PRESS IS STILL PLAYED IN: the frame of «Действия карт» reads `browse` through the whole commit of an action, and on
+    // a slow 4K page that is longer than a glance — the rail let its rating go under the very workspace whose action paid it (TR41, E2E
+    // 51975654839). They have not left for it, they are in it.
     registerPlayersScreenProbe(() => {
       const top = workspaceStackTop();
-      if (top !== undefined && top.anchor.type !== 'phase' && !isCommitted(top.phase)) {
+      const performing = transportState.phase !== 'idle' || actionCommitState.active;
+      if (top !== undefined && !performing && top.anchor.type !== 'phase' && !isCommitted(top.phase)) {
         return `${top.kind} ${top.phase}`;
       }
       return document.querySelector(PLAYER_LOOK_SELECTOR) === null ? undefined : 'a look';
