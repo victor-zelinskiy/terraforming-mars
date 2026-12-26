@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {noteLooked, noteShadow, resetShadowBook, shadowBook, shadowsWatched, watchShadows} from '@/client/console/supervisor/shadowBook';
+import {noteLooked, noteShadow, resetShadowBook, shadowBook, watchShadows} from '@/client/console/supervisor/shadowBook';
 
 /*
  * THE SHADOW BOOK (FREEZE ZERO, stage 9): a law of the screen that is still being measured counts its words, and prints none — a
@@ -22,7 +22,6 @@ describe('the shadow book', () => {
 
   it('on a player\'s page it is closed: nothing is kept', () => {
     noteShadow('cursor/lost/gone/hand:browse', 'x');
-    expect(shadowsWatched()).to.equal(false);
     expect(shadowBook()).to.deep.equal({});
   });
 

@@ -1,6 +1,5 @@
 import {expect} from 'chai';
 import {computed, nextTick} from 'vue';
-import {resetShadowBook, shadowBook, watchShadows} from '@/client/console/supervisor/shadowBook';
 import {advanceQuestion, resetQuestionScope} from '@/client/console/session/questionScope';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {ceilingStats, resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
@@ -1379,29 +1378,6 @@ describe('a frame off stage — one answer, writes that land, one return edge', 
     expect(workspaceFramePhase('hydro'), 'the write made while away was NOT lost').eq('committed');
     expect(workspaceStackState.frames[0].stage).eq('Result');
     expect(workspaceStackState.frames[0].subject).eq('Ice Asteroid');
-  });
-
-  it('THE CARRIED OBJECT past its commit: dropped or replaced, it is counted (a shadow); picked up, or changed while it may still be, it is not', () => {
-    resetShadowBook();
-    watchShadows();
-    try {
-      enterWorkspace('hydro');
-      setWorkspaceFramePhase('hydro', 'configure');
-      setWorkspaceFrameSubject('hydro', 'Ice Asteroid');
-      setWorkspaceFrameSubject('hydro', 'Comet');
-      setWorkspaceFramePhase('hydro', 'executing');
-      setWorkspaceFrameSubject('hydro', 'Comet');
-      expect(shadowBook()).to.deep.eq({});
-      setWorkspaceFramePhase('hydro', 'committed');
-      setWorkspaceFrameSubject('hydro', 'Ice Asteroid');
-      setWorkspaceFrameSubject('hydro', '');
-      expect(shadowBook()).to.deep.eq({
-        'workspace/subject-moved/hydro/committed/replaced': {n: 1, first: '«Comet» → «Ice Asteroid»'},
-        'workspace/subject-moved/hydro/committed/dropped': {n: 1, first: '«Ice Asteroid» → «»'},
-      });
-    } finally {
-      resetShadowBook();
-    }
   });
 
   it('a frame ASIDE for the board is still SOMEWHERE — the question «is a claim\'s host known nowhere?» asks all three homes', () => {

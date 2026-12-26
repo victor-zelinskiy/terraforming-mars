@@ -9,10 +9,11 @@
  * class, with the first occurrence in words.
  *
  * Kept only on a page a pilot measures (`flowCoverageProbe` — `window.__conCoverage().shadows`, summed over the reloads of one walk;
- * `scripts/monkey-report.mjs` prints the sum, and judges nothing by it). On a player's page the book is closed: its judges do
- * not even look (`shadowsWatched`).
+ * `scripts/monkey-report.mjs` prints the sum, and judges nothing by it). On a player's page the book is closed.
  *
- * A shadow whose word has proved true becomes a line with a shape of its own (`src/common/diagnostics/shapes.ts`) and leaves this book.
+ * A shadow whose word has proved true becomes a line with a shape of its own (`src/common/diagnostics/shapes.ts`) and leaves this book —
+ * all five of stage 9 have (2026-12-26: the line, the landing, the twin, the cursor, the hidden card; a sixth, the carried object's name,
+ * spoke of healthy flows alone and is gone). What stays is how often each LOOKED, and the place where the next judge begins.
  */
 export type ShadowRow = {n: number, first: string};
 
@@ -20,11 +21,6 @@ export type ShadowRow = {n: number, first: string};
 const SHADOW_CLASSES_MAX = 200;
 const rows = new Map<string, ShadowRow>();
 let watched = false;
-
-/** Does a pilot measure this page? */
-export function shadowsWatched(): boolean {
-  return watched;
-}
 
 /** The pilot's page opens the book — with what the documents before it had counted. */
 export function watchShadows(earlier: Readonly<Record<string, ShadowRow>> = {}): void {
