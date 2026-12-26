@@ -36,7 +36,7 @@
     <template v-else-if="vm.skipped !== undefined">
       <span class="journal-child-row__lead">
         <JournalCardChip v-if="vm.source.kind === 'card' && !sourceIsOwn" :name="vm.source.card" />
-        <span v-else-if="vm.source.kind === 'label'" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
+        <span v-else-if="vm.source.kind === 'label' && !sourceIsOwn" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
         <span class="journal-child-row__skipped-badge" v-i18n>Skipped</span>
         <span v-if="vm.player !== undefined"
               class="journal-player journal-child-row__player"
@@ -64,7 +64,7 @@
     <template v-else-if="vm.eased !== undefined">
       <span class="journal-child-row__lead">
         <JournalCardChip v-if="vm.source.kind === 'card' && !sourceIsOwn" :name="vm.source.card" />
-        <span v-else-if="vm.source.kind === 'label'" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
+        <span v-else-if="vm.source.kind === 'label' && !sourceIsOwn" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
         <span class="journal-child-row__eased-badge" v-i18n>Requirement</span>
       </span>
       <span class="journal-child-row__impacts" data-journal-eased :data-eased-kind="vm.eased.kind">
@@ -91,7 +91,7 @@
     <template v-else-if="vm.search !== undefined">
       <span class="journal-child-row__lead">
         <JournalCardChip v-if="vm.source.kind === 'card' && !sourceIsOwn" :name="vm.source.card" />
-        <span v-else-if="vm.source.kind === 'label'" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
+        <span v-else-if="vm.source.kind === 'label' && !sourceIsOwn" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
         <span v-if="vm.player !== undefined"
               class="journal-player journal-child-row__player"
               :class="'player_translucent_bg_color_' + vm.player">
@@ -124,7 +124,7 @@
     <template v-else>
       <span class="journal-child-row__lead">
         <JournalCardChip v-if="vm.source.kind === 'card' && !sourceIsOwn" :name="vm.source.card" />
-        <span v-else-if="vm.source.kind === 'label'" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
+        <span v-else-if="vm.source.kind === 'label' && !sourceIsOwn" class="journal-child-row__src" v-i18n>{{ vm.source.label }}</span>
 
         <!-- DISCOUNT badge — a cost reduction reads as a "−N M€" chip, which a
              player could mistake for a charge. The explicit word makes it
@@ -234,10 +234,17 @@ const props = defineProps({
     type: String as PropType<CardName | undefined>,
     default: undefined,
   },
+  /** …and the other names of the headline — a resolution, a party, a colony: the same law, for a source that is a word. */
+  ownNames: {
+    type: Array as PropType<ReadonlyArray<string>>,
+    default: () => [],
+  },
 });
 
 const sourceIsOwn = computed((): boolean => {
-  return props.ownCard !== undefined && props.vm.source.kind === 'card' && props.vm.source.card === props.ownCard;
+  const source = props.vm.source;
+  return source.kind === 'card' ? props.ownCard !== undefined && source.card === props.ownCard :
+    source.kind === 'label' && props.ownNames.includes(source.label);
 });
 // Whether the row has a result to point an arrow at (impacts OR a copied card).
 const hasResult = computed((): boolean => {
