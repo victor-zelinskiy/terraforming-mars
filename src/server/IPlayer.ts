@@ -903,6 +903,11 @@ export interface IPlayer {
    * stands now. A refused submit keeps its serial (same logical prompt).
    */
   waitingForSerial: number;
+  /**
+   * How many answers of this seat the server has TAKEN in this process — by any road, from any device. Transient (a loaded game counts
+   * from zero): a page compares two views of one run, and learns that its seat went on with the game somewhere else.
+   */
+  answersTaken: number;
   /** Correlation root of the chain the pending prompt belongs to (may still grow). */
   openWaitingForCorrelation(): number | undefined;
   setWaitingFor(input: PlayerInput, cb?: () => void): void;

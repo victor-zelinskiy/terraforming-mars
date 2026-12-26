@@ -312,7 +312,8 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleModeState, requestConsoleFullscreen} from '@/client/console/consoleModeState';
 import {showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleLoadingScreen from '@/client/components/console/ConsoleLoadingScreen.vue';
-import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, noteScreenResolved} from '@/client/console/loadingScreenState';
+import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, navigateWithCurtain, noteScreenResolved} from '@/client/console/loadingScreenState';
+import {answersGivenElsewhere} from '@/client/console/transport/seatElsewhere';
 import TurnHandoffLayer from '@/client/components/overview/TurnHandoffLayer.vue';
 import EffectDetailOverlay from '@/client/components/notifications/EffectDetailOverlay.vue';
 import RealtimeLayer from '@/client/components/realtime/RealtimeLayer.vue';
@@ -568,6 +569,16 @@ function update(path: typeof paths.PLAYER): void {
       landed();
       phase = 'apply';
       perfMark('ingest:json:done');
+      // THE SEAT WENT ON ELSEWHERE while this page stood (`transport/seatElsewhere.ts`): its moves are not told here as if they were
+      // happening now — the page opens anew on the table as it is. (Said in this very task: every page-side witness goes with the old
+      // document. And once: the poll goes on asking under the curtain.)
+      const elsewhere = answersGivenElsewhere(playerView.value as PlayerViewModel | undefined, model as PlayerViewModel);
+      if (elsewhere !== undefined) {
+        if (navigateWithCurtain(window.location.href, 'sync')) {
+          console.warn(`[transport] reload — the seat went on with the game elsewhere: ${elsewhere} answers of its own since this page last showed the table`);
+        }
+        return;
+      }
       /*
        * Re-entrancy guard for live scene transitions: while one is
        * animating we must NOT swap playerView (that would pop panels to
