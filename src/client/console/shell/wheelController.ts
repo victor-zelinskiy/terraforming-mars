@@ -12,12 +12,11 @@ import type {UnwrapRef} from 'vue';
 import {computed, onMounted, ref, watch} from 'vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
-import {buildRtQuickEntries, buildLtQuickEntries, QuickEntry} from '@/client/console/consoleQuickModel';
+import {buildRtQuickEntries, buildLtQuickEntries, QuickEntry, skipTurnReasonOf} from '@/client/console/consoleQuickModel';
 import {countTone, wheelPotentialCounts, WheelCounts} from '@/client/console/potentialAvailability';
 import {RatingRefusalSource} from '@/client/console/ratingRefusal';
 import {closeWorkspaceSheet} from '@/client/console/consoleWorkspaceStack';
 import {bonusActionTurnControlReason} from '@/client/console/bonusAction';
-import {SKIP_TURN_FAST_MODE_REASON} from '@/common/game/fastMode';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleState, ConsoleQuickId} from '@/client/console/consoleRouter';
 import {WheelArmEvent, WheelInputState, initialWheelInput} from '@/client/console/quickWheel/wheelArmModel';
@@ -126,7 +125,14 @@ export function createWheelController(shell: WheelPort) {
         turnControlReason: bonusActionTurnControlReason(shell.playerView),
         // Fast mode: the skip-turn verb does not exist in this party — the
         // server never offers it, and the tile says so for the whole game.
-        skipTurnReason: shell.game.gameOptions.fastModeOption ? SKIP_TURN_FAST_MODE_REASON : '',
+        // …and so does a table where the turn cannot leave the seat (a solo game, everyone else passed): the server's rule
+        // for the option, told as a rule instead of «after your first action» at the second one.
+        skipTurnReason: findEndTurnPath(wf) !== undefined ? '' : skipTurnReasonOf({
+          fastMode: shell.game.gameOptions.fastModeOption === true,
+          seats: shell.playerView.players.map((p) => p.color),
+          passed: shell.game.passedPlayers ?? [],
+          viewer: shell.thisPlayer.color,
+        }),
         convertPlantsAvailable: shell.convertPlantsReady,
         convertHeatAvailable: shell.convertHeatReady,
         convertHeatFutile: shell.convertHeatFutile,

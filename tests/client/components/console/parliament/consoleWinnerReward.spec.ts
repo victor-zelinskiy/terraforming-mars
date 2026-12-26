@@ -98,6 +98,24 @@ describe('ConsoleWinnerReward — the winner\'s part', () => {
     expect(w.find('[data-winner-caption]').text(), 'a finished phase names its generation first').to.eq('Generation 4 · You placed it');
   });
 
+  it('no ocean tile left: nobody is named as the one who places it — «max.» and the reason stand alone', () => {
+    const ocean = (over: Partial<WinnerRewardReading>) => part({
+      reading: greenery({
+        reward: {kind: 'tile', tile: 'ocean'}, parameter: 'oceans', context: 'pending', tr: {tile: 0, parameter: 0, temperature: 0},
+        room: room({current: 9, applied: 0, rises: false, resulting: 9, tileAvailable: false}), ...over,
+      }),
+      viewerColor: 'red', variant: 'inline',
+    });
+    for (const recipient of ['blue', 'red', 'neutral'] as const) {
+      const w = ocean({recipient});
+      expect(w.find('.con-wreward__max').exists(), recipient).to.eq(true);
+      expect(w.find('[data-winner-caption]').exists(), `${recipient}: no hand is named`).to.eq(false);
+    }
+    expect(ocean({recipient: 'blue'}).find('[data-winner-note]').text(), 'why').to.eq('No ocean tile is left');
+    const left = ocean({recipient: 'blue', room: room({current: 8, applied: 1, rises: true, resulting: 9, tileAvailable: true})});
+    expect(left.find('[data-winner-caption]').exists(), 'CONTROL — with a tile left the hand is named').to.eq(true);
+  });
+
   it('WHO it is for: another seat by the name the host resolves, the viewer\'s own, a neutral winner — and a skip, whose reason a host with a plate carries elsewhere', async () => {
     const w = part({reading: greenery({context: 'pending', recipient: 'blue'}), viewerColor: 'red', nameOf: (color: Color) => 'Seat ' + color});
     expect(w.classes()).to.include('con-wreward--pending');

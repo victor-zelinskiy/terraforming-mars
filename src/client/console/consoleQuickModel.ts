@@ -14,7 +14,8 @@
  * truth for "can act right now"); this module only shapes them for the UI.
  */
 import {RatingRefusalSource, ratingRefusalNote} from '@/client/console/ratingRefusal';
-import {SELL_PATENTS_EXHAUSTED_REASON, SELL_PATENTS_ONCE_PER_GENERATION_NOTE} from '@/common/game/fastMode';
+import {SELL_PATENTS_EXHAUSTED_REASON, SELL_PATENTS_ONCE_PER_GENERATION_NOTE, SKIP_TURN_FAST_MODE_REASON} from '@/common/game/fastMode';
+import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {PatentSaleModel} from '@/common/models/PatentSaleModel';
 import {patentSaleRowForecast} from '@/client/console/patentSale/patentSaleAnswers';
@@ -238,6 +239,27 @@ export type LtQuickContext = {
   plantsNeeded: number,
   heatNeeded: number,
 };
+
+/** A solo game: nobody waits for the turn, so it is never passed on (`Player.getActions` offers no «End Turn»). */
+export const SKIP_TURN_SOLO_REASON = 'In a solo game the turn stays with you';
+/** Everyone else has passed: the seat plays on until it passes too. */
+export const SKIP_TURN_LAST_SEAT_REASON = 'Everyone else has passed: the turn stays with you';
+
+/**
+ * WHY «Пропустить ход» CANNOT BE HAD AT THIS TABLE — the words of the server's own condition for the option (it needs a
+ * second seat, one that has not passed, and a party without the fast mode). '' = the turn can be passed on: the ordinary
+ * gate speaks. A solo game answered «доступно после первого действия» at its second action (the stand of the maps, 2026-12-26).
+ */
+export function skipTurnReasonOf(table: {fastMode: boolean, seats: ReadonlyArray<Color>, passed: ReadonlyArray<Color>, viewer: Color}): string {
+  if (table.fastMode) {
+    return SKIP_TURN_FAST_MODE_REASON;
+  }
+  const others = table.seats.filter((color) => color !== table.viewer);
+  if (others.length === 0) {
+    return SKIP_TURN_SOLO_REASON;
+  }
+  return !table.passed.includes(table.viewer) && others.every((color) => table.passed.includes(color)) ? SKIP_TURN_LAST_SEAT_REASON : '';
+}
 
 /** LT — the basic-actions selector: standard projects / turn control / conversions. */
 export function buildLtQuickEntries(ctx: LtQuickContext): Array<QuickEntry> {
