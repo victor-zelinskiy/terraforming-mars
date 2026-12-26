@@ -13,6 +13,7 @@
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import {SITTING_BREATH_MS} from '@/client/console/shell/parliamentController';
 
 type PageWindow = {document: {querySelector(q: string): unknown}};
 const sees = (selector: string): boolean => (globalThis as unknown as {window: PageWindow}).window.document.querySelector(selector) !== null;
@@ -86,4 +87,43 @@ describe('A SITTING BEHIND ITS SHUT DOOR HOLDS NO ROW OF THE RAIL', function() {
       expect(rail(), 'and nothing of it is counted twice').to.deep.equal(applied(live));
     });
   }
+
+  // (Autopilot 51904951597, three of its twelve games: the plate stands, the player looks at the board, the wheel, the played cards.)
+  it('the plate stands and nobody presses it: the rail waits a breath for the walk, then tells the truth — and the sitting still opens', async () => {
+    const table = await bottleServer().bootFixture('parliament-greens-vote');
+    bottle = await bootBottle(table);
+    const live = bottle;
+    const press = async (key: BottleKey, ms: number): Promise<void> => {
+      await live.press(key);
+      await live.advance(ms);
+    };
+    await live.advance(4_000);
+    for (let i = 0; i < 4 && live.frames().length > 0; i++) {
+      await press('Escape', 900);
+    }
+    await live.advance(1_500);
+    for (let i = 0; i < 6 && !sees('.con-quick'); i++) {
+      await press('Comma', 700);
+    }
+    await press('ArrowDown', 600);
+    expect(await live.until(() => sees('.con-confirm'), 3_000, 100), `the pass confirms — the screen: ${live.screen()}`).to.equal(true);
+    await press('Enter', 3_400);
+    expect(live.view()?.waitingFor, 'the viewer has passed').to.equal(undefined);
+    for (let i = 0; i < 4 && live.frames().length > 0; i++) {
+      await press('Escape', 900);
+    }
+    await bottleServer().seatAnswersRandomly(table.seats[1].id, 7, 1);
+    expect(await live.until(() => sees('.con-mandatory'), 30_000, 250), `the sitting's plate stands — the screen: ${live.screen()}`).to.equal(true);
+    await live.advance(2_000);
+    expect(rail(), 'the walk is a press away: the rows wait for its tokens').to.not.deep.equal(applied(live));
+    await live.advance(SITTING_BREATH_MS + 4_000);
+    expect(sees('.con-mandatory'), 'nobody pressed it').to.equal(true);
+    expect(rail(), 'a breath later the rail is the view\'s').to.deep.equal(applied(live));
+    for (let i = 0; i < 6 && !/^parliament/.test(live.frames()[0] ?? ''); i++) {
+      await press('Enter', 2_000);
+    }
+    expect(live.frames()[0], `the sitting is open — the screen: ${live.screen()}`).to.match(/^parliament:/);
+    await live.advance(20_000);
+    expect(rail(), 'and nothing of it is counted twice').to.deep.equal(applied(live));
+  });
 });

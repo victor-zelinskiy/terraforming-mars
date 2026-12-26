@@ -30,6 +30,7 @@ import {clearSupportDiscard, promiseSupportDiscard} from '@/client/console/parli
 import {parliamentSittingLive, sittingTailPlacementOf, sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittingFlow';
 import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
 import {releaseParliamentRewards, sittingRewardsBehindTheDoor} from '@/client/console/parliament/parliamentRewardBeat';
+import {isAnimationHoldActive} from '@/client/components/presentation/animationHold';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {parliamentPlayerName, resolutionPlayOf} from '@/client/console/parliament/consoleParliamentModel';
@@ -123,6 +124,9 @@ export type ParliamentPort = {
   submit(response: unknown): SubmitTicket,
   thisPlayer: UnwrapRef<SeatController['thisPlayer']>,
 };
+
+/** How long a sitting that has paid may keep the rail for its walk while its door stands unopened. */
+export const SITTING_BREATH_MS = 10_000;
 
 export function createParliamentController(shell: ParliamentPort) {
   // The controller's own scope (architecture v2 — PLAN §10 · C1): it ends with the shell, and its timers with it.
@@ -329,6 +333,21 @@ export function createParliamentController(shell: ParliamentPort) {
     if (left) {
       releaseParliamentRewards('elsewhere');
     }
+  }, {immediate: true});
+
+  /**
+   * …AND A PLAYER WHO STAYS BEFORE THE DOOR. The rows wait for the walk they are to be told by as long as a breath lasts: ten seconds in
+   * which nothing else played. Past it the rail is behind the game for as long as the player looks at the board, the wheel or the
+   * table of played cards (Autopilot 51904951597: 12 s and on in three of twelve games — steel 18 over an applied 21, the rating and the
+   * points with it), so the rows go and the sitting stays to be opened, its payouts read as done.
+   */
+  const sittingWaitsForThePlayer = computed((): boolean => sittingRewardsBehindTheDoor() && !isAnimationHoldActive());
+  let endSittingBreath = (): void => {};
+  watch(sittingWaitsForThePlayer, (waits) => {
+    endSittingBreath();
+    endSittingBreath = waits ?
+      flow.after(SITTING_BREATH_MS, 'a sitting that has paid stood unopened for a breath: its rows go', () => releaseParliamentRewards('waited')) :
+      () => {};
   }, {immediate: true});
 
   /** A Turmoil Redux vote's BILL is the live prompt (the server's marker, never a title). */
