@@ -315,7 +315,8 @@ const LIVE_EXPERIMENTS_ACTION: ResolutionAction = {
           player.game.defer(new PlayProjectCard(player, {
             context: {source: SOURCE, trigger: 'Resolution action', mode: 'effect-choice'},
             resolutionAction: {...meta, stage: 'play'},
-            title: 'Play a card ignoring its global requirements (Live Experiments)',
+            // (The resolution is the prompt's source, and every surface names it beside the ask: in brackets here it was said twice, and cut.)
+            title: 'Play a card ignoring its global requirements',
           })).andThen((card) => {
             if (card === undefined) {
               // Something else spent the seat's money between the bill and the

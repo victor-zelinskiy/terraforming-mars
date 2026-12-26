@@ -27,6 +27,14 @@ describe('JournalChildRow', () => {
     expect(wrapper.find('.journal-child-row__chip--saved').exists()).is.true;
   });
 
+  it('a source the group\'s headline names is not repeated on its row — a name of its own is printed', () => {
+    const vm: JournalChildVM = {source: {kind: 'label', label: 'Research Grant'}, bucket: 'result', chips: [{icon: 'microbe', text: '+1'}]} as unknown as JournalChildVM;
+    const row = (ownNames: Array<string>) => mount(JournalChildRow, {...globalConfig, props: {vm, players: [], ownNames}});
+    expect(row(['Research Grant']).find('.journal-child-row__src').exists()).is.false;
+    expect(row(['Research Grant']).find('.journal-child-row__chip').exists(), 'what it brought stands').is.true;
+    expect(row(['Greens']).find('.journal-child-row__src').text()).eq('Research Grant');
+  });
+
   it('a SKIPPED row names the effect, strikes its magnitude and states the cause — «Пропущено», never a gain chip', () => {
     const wrapper = mountRow({
       source: {kind: 'card', card: CardName.SUPREME_EXPERTISE},

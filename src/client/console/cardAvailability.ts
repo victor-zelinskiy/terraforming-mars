@@ -35,7 +35,7 @@ import {translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {reasonUnit, unplayableReasonCompact, unplayableReasonEmblem, unplayableReasonLine} from '@/client/components/handCards/unplayableReasonFormat';
 import {RequirementEasingModel} from '@/common/models/ArmedPlayEffectModel';
-import {easingCompact, easingLine, easingSourcesText, easingThanksText} from '@/client/console/requirementEasingText';
+import {dotsBound, easingCompact, easingLine, easingSourcesText, easingThanksText} from '@/client/console/requirementEasingText';
 
 export type CardAvailabilityContext = 'draft' | 'play';
 
@@ -162,7 +162,7 @@ function modifierNote(r: UnplayableReason, easing?: RequirementEasingModel): str
   const note = translateTextWithParams('With your modifiers: ${0}', [`${r.effectiveCount}${reasonUnit(r)}`]);
   // The modifiers NAMED (TR49 class) — the server's reading of the same requirement, by its address.
   // (In brackets: a dot between two facts stayed alone at the end of the line the second one fell from.)
-  return easing === undefined ? note : `${note} (${easingSourcesText(easing)})`;
+  return easing === undefined ? note : `${note} (${dotsBound(easingSourcesText(easing))})`;
 }
 
 /** The server's reading of the requirement a reason restates (by the rules-block address). */
@@ -187,7 +187,7 @@ function easedView(easing: RequirementEasingModel): CardAvailabilityReasonView {
     compact: easingCompact(easing),
     severity: 'eased',
     tone: TONES.eased,
-    modifiers: easingSourcesText(easing),
+    modifiers: dotsBound(easingSourcesText(easing)),
   };
 }
 

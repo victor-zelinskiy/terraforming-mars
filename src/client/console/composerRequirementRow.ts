@@ -12,7 +12,7 @@ import {CardAnnotation, CardAnnotationRow} from '@/client/components/cardAnnotat
 import {ArmedPlayForecast, armedSourceKey, RequirementEasingModel, RequirementEasingSourceModel} from '@/common/models/ArmedPlayEffectModel';
 import {translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
-import {armedEffectFormula, armedSourceName, easingBound, easingShareText, easingSourcesText, easingSubjectLabel, easingUnit, EASING_KEYS} from '@/client/console/requirementEasingText';
+import {armedEffectFormula, armedSourceName, dotsBound, easingBound, easingShareText, easingSourcesText, easingSubjectLabel, easingUnit, EASING_KEYS} from '@/client/console/requirementEasingText';
 import {ModifierSourceVM, easingIsQuiet, modifierSourceOf} from '@/client/components/premiumCard/premiumModifierSources';
 import {requirementPartyEmblem} from '@/client/components/premiumCard/partyEmblems';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
@@ -204,11 +204,6 @@ export function ruleEasingLine(easing: RequirementEasingModel, t: RowTranslator)
     return dotsBound(t.params(RULE_EASING_KEYS.throughAlly, [easingSourcesText(easing)]));
   }
   return dotsBound(t.params(RULE_EASING_KEYS.shifted, [`${easingBound(easing, easing.effective)} · ${easingSourcesText(easing)}`]));
-}
-
-/** A «·» of a line that wraps holds to the words it parts: «Снято: Эксперты-экологи ·» ended a line in the rules panel (2026-12-25). */
-function dotsBound(line: string): string {
-  return line.replace(/ · /g, '\u00a0·\u00a0');
 }
 
 /**

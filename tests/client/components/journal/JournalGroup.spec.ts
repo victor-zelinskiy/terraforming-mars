@@ -70,6 +70,23 @@ describe('JournalGroup', () => {
     expect(tokens.some((t: string | LogMessageData) => typeof t !== 'string' && t.type === LogMessageDataType.PLAYER)).to.be.false;
   });
 
+  it('A SOURCE THE HEADLINE NAMES IS SAID ONCE: a resolution\'s own action does not repeat it on the row under it — another source keeps its name', () => {
+    const event = (source: unknown, id: number) => ({
+      id, correlationId: 7, parentId: 7, generation: 1, phase: Phase.ACTION, type: 'resource', player: 'red', source,
+      impact: {stock: {plants: 1}},
+    }) as unknown as GameEvent;
+    const header = msg('${0} used the action of ${1}', 'root-action', [RED, {type: LogMessageDataType.RESOLUTION, value: 'RDX_GREENS_1'} as LogMessageData]);
+    header.correlationId = 7;
+    const wrapper = shallowMount(JournalGroup, {
+      ...globalConfig,
+      props: {header, children: [], events: [event({kind: 'resolution', id: 'RDX_GREENS_1'}, 8), event({kind: 'party', name: 'Greens'}, 9)], players: []},
+    });
+    const rows = wrapper.findAllComponents(JournalChildRow);
+    expect(rows.map((row) => row.props('vm').source.kind), 'two rows, each with a source of its own').to.deep.eq(['label', 'label']);
+    const names = rows.map((row) => row.props('vm').source.label as string);
+    expect(rows.map((row) => row.props('ownNames').includes(row.props('vm').source.label)), names.join(' | ')).to.deep.eq([true, false]);
+  });
+
   it('keeps the player chip on a child from a different player', () => {
     const wrapper = shallowMount(JournalGroup, {
       ...globalConfig,

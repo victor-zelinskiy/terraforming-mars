@@ -48,7 +48,7 @@
         <li v-for="(vm, i) in eventVMs" :key="i" class="journal-group__child journal-group__child--event">
           <span class="journal-group__tick" aria-hidden="true"></span>
           <span class="journal-group__child-body">
-            <JournalChildRow :vm="vm" :players="players" :ownCard="subject?.name" />
+            <JournalChildRow :vm="vm" :players="players" :ownCard="subject?.name" :ownNames="headlineNames" />
           </span>
         </li>
       </template>
@@ -94,6 +94,7 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import {cardArtUrl, cardArtUrlAtTier} from '@/client/cards/cardArt';
 import {standardProjectVisual} from '@/client/components/overview/standardProjectVisuals';
 import {buildEventChildren, JournalChildVM} from '@/client/components/journal/journalEventChild';
+import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {botReplayAvailableFor} from '@/client/components/marsbot/marsBotTurnArchive';
 import {openBotTurnReviewByCorrelation} from '@/client/components/marsbot/marsBotPresentation';
 
@@ -180,6 +181,11 @@ const headerEntries = computed((): ReadonlyArray<string | LogMessageData> => {
 });
 const headerFresh = computed((): boolean => {
   return props.freshSet.has(props.header);
+});
+/** What the headline names in a word of its own: a row under it that comes from the same thing does not say it again. */
+const headlineNames = computed((): ReadonlyArray<string> => {
+  return headerEntries.value.flatMap((tok) => typeof tok === 'string' || tok.type === LogMessageDataType.PLAYER || typeof tok.value !== 'string' ? [] :
+    [tok.type === LogMessageDataType.RESOLUTION ? resolutionName(tok.value) : tok.value]);
 });
 /**
  * The FIRST card the header names — the event's object (a play, an action, a standard project). The Delta
