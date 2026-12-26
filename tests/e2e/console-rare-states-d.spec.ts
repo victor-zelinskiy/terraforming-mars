@@ -602,6 +602,7 @@ test.describe('rare states · the Parliament', () => {
       '.con-band .con-wreward__param--max': 'the parameter that cannot move',
       '.con-band .con-wreward__max': 'said in a word',
     }, 120_000);
+    await expect(page.locator('.con-band .con-wreward [data-winner-caption]'), 'no ocean is left — nobody is named as the one who places it').toHaveCount(0);
     await waitSittingAtRest(page, 60_000);
     await look(page, 'the winner\'s ocean at the maximum');
 

@@ -4,6 +4,9 @@ import {
   buildLtQuickEntries,
   buildStdProjectItems,
   QUICK_SLOT_GLYPH,
+  SKIP_TURN_LAST_SEAT_REASON,
+  SKIP_TURN_SOLO_REASON,
+  skipTurnReasonOf,
 } from '@/client/console/consoleQuickModel';
 import {CardName} from '@/common/cards/CardName';
 import {SELL_PATENTS_EXHAUSTED_REASON, SELL_PATENTS_ONCE_PER_GENERATION_NOTE, SKIP_TURN_FAST_MODE_REASON} from '@/common/game/fastMode';
@@ -305,6 +308,16 @@ describe('consoleQuickModel (P27)', () => {
       expect(parked.get('skipTurn')?.reason).to.eq('Finish your current action first');
       // '' = no such rule: the ordinary gate speaks.
       expect(byId({skipTurnReason: ''}).get('skipTurn')?.reason).to.eq('Available after your first action this round');
+    });
+
+    it('a table where the turn cannot leave the seat says so: a solo game, everyone else passed', () => {
+      const table = {fastMode: false, seats: ['red', 'blue', 'green'], passed: [], viewer: 'red'} as Parameters<typeof skipTurnReasonOf>[0];
+      expect(skipTurnReasonOf(table), 'an open table — the ordinary gate speaks').to.eq('');
+      expect(skipTurnReasonOf({...table, passed: ['blue']}), 'one seat still plays').to.eq('');
+      expect(skipTurnReasonOf({...table, passed: ['blue', 'green']})).to.eq(SKIP_TURN_LAST_SEAT_REASON);
+      expect(skipTurnReasonOf({...table, passed: ['blue', 'green', 'red']}), 'the seat itself has passed: its own words').to.eq('');
+      expect(skipTurnReasonOf({...table, seats: ['red']})).to.eq(SKIP_TURN_SOLO_REASON);
+      expect(skipTurnReasonOf({...table, fastMode: true, seats: ['red']}), 'the party\'s rule first').to.eq(SKIP_TURN_FAST_MODE_REASON);
     });
 
     it('a set-aside decision still outranks the bonus-action reason', () => {

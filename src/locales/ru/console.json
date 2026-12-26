@@ -604,6 +604,8 @@
     "Plant conversion": "Конвертация растений",
     "Heat conversion": "Конвертация тепла",
     "Available after your first action this round": "Доступно после первого действия в этом ходу",
+    "In a solo game the turn stays with you": "В одиночной партии ход остаётся у вас",
+    "Everyone else has passed: the turn stays with you": "Остальные спасовали — ход остаётся у вас",
     "Inspect board": "Осмотр поля",
     "Board inspection": "Осмотр поля",
     "Press ${0} to inspect the board": "Нажмите ${0}, чтобы осмотреть поле",

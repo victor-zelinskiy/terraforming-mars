@@ -161,6 +161,11 @@ const trTotal = computed((): number => {
   return props.reading.tr === undefined ? 0 : winnerRewardTrTotal(props.reading.tr);
 });
 const caption = computed((): string => {
+  // No tile is left to place: nobody places it, whoever won — the body says «max.», the note says why. («Размещает: X» stood
+  // beside «9 · макс.» and pushed the band's own words into an ellipsis.)
+  if (props.reading.context === 'pending' && props.reading.room !== undefined && !props.reading.room.tileAvailable) {
+    return '';
+  }
   // Beside a skip PLATE the caption says «ПРОПУЩЕНО» and the plate says why (R-12); elsewhere the caption is the reason.
   const caption = props.reading.skipped !== undefined && props.reasonElsewhere ? {key: 'Skipped'} : winnerRewardCaptionOf(props.reading, props.viewerColor, props.nameOf);
   if (caption === undefined) {
