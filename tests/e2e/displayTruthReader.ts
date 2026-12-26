@@ -49,7 +49,9 @@ type ViewRead = {
   /** A staged cell waiting behind a question of the same play: the next answer lays it, with everything it pays. */
   stagedPlacementPending?: unknown,
   waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
-  game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}}},
+  game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}},
+    /** What cards paid for a step of a scale, with the seat that raised it (`GameModel.scaleStepRewards`). */
+    scaleStepRewards?: ReadonlyArray<{seq: number, owner: string, by?: string, gain: {kind: string, resource: string, amount: number}}>},
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
@@ -208,7 +210,14 @@ export function plantViewWitness(): void {
         continue;
       }
       const was = w.__tmTruthPool!(before, pool);
-      const is = w.__tmTruthPool!(after, pool);
+      // (ANOTHER SEAT RAISED THE SCALE inside this answer, and the viewer's own card was paid for it: a trade gave the bot its colony's bonus, the
+      //  fifth unit of its storage moved a track, the track Venus — «−9» of the trade came to −7 under Aphrodite. The server says whose raise it
+      //  was; what it paid is taken off, and not a unit more — a raise of the viewer's own is the press's, and the sheet owes it.)
+      const told = new Set((before.game?.scaleStepRewards ?? []).map((r) => r.seq));
+      const byOthers = (after.game?.scaleStepRewards ?? []).filter((r) => !told.has(r.seq) && r.owner === after.thisPlayer?.color && r.by !== undefined && r.by !== r.owner &&
+        r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, 0);
+      const now = w.__tmTruthPool!(after, pool);
+      const is = now === undefined ? undefined : now - byOthers;
       if (was === undefined || is === undefined || is === was) {
         continue;
       }
