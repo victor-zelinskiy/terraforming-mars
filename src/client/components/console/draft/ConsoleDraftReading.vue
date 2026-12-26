@@ -6,7 +6,7 @@
                                     variant="line" :view="reading.availability" />
     </template>
     <span v-else-if="idle !== ''" class="con-dread__idle">{{ $t(idle) }}</span>
-    <span v-if="wallet !== undefined" class="con-dread__wallet" :class="{'con-dread__wallet--over': !wallet.affordable}" data-draft-wallet>
+    <span v-if="wallet !== undefined" class="con-dread__wallet" data-draft-wallet>
       <span class="con-dread__wallet-kicker">{{ $t('Purchase') }}</span>
       <span class="con-dread__wallet-calc">
         <ConsoleFlipValue :value="wallet.count" flip-on-decrease class="con-dread__wallet-count" /><span class="con-dread__wallet-op">×</span><span class="con-price-hint" data-purchase-price :data-hint="wallet.priceHint">{{ wallet.perCard }}</span>
@@ -20,6 +20,7 @@
         {{ wallet.onHand }}<span class="con-dread__wallet-op">→</span><b class="con-dread__wallet-after"><ConsoleFlipValue :value="wallet.after" flip-on-decrease /></b>
         <i class="resource_icon resource_icon--megacredits con-dread__mc" aria-hidden="true"></i>
       </span>
+      <span v-if="wallet.rest > 0" class="con-dread__wallet-rest" data-purchase-rest>{{ translateTextWithParams('The other ${0} M€ — at the payment step', [String(wallet.rest)]) }}</span>
     </span>
   </div>
 </template>
@@ -41,7 +42,7 @@
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {PropType} from 'vue';
-import {$t} from '@/client/directives/i18n';
+import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {DraftReading, DraftWallet} from '@/client/console/draft/draftReadingModel';
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';

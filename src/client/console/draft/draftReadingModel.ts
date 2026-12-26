@@ -47,7 +47,8 @@ export type DraftWallet = {
   total: number,
   onHand: number,
   after: number,
-  affordable: boolean,
+  /** What the M€ on hand do not cover: paid at the payment step (Helion's heat). How many cards may be bought is the server's `max`. */
+  rest: number,
   /** Who set a non-default price — the «× N»'s hint; '' on a plain table. */
   priceHint: string,
 };
@@ -55,7 +56,7 @@ export type DraftWallet = {
 /** The purchase's arithmetic — the wallet plate's every number. */
 export function draftWalletOf(count: number, perCard: number, onHand: number, priceHint = ''): DraftWallet {
   const total = count * perCard;
-  return {count, perCard, total, onHand, after: onHand - total, affordable: total <= onHand, priceHint};
+  return {count, perCard, total, onHand, after: Math.max(0, onHand - total), rest: Math.max(0, total - onHand), priceHint};
 }
 
 /** The purchase's honest verb: «Купить N» — «Купить 0» when nothing is chosen (it is still the commit). */

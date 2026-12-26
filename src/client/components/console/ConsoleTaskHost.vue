@@ -75,22 +75,21 @@
             </span>
             <template v-if="isBuyMode">
               <!-- Main total + muted "N × unit" breakdown — honest, printed-cost-free. -->
-              <span class="con-task__buysum" :class="{'con-task__buysum--over': !cardBuyAffordable}">
+              <span class="con-task__buysum">
                 <span class="con-task__buysum-total">{{ $t('Purchase') }}: {{ buyTotal > 0 ? '−' : '' }}{{ buyTotal }}<i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i></span>
                 <span v-if="picks.length > 0" class="con-task__buysum-detail con-price-hint" data-purchase-price :data-hint="buyPriceHint">{{ picks.length }} × {{ buyCostPerCard }} {{ $t('per card') }}</span>
               </span>
-              <!-- Wallet: you-have + after-purchase (only when affordable).
+              <!-- Wallet: you-have + after-purchase, and what the M€ do not cover (Helion's heat pays it at the payment step).
                    The coin sits in an inline-flex item so it is vertically
                    CENTRED on the number (a bare inline <i> floated on the text
                    baseline — the "crooked coin"). -->
               <span class="con-task__buywallet">
                 <span class="con-task__buywallet-item">{{ $t('You have') }}: <b>{{ megacreditsOnHand }}</b><i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i></span>
-                <span v-if="picks.length > 0 && cardBuyAffordable" class="con-task__buywallet-after">{{ $t('After purchase') }}: <b>{{ megacreditsAfterPurchase }}</b></span>
+                <span v-if="picks.length > 0" class="con-task__buywallet-after">{{ $t('After purchase') }}: <b>{{ megacreditsAfterPurchase }}</b></span>
+                <span v-if="buyRestText !== ''" class="con-task__buywallet-item" data-purchase-rest>{{ buyRestText }}</span>
               </span>
             </template>
           </div>
-          <!-- Insufficient-funds banner (buy phase) — RT is also disabled. -->
-          <div v-if="isBuyMode && picks.length > 0 && !cardBuyAffordable" class="con-task__buywarn">⚠ {{ buyShortfallText }}</div>
           <!-- Drafted-cards zone (draft only): COMPACT count here (the wide
                modal covers the corners); RT opens the read-only viewer. The
                desktop-style stack is drawn on the calm draftWait banner. -->
@@ -462,10 +461,6 @@
                       <span v-if="buyCannotAfford" class="con-cards__verdict con-cards__verdict--blocked" data-buy-verdict-reason>
                         <span aria-hidden="true">✕</span><span>{{ $t('To the discard pile') }} · {{ buyCannotAffordText }}</span>
                       </span>
-                      <span v-else-if="isBuyMode && picks.length > 0 && !cardBuyAffordable"
-                            class="con-cards__verdict con-cards__verdict--blocked">
-                        <span aria-hidden="true">⚠</span><span>{{ buyShortfallText }}</span>
-                      </span>
                       <template v-else-if="embeddedSingleBuy">
                         <!-- «Покупка: 3», not «Цена карты»: the card face already
                              wears its PRINTED cost badge, and a second «price of
@@ -476,9 +471,10 @@
                           <span>{{ $t('Purchase') }}: <b>{{ buyCostPerCard }}</b></span>
                           <i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i>
                         </span>
-                        <span v-if="isPicked(focusedCardEntry.card.name) && cardBuyAffordable" class="con-cards__verdict con-cards__verdict--picked">
+                        <span v-if="isPicked(focusedCardEntry.card.name)" class="con-cards__verdict con-cards__verdict--picked">
                           <span>{{ $t('After purchase') }}: <b>{{ megacreditsAfterPurchase }}</b></span>
                           <i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i>
+                          <span v-if="buyRestText !== ''" data-purchase-rest>{{ buyRestText }}</span>
                         </span>
                       </template>
                       <!-- A blocked STATE is information, not a command — it stays. -->
@@ -791,7 +787,7 @@ import {ConsoleSourceDock} from '@/client/components/asyncComponents';
 import {
   activeTask as activeTaskOf, adjust as adjustOf, amountMax as amountMaxOf, amountMin as amountMinOf, amountValidValues as amountValidValuesOf,
   baseKey as baseKeyOf, buyCostPerCard as buyCostPerCardOf, buyPayStage as buyPayStageOf, buyPaymentPrompt as buyPaymentPromptOf,
-  buyPaysByPrompt as buyPaysByPromptOf, buyTotal as buyTotalOf, cardBuyAffordable as cardBuyAffordableOf, choiceEntries as choiceEntriesOf,
+  buyPaysByPrompt as buyPaysByPromptOf, buyRest as buyRestOf, buyTotal as buyTotalOf, choiceEntries as choiceEntriesOf,
   choiceOnePress as choiceOnePressOf, declineOnRt as declineOnRtOf, directNested as directNestedFn, footCommands as footCommandsOf,
   handNames as handNamesFn, megacreditsAfterPurchase as megacreditsAfterPurchaseOf, megacreditsOnHand as megacreditsOnHandOf,
   nestedIsDirect as nestedIsDirectOf, parentWf as parentWfOf, placementOrderFocusRow as placementOrderFocusRowOf,
@@ -1436,10 +1432,10 @@ const embeddedBadges = computed((): Array<{key: string, label: string, value: st
       key: 'purchase',
       label: translateText('Purchase'),
       value: `−${buyTotal.value}`,
-      warn: !cardBuyAffordable.value,
+      warn: false,
       coin: true,
     });
-    const spent = picks.value.length > 0 && cardBuyAffordable.value;
+    const spent = picks.value.length > 0;
     out.push({
       key: 'wallet',
       label: translateText(spent ? 'After purchase' : 'You have'),
@@ -2103,11 +2099,11 @@ const buyPriceHint = computed((): string => {
 const buyTotal = computed(() => buyTotalOf(port));
 const megacreditsOnHand = computed(() => megacreditsOnHandOf(port));
 const megacreditsAfterPurchase = computed(() => megacreditsAfterPurchaseOf(port));
-const cardBuyAffordable = computed(() => cardBuyAffordableOf(port));
-/** The honest insufficient-funds banner text (buy phase). */
-const buyShortfallText = computed((): string => {
+/** The part of the price the M€ do not cover — said beside what is left of them (`buyRest`). */
+const buyRestText = computed((): string => {
+  const rest = buyRestOf(port);
   // ONE renderer for a key with params (PL-160) — never a hand-rolled replace of the template.
-  return translateTextWithParams('Not enough M€: need ${0}, have ${1}', [String(buyTotal.value), String(megacreditsOnHand.value)]);
+  return rest === 0 ? '' : translateTextWithParams('The other ${0} M€ — at the payment step', [String(rest)]);
 });
 /** RT/commit label for the MULTI (buy / multi-target) commit. */
 const cardConfirmLabel = computed((): string => {
@@ -2130,7 +2126,7 @@ const phaseSubtext = computed((): string => {
     translateText('The card is kept for you, the rest are passed on.') : '';
 });
 const cardPicksValid = computed((): boolean => {
-  return picks.value.length >= cardMin.value && picks.value.length <= cardMax.value && cardBuyAffordable.value;
+  return picks.value.length >= cardMin.value && picks.value.length <= cardMax.value;
 });
 // ── payment (T3) ─────────────────────────────────────────────────
 const paymentModel = computed((): SelectPaymentModel | undefined => {
@@ -3295,7 +3291,7 @@ function commitSingleCard(name: CardName): void {
   // guard always fell through to the instant commit and the hero beat
   // (and the whole draft-tray transfer) never played — the modal just
   // swapped out with all cards, no flight.
-  const wouldBeValid = cardMin.value <= 1 && cardMax.value >= 1 && cardBuyAffordable.value;
+  const wouldBeValid = cardMin.value <= 1 && cardMax.value >= 1;
   if (submitting.value || !wouldBeValid) {
     commit(); // onConfirm self-guards
     return;

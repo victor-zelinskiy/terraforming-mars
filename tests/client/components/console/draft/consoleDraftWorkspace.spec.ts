@@ -163,7 +163,7 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
     // The reading row: the card under the cursor by its name, and the purchase's wallet at the SERVER's price.
     const reading = wrapper.findComponent(ReadingStub);
     expect(reading.props('reading')).to.include({name: CardName.ANTS});
-    expect(reading.props('wallet')).to.deep.eq({count: 0, perCard: 3, total: 0, onHand: 40, after: 40, affordable: true, priceHint: ''});
+    expect(reading.props('wallet')).to.deep.eq({count: 0, perCard: 3, total: 0, onHand: 40, after: 40, rest: 0, priceHint: ''});
     expect(reading.props('idle')).to.eq('');
 
     // The collection handed its cards over long ago: the shelf is not part of the buy.
@@ -204,7 +204,7 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
     const slots = () => wrapper.findAll('[data-draft-buy-slot]');
     expect(slots().map((s) => s.classes().includes('con-cards__slot--picked'))).to.deep.eq([true, false, false, false]);
     expect(slots()[0].find('[data-draft-bought]').exists()).to.eq(true);
-    expect(wrapper.findComponent(ReadingStub).props('wallet')).to.include({count: 1, total: 3, after: 37, affordable: true});
+    expect(wrapper.findComponent(ReadingStub).props('wallet')).to.include({count: 1, total: 3, after: 37, rest: 0});
     expect(barLabels(), 'A on a marked card takes the mark back').to.deep.eq(['Deselect', 'Inspect', 'Buy ${0}', 'Minimize']);
     expect(consoleDraftUi.commands[2]).to.include({enabled: true, highlight: true});
     expect(consoleDraftUi.commands[2].labelParams).to.deep.eq(['1']);
@@ -226,6 +226,27 @@ describe('ConsoleDraftWorkspace — the draft and the research buy as one worksp
     expect(restored.findComponent(ReadingStub).props('wallet')).to.include({count: 1, after: 37});
     await nextTick();
     expect(barLabels()).to.deep.eq(['Deselect', 'Inspect', 'Buy ${0}', 'Minimize']);
+  });
+
+  it('HELION BUYS WITH HEAT: how many cards may be marked is the server\'s `max`, never the M€ on hand', async () => {
+    // (2 M€ and 20 heat: the server offers four; a gate of ours over the M€ row marked none, and said nothing — 2026-12-26.)
+    const poor = {...ME, megacredits: 2, heat: 20, canUseHeatAsMegaCredits: true};
+    const view = {...buyView(), thisPlayer: poor, players: [poor, NEIGHBOUR]} as unknown as PlayerViewModel;
+    const wrapper = mountWorkspace(view);
+    const wallet = () => wrapper.findComponent(ReadingStub).props('wallet') as {count: number, after: number, rest: number};
+    padOf(wrapper).handleIntent(press('confirm'));
+    await nextTick();
+    expect(wallet()).to.deep.include({count: 1, after: 0, rest: 1});
+    expect(barLabels().some((label) => /buy/i.test(label)), 'the purchase is offered').to.eq(true);
+
+    const one = {...view, waitingFor: cardInput({buyMode: true, cards: cardsOf(BUY), min: 0, max: 1})} as unknown as PlayerViewModel;
+    resetDraftModules();
+    const capped = mountWorkspace(one);
+    padOf(capped).handleIntent(press('confirm'));
+    padOf(capped).handleIntent({kind: 'nav', dir: 'right'} as unknown as GamepadIntent);
+    padOf(capped).handleIntent(press('confirm'));
+    await nextTick();
+    expect((capped.findComponent(ReadingStub).props('wallet') as {count: number}).count, 'and no more than the server allows').to.eq(1);
   });
 
   it('a reload into a live packet: the packet, where it goes, the rack — and LT spreads the collection and brings it home', async () => {

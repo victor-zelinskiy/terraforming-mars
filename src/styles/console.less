@@ -4250,8 +4250,6 @@ html.con-reduced-motion {
         background: fade(@con-glass-soft, 70%);
         box-shadow: inset 0 0 0 .05rem rgba(122, 168, 214, 0.22);
         font-size: var(--con-t-body);
-
-        &--over { box-shadow: inset 0 0 0 .06rem fade(@con-amber, 70%); }
     }
     &__wallet-kicker {
         font-size: var(--con-t-floor);
@@ -4272,7 +4270,8 @@ html.con-reduced-motion {
        The minus keeps its box, so the first pick moves nothing; at zero it is not drawn. */
     &__wallet-minus--none { visibility: hidden; }
     &__wallet-after { font-weight: 800; }
-    &__wallet--over &__wallet-after { color: @con-amber; }
+    /* (What the M€ do not cover: Helion's heat, at the payment step.) */
+    &__wallet-rest { font-size: var(--con-t-caption); color: @con-amber; white-space: nowrap; }
     &__wallet-sep {
         width: .06rem;
         align-self: stretch;
@@ -24935,11 +24934,6 @@ html.console-mode {
         border-radius: 49.95rem;
         background: rgba(14, 22, 33, 0.7);
         box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 50%);
-
-        &--over {
-            box-shadow: inset 0 0 0 .05rem fade(@con-red, 65%);
-            .con-task__buysum-total { color: #ffc9c4; }
-        }
     }
     &__buysum-total {
         display: inline-flex;
@@ -24987,16 +24981,6 @@ html.console-mode {
         color: @con-mint;
         font-weight: 700;
         b { color: @con-mint; }
-    }
-    &__buywarn {
-        margin-top: .5rem;
-        padding: .4rem .7rem;
-        border-radius: .4rem;
-        background: fade(@con-red, 12%);
-        box-shadow: inset 0 0 0 .05rem fade(@con-red, 55%);
-        color: #ffd2cc;
-        font-size: .9rem;
-        font-weight: 700;
     }
     &__subtext {
         margin-top: .3rem;

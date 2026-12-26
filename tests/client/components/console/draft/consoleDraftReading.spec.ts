@@ -77,7 +77,7 @@ describe('ConsoleDraftReading — the packet showcase\'s reading row', () => {
     const w = row({reading: {name: CardName.ANTS, availability: undefined}, wallet: draftWalletOf(2, 3, 10, 'Set by a corporation')});
     const wallet = w.find('[data-draft-wallet]');
     expect(wallet.classes()).to.contain('con-dread__wallet');
-    expect(wallet.classes()).to.not.contain('con-dread__wallet--over');
+    expect(wallet.find('[data-purchase-rest]').exists(), 'the M€ cover it').to.eq(false);
     expect(wallet.findAll('.con-dread__wallet-kicker').map((k) => k.text())).to.deep.eq([$t('Purchase'), $t('You have')]);
     const price = wallet.find('[data-purchase-price]');
     expect(price.classes()).to.contain('con-price-hint');
@@ -104,9 +104,10 @@ describe('ConsoleDraftReading — the packet showcase\'s reading row', () => {
     expect(w.findAllComponents(FlipStub).map((f) => f.props('value'))).to.deep.eq([0, 0, 10]);
   });
 
-  it('a purchase the player cannot afford marks the wallet', () => {
+  it('a purchase the M€ do not cover says what is paid otherwise: Helion\'s heat, at the payment step', () => {
     const w = row({wallet: draftWalletOf(4, 3, 10)});
-    expect(w.find('[data-draft-wallet]').classes()).to.contain('con-dread__wallet--over');
+    expect(w.findAllComponents(FlipStub).map((f) => f.props('value')), 'the M€ go to nothing, never below').to.deep.eq([4, 12, 0]);
+    expect(w.find('[data-purchase-rest]').text()).to.eq('The other 2 M€ — at the payment step');
     expect(w.find('[data-purchase-price]').attributes('data-hint')).to.eq('');
   });
 });

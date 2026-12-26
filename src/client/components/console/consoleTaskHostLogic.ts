@@ -417,11 +417,16 @@ export function megacreditsOnHand(self: Pick<TaskHostPort, 'playerView'>): numbe
 
 /** M€ left after the current buy selection (buy-phase readout). */
 export function megacreditsAfterPurchase(self: Pick<TaskHostPort, 'megacreditsOnHand' | 'buyTotal'>): number {
-  return self.megacreditsOnHand - self.buyTotal;
+  return Math.max(0, self.megacreditsOnHand - self.buyTotal);
 }
 
-export function cardBuyAffordable(self: Pick<TaskHostPort, 'isBuyMode' | 'buyTotal' | 'megacreditsOnHand'>): boolean {
-  return !self.isBuyMode || self.buyTotal <= self.megacreditsOnHand;
+/**
+ * What the M€ on hand do not cover — paid at the payment step with what the player's corporation pays with (Helion's heat, a trade
+ * federation's titanium). HOW MANY CARDS MAY BE BOUGHT is the server's word alone, the prompt's `max` (`ChooseCards`: everything the player can
+ * spend, over the price of one): a gate of ours over the M€ row let Helion with 2 M€ and 20 heat mark no card at all.
+ */
+export function buyRest(self: Pick<TaskHostPort, 'megacreditsOnHand' | 'buyTotal'>): number {
+  return Math.max(0, self.buyTotal - self.megacreditsOnHand);
 }
 
 /** The live command contract — published to the shell's ONE bottom
