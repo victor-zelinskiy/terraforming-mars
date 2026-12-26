@@ -3153,10 +3153,24 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   3. *Two waits for one thing* (`transport/promptMoved.ts`): the deck pick gave its cards back a second and a half after the press, while the
      answer was still on its way, and stood that long over a refusal already said. The drawn cards' wait, which hears the answer's own end,
      is both surfaces' now.
-  After the cures the same questions are clean under the same faults.
+  *The next 91 kinds, 182 walks, eight with a finding:*
+  4. *The hand folds with its answer* («Select cards to reveal»): nothing served the question until the leak detector stood the hand up two
+     seconds later, with every chosen card forgotten. `hand-answer` brings it back as it was answered.
+  5. *A prelude that burns* waited four seconds over a refusal already said (the third copy of the wait of item 3).
+  6. *The hydronetwork's offer.* A server that took thirteen seconds had its move ROLLED BACK under it by the witness of a stuck flow; and an
+     answer that came unreadable took the commit back and left the claim for its draw, so the draw's own question stood four seconds
+     with no screen. The witness knows an answer on the wire now, and so does the foreground's watchdog, which had let the feed in over
+     a choice being answered: a slow server is nobody's leak.
+  *The Autopilot's browser on the same night* (51943348950, game 306018) named the class on a road no single question walks: a 503 on an award's
+  sponsorship, an empty bar for the safety's fifteen seconds (`ma-claim`, `replayClaimThatDidNotLand.bottle.ts`). For those roads the
+  bottle's whole games can be played in a storm (`TM_BOTTLE_AUTOPILOT_WEATHER`).
+  After the cures the same questions are clean under the same faults. An eighth way is asked by name: `late`, a server that answers in
+  twenty seconds and breaks nothing.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
+  The rail obeys it too: the five tellers of the board held its rows for as long as two minutes behind a hand the player had opened, beside
+  that very hand. They let go in 2.5 s (`boardStoryStage.ts`, law 3).
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
   readings of 98 tables beside it). The viewer has passed and stands in a screen of their own, another seat ends the round, and the sitting it
   brings has already paid: the rows of the rail were held for a walk whose door was still shut — 60 M€ over the 57 left by the levy, for as long
