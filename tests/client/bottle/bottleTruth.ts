@@ -20,6 +20,30 @@ export type BottleTruth = {
   lies: Array<TruthLie & {atMs: number}>,
 };
 
+/**
+ * What the reader asks of an element is `checkVisibility`, which jsdom has not — and the bottle has no style sheet to answer it from. One
+ * rule of the sheet is the difference between a face shown and a face made ready: a reactor's WARM face stands in the page unpainted,
+ * with the count of the moment it was made (game 305005: «Vermin 6» beside an applied 7). Answered for the look alone: the product asks
+ * nothing of it here.
+ */
+const UNPAINTED = '.con-reaction__face--warm';
+function paintedOnly<T>(look: () => T): T {
+  const proto = Element.prototype as unknown as {checkVisibility?: (this: Element) => boolean};
+  const own = Object.getOwnPropertyDescriptor(proto, 'checkVisibility');
+  proto.checkVisibility = function() {
+    return this.closest(UNPAINTED) === null;
+  };
+  try {
+    return look();
+  } finally {
+    if (own === undefined) {
+      delete proto.checkVisibility;
+    } else {
+      Object.defineProperty(proto, 'checkVisibility', own);
+    }
+  }
+}
+
 /** Arm the reader over the page's own fetch — BEFORE the page's modules ask for their first view. */
 export function takeTruth(): {book: () => BottleTruth, giveBack: () => void} {
   const page = window as unknown as Record<string, unknown> & {fetch: typeof fetch};
@@ -32,7 +56,7 @@ export function takeTruth(): {book: () => BottleTruth, giveBack: () => void} {
   const lies: BottleTruth['lies'] = [];
   const from = performance.now();
   const look = setInterval(() => {
-    const lie = displayTruthReader(LOOK);
+    const lie = paintedOnly(() => displayTruthReader(LOOK));
     if (lie !== null) {
       lies.push({...lie, atMs: Math.round(performance.now() - from)});
     }
