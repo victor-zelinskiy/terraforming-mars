@@ -20,7 +20,8 @@
  *     played to its finale, or none of them carried a card over or took a bid (`campaignFuzz.ts`); `shown` — not one
  *     number of a seat's reward page was held to what its sitting paid (`shownIsPaid.ts`); `chips` — fewer plays and
  *     actions than games had their chips held to what the card paid, or the table's answers to what they paid (`chipsArePaid.ts`);
- *     `cells` — fewer tiles than games had their cell's dossier held to what the tile paid (`cellIsPaid.ts`);
+ *     `cells` — fewer tiles than games had their cell's dossier held to what the tile paid (`cellIsPaid.ts`); `picks` — not one
+ *     card picked for a gain was held to what its picker said of it (`pickIsPaid.ts`);
  *   · `unplayed` — a name of a coverage axis nobody played in any shard (`fuzzCoverage.ts`), and not on the list of
  *     names that have a reason; `outside` — a name that was played and is in no axis' list: the list is wrong.
  *
@@ -85,7 +86,7 @@ try {
 const merged = {
   at: new Date().toISOString(),
   space: reports[0]?.space ?? null, firstSeed: Math.min(...reports.map((report) => report.firstSeed)), shards: reports.length,
-  games: 0, steps: 0, views: 0, cells: 0, botTurns: 0, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0,
+  games: 0, steps: 0, views: 0, cells: 0, picks: 0, botTurns: 0, refused: 0, ended: 0, capped: 0, stuck: 0, ms: 0,
   reload: {saved: 0, moved: 0, judged: 0, pending: 0, rolledBack: 0},
   campaigns: {played: 0, refused: 0, finished: 0, missions: 0, bids: 0, tenders: 0, cards: 0, preludes: 0, restarts: 0},
   reads: {}, shown: {looks: 0, compared: 0}, chips: {looks: 0, compared: 0, reactions: 0}, batches: {games: 0, pairs: 0, landed: 0, waited: 0}, answered: {}, neverAnswered: inEvery(reports.map((report) => report.neverAnswered ?? [])), refusals: {},
@@ -93,7 +94,7 @@ const merged = {
   classes: [],
 };
 for (const report of reports) {
-  addCounts(merged, Object.fromEntries(['games', 'steps', 'views', 'cells', 'botTurns', 'refused', 'ended', 'capped', 'stuck', 'ms'].map((key) => [key, report[key] ?? 0])));
+  addCounts(merged, Object.fromEntries(['games', 'steps', 'views', 'cells', 'picks', 'botTurns', 'refused', 'ended', 'capped', 'stuck', 'ms'].map((key) => [key, report[key] ?? 0])));
   addCounts(merged.reload, report.reload);
   addCounts(merged.reads, report.reads);
   addCounts(merged.shown, report.shown);
@@ -185,6 +186,9 @@ if (floor > 0) {
   }
   if (merged.cells < merged.games) {
     reason('cells', `${merged.cells} tile(s) in ${merged.games} game(s) had their cell's dossier held to what they paid — fewer than one a game`);
+  }
+  if (merged.picks === 0) {
+    reason('picks', `not one card picked for a gain was held to what its picker said of it, in ${merged.games} game(s)`);
   }
   if (merged.batches.pairs === 0 || merged.batches.waited === 0) {
     reason('batches', `${merged.batches.games} game(s) were played again in batches: ${merged.batches.pairs} pairs, ${merged.batches.waited} of them waited`);
