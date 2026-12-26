@@ -8,7 +8,7 @@ import {mount} from '@vue/test-utils';
 import {defineComponent, h, nextTick} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import {$t} from '@/client/directives/i18n';
-import {consoleSystemAlertState, dismissConsoleAlert, showConsoleAlert} from '@/client/console/consoleSystemAlertState';
+import {consoleAlertSettling, consoleSystemAlertState, dismissConsoleAlert, showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleSystemAlert from '@/client/components/console/ConsoleSystemAlert.vue';
 
 // The badge is the gamepad layer's subject; this spec reads which CONTROL the alert asks it to draw.
@@ -23,6 +23,7 @@ function alertPanel() {
 function clearAlerts(): void {
   consoleSystemAlertState.current = undefined;
   consoleSystemAlertState.queue.splice(0);
+  consoleSystemAlertState.withdrawnAt = Number.NEGATIVE_INFINITY;
 }
 
 describe('ConsoleSystemAlert — the console-native system alert', () => {
@@ -43,6 +44,23 @@ describe('ConsoleSystemAlert — the console-native system alert', () => {
     expect(w.findComponent(GlyphStub).props('control'), 'A acknowledges').to.eq('confirm');
     expect(w.find('.con-alert__hint').text()).to.contain($t('OK'));
     expect(w.find('.con-alert__queued').exists(), 'nothing waits behind it').to.eq(false);
+  });
+
+  it('TAKEN DOWN by whoever showed it: no callback, the next one steps up, and the A on its way to it is nobody else\'s for a moment', () => {
+    const called: Array<string> = [];
+    const first = showConsoleAlert('First', 'one', () => called.push('first'));
+    const second = showConsoleAlert('Second', 'two', () => called.push('second'));
+    showConsoleAlert('Third', 'three', () => called.push('third'));
+    second();
+    expect(consoleAlertSettling(), 'one that waited behind was on no screen').to.eq(false);
+    expect(consoleSystemAlertState.queue.map((one) => one.title)).to.deep.eq(['Third']);
+    first();
+    expect(consoleSystemAlertState.current?.title).to.eq('Third');
+    expect(consoleAlertSettling()).to.eq(true);
+    first();
+    expect(consoleSystemAlertState.current?.title, 'twice is once').to.eq('Third');
+    dismissConsoleAlert();
+    expect(called, 'only the player\'s own press runs a callback').to.deep.eq(['third']);
   });
 
   it('an alert with no title stands without the title row', () => {
