@@ -47,7 +47,68 @@ const REAL_CLOCK: FlowClock = {
   },
 };
 
-let current: FlowClock = REAL_CLOCK;
+/**
+ * A PAGE THAT DID NOT RUN FOR SO LONG SLEPT: the lid was closed, the handheld put to sleep. A page that runs looks at its clock at least
+ * once a second (the supervisor's tick; a hidden tab wakes as often), and no frame of the slowest renderer takes half a minute.
+ */
+export const ASLEEP_MS = 30_000;
+
+/** Told of a sleep in the FIRST task after it, before anything the sleep made due has run. `true`: the page is leaving, and nothing of that runs. */
+type WakeListener = (sleptMs: number) => boolean;
+let onWake: WakeListener | undefined;
+
+/** Who is told when the machine wakes — one listener, the game screen's (`session/sessionSleep.ts`). Returns the undo. */
+export function whenWoken(listener: WakeListener): () => void {
+  onWake = listener;
+  return () => {
+    if (onWake === listener) {
+      onWake = undefined;
+    }
+  };
+}
+
+/**
+ * A CLOCK THAT KNOWS IT STOOD STILL. On waking, every bound the sleep has outlived comes due in one instant, each net certain that its
+ * scene never ended: the kernel looks first, once, and says so. What was armed BEFORE the sleep does not run in a page that leaves; what
+ * is armed after it (the curtain, the navigation) does. The bottle wraps its own clock in it (`BottleClock.leap`), a spec's manual one is
+ * left as it is: there an `advance` of a minute is a minute lived.
+ */
+export function wakefulClock(base: FlowClock): FlowClock {
+  let seen = base.now();
+  let armed = 0;
+  let droppedUpTo = 0;
+  const look = (): number => {
+    const now = base.now();
+    const gap = now - seen;
+    seen = now;
+    if (gap >= ASLEEP_MS) {
+      // (Counted BEFORE the listener speaks: what it arms itself is the page's way out.)
+      const beforeWaking = armed;
+      if (onWake?.(gap) === true) {
+        droppedUpTo = beforeWaking;
+      }
+    }
+    return now;
+  };
+  const guarded = (fn: () => void): (() => void) => {
+    const id = ++armed;
+    return () => {
+      look();
+      if (id > droppedUpTo) {
+        fn();
+      }
+    };
+  };
+  return {
+    now: look,
+    setTimeout: (fn, ms) => base.setTimeout(guarded(fn), ms),
+    clearTimeout: (handle) => base.clearTimeout(handle),
+    nextFrame: (fn) => base.nextFrame(guarded(fn)),
+  };
+}
+
+const PAGE_CLOCK: FlowClock = wakefulClock(REAL_CLOCK);
+let current: FlowClock = PAGE_CLOCK;
 
 /** The clock every kernel timer reads. */
 export function flowClock(): FlowClock {
@@ -57,7 +118,7 @@ export function flowClock(): FlowClock {
 /** Install a clock (tests); `undefined` puts the real one back. Returns the previous clock. */
 export function setFlowClock(clock: FlowClock | undefined): FlowClock {
   const previous = current;
-  current = clock ?? REAL_CLOCK;
+  current = clock ?? PAGE_CLOCK;
   return previous;
 }
 

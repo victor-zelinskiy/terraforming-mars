@@ -19,7 +19,7 @@ import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {consoleReadinessSnapshot, ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
 import {dumpFlowTree, waitTable} from '@/client/console/kernel/flowScope';
-import {setFlowClock} from '@/client/console/kernel/flowClock';
+import {setFlowClock, wakefulClock} from '@/client/console/kernel/flowClock';
 import {flowTraceStats} from '@/client/console/kernel/flowTrace';
 import {transportState} from '@/client/console/transport/gameTransport';
 import {inputEchoSnapshot, InputEchoSnapshot} from '@/client/console/inputEcho';
@@ -139,7 +139,7 @@ type FieldRecord = {heartbeats: Array<PageBeat>};
 
 /** `onNavigation` is called INSIDE the page's own ask to navigate, so the bottle can read what the game was then. */
 export function openPage(clock: BottleClock, lines: Array<string>, echo: boolean, onNavigation: () => void): BottlePageHandle {
-  const previousClock = setFlowClock(clock);
+  const previousClock = setFlowClock(wakefulClock(clock));
   // THE PAGE HAS NO LAYOUT, AND ITS HARNESS SAYS SO (stage 8 — the story book's world, `storyBook.ts` `setStoryWorld`):
   // jsdom lays nothing out (every rect 0×0, no animation clock; a `synthetic` rect is made up, never measured), so a
   // story of a class that needs layout to be told, ended for a reason such a page produces by itself, is booked BLIND —

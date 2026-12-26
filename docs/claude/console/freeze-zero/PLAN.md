@@ -3213,8 +3213,12 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      rallies and foreign tiles, one after another for forty seconds as if they were happening now, with the frame of the finished opening on its
      stack and an entry into a sitting that was over. The server counts the answers of a seat (`answersTaken`); a page that finds eight it never
      gave opens anew under the curtain, on the table as it is (`transport/seatElsewhere.ts`, `replayPageLeftOpen`). A handful is told, as ever.
-- **Two ways more of the census: `restart` and `away` (2026-12-27).** The server comes back on its last save under a standing question; the page sleeps through
+- **Three ways more of the census (2026-12-27): `restart` and `away`.** The server comes back on its last save under a standing question; the page sleeps through
   thirty answers of its own seat. `restart` over the 159 kinds of the atlas: 158 restarted, no question lost.
+  `away`: 158 of 158 woke on the table as it is.
+- **…and the third: `lid`.** The machine is put to sleep for three hours, on the question and once more in the scene of its answer. At rest nothing is lost.
+  In a scene every bound was over at once, and the nets counted the sleep against a healthy game. The clock of the kernel knows that it stood still
+  (`wakefulClock`), and a page that slept in a scene opens anew before any of them speaks (`session/sessionSleep.ts`, `replayLidClosed`).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
