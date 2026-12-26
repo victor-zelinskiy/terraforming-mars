@@ -270,7 +270,7 @@ import {$t, translateText} from '@/client/directives/i18n';
 import AnimatedMetricValue from '@/client/components/feedback/AnimatedMetricValue.vue';
 import ConsoleFlipValue from '@/client/components/console/ConsoleFlipValue.vue';
 import ConsoleProjectDeck from '@/client/components/console/ConsoleProjectDeck.vue';
-import {boardBeatParkState} from '@/client/console/boardBeatPark';
+import {boardBeatBoardWatchable, boardBeatParkState} from '@/client/console/boardBeatPark';
 import {createChipConveyor} from '@/client/console/statusChipConveyor';
 import {SIZER_COUNTER_TEXT, statusPillSizers, StatusPillSizer} from '@/client/console/statusPillSizers';
 import {noteGenerationFlipEnd} from '@/client/console/generationScene/generationScene';
@@ -400,7 +400,10 @@ const maxima = computed((): Readonly<GlobalParameterMaximums> => {
   return getGlobalParameterMaximums(props.playerView.game.gameOptions.boardName);
 });
 const game = computed((): GameModel => {
-  if (boardBeatParkState.swingParams === undefined) {
+  // A SWING'S PEAK BELONGS TO ITS SCENE, and the scene stands on the board in view: over a hand, a workspace, a sitting the strip is an instrument
+  // and says what IS. (The peak of Ecological Experiment stood in it for as long as the player kept the board covered — a card's own condition was
+  // weighed against scales that were already back; the night's Autopilot, 2026-12-26.)
+  if (boardBeatParkState.swingParams === undefined || !boardBeatBoardWatchable()) {
     return props.playerView.game;
   }
   return {

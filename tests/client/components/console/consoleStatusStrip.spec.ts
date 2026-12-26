@@ -4,7 +4,8 @@ import {expect} from 'chai';
 import ConsoleStatusStrip from '@/client/components/console/ConsoleStatusStrip.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {Phase} from '@/common/Phase';
-import {boardBeatParkState, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {boardBeatParkState, registerBoardWatchableProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {nextTick, ref} from 'vue';
 
 /*
  * THE STRIP'S CLOCKS ARE THE ROW'S: its debounces and beats run on the kernel's clock (and GSAP's), and every row drives
@@ -461,7 +462,10 @@ describe('ConsoleStatusStrip reads the TRUTH while the board-beat park holds the
   beforeEach(() => {
     motion = installMotionClock();
   });
-  afterEach(() => resetBoardBeatPark());
+  afterEach(() => {
+    registerBoardWatchableProbe(undefined);
+    resetBoardBeatPark();
+  });
 
   it('a parked oxygen change shows on the strip at once', () => {
     boardBeatParkState.heldParams = {oxygenLevel: 1};
@@ -474,6 +478,18 @@ describe('ConsoleStatusStrip reads the TRUTH while the board-beat park holds the
     boardBeatParkState.swingParams = {temperature: -18};
     const w = mountStrip(5);
     expect((w.vm as unknown as {game: {temperature: number}}).game.temperature).to.eq(-18);
+  });
+
+  it('…and only in its scene: with the board covered the strip says what is, and takes the peak up when the board is back', async () => {
+    const covered = ref(true);
+    registerBoardWatchableProbe(() => !covered.value);
+    boardBeatParkState.swingParams = {temperature: -18};
+    const w = mountStrip(5);
+    const shown = () => (w.vm as unknown as {game: {temperature: number}}).game.temperature;
+    expect(shown(), 'a hand over the board').to.eq(-20);
+    covered.value = false;
+    await nextTick();
+    expect(shown(), 'the scene is on').to.eq(-18);
   });
 });
 
