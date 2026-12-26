@@ -38,7 +38,7 @@ export type CursorLook = CursorReading & {
   screen: string,
   /** …and its class words: `<kind>:<phase>`. */
   cls: string,
-  /** Nothing plays, nothing is in flight, nothing else owns the pad. */
+  /** Nothing plays, nothing is in flight, nothing else owns the pad — and the bar offers an A for the cursor to act on. */
   rest: boolean,
 };
 
@@ -120,7 +120,8 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
 
 /** Read one surface. A page with no layout (its root has no box) shows every cursor it carries: only `gone` can be told there. */
 export function readCursors(root: Element): CursorReading {
-  const marked = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? ''));
+  // (A mark the surface has HIDDEN ITSELF — a tile whose twin stands as the hero, a row whose pick is open in its place — is put by, not lost.)
+  const marked = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? '') && getComputedStyle(el).visibility !== 'hidden');
   if (root.getBoundingClientRect().width === 0) {
     return {marked: marked.length, painted: marked.length};
   }

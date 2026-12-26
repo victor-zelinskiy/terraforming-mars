@@ -61,9 +61,9 @@ describe('the crumb of a standing flow', () => {
       '<div style="display: none"><header class="con-wshead"><span class="con-wshead__root">ПАРЛАМЕНТ</span></header></div>';
     document.body.appendChild(root);
     try {
-      expect(readCrumb()).to.deep.equal({lines: 1, root: 'КОЛОНИИ', subject: 'ЦЕРЕРА', stage: 'ПОСТРОЙКА'});
+      expect(readCrumb(root)).to.deep.equal({lines: 1, root: 'КОЛОНИИ', subject: 'ЦЕРЕРА', stage: 'ПОСТРОЙКА'});
       (root.lastElementChild as HTMLElement).style.display = '';
-      expect(readCrumb().lines).to.equal(2);
+      expect(readCrumb(root).lines).to.equal(2);
     } finally {
       root.remove();
     }

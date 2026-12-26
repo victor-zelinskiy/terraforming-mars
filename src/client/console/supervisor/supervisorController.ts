@@ -40,8 +40,11 @@ import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusW
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
-import {initialCrumbSpell, observeCrumb, readCrumb} from '@/client/console/supervisor/crumbWitness';
+import {initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
+import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
 import {noteShadow, shadowsWatched} from '@/client/console/supervisor/shadowBook';
+import {boardPeekState} from '@/client/console/boardPeek';
+import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
@@ -203,6 +206,10 @@ export function createSupervisorController(shell: SupervisorPort) {
   let cursorSpell = initialCursorSpell();
   /** The one line of the standing flow (`crumbWitness.ts`) — a page fact of one flow, never a game's. */
   let crumbSpell = initialCrumbSpell();
+  /** Where the flow of the standing frame landed (`landingWitness.ts`) — the same. */
+  let landingSpell = initialLandingSpell();
+  /** One surface painted twice (`twinWitness.ts`) — the same. */
+  let twinSpell = initialTwinSpell();
   /** The liveness arbiter's last `accepting` (a surface takes input for the live question) — read by the ghost gate. */
   const lastLivenessAccepting = ref(true);
   /** Consecutive 1 Hz passes a LIVE frame of a phase that is over has stood with no leave pending (`reapDeadPhaseFrames`). */
@@ -366,6 +373,8 @@ export function createSupervisorController(shell: SupervisorPort) {
     intentSpell = initialIntentSpell();
     cursorSpell = initialCursorSpell();
     crumbSpell = initialCrumbSpell();
+    landingSpell = initialLandingSpell();
+    twinSpell = initialTwinSpell();
     setDiagEvidenceProvider(undefined);
     beatStallTimer.value?.();
     beatStallTimer.value = undefined;
@@ -683,26 +692,52 @@ export function createSupervisorController(shell: SupervisorPort) {
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
     if (shadowsWatched() && cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
-        flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null;
+        flightsInTheAir() === '' && document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) === null &&
+        // (A look at the board from under the workspace: it recedes by opacity, by design.)
+        boardPeekState.peek === undefined;
       const cursorLook = observeCursor(cursorSpell, {
         ...readCursors(cursorRoot),
         screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}/${cursorFrame.stage}|${asked}`, cls: `${cursorFrame.kind}:${cursorFrame.phase}`,
-        rest,
+        // (A screen owes a cursor where A would act on it: an empty list, a verdict to read offer none.)
+        rest: rest && bar.some((verb) => verb.control === 'confirm' && verb.enabled),
       });
       cursorSpell = cursorLook.state;
       if (cursorLook.say !== undefined) {
         noteShadow(`cursor/lost/${cursorLook.say.kind}/${cursorLook.say.cls}`, `${cursorLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}; bar: ${barWords(bar)}`);
       }
       //  · THE FLOW'S ONE LINE (`crumbWitness.ts` — stage 9): what is PAINTED of it, against this flow's own past. A shadow too.
-      const flowRoot = workspaceStackState.frames[0];
+      const flowFrames = workspaceStackState.frames.slice(Math.max(0, workspaceStackState.frames.findLastIndex((frame) => frame.overlay)));
+      const flowSurface = [...document.querySelectorAll(workspaceFrameSelector(flowFrames[0].kind))].at(-1);
       const crumbLook = observeCrumb(crumbSpell, {
-        ...readCrumb(),
-        flow: `${flowRoot.kind}#${workspaceFrameStand(flowRoot.kind)}`, cls: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
+        ...(flowSurface === undefined ? {lines: 0, root: '', subject: '', stage: ''} : readCrumb(flowSurface)),
+        flow: `${flowFrames[0].kind}#${workspaceFrameStand(flowFrames[0].kind)}`, cls: `${flowFrames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
         committed: cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing', rest,
       });
       crumbSpell = crumbLook.state;
       if (crumbLook.say !== undefined) {
         noteShadow(`crumb/broken/${crumbLook.say.kind}/${crumbLook.say.cls}`, `${crumbLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+      }
+      //  · WHERE A FINISHED FLOW LANDS (`landingWitness.ts` — stage 9): past its commit, and on its own list again over a free turn.
+      const landingLook = observeLanding(landingSpell, {
+        frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, kind: cursorFrame.kind, phase: cursorFrame.phase,
+        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', free: taskFor(shell.playerView) === undefined, rest,
+      });
+      landingSpell = landingLook.state;
+      if (landingLook.say !== undefined) {
+        noteShadow(`landing/on-its-list/${landingLook.say.cls}`, `${landingLook.say.what}; asked: ${asked === '' ? 'nothing' : asked}`);
+      }
+      //  · ONE STAGE, ONE INSTANCE (`twinWitness.ts` — stage 9): a surface of the stack painted more often than it has frames.
+      const kinds = [...new Set(workspaceStackState.frames.map((frame) => frame.kind))];
+      const twinLook = observeTwin(twinSpell, {
+        screen: workspaceStackState.frames.map((frame) => frame.kind).join('>'), rest,
+        painted: kinds.map((kind) => ({
+          kind, frames: workspaceStackState.frames.filter((frame) => frame.kind === kind).length,
+          surfaces: [...document.querySelectorAll(workspaceFrameSelector(kind))].filter((el) => painted(el)).length,
+        })),
+      });
+      twinSpell = twinLook.state;
+      if (twinLook.say !== undefined) {
+        noteShadow(`stage/twice/${twinLook.say.kind}`, twinLook.say.what);
       }
     }
     //  · A SCREEN THAT MOVES AND GOES NOWHERE: the picture flips between the same few states by itself, so «the
