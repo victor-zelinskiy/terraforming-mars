@@ -137,6 +137,17 @@ export type TradeNotice =
   | {kind: 'lostResource', role: ColonyTradeFollowUpRole, resource: string | undefined, amount: number}
   | {kind: 'afterConfirm', note: string};
 
+/**
+ * WHAT IS LOST, ONCE A RESOURCE — the income of a trade and each settlement's bonus are steps of their own, and a table with no
+ * card for the floaters of Titan printed one sentence three times. `totalSaysIt`: the outcome's own line already says that the
+ * trade's reward is lost (over the sum that holds the bonuses of the same resource), so that resource is not named again.
+ */
+export function lostResourceNotices(notices: ReadonlyArray<TradeNotice>, totalSaysIt: boolean): Array<string | undefined> {
+  const lost = notices.filter((n) => n.kind === 'lostResource');
+  const said = totalSaysIt ? lost.filter((n) => n.role === 'tradeReward').map((n) => n.resource) : [];
+  return Array.from(new Set(lost.map((n) => n.resource))).filter((resource) => !said.includes(resource));
+}
+
 /** English i18n keys for the "after confirming" note kinds. */
 const NOTE_TEXT: Record<string, string> = {
   steal: 'After confirming: choose who to steal from',

@@ -8,6 +8,7 @@ import {bidAs, campaignBase, campaignModelAs, createCampaign, devCommit, launchM
 import {openColoniesSection} from './cardTradeDoor';
 import {drive, journeyToEndgame, openFinaleOnBoard, terraformed, waitWithFrames} from './consoleEndgameHarness';
 import {focusDockCard} from './fleetDockDriver';
+import {armWitness} from './witness';
 import {enterSittingByPass, openParliament, passAs, sittingStage, sittingStep, waitSittingAtRest} from './parliamentDrive';
 
 /**
@@ -664,8 +665,20 @@ test.describe('rare states · the Parliament', () => {
     test.setTimeout(420_000);
     // (The fixture's Io stands on its last cell before the law reads the tracks.)
     const {playerId} = await bootFixtureSeats(page, request, 'parliament-unity-assembly', {query: TV});
+    // (The line of the reward is a beat: it is read while it plays, once its own ladder has settled.)
+    const strip = await armWitness<{fit: string, cut: Array<string>} | null>(page, 'track-line', () => {
+      const line = document.querySelector('.con-band__chip--tracks')?.closest<HTMLElement>('[data-parl-band-line]') ?? null;
+      if (line === null) {
+        return null;
+      }
+      const words = Array.from(line.querySelectorAll<HTMLElement>('.con-band__kicker, .con-band__text')).filter((word) => word.clientWidth > 0);
+      return {fit: line.getAttribute('data-band-fit') ?? '', cut: words.filter((word) => word.scrollWidth > word.clientWidth + 1).map((word) => word.innerText)};
+    }, {settled: true});
     await enterSittingByPass(page, request, playerId);
     await expect.poll(() => sittingStage(page), {timeout: 180_000, message: 'the walk reaches the results'}).toBe('results');
+    const lines = (await strip.stop()).map((sample) => sample.v).filter((v): v is NonNullable<typeof v> => v !== null);
+    expect(lines.length, 'the line of the tracks was said').toBeGreaterThan(0);
+    expect(lines[lines.length - 1].cut, `no word of it ends in «…» (rung ${lines[lines.length - 1].fit})`).toEqual([]);
     await waitSittingAtRest(page, 60_000);
     await expect(page.locator('[data-sit-results]:not([data-sit-results-hidden])'), 'the results stand').toHaveCount(1, {timeout: 30_000});
     await expectDrawn(page, {'.con-sit .con-sit__track--max': 'a track that did not move'});
