@@ -385,7 +385,8 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     compare('strip/oxygen', param('oxygen'), all, view.game?.oxygenLevel);
     compare('strip/oceans', param('oceans'), all, view.game?.oceans);
     compare('strip/venus', param('venus'), all, view.game?.venusScaleLevel);
-    compare('strip/deck', strip.querySelector('.con-deckstack__count'), all, view.game?.deckSize);
+    // (A drawn card has not left the pile yet: the scene that earned the draw is told first, nine seconds of it at most.)
+    compare(strip.querySelector('[data-deck-held]') === null ? 'strip/deck' : 'held/deck', strip.querySelector('.con-deckstack__count'), all, view.game?.deckSize);
     // (A sitting belongs to the generation it closes: the server names it per seat, and the strip turns over with it.)
     const sitting = (view.game?.parliament as {phase?: {generation?: number}} | undefined)?.phase?.generation;
     compare('strip/generation', strip.querySelector('.con-status__gen .con-status__value'), all, sitting ?? view.game?.generation);
