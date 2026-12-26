@@ -25,8 +25,12 @@ export type ScreenVerdict = {
   findings: Array<LayoutFinding>,
 };
 
-/** What holds through a motion: what the viewport or a clip takes of a unit, text beyond the viewport, text cut. */
-const HOLDS_THROUGH_MOTION: ReadonlySet<string> = new Set(['unit-cut', 'off-screen', 'cut']);
+/**
+ * What holds through a motion: what the viewport or a clip takes of a unit, text beyond the viewport, text cut — and a word that ends in «…» or is
+ * smaller than the couch reads, by the same amount at both looks. (The last two were asked of a resting screen alone: a line that lives only
+ * inside a scene — the sitting's reward, «ВА…  ЭТА ВЫПЛАТА … ВСЕ ТРЕК…» — was drawn at every sitting and judged at none, 2026-12-26.)
+ */
+const HOLDS_THROUGH_MOTION: ReadonlySet<string> = new Set(['unit-cut', 'off-screen', 'cut', 'ellipsis', 'tiny']);
 
 /**
  * What the audit says of every screen of a census.

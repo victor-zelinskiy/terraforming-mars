@@ -71,6 +71,19 @@ describe('the screen census\'s judge — a moving screen is believed on its seco
     expect(classes([seen(read([flying]), {moving: true}), seen(read([closer]), {moving: true, confirm: true})])).to.deep.equal([[]]);
   });
 
+  it('a line that lives inside a scene is asked for its words: «…» and a print under the couch\'s floor, held by both looks', () => {
+    const word = (over: Partial<TextMeasure>): LayoutRead => ({...read([text({sig: 'span.con-band__kicker', text: 'ВАША НАГРАДА', ...over})]), floor: 32});
+    const twice = (first: LayoutRead, second: LayoutRead) => classes([seen(first, {moving: true}), seen(second, {moving: true, confirm: true})]);
+    const cut = word({box: [100, 100, 118, 24], clip: [100, 100, 25, 24], ellipsis: true, em: 40});
+    const atRest = classes([seen(cut)]);
+    expect(atRest, 'the premise: a resting screen names it').to.deep.equal([['text/ellipsis/span.con-band__kicker']]);
+    expect(twice(cut, cut)).to.deep.equal(atRest);
+    expect(twice(cut, word({box: [100, 100, 118, 24], clip: [100, 100, 80, 24], ellipsis: true, em: 40})), 'a box that opens is a motion').to.deep.equal([[]]);
+    const small = word({box: [100, 100, 118, 24], em: 22});
+    expect(twice(small, small)).to.deep.equal([['text/tiny/span.con-band__kicker']]);
+    expect(twice(small, word({box: [100, 100, 130, 30], em: 29})), 'a print that grows is a motion').to.deep.equal([[]]);
+  });
+
   it('a moving screen is asked only what holds through a motion', () => {
     const sign = read([text({text: '⚠ a notice', box: [100, 100, 200, 24]})]);
     expect(classes([seen(sign, {moving: true}), seen(sign, {moving: true, confirm: true})])).to.deep.equal([[]]);
