@@ -46,6 +46,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
+import {scaleStepBirthPlace} from '@/client/console/scaleStepReward/scaleStepBirthPlace';
 import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
@@ -103,6 +104,8 @@ export const scaleStepRewardState = reactive({
   degraded: false,
   /** The tokens condensing on the marker right now. */
   coins: [] as Array<ScaleStepCoin>,
+  /** Where the tokens of the current record are born: the marker, or — a plate over it — the scale's reading in the strip. */
+  bornOn: 'marker' as 'marker' | 'strip',
   /** Bumped by the ledger's redrive — a missed reactive edge re-asks the stage. */
   nudge: 0,
   /** The head record waited past its due (the player never came back to the board). */
@@ -357,7 +360,11 @@ async function pay(entry: ScaleStepEntry, myEpoch: number): Promise<void> {
     }
   }
   const marker = markerOf(record);
-  const box = marker?.getBoundingClientRect();
+  const accent = scaleAccentOf(record.parameter);
+  // (A plate over the marker: the token is born on the same scale's reading in the strip — `scaleStepBirthPlace.ts`.)
+  const birth = marker === null || accent === undefined || reduced ? undefined : scaleStepBirthPlace(accent, marker);
+  const box = (birth?.el ?? marker)?.getBoundingClientRect();
+  scaleStepRewardState.bornOn = birth?.on ?? 'marker';
   if (marker === null || box === undefined || box.width < 2 || box.height < 2 || box.bottom < 0 || box.top > window.innerHeight) {
     if (reduced) {
       // Reduced motion flies nothing anyway — the counter ticks now, honestly, not as a degrade.
@@ -381,7 +388,8 @@ async function pay(entry: ScaleStepEntry, myEpoch: number): Promise<void> {
   }
   // The receiver announces itself FIRST: the plaque opens while the coins condense on the marker (never after them).
   const intakeOpen = seat !== undefined && !reduced ? openSeatIntake(seat, specs) : Promise.resolve();
-  if (!reduced) {
+  // (Off the strip the chips simply leave: the coins condense on the layer of the board, which stands under it.)
+  if (!reduced && birth?.on !== 'strip') {
     // THE BIRTH: each token condenses on the marker's rim, then hands off to its flight (the framework's own chip
     // takes over on the same point — one cadence, the framework's wave stagger). Waited on the GSAP clock the
     // coins form on (a wall-clock wait drifts ahead of it on a starved renderer).
@@ -434,7 +442,7 @@ async function pay(entry: ScaleStepEntry, myEpoch: number): Promise<void> {
     source: {point: {x: rect.x + rect.w / 2, y: rect.y + rect.h / 2}},
     arrival: 'auto',
     // Born on the board: under a workspace opened mid-flight the wave recedes with it.
-    fromBoard: true,
+    fromBoard: birth?.on !== 'strip',
     ...(chip !== undefined ? {destination: chip} : {}),
     ...(seat !== undefined ? {destinationOf: (spec: ResourceTransferSpec) => seatIntakeEnd(seat, spec.resource, spec.channel === 'production')} : {}),
     onArrive: (spec: ResourceTransferSpec) => tickAt(() => {

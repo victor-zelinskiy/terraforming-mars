@@ -4,6 +4,7 @@
        :data-scale-reward="scaleStepRewardState.phase"
        :data-scale-reward-seq="scaleStepRewardState.seq"
        :data-scale-reward-landed="scaleStepRewardState.landed"
+       :data-scale-reward-born="scaleStepRewardState.bornOn"
        :data-scale-reward-degraded="scaleStepRewardState.degraded ? '1' : undefined">
     <div v-for="c in scaleStepRewardState.coins" :key="'coin-' + c.id"
          class="con-tileplace__oceancoin con-scalepay__token"
