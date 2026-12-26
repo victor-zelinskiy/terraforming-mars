@@ -127,6 +127,12 @@ export function easingShareText(share: RequirementEasingSourceModel): string {
   return parts.join(' · ');
 }
 
+/** A «·» of a line that wraps holds to the words it parts: «Снято: Эксперты-экологи ·» ended a line in the rules panel (2026-12-25), «Живые
+ *  эксперименты ·» one of the inspector's (2026-12-26). */
+export function dotsBound(line: string): string {
+  return line.replace(/ · /g, '\u00a0·\u00a0');
+}
+
 /** Every modifier of one requirement, joined — the line under the bound. */
 export function easingSourcesText(easing: RequirementEasingModel): string {
   return easing.sources.map(easingShareText).join(' · ');
