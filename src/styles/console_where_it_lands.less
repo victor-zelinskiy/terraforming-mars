@@ -169,6 +169,14 @@ html.con-profile-handheld .con-vchoice { --vchoice-face-zoom: calc(.11 * var(--c
         gap: .4rem;
         min-width: 0;
     }
+    /* A question asked in WORDS («Выберите первую карту с меткой строительства, чьё производство скопировать») takes a second line at half the
+       row: on one it pushed the candidates and the door past the couch's edge. */
+    &__label&__label--words {
+        max-width: 50%;
+        white-space: normal;
+        overflow: visible;
+        line-height: 1.2;
+    }
     &__cell { flex: 1 1 auto; }
     &__where { color: fade(@con-cyan, 96%); }
     &__asker { color: @con-text; }

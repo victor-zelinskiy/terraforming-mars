@@ -15,7 +15,7 @@
          column keeps its room (a label over the value cost the column a line and scrolled it).
          The two values share ONE grid cell and change by a phrase (opacity + a hair of scale) — never a `v-if` blink —
          and are the same height (the miniature's), so answering or un-answering moves nothing below the row (П5). -->
-    <div class="con-composer__row-label con-tgtrow__label">
+    <div class="con-composer__row-label con-tgtrow__label" :class="{'con-tgtrow__label--words': payload === undefined}">
       <template v-if="payload !== undefined">
         <!-- A pick asked by SOMEBODY ELSE than the composer's card names its asker first («КОЛОНИЯ · ТИТАН · КУДА: 1
              [аэростат]» — a card paying all your colony bonuses asks once per tile, and the ledger above lists them). -->
