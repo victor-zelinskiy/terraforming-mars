@@ -177,7 +177,7 @@ async function answerPlantWithPad(page: Page, request: APIRequestContext, id: st
 }
 
 /**
- * Answer the standing live question with its FIRST action — «Выберите карту — Бактерия: +1» — through the host's own
+ * Answer the standing live question with its FIRST action — «Выберите карту: +1 · Микроб» — through the host's own
  * target step: A on the option opens the step, A takes the focused candidate (a second A confirms when the step asks).
  * Returns what the host showed in the step (its text) for the report.
  */
@@ -188,7 +188,7 @@ async function answerMicrobeWithPad(page: Page, request: APIRequestContext, id: 
   await settle(page, {timeoutMs: 20_000}).catch(() => undefined);
   const step = page.locator('.con-task-host .con-ptsel, .con-task-host .con-cards__slot');
   const opened = await pressUntil(page, 'Enter', async () => await step.count() > 0, {tries: 3, settleMs: 1500});
-  expect(opened, 'A on «Бактерия» opens the host’s target step').toBe(true);
+  expect(opened, 'A on «Микроб» opens the host’s target step').toBe(true);
   await settle(page, {timeoutMs: 20_000}).catch(() => undefined);
   const seen = (await page.locator('.con-task-host').first().textContent() ?? '').replace(/\s+/g, ' ').slice(0, 300);
   const moved = await pressUntil(page, 'Enter', async () => (await wireOf(request, id)).waitingFor?.promptId !== before, {tries: 4, settleMs: 1500});

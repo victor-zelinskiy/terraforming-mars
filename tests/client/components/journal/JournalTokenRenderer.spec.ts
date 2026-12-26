@@ -44,6 +44,11 @@ describe('JournalTokenRenderer — RESOURCE icon token', () => {
     expect(icon.classes()).to.include.members(['resource_icon', 'resource_icon--rating']);
   });
 
+  it('a resource named by a plain STRING keeps its word in English — never the key of its own', () => {
+    // («получил бонус Микроб за Ecological Survey»: `SurveyCard.log` sends the enum's word; `countedResources.spec.ts` reads the Russian.)
+    expect(mountToken({type: LogMessageDataType.STRING, value: 'Microbe'}).text()).eq('Microbe');
+  });
+
   it('leaves non-resource tokens untouched (a plain string is still journal text)', () => {
     const wrapper = mountToken('gained');
     expect(wrapper.find('.journal-res').exists()).is.false;

@@ -171,7 +171,7 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животное/i);
       // Down walks the column chip by chip — the hint follows the cursor.
       await key(page, 'ArrowDown', 450);
-      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: (Бактерия|Микроб)/i);
+      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Микробы/i);
       await key(page, 'ArrowUp', 450);
       await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животное/i);
       // No caption over the column — the chips are the label.
@@ -292,7 +292,7 @@ for (const preset of PRESETS) {
       await expect(page.locator('.con-info__layout')).toHaveCount(1);
       await expect(satellite).toHaveClass(/con-res-aux--focused/);
       await expect(page.locator('[data-exr-type="microbe:action"]')).toHaveClass(/con-res-aux__cell--cursor/);
-      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: (Бактерия|Микроб)/i);
+      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Микробы/i);
       await settle(page, {timeoutMs: 20_000});
 
       // ── Y: close — the board home, the satellite still standing. ──────

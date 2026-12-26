@@ -141,6 +141,19 @@ export type ExtrasModelInput = {
 
 /** Normalize a CardResource to its satellite/anchor key
  *  («Venusian Habitat» → «venusian-habitat» — mirrors resourceTransfer). */
+/**
+ * THE NAME OF A FAMILY — plural where the language has one (a type names the family, not one unit); the bot's labels arrive plural. One table for the
+ * screen's own title and the press that opens it: «Открыть: Бактерия» led to «МИКРОБЫ», the word of the tag before the word of the cube.
+ */
+const TYPE_TITLES: Partial<Record<string, string>> = {
+  'Animal': 'Animals', 'Microbe': 'Microbes', 'Floater': 'Floaters', 'Asteroid': 'Asteroids', 'Seed': 'Seeds', 'Fighter': 'Fighters', 'Mech': 'Mechs',
+  // A mass noun in English — the plural is its own key (`ui.json`), never «Leverages».
+  'Leverage': 'Leverage resources',
+};
+export function extrasTypeTitleKey(label: string): string {
+  return TYPE_TITLES[label] ?? label;
+}
+
 export function extrasTypeKey(resource: string): string {
   return resource.toLowerCase().replace(/ /g, '-');
 }

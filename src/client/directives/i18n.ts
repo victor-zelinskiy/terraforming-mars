@@ -1,7 +1,7 @@
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {Message} from '@/common/logs/Message';
 import {getPreferences} from '@/client/utils/PreferencesManager';
-import {countedSlots} from '@/client/i18n/countedResources';
+import {countedSlots, resourceWordKey} from '@/client/i18n/countedResources';
 import {resolvePluralGroups} from '@/client/i18n/pluralForms';
 import {LogMessageData} from '@/common/logs/LogMessageData';
 import {Log} from '@/common/logs/Log';
@@ -127,7 +127,7 @@ export function translateMessage(message: Message): string {
       const kind = counted.get(Number(idx));
       const key = `${kind}: ${value}`;
       const forms = kind === undefined ? key : translateText(key);
-      return forms === key ? translateText(value) : forms;
+      return forms === key ? translateResource(value) : forms;
     }
     }
   });
@@ -227,6 +227,13 @@ export function translateText(englishText: string, options?: TranslateTextOption
   }
 
   return translatedText || englishText;
+}
+
+/** A word of the engine that may be a card resource's name (`CardResource`), said as the RESOURCE — never as the tag that shares it. */
+export function translateResource(name: string): string {
+  const key = resourceWordKey(name);
+  const word = translateText(key);
+  return key !== name && word === key ? translateText(name) : word;
 }
 
 export function translateTextWithParams(englishText: string, params: Array<string>): string {

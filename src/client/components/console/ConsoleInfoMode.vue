@@ -347,6 +347,7 @@ import {seatParliamentReadingOf, SeatParliamentReadingVm} from '@/client/console
 import ConsoleInfoParliament from '@/client/components/console/ConsoleInfoParliament.vue';
 import {mapLabelKey} from '@/client/components/create/premium/createGameMeta';
 import {InfoExtrasChip, infoExtrasChips} from '@/client/console/infoExtrasChips';
+import {extrasTypeTitleKey} from '@/client/console/extrasExplorerModel';
 import {marsBotExtrasContext} from '@/client/components/console/marsBotRailModel';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {MarsBotModel} from '@/common/models/MarsBotModel';
@@ -819,7 +820,7 @@ const footCommands = computed((): Array<ConsoleCommand> => {
     // «Открыть: астероиды», never a generic group word.
     const focusedChip = focusedExtrasChip.value;
     if (infoModeState.summaryFocus === 'extras' && focusedChip !== undefined) {
-      cmds.push({control: 'confirm', label: 'Open: ${0}', labelParams: [translateText(focusedChip.label)]});
+      cmds.push({control: 'confirm', label: 'Open: ${0}', labelParams: [translateText(extrasTypeTitleKey(focusedChip.label))]});
     } else if (summaryFocusEnterable.value && summaryFocusTitle.value !== '') {
       cmds.push({control: 'confirm', label: 'Open: ${0}', labelParams: [translateText(summaryFocusTitle.value)]});
     } else {

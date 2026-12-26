@@ -201,6 +201,7 @@ import {
   extrasPageCount,
   extrasPageOf,
   extrasPageZoomCap,
+  extrasTypeTitleKey,
   extrasTypeToSelect,
 } from '@/client/console/extrasExplorerModel';
 import {consoleCardZoom, openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
@@ -308,14 +309,7 @@ const focusedName = computed((): string => {
  *  names the family, not one unit); the bot's labels arrive plural. */
 const typeTitle = computed((): string => {
   const label = selected.value?.label ?? '';
-  const plural: Partial<Record<string, string>> = {
-    'Animal': 'Animals', 'Microbe': 'Microbes', 'Floater': 'Floaters',
-    'Asteroid': 'Asteroids', 'Seed': 'Seeds', 'Fighter': 'Fighters',
-    'Mech': 'Mechs',
-    // A mass noun in English — the plural is its own key (`ui.json`), never «Leverages».
-    'Leverage': 'Leverage resources',
-  };
-  const title = translateText(plural[label] ?? label);
+  const title = translateText(extrasTypeTitleKey(label));
   // A type SPLIT by role (PL-030) names the role beside the resource: «Мехи · делегаты» / «Мехи · деньги».
   const caption = selected.value?.roleCaption;
   return caption === undefined ? title : `${title} · ${translateText(caption)}`;

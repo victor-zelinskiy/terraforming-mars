@@ -50,6 +50,15 @@ describe('a resource right after its number is counted (Russian)', () => {
     expect(translateMessage(line('Select card to remove ${0} ${1}', 2, 'M€'))).to.eq('Выберите карту, чтобы удалить 2 M€');
   });
 
+  it('THE CUBE IS NOT THE TAG: «Microbe» after a dash is «Микроб», though the dictionary keeps the word for the tag', () => {
+    // Ecotec asked «Выберите карту: +1 · Бактерия» — the tag's name (the pass of 2026-12-26).
+    expect(ru['Microbe'], 'CONTROL — the shared word is the tag\'s').to.eq('Бактерия');
+    expect(translateMessage(line('Select a card — ${1}: +${0}', 1, CardResource.MICROBE))).to.eq('Выберите карту: +1 · Микроб');
+    expect(translateMessage(line('Select a card — ${1}: +${0}', 2, CardResource.ANIMAL)), 'a word nobody shares').to.eq('Выберите карту: +2 · Животное');
+    PreferencesManager.INSTANCE.set('lang', 'en');
+    expect(translateMessage(line('Select a card — ${1}: +${0}', 1, CardResource.MICROBE)), 'English has no second word').to.eq('Select a card — Microbe: +1');
+  });
+
   it('every kind of the modules in the game has both sets of forms', () => {
     const kinds = [...Object.values(CardResource).filter((kind) => !OUT_OF_SCOPE.includes(kind)), Resource.STEEL, Resource.TITANIUM, Resource.PLANTS, Resource.ENERGY, Resource.HEAT, 'resources'];
     const wrong = kinds.flatMap((kind) => ['counted', 'counted up to'].filter((form) => !/^\{[^|{}]+\|[^|{}]+\|[^|{}]+\}$/.test(ru[`${form}: ${kind}`] ?? '')).map((form) => `${form}: ${kind}`));
