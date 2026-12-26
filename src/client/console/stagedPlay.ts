@@ -62,6 +62,7 @@ import {claimVpShares, dropVpClaim, flyVpShares, releaseVpShares} from '@/client
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
+import {StockPrice, stockPriceOfBatch} from '@/client/console/afterPrice';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
 const STAGED_SEAL_STORY = declareStory('token:staged-seal', {
@@ -150,6 +151,11 @@ export type StagedPlayArm = {
    * vote mode beside the delegate's source; the mode cannot change it, B walks back to the composer.
    */
   receipt?: StagedReceipt;
+  /**
+   * What the POST takes from the stock, where the batch does not say it all: a law paid in M€ alone asks for no payment, so its price stands
+   * in no answer. Absent: the batch's own payments are the whole of it (`stockPriceOfBatch`).
+   */
+  paid?: StockPrice;
   /**
    * The CARD a reward the cell decides will land on — the pick of the play's
    * basis step (Arboretum: «1 data for each adjacent city» onto the card chosen
@@ -256,6 +262,11 @@ export function stagedStepHost(arm: StagedPlayArm | undefined = stagedPlayState.
  * same rect by its own CSS entry. One number for every host.
  */
 export const STAGED_STEP_RELEASE_MS = 200;
+
+/** What the one POST of a staged door takes from the viewer's stock, unit by unit — every reading beside the pick counts on from it. */
+export function stagedPaidOf(arm: Pick<StagedPlayArm, 'batch' | 'paid'>): StockPrice {
+  return arm.paid ?? stockPriceOfBatch(arm.batch);
+}
 
 export function armStagedPlay(arm: StagedPlayArm): void {
   stagedPlayState.arm = arm;

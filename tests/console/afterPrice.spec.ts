@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '../../src/common/models/ActionPreviewModel';
-import {effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, withPlayedCard} from '../../src/client/console/afterPrice';
+import {effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, stockPriceOfBatch, withPlayedCard} from '../../src/client/console/afterPrice';
 import {chipPromiseOf} from '../../src/client/components/actions/actionEffectReading';
 
 /*
@@ -42,6 +42,17 @@ describe('afterPrice — the price leaves first', () => {
     expect(effectsAfterPrice(others, {megacredits: 15, oxygen: 3})).to.equal(others);
     const free = [chip({})];
     expect(effectsAfterPrice(free, {}), 'a free play').to.equal(free);
+  });
+
+  it('a composed batch takes what its payments take, unit by unit — a sum in M€ is a price, never what leaves the stock', () => {
+    const pay = (units: object) => ({megacredits: 0, steel: 0, titanium: 0, heat: 0, plants: 0, microbes: 0, ...units});
+    // Domed Crater of the gallery of the presses: 21 M€, one steel of it — 32 leaves 13, never 11.
+    const play = [{type: 'or', index: 1, response: {type: 'projectCard', card: 'Domed Crater', payment: pay({megacredits: 19, steel: 1})}}, {type: 'option'}];
+    expect(stockPriceOfBatch(play)).to.deep.equal({megacredits: 19, steel: 1});
+    expect(stockAfterPrice({megacredits: 32, steel: 1}, stockPriceOfBatch(play))).to.deep.equal({megacredits: 13, steel: 0});
+    // …a law's bill asked for and the card's together; a card's own pool is no row of the rail; a free play takes nothing.
+    expect(stockPriceOfBatch([{type: 'payment', payment: pay({heat: 6})}, {type: 'projectCard', payment: pay({megacredits: 12, microbes: 2})}])).to.deep.equal({heat: 6, megacredits: 12});
+    expect(stockPriceOfBatch([{type: 'projectCard', payment: pay({})}, undefined, 'x'])).to.deep.equal({});
   });
 
   it('the stock a later question of the same press stands on', () => {

@@ -83,6 +83,7 @@ import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {SeatController} from '@/client/console/shell/seatController';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {takeUpQuestion} from '@/client/console/setAside';
+import {stockPriceOfBatch} from '@/client/console/afterPrice';
 import {frameRecordsAreCurrent, sealFramePicture} from '@/client/console/frameOwnedRecords';
 
 /** The hosted step's own leave fade — named, so a re-show finds and cancels it (`parliamentShown`). */
@@ -1317,6 +1318,7 @@ export function createParliamentController(shell: ParliamentPort) {
       deckCheck: false,
       // The step's LOCKED RECEIPT: what the one POST will charge — the law's price and the card's, together.
       receipt: {amount: law.megacredits + play.cost, icon: 'megacredits'},
+      paid: {...stockPriceOfBatch(Array.isArray(response) ? response : [response]), megacredits: law.megacredits + play.payment.megacredits},
       lawRestore: {resolution: law.resolution},
       yieldedStack: false,
     };

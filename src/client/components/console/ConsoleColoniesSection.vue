@@ -401,6 +401,7 @@
                                    :buildSite="focusBuildSite"
                                    :buildProjected="buildDoorStands"
                                    :duePrice="pick?.price"
+                                   :cardPrice="pick?.cardPrice"
                                    @inspect="onStageInspect"
                                    @confirm="onFocusConfirm"
                                    @build-confirm="$emit('build-confirm', $event)"
