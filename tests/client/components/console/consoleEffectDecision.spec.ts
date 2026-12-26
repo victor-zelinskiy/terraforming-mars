@@ -234,6 +234,22 @@ describe('ConsoleEffectDecision — the screen of an optional decision', () => {
     expect(wrapper.find('.con-decision__unavailable').exists()).to.eq(false);
   });
 
+  it('A LIST OF TARGETS LONGER THAN THE SCREEN stands closer: every seat\'s every good, the refused ones among them, is one list the panel has to hold', () => {
+    const crowded = (targets: number, refused: number): boolean => {
+      const {wrapper} = mountUnderHost({
+        vm: decisionVm({
+          actions: Array.from({length: targets}, (_, i) => action(`t${i}`, i, {playerColor: 'red'})),
+          unavailable: Array.from({length: refused}, () => ({title: 'Green', reason: 'Protected habitat', playerColor: 'green' as const})),
+        }),
+      });
+      const is = wrapper.find('.con-decision').classes().includes('con-decision--crowded');
+      wrapper.unmount();
+      return is;
+    };
+    expect([crowded(8, 0), crowded(6, 2)], 'eight rows stand at their ease').to.deep.eq([false, false]);
+    expect([crowded(15, 0), crowded(9, 0), crowded(7, 2)], 'five rivals × three goods').to.deep.eq([true, true, true]);
+  });
+
   it('seats are a pick LIST; a door names where it leads; refused targets stand apart with their reason; a button decline rides the head', () => {
     const {wrapper, choice, options} = mountUnderHost({
       vm: decisionVm({

@@ -1,6 +1,6 @@
 <template>
   <div class="con-decision"
-       :class="{'con-ws': !embedded, 'con-decision--embedded': embedded}"
+       :class="{'con-ws': !embedded, 'con-decision--embedded': embedded, 'con-decision--crowded': crowded}"
        :role="embedded ? 'group' : 'dialog'" :aria-label="$t(vm.headlineKey)"
        :data-motion-surface="embedded ? undefined : 'effect-decision'">
     <transition :css="false" mode="out-in"
@@ -222,6 +222,12 @@ const sequenceKey = computed((): string => {
  *  the answers are RESULTS, stacked tiles a cursor walks with the d-pad. */
 const choiceLayout = computed((): 'column' | 'list' => {
   return props.vm.actions.some((a) => a.playerColor !== undefined) ? 'list' : 'column';
+});
+/** «ДИВЕРСИЯ» of six seats is fifteen rows — five rivals, three goods of each; at their ease the band holds nine, and the rest stood under the
+ *  screen's edge. A list longer than this stands closer (`--crowded`, the chips at their compact scale), its words no smaller. */
+const ROWS_AT_EASE = 8;
+const crowded = computed((): boolean => {
+  return choiceLayout.value === 'list' && props.vm.actions.length + props.vm.unavailable.length > ROWS_AT_EASE;
 });
 /** «ИЛИ» stands between a FEW mutually exclusive results — never down a list of targets. */
 const choiceExclusive = computed((): boolean => {
