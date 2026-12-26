@@ -168,12 +168,12 @@ for (const preset of PRESETS) {
       await key(page, 'ArrowLeft', 450);
       await expect(satellite).toHaveClass(/con-res-aux--focused/);
       await expect(satellite.locator('.con-res-aux__cell--cursor')).toHaveCount(1);
-      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животное/i);
+      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животные/i);
       // Down walks the column chip by chip — the hint follows the cursor.
       await key(page, 'ArrowDown', 450);
       await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Микробы/i);
       await key(page, 'ArrowUp', 450);
-      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животное/i);
+      await expect(page.locator('.con-cmdbar')).toContainText(/Открыть: Животные/i);
       // No caption over the column — the chips are the label.
       await expect(satellite.filter({hasText: /Доп\. ресурсы/i})).toHaveCount(0);
       await shoot(page, preset, '02-summary-extras-focused');
