@@ -53,6 +53,7 @@ import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} fro
 import {noteOwnerEdgeLook, notePromptFlagsLook, noteServingOwnerLook} from '@/client/console/servingOwnerMeasure';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {submitInFlight} from '@/client/console/session/pressState';
+import {pageLeaves} from '@/client/console/loadingScreenState';
 import {advanceHeldByNobody, HeldStreak, holdHasAMover, NO_HELD_STREAK} from '@/client/console/heldByNobody';
 import {pageNow} from '@/client/console/kernel/flowClock';
 
@@ -951,6 +952,14 @@ function warnOnce(key: string, message: string): void {
 /** One detection pass (exported for tests; DOM-dependent parts no-op under JSDOM). */
 export function runLeakDetection(view: PlayerViewModel | undefined): void {
   if (typeof document === 'undefined') {
+    return;
+  }
+  // A PAGE THAT LEAVES IS JUDGED BY NOBODY: the player looks at its curtain, and the table under it is not theirs any more.
+  if (pageLeaves()) {
+    clearStranded();
+    clearScreenShadowStanding();
+    screenStreak = {signature: '', ticks: 0};
+    coveredStreak = 0;
     return;
   }
   const wf = view?.waitingFor;

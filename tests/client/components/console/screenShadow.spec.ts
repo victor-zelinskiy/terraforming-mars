@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {navigateWithCurtain, resetSceneTransitionForTest} from '@/client/console/loadingScreenState';
 import {leakDetectorState, registerScreenCureExecutor, registerScreenShadowContext, runLeakDetection, runScreenCure, screenShadowHeldBy, screenShadowStanding, setConsoleTaskDeferred, setConsoleTaskSpacePlacement, stopConsoleLeakDetector} from '@/client/console/consoleLeakDetector';
 import {ScreenCurePlan, resetScreenShadowLog, screenCureArming, screenShadowLog, SCREEN_SHADOW_CONFIRM_TICKS} from '@/client/console/screenDirector';
 import {setMandatoryGateHeld, resetMandatoryGate} from '@/client/console/consoleMandatoryGate';
@@ -130,6 +131,26 @@ describe('screen shadow — positive controls through the leak detector', () => 
     admission = 'board-story';
     passes(view, 1);
     expect(leakDetectorState.stranded, 'and the guard comes down with it').eq(undefined);
+  });
+
+  /*
+   * A PAGE THAT LEAVES (the pilot's games 600343 and 600316, 2026-12-27): the server was restarted, the page had asked to be opened anew and stood
+   * under its curtain until the server answered, and the judges went on reading the screen under it: «misserved» over a table nobody
+   * was to see again, and with a server slow to come back the panel of a lost question behind the curtain's own words.
+   */
+  it('a page that is leaving is judged by nobody, however long its way out is', () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (() => Promise.reject(new TypeError('Failed to fetch'))) as unknown as typeof fetch;
+    try {
+      expect(navigateWithCurtain('/somewhere', 'sync')).eq(true);
+      passes(handSelectView(), 12);
+      expect({findings: screenShadowLog.findings.length, stranded: leakDetectorState.stranded, lines: shadowLines()}).deep.eq({findings: 0, stranded: undefined, lines: []});
+    } finally {
+      resetSceneTransitionForTest();
+      globalThis.fetch = realFetch;
+    }
+    passes(handSelectView(), SCREEN_SHADOW_CONFIRM_TICKS);
+    expect(screenShadowLog.findings, '(the control: the same screen in a page that stays)').length(1);
   });
 
   it('MISSERVED — a FOREIGN workspace stands (the class no other net judges): named with what stood', () => {

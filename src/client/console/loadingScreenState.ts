@@ -645,6 +645,11 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
   return true;
 }
 
+/** THE PAGE IS ON ITS WAY OUT: asked to be replaced, and standing under its curtain until the next one is served. Nobody judges its screen any more. */
+export function pageLeaves(): boolean {
+  return navPending;
+}
+
 /** This very page, anew. */
 export function reloadWithCurtain(stage: LoadingStage = 'sync'): boolean {
   return navigateWithCurtain(window.location.href, stage);

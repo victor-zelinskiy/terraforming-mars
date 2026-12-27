@@ -47,6 +47,7 @@ import {noteLooked} from '@/client/console/supervisor/shadowBook';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
+import {pageLeaves} from '@/client/console/loadingScreenState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {rebuildConsoleSession} from '@/client/console/session/sessionRebuild';
 import {noteSupervisorPass, noteSupervisorStarted, noteSupervisorStopped} from '@/client/console/session/supervisorPulse';
@@ -364,7 +365,10 @@ export function createSupervisorController(shell: SupervisorPort) {
       }
       // (One look: the page's paint in the second that just ended is judged before anything reads the screen.)
       notePageLook();
-      checkLiveness();
+      // (…and none of it while the page is on its way out: its screen is a curtain, and what it asked for is another page.)
+      if (!pageLeaves()) {
+        checkLiveness();
+      }
       noteSupervisorPass();
     });
   }
