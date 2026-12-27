@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {IcyImpactors} from '../../../src/server/cards/promo/IcyImpactors';
 import {testGame} from '../../TestGame';
+import {testAutomaGame} from '../../automa/AutomaTestGame';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {TestPlayer} from '../../TestPlayer';
@@ -138,5 +139,58 @@ describe('IcyImpactors', () => {
     expect(card.resourceCount).to.eq(0);
     expect(player.terraformRating).to.eq(20);
     expect(whales.resourceCount).eq(1);
+  });
+
+  // «FIRST PLAYER CHOOSES WHERE YOU MUST PLACE IT»: the choice is the first player's, the ocean is YOURS — so the cells are the ones where YOU may lay it.
+  // They were asked of the chooser: a cell under the chooser's own Land Claim was offered, and the pick made the engine throw (the engine fuzz, seed
+  // 2081420616 on Arabia Terra's coves, a bot first — and a seat of flesh and blood was refused its own answer all the same).
+  describe('a Land Claim on a cell of the sea', () => {
+    /** The ocean of `player` with `opponent` first: the prompt the chooser holds. */
+    const chosenByTheFirst = (): SelectSpace => {
+      game.incrementFirstPlayer();
+      expect(game.first).eq(opponent);
+      card.resourceCount = 1;
+      cast(card.action(player), undefined);
+      runAllActions(game);
+      cast(player.popWaitingFor(), undefined);
+      return cast(opponent.popWaitingFor(), SelectSpace);
+    };
+    const seaCells = () => game.board.getAvailableSpacesForOcean(player);
+
+    it('the chooser\'s own claim is no place for another seat\'s ocean — and says whose it is', () => {
+      const claimed = seaCells()[0];
+      claimed.player = opponent;
+      const prompt = chosenByTheFirst();
+      expect(prompt.spaces.map((space) => space.id)).to.not.include(claimed.id);
+      expect(prompt.spaces).to.have.length(seaCells().length);
+      expect(prompt.toModel().illegalSpaces?.find((entry) => entry.spaceId === claimed.id)?.reason).eq('owned-by-other');
+    });
+
+    it('MarsBot chooses first: its own claim is never the place, and the answer of the seat is never refused', () => {
+      const [table, human, bot] = testAutomaGame({}, '-icy-claim');
+      table.playerIsFinishedWithResearchPhase(human);
+      while (table.first !== bot) {
+        table.incrementFirstPlayer();
+      }
+      const cells = table.board.getAvailableSpacesForOcean(human);
+      // (Every cell but one is the bot's: it has one place to choose.)
+      cells.slice(1).forEach((space) => space.player = bot);
+      card.resourceCount = 1;
+      human.megaCredits = 0;
+      cast(card.action(human), undefined);
+      runAllActions(table);
+      expect(cells[0].tile?.tileType).eq(TileType.OCEAN);
+    });
+
+    it('the claim of the seat the ocean is FOR is offered: it is the one who may lay a tile there', () => {
+      const claimed = seaCells()[0];
+      claimed.player = player;
+      const prompt = chosenByTheFirst();
+      expect(prompt.spaces.map((space) => space.id)).to.include(claimed.id);
+      prompt.cb(claimed);
+      runAllActions(game);
+      expect(claimed.tile?.tileType).eq(TileType.OCEAN);
+      expect(player.terraformRating).eq(21);
+    });
   });
 });

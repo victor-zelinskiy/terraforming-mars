@@ -826,6 +826,8 @@ describe('engineFuzz — random legal games on the real engine', () => {
    *  · 2081221057 (#460) — Special Permit's four plants over a MarsBot corporation card that held fewer, held by a game too.
    *  · 2081311179 (#505) — no defect of the game: an asteroid of the cell, put on Main Belt Asteroids by the player's own pick of two
    *    holders, and the titanium that card answers with. The picker had said it; the cell cannot. The picker's word has a judge now (`P-pick`).
+   *  · 2081420616 (#519, #520) — Icy Impactors with MarsBot first: the ocean is the seat's, its cell the first player's to choose, and the cells were
+   *    asked of the chooser — one under the bot's own Land Claim (a cove of Arabia Terra) was picked, and the engine refused the seat its own answer.
    */
   // (A test each, like the reload's: twelve whole games under one bound of a minute ran into it on a busy machine.)
   for (const seed of [55496, 50337, 51456, 50926, 50072, 51755, 2078000753, 70034, 2078100784, 2078100179, 2078201324, 2078700509]) {
@@ -837,7 +839,7 @@ describe('engineFuzz — random legal games on the real engine', () => {
   }
   for (const seed of [1400020255, 2079010672, 2080000926, 2080001060, 2080050423, 2080000578, 2080001308, 2080050798, 2080020074,
     2080700786, 2080810565, 2080330425, 2080110978, 2080920085, 2080220477, 2080450662, 2080500654, 2081000950,
-    2082001007, 2082030288, 2081210050, 2081220855, 2081221057, 2081200897, 2081250846, 2081311179]) {
+    2082001007, 2082030288, 2081210050, 2081220855, 2081221057, 2081200897, 2081250846, 2081311179, 2081420616]) {
     it(`a find of the long runs stays closed — seed ${seed}, of version 2 (what it was: the list above)`, () => {
       const result = runFuzzGame(fuzzConfig(seed, {space: 2, maxSteps: 4000}));
       expect(result.end, `seed ${seed}`).to.eq('ended');

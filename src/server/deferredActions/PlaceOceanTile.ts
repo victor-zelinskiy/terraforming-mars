@@ -86,12 +86,15 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
       placementType = this.options.on ?? 'ocean';
     } else {
       const on = this.options?.on || 'ocean';
+      // THE CELLS OF THE SEAT THE OCEAN IS FOR, whoever chooses among them: it is that seat's tile, and a Land Claim keeps a
+      // cell for its owner alone — the chooser's own claim was offered for another's ocean and the pick made the engine throw,
+      // while the claim of the seat itself was not offered at all (Icy Impactors; the engine fuzz, #519).
       // Oceans aren't subject to Ares hazard adjacency costs (upstream 2815fd6882).
       derive = () => this.payable(on === 'land' ?
-        this.player.game.board.getAvailableSpacesOnLand(this.player, undefined, false) :
+        this.player.game.board.getAvailableSpacesOnLand(this.creditedPlayer, undefined, false) :
         on === 'ocean' ?
-          this.player.game.board.getAvailableSpacesForOcean(this.player) :
-          this.player.game.board.getAvailableSpacesForType(this.player, on));
+          this.player.game.board.getAvailableSpacesForOcean(this.creditedPlayer) :
+          this.player.game.board.getAvailableSpacesForType(this.creditedPlayer, on));
       availableSpaces = derive();
       title = this.options?.title ?? this.getTitle(on);
       placementType = on;
@@ -121,7 +124,7 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
     // nine). The chain continues as for «no ocean». A placement the seat may still CANCEL keeps the refusal: nothing
     // was paid yet (the Aquifer standard project pays on commit).
     if (availableSpaces.length === 0 && this.options.placementContext?.cancellable !== true) {
-      const free = this.options.spaces ?? this.player.game.board.getAvailableSpacesForOcean(this.player);
+      const free = this.options.spaces ?? this.player.game.board.getAvailableSpacesForOcean(this.creditedPlayer);
       if (this.options.sourceCard !== undefined) {
         recordSkippedEffect(this.creditedPlayer,
           free.length > 0 ? SKIP_REASON.noPayableOceanSpace : SKIP_REASON.noOceanSpace, skippedOcean(1));
@@ -162,10 +165,17 @@ export class PlaceOceanTile extends DeferredAction<Space | undefined> {
     return this.player.game.board.payableOceans(this.creditedPlayer, spaces);
   }
 
-  /** Chosen by another seat, a cell the payer cannot pay for says so (the generic reasons read the chooser's purse). */
+  /** Chosen by another seat, a cell the payer may not take or cannot pay for says so (the generic reasons read the chooser's claims and purse). */
   private payersReason(space: Space): PlacementIllegalReason | undefined {
-    const free = space.tile === undefined && this.player.game.board.getAvailableSpacesForOcean(this.player).includes(space);
-    return this.options.customReasoner?.(space) ?? (free && this.payable([space]).length === 0 ? 'cannot-afford' : undefined);
+    const own = this.options.customReasoner?.(space);
+    if (own !== undefined || space.tile !== undefined) {
+      return own;
+    }
+    if (space.player !== undefined && space.player !== this.creditedPlayer) {
+      return 'owned-by-other';
+    }
+    const free = this.player.game.board.getAvailableSpacesForOcean(this.creditedPlayer).includes(space);
+    return free && this.payable([space]).length === 0 ? 'cannot-afford' : undefined;
   }
 
   /** Who asks for the tile, as the prompt would name it (the card; else the placement's own source). */
