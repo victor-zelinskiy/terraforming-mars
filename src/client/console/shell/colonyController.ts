@@ -65,7 +65,7 @@ import {translateMessage, translateText, translateTextWithParams} from '@/client
 import {colonyTileShortReason} from '@/client/components/colonies/colonyTileReason';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {MandatoryBeat, acknowledgeMandatoryBeat} from '@/client/console/consoleMandatoryGate';
-import {PromptSurface} from '@/client/console/consolePromptAdmission';
+import {AdmissionSignals, PromptSurface} from '@/client/console/consolePromptAdmission';
 import {waitScreenHandoff} from '@/client/console/screenHandoff';
 import {stagedPlayState, stagedColonyOf, stagedPaidOf, stagedStepHost, clearStagedPlay} from '@/client/console/stagedPlay';
 import type {StagedPlayArm} from '@/client/console/stagedPlay';
@@ -118,6 +118,8 @@ export type ColonyPort = {
   surfaces: SurfaceRegistry,
   actionBlockedReason: UnwrapRef<SeatController['actionBlockedReason']>,
   admits(surface: PromptSurface): boolean,
+  /** (A question behind its plate: `announceGate`.) */
+  readonly rawAdmissionSignals: AdmissionSignals,
   armStdpStepOrigin: UnwrapRef<StdProjectsController['armStdpStepOrigin']>,
   awaitingInput: UnwrapRef<SeatController['awaitingInput']>,
   /** Another seat's move asks the viewer — what makes an owner bonus with no marker of its own (the pick) foreign. */
@@ -999,7 +1001,11 @@ export function createColonyController(shell: ColonyPort) {
    */
   const colonyPromptStranded = computed((): boolean => {
     // (…nor is one whose host is aside for the board: it waits for the return, like the running cinematic's.)
-    return colonyPromptOpenable.value && !consoleState.task.deferred &&
+    // (…NOR ONE BEHIND ITS PLATE: it waits for the player's A, and the plate's going is the edge this heal needs. A page opened anew on a
+    // sitting that owed the winner's colony had its door open from the first frame: both edges were spent under the plate, with nowhere to
+    // stand the step, and the sitting the player then entered stood with no step in it until the wait graph's own door, four seconds of a
+    // dead screen — 2026-12-27, the census's way `restart`, question 7 of the atlas.)
+    return colonyPromptOpenable.value && !consoleState.task.deferred && !shell.rawAdmissionSignals.announceGate &&
       workspaceFrameIndex('colonies') === -1 && !yieldedStackHosts('colony');
   });
 
