@@ -19,7 +19,8 @@
  *   TM_BOTTLE_AUTOPILOT_OUT (default `.e2e-remote/bottle-autopilot`) · TM_BOTTLE_AUTOPILOT_WEATHER (unset: clear; `<n>`: at most every n-th
  *   answer of the viewer's breaks on the wire, each kind of answer in every way of `bottleNet.ts` it has not been broken in yet, and every fourth of the page's other requests) ·
  *   TM_BOTTLE_AUTOPILOT_BLIND (a fault: every preview of the whole game fails this way — the roads that begin on the turn's own menu, which the census
- *   of the faults, over single questions, never walks).
+ *   of the faults, over single questions, never walks) · TM_BOTTLE_AUTOPILOT_LIFE (`<n>`: every n-th press the lid is closed for three hours, the
+ *   server restarted on its last save, the page opened anew or the game gone on with from another device, in turn).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
@@ -37,6 +38,13 @@ const PRESSES = Number(env.TM_BOTTLE_AUTOPILOT_PRESSES ?? 4_000);
 const OUT = env.TM_BOTTLE_AUTOPILOT_OUT ?? '.e2e-remote/bottle-autopilot';
 const DEBUG = env.TM_BOTTLE_AUTOPILOT_DEBUG === '1';
 const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
+/**
+ * AN EVENING AS IT IS (`TM_BOTTLE_AUTOPILOT_LIFE=<n>`): every n-th press one of the things that happen to a player beside the game, in turn —
+ * the lid closed for three hours wherever the press left the screen; the server restarted, back on its last save; the page opened anew by the
+ * player's own hand; the game gone on with from another device. The census plays each on one question; here they fall into whole games.
+ */
+const LIFE = Number(env.TM_BOTTLE_AUTOPILOT_LIFE ?? 0);
+const LIFE_EVENTS = ['lid', 'restart', 'reload', 'away'] as const;
 /** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it. */
 const SILENCE_MS = 61_000;
 /** What the page says of a fault because it happened. */
@@ -117,11 +125,15 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       let owner: ReturnType<ConsoleBottle['servingOwner']>;
       let stories: ReturnType<ConsoleBottle['stories']> | undefined;
       let weatherSaid = 0;
+      const life: Array<typeof LIFE_EVENTS[number]> = [];
       try {
         // THE GAME'S WHOLE WORLD IS ITS SEED (as a walk's): every roll that is not the engine's own seeded one.
         restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${seed}:world`)());
         // (A SCENARIO's fixture instead of a table of its own — its seats all human, the first one the viewer.)
         const scenario = scenarioFor(n, SCENARIO);
+        if (LIFE > 0) {
+          bottleServer().keepSaves();
+        }
         // (THE CARDS THE GAME IS FOR — a scenario's targets, or the deal's projects: the pilot steers to them.)
         let targets: ReadonlyArray<string> = [];
         let startTargets: ReadonlyArray<string> = [];
@@ -140,9 +152,65 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           table = pilotTable;
           tableWord = `${pilotTable.config.humans}h${pilotTable.config.marsBot ? '+bot' : ''} ${String(pilotTable.config.options.boardName)}`;
         }
-        bottle = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
-        await bottle.advance(3_000);
-        const page = bottle;
+        // (THE PAGE OF A GAME IS NOT ONE PAGE when life goes on beside it: whoever holds it holds the one that stands now.)
+        let current = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
+        const page = new Proxy({} as ConsoleBottle, {get: (_, key) => Reflect.get(current, key)});
+        bottle = page;
+        await page.advance(3_000);
+        /** The page goes and another opens on the same table: what the one that goes had named is kept. */
+        const openAnew = async (): Promise<void> => {
+          for (const defect of current.liveness().defects) {
+            records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
+          }
+          for (const lie of current.truth().lies) {
+            records.push(filed(`truth/${lie.instrument}`, 'defect', 1, `${lie.shown} / ${lie.applied} — ${lie.where}`));
+          }
+          current = await current.reload();
+          await current.advance(3_000);
+        };
+        let sinceLife = 0;
+        const lifeRng = monkeyRng(`${seed}:life`);
+        const lifeGoesOn = async (gameId: string, seats: ReadonlyArray<{id: string}>): Promise<void> => {
+          if (LIFE === 0 || ++sinceLife < LIFE) {
+            return;
+          }
+          sinceLife = 0;
+          const server = bottleServer();
+          const turn = LIFE_EVENTS[(n + life.length) % LIFE_EVENTS.length];
+          const event = turn === 'restart' && !server.hasSave(gameId) ? 'lid' : turn;
+          life.push(event);
+          if (DEBUG) {
+            console.log(`      ── LIFE: ${event} at ${page.frames().join('>') || 'the board'} · ${page.ready().holds.join(' ') || 'no hold'} · asked ${server.seatTruth(seats[0].id).waitingFor ?? 'nothing'}`);
+          }
+          if (event === 'reload') {
+            await openAnew();
+            return;
+          }
+          if (event === 'lid') {
+            await page.sleep(3 * 3_600_000);
+          } else if (event === 'restart') {
+            server.restart(gameId);
+            const view = page.view() as {runId: string} | undefined;
+            if (view !== undefined) {
+              view.runId = 'the-run-before';
+            }
+          } else {
+            for (let moves = 0, wanted = 2 + Math.floor(lifeRng() * 14), asked = true; moves < wanted && asked;) {
+              asked = false;
+              for (const {id} of seats) {
+                if (moves < wanted && server.seatTruth(id).waitingFor !== undefined) {
+                  await server.seatAnswersRandomly(id, Math.floor(lifeRng() * 2 ** 31), 0.05);
+                  asked = true;
+                  moves++;
+                }
+              }
+            }
+          }
+          await page.advance(4_000);
+          if (page.navigationsAsked() > 0) {
+            await openAnew();
+          }
+        };
         // PILOT-RULE first-seat
         const viewer = table.seats[0].id;
         let dumps = 0;
@@ -183,6 +251,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         }
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
+            await lifeGoesOn((table as BottleTable).gameId, (table as BottleTable).seats);
             // (Only an ANSWER that vanished is waited out: a preview nobody brings is no wait of the player's.)
             const silent = page.wire.faulted.filter((row) => (row.fault === 'silent' || row.fault === 'lost') && row.answer !== undefined).length;
             if (silent > waited) {
@@ -340,6 +409,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         monkey: {seed, fixture: `game-${n}`, mode: 'autopilot', layout: LAYOUT, landing: 'boot', duo: false, reload: false, hidden: false, faults: [], presses: played?.presses ?? 0, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why},
         autopilot: played === undefined ? undefined : {
           end: played.end, stuckWhy: played.stuckWhy, leave: played.leave, generation: played.generation, phase: played.phase, presses: played.presses, byUi: played.byUi, byApi: played.byApi,
+          ...(life.length > 0 ? {life: Object.fromEntries(LIFE_EVENTS.map((event) => [event, life.filter((one) => one === event).length]))} : {}),
           passes: played.passes, seatMoves: played.seatMoves, tookMs: played.tookMs, rebuilds, table: table?.config, doors: played.doors, soak: played.soak,
           // (The input-type axis, as the browser files it — stage M ⑥: the shapes the screen answered, what the page sent.)
           shapes: played.shapes, sent: played.sent,
