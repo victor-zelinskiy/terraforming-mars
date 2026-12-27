@@ -49,6 +49,8 @@ type ViewRead = {
   /** A staged cell waiting behind a question of the same play: the next answer lays it, with everything it pays. */
   stagedPlacementPending?: unknown,
   waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
+  /** How many answers of this seat the server has taken (`PlayerViewModel.answersTaken`; a batch is one). */
+  answersTaken?: number,
   game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}},
     /** What cards paid for a step of a scale, with the seat that raised it (`GameModel.scaleStepRewards`). */
     scaleStepRewards?: ReadonlyArray<{seq: number, owner: string, by?: string, gain: {kind: string, resource: string, amount: number}}>},
@@ -194,6 +196,11 @@ export function plantViewWitness(): void {
     //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
     const phase = after.game?.phase;
     if (after.game?.generation !== before.game?.generation || (phase !== before.game?.phase && phase !== 'action')) {
+      return;
+    }
+    // (THE SEAT ANSWERED ON ANOTHER DEVICE between the two views: the server took more answers than this one, and what they moved is no press of
+    //  this page.)
+    if (before.answersTaken !== undefined && after.answersTaken !== undefined && after.answersTaken - before.answersTaken > 1) {
       return;
     }
     // (THE BOT'S TURN CAME WITH THE ANSWER — a server that gives it no pace of its own, the atlas's: «Meteor Shower» took four of the plants the
