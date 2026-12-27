@@ -348,6 +348,34 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await said(), 'CONTROL — the stage stands').to.deep.equal(['promise/stock/energy +7 -1']);
     });
 
+    it('an answer is held to the view its press was made on, whatever a poll brought before it', async () => {
+      /** One press whose answer is overtaken: the poll says `polled` while it is on its way, then it comes and says `after`. */
+      const overtaken = async (then: number, polled: [number, number], after: [number, number]): Promise<Array<string>> => {
+        const at = ([energy, taken]: [number, number]): unknown => ({...view({energy}), answersTaken: taken});
+        let answer: () => void = () => undefined;
+        const says = (v: unknown): unknown => ({ok: true, json: async () => v, clone: () => says(v)});
+        window.fetch = ((url: string) => String(url).includes(paths.PLAYER_INPUT) ?
+          new Promise((resolve) => {
+            answer = () => resolve(says(at(after)));
+          }) : Promise.resolve(says(at(polled)))) as unknown as typeof fetch;
+        delete page.__tmTruthPlanted;
+        plantViewWitness();
+        served(at([2, 40]));
+        chips([['stock/energy', 2, then]]);
+        const pressed = window.fetch(`${apiUrl(paths.PLAYER_INPUT)}?id=p1`);
+        await window.fetch(`${apiUrl(paths.API_PLAYER)}?id=p1`);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        answer();
+        await pressed;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return run(300).map((lie) => `${lie.instrument} ${lie.shown} ${lie.applied}`);
+      };
+      // (Game 600308: a trade gave seven, the seat paid one on another device, and the trade's own answer came last.)
+      expect(await overtaken(9, [9, 41], [8, 42]), 'the seat went on elsewhere before the answer came').to.deep.equal([]);
+      expect(await overtaken(9, [9, 41], [9, 41]), 'the poll brought the same word first').to.deep.equal([]);
+      expect(await overtaken(7, [9, 41], [9, 41]), 'CONTROL — …and a broken promise is named all the same').to.deep.equal(['promise/stock/energy +5 +7']);
+    });
+
     it('an answer the seat gave on another device is not this press\'s: two were taken between the views — with one, the promise is judged', async () => {
       const step = async (taken: number | undefined): Promise<Array<string>> => {
         chips([['stock/energy', 9, 16]]);

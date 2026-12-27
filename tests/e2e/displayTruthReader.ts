@@ -312,12 +312,15 @@ export function plantViewWitness(): void {
     const cell = staged && document.querySelector('.con-context [data-chip-pool]') === null && w.__tmTruthCell?.n === onView ? w.__tmTruthCell.chips : [];
     const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...told, ...cell] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
+    // (THE VIEW THE PRESS WAS MADE ON, never the last one before its answer: a poll that overtakes the answer brings what the press did, and the
+    //  answer behind it was held to nothing — or, the seat gone on elsewhere, to a move that was not its own.)
+    const left = w.__tmTruthView?.view;
     const res = await own(...args);
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
       void res.clone().json().then((view: ViewRead | undefined) => {
         if (view?.thisPlayer !== undefined && view.game !== undefined) {
-          if (chips.length > 0 && w.__tmTruthView !== undefined) {
-            broken(chips, w.__tmTruthView.view, view, where, namesIn(args[1]?.body));
+          if (chips.length > 0 && left !== undefined) {
+            broken(chips, left, view, where, namesIn(args[1]?.body));
           }
           w.__tmTruthView = {view, at: performance.now(), n: (w.__tmTruthView?.n ?? 0) + 1};
         }
