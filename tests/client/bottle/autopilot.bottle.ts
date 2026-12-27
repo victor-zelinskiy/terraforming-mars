@@ -350,6 +350,8 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
                 const view = page.view() as {game: {gameAge: number, generation: number}, thisPlayer: {megacredits: number, tableau: ReadonlyArray<{name: string}>}} | undefined;
                 console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
                   `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
+                  // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
+                  `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
                   ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
               }
               namedSoFar = named.length;
