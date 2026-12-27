@@ -277,7 +277,7 @@ test('a paid effect: the price and the result are shown BEFORE it is spent', asy
         metadata: {
           kind: 'resourceGain',
           effects: [
-            {direction: 'cost', icon: 'megacredits', amount: 2, current: 144, resulting: 142},
+            {direction: 'cost', icon: 'megacredits', amount: 2, current: 500, resulting: 498}, // (the stock of the test's own table)
             {direction: 'gain', icon: 'cards', amount: 1},
           ],
         },
@@ -293,8 +293,8 @@ test('a paid effect: the price and the result are shown BEFORE it is spent', asy
   await expect(page.locator('.con-decision .con-prompt-head__title')).toHaveText(/Купить карту\?/i);
   await expect(page.locator('.con-decision .con-prompt-head__trigger')).toContainText(/собор/i);
   // The price is a preview, not a surprise.
-  await expect(page.locator('.con-decision [data-decision-action]').nth(0)).toContainText('144');
-  await expect(page.locator('.con-decision [data-decision-action]').nth(0)).toContainText('142');
+  await expect(page.locator('.con-decision [data-decision-action]').nth(0)).toContainText('500');
+  await expect(page.locator('.con-decision [data-decision-action]').nth(0)).toContainText('498');
   // An immediate action promises no second screen.
   await expect.poll(() => page.locator('.con-decision [data-decision-action]').nth(0).locator('.con-vchoice__door').count()).toBe(0);
   // The decline speaks this decision's language.

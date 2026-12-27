@@ -199,6 +199,8 @@ test('a panel cut by its stage is named, though none of its words is — one tha
   const centred = 'position: absolute; left: 0; top: 50%; transform: translateY(-50%);';
   expect(await out(staged(`${centred} height: 340px`))).toEqual(['div.con-panel ← div.con-stage']);
   expect(await out(staged(`${centred} height: 260px`)), 'CONTROL — it fits').toEqual([]);
+  expect(await out(staged(`${centred} height: 340px; background: radial-gradient(circle, rgba(230, 190, 90, .24), transparent 68%)`)),
+    'CONTROL — a light that fades to nothing has no edge to be cut').toEqual([]);
   expect(await out(staged('height: 340px', 'overflow-y: auto')), 'CONTROL — the list scrolls to its foot').toEqual([]);
   expect(await out(staged('position: absolute; left: 640px; top: 0; height: 200px')), 'CONTROL — a drawer put away').toEqual([]);
   expect(await out(staged('position: absolute; left: 100px; top: 60px; height: 100px; transform: rotate(-12deg); clip-path: inset(0)')), 'CONTROL — a stamp turned on its corner').toEqual([]);
@@ -223,4 +225,38 @@ test('a plate of the flow that runs out of its frame below is named — one that
   expect(await out(frame('', '', 360)), 'CONTROL — the frame holds it').toEqual([]);
   expect(await out(frame('position: absolute; top: 160px')), 'CONTROL — placed there on purpose').toEqual([]);
   expect(await out(frame('', 'height: 280px; overflow-y: auto')), 'CONTROL — a list scrolls to it').toEqual([]);
+});
+
+/**
+ * A NOTICE HANGS OVER WHAT STANDS BELOW IT — but never over the plate that ASKS: «Открыть» is the word the player has to press. Named: that word under a
+ * card of the feed. Not named: any other word there, and the same plate with the card hung under it.
+ */
+const noticed = (host: string, top: number): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px">
+  <div class="${host}" style="position: absolute; left: 400px; top: 60px; width: 420px; height: 60px"><span class="verb" style="position: absolute; left: 330px; top: 18px">Открыть</span></div>
+  <div class="notifications-layer" style="position: fixed; left: 700px; top: ${top}px"><div class="card" style="width: 320px; height: 120px; background: rgb(12, 18, 28); color: #fff"><p style="margin: 70px 20px 0">Ход завершён</p></div></div>
+</body></html>`;
+
+test('a card of the feed over the plate that asks is named by the word it covers — over any other line, or hung under the plate, it is not', async ({page}) => {
+  const beneath = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return judgeLayout(read).filter((f) => f.kind === 'beneath').map((f) => f.sig);
+  };
+  expect(await beneath(noticed('con-mandatory', 40))).toEqual(['span.verb']);
+  expect(await beneath(noticed('con-stage', 40)), 'CONTROL — a notice over a line of the screen').toEqual([]);
+  expect(await beneath(noticed('con-mandatory', 130)), 'CONTROL — hung under the plate').toEqual([]);
+});
+
+/** A ROW ON ITS WAY OUT is read by nobody: the length of a leave, its words are asked nothing. The same row standing there is cut. */
+const leaving = (cls: string): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif"><div class="list" style="width: 300px; height: 40px; overflow: hidden">
+  <p style="margin: 0; height: 30px">Банкир</p><p class="row ${cls}" style="margin: 0">Теплотехник</p></div></body></html>`;
+
+test('the words of a row that is being taken away are not asked — the same row left standing is cut', async ({page}) => {
+  const cut = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return judgeLayout(read).filter((f) => f.kind === 'cut').map((f) => f.cls);
+  };
+  expect(await cut(leaving('rail-leave-active'))).toEqual([]);
+  expect(await cut(leaving('')), 'CONTROL — it stands').toEqual(['text/cut/p.row']);
 });

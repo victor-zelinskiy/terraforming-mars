@@ -204,7 +204,8 @@ describe('the display-truth reader — a figure on the screen against the server
     document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
     const page = window as unknown as {__conReady?: () => unknown};
     const own = page.__conReady;
-    page.__conReady = () => ({holds: ['resource-transfer', 'award-ceremony'], playedHero: {phase: 'land', shipment: ''}, transfer: {trail: [{t: performance.now() - 2_000, ev: 'run:start'}]}});
+    const began = performance.now() - 2_000;
+    page.__conReady = () => ({holds: ['resource-transfer', 'award-ceremony'], playedHero: {phase: 'land', shipment: ''}, transfer: {trail: [{t: began, ev: 'run:start'}]}});
     try {
       const [lie] = run(13_000);
       expect(lie.holds).to.deep.equal(['resource-transfer', 'award-ceremony']);
@@ -226,6 +227,39 @@ describe('the display-truth reader — a figure on the screen against the server
     reveal.setAttribute('data-take', 'busy');
     expect(run(11_000), 'taken: the payout has its own time').to.deep.equal([]);
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+  });
+
+  it('…and behind a PICK of cards too; the deal and the flight after it are the story\'s own', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    const pick = document.createElement('div');
+    pick.className = 'con-deckpick';
+    pick.setAttribute('data-flow', 'choosing');
+    document.body.append(pick);
+    expect(run(60_000), 'a minute over the cards').to.deep.equal([]);
+    pick.setAttribute('data-flow', 'sending');
+    expect(run(11_000)).to.deep.equal([]);
+    expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+  });
+
+  it('A STORY THAT MOVES ON is being told: each beat of the rail\'s trail begins the clock anew — and one that says nothing more is a lie', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    const page = window as unknown as {__conReady?: () => unknown};
+    const own = page.__conReady;
+    const trail: Array<{t: number, ev: string}> = [];
+    page.__conReady = () => ({transfer: {trail}});
+    try {
+      for (const ev of ['camera:arrives', 'reaction:rise', 'run:start']) {
+        trail.push({t: performance.now(), ev});
+        expect(run(9_000), ev).to.deep.equal([]);
+      }
+      expect(run(4_000).map((l) => l.instrument), 'the last beat was 13 s ago').to.deep.equal(['held/plants']);
+    } finally {
+      page.__conReady = own;
+    }
   });
 
   it('an instrument that is FOLLOWING is not standing: another figure, or a newer view, begins the difference anew', () => {

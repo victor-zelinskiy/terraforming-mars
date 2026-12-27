@@ -918,6 +918,24 @@
     },
     "text/tiny/span.pcard-mi__text.pcard-mi__text--sm": {
       "accepted": "a word printed inside the formula of an effect («ВМЕСТО»), as large as the formula lets it be: the rule beside it says the same in words of the full size"
+    },
+    "text/ellipsis/div.con-set__detail-desc.con-diag__detail-raw": {
+      "accepted": "the raw line of the journal under its human words in «Диагностика»: two lines of it, and A opens the record whole"
+    },
+    "text/cut/i.con-strat__req": {
+      "accepted": "four digits of one stock («1000/20») — the purse of a test table; three have the room, and no game holds a thousand of a resource"
+    },
+    "text/step/span.cm-lcard__tp": {
+      "accepted": "two campaigns side by side, one with a name of two lines: the lines under the name follow it, the seats and the foot stand level"
+    },
+    "text/covered-end/div.pcard__title.pcard-nameplate__text>span/span.con-ptsel__lock": {
+      "accepted": "the seal of the chosen target on the shoulder of its small card, over the end of the printed name: the name stands whole in the line of the target under the cards"
+    },
+    "text/tiny/span.pcard-sym.pcard-sym--or": {
+      "accepted": "the printed «ИЛИ» inside the formula of a law's card: as large as the formula lets it be, and X reads the face whole"
+    },
+    "text/ellipsis/span.con-context__finale-seat-word": {
+      "accepted": "a name a player wrote, longer than the queue of the finale has room for: it yields by its own ellipsis, the viewer's mark after it does not"
     }
   }
 }
