@@ -224,7 +224,8 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
               // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
               `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
               // (…and a row held for a sitting: its ledger, whether it waits for a stage, and what became of it, by the page's clock.)
-              ...(word.startsWith('truth/held/') ? [`         the sitting's ledger, now ${Math.round((globalThis as unknown as {window: {performance: {now(): number}}}).window.performance.now())}: ` +
+              ...(word.startsWith('truth/held/') ? [`         ${page.truth().lies.filter((lie) => word.startsWith(`truth/${lie.instrument}`)).map((lie) => `stood ${lie.heldMs} ms, ${lie.busyMs ?? '?'} of them under a scene`).join(' · ')}`,
+                `         the sitting's ledger, now ${Math.round((globalThis as unknown as {window: {performance: {now(): number}}}).window.performance.now())}: ` +
                 `awaits ${page.pageModules.parliamentRewardBeat.parliamentRewardState.awaitingStage} · ${JSON.stringify(page.pageModules.parliamentRewardBeat.parliamentRewardDiag()).slice(-1_800)}`] : []),
               ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
           }
