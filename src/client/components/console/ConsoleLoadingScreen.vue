@@ -85,7 +85,7 @@
  */
 import {computed, onMounted, ref, watch} from 'vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
-import {PULSE_MS, clearFullscreenLost, curtainKickerKey, curtainStatusKey, curtainTitleParts, dismissStaticBootCurtain, loadingScreenState, noteCurtainTextPainted, orbitPhaseDelayMs} from '@/client/console/loadingScreenState';
+import {PULSE_MS, clearFullscreenLost, curtainKickerKey, curtainStatusKey, curtainTitleParts, dismissStaticBootCurtain, loadingScreenState, noteCurtainTextPainted, orbitPhaseDelayMs, reloadWithCurtain} from '@/client/console/loadingScreenState';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {probeTick} from '@/client/console/probeTick';
 import {requestConsoleFullscreen} from '@/client/console/consoleModeState';
@@ -115,14 +115,14 @@ const titleText = computed((): string => {
   return parts === undefined ? '' : translateTextWithParams(parts.key, parts.params);
 });
 const statusText = computed((): string => {
-  return curtainStatusKey(state.context, state.longWait);
+  return curtainStatusKey(state.context, state.longWait, state.unserved);
 });
 const padVisible = computed((): boolean => {
   return inputModeState.mode === 'gamepad';
 });
 function retry(): void {
   console.warn('[transport] reload — the loading screen\'s retry');
-  window.location.reload();
+  reloadWithCurtain();
 }
 function restoreFullscreen(): void {
   if (supportsNativeFullscreen()) {

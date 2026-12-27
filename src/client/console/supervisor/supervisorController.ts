@@ -15,7 +15,7 @@ import {scopedState} from '@/client/console/session/scopedState';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {consoleCardActionsUi} from '@/client/console/consoleCardActions';
-import {transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
+import {serverUnreachable, transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
 import {lookAtViewDebt, ViewDebtLook, viewFetchOnWire} from '@/client/console/transport/viewDelivery';
 import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
@@ -511,6 +511,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       fetching: owedSince !== 0 && viewFetchOnWire(),
       scenes: owedSince === 0 ? '' : scenesHoldingView(liveViewScenes()).join('+'),
       botRun: owedSince !== 0 && botStagingState.active,
+      unreachable: owedSince !== 0 && serverUnreachable(),
     }, pageNow());
   }
 

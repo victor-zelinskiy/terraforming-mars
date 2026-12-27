@@ -39,6 +39,7 @@ import {LANGUAGES, LANGUAGE} from '@/common/constants';
 import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
+import {reloadWithCurtain} from '@/client/console/loadingScreenState';
 
 type LangOption = {id: LANGUAGE, code: string, native: string};
 
@@ -83,7 +84,7 @@ function pick(i: number): void {
     return;
   }
   PreferencesManager.INSTANCE.set('lang', opt.id);
-  window.location.reload();
+  reloadWithCurtain('interface');
 }
 
 // What `ConsoleMainMenu` reaches through its `ref="language"`: `handleIntent` — and nothing else (it routes the pad's

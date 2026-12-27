@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, resetViewDelivery, viewDebtHolder, viewFetchOnWire,
+  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, parkedViewIsAhead, resetViewDelivery, viewDebtHolder, viewFetchOnWire,
 } from '../../src/client/console/transport/viewDelivery';
 
 /**
@@ -11,7 +11,7 @@ import {
  * while the server waited for this player. The debt between the poll's word and the view is judged here.
  */
 describe('viewDelivery — the server asks, the view does not know', () => {
-  const debt = (over: Partial<ViewDebt> = {}): ViewDebt => ({since: 1_000, fetching: false, scenes: '', botRun: false, ...over});
+  const debt = (over: Partial<ViewDebt> = {}): ViewDebt => ({since: 1_000, fetching: false, scenes: '', botRun: false, unreachable: false, ...over});
 
   afterEach(() => resetViewDelivery());
 
@@ -28,7 +28,8 @@ describe('viewDelivery — the server asks, the view does not know', () => {
   it('the holder is ONE word, by one precedence: the fetch, then the scenes, then the bot\'s run', () => {
     expect(viewDebtHolder(debt({fetching: true, scenes: 'tile-placement', botRun: true}))).to.eq('fetch');
     expect(viewDebtHolder(debt({scenes: 'tile-placement+played-hero', botRun: true}))).to.eq('scene:tile-placement+played-hero');
-    expect(viewDebtHolder(debt({botRun: true}))).to.eq('bot-run');
+    expect(viewDebtHolder(debt({botRun: true, unreachable: true}))).to.eq('bot-run');
+    expect(viewDebtHolder(debt({unreachable: true})), 'the last of them: nothing of the page\'s own keeps it').to.eq('network');
     expect(viewDebtHolder(debt())).to.eq('');
   });
 
@@ -56,5 +57,18 @@ describe('viewDelivery — the server asks, the view does not know', () => {
     noteViewFetch(false);
     noteViewFetch(true);
     expect(viewFetchOnWire()).to.eq(true);
+  });
+
+  it('the network has no bound: it is back when it is back, and no net has anything to cure meanwhile', () => {
+    for (const later of [0, VIEW_DELIVERY_BOUND_MS, 20 * VIEW_DELIVERY_BOUND_MS]) {
+      expect(lookAtViewDebt(debt({unreachable: true}), 1_000 + later)).to.deep.eq({undelivered: true, inFlight: 'view:network', holder: 'view:network'});
+    }
+  });
+
+  it('a view that waited behind a scene is shown without the network only while it is ahead of the one on screen', () => {
+    const at = (gameAge: number, undoCount = 0, runId = 'r-1') => ({runId, game: {gameAge, undoCount}});
+    expect(parkedViewIsAhead(at(12), at(10))).to.eq(true);
+    expect([parkedViewIsAhead(at(10), at(10)), parkedViewIsAhead(at(9), at(10)), parkedViewIsAhead(at(12, 1), at(10)), parkedViewIsAhead(at(12, 0, 'r-2'), at(10)),
+      parkedViewIsAhead(at(12), undefined)], 'the same, an older one, one across a rollback, another run\'s, and none to compare with').to.deep.eq([false, false, false, false, false]);
   });
 });

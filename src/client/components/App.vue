@@ -295,10 +295,10 @@ import {presentFreshBotTurns} from '@/client/components/marsbot/marsBotPresentat
 import {armDeferredViewRefresh, disarmDeferredViewRefresh, scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {viewFailed} from '@/client/components/viewFailure';
-import {HttpStatusError, isStaleChunkFailure, requestFailed, staleChunkNoted} from '@/client/diagnostics/requestFailure';
+import {HttpStatusError, isNetworkFailure, isStaleChunkFailure, requestFailed, staleChunkNoted} from '@/client/diagnostics/requestFailure';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
 import {watchSupervisorPulse} from '@/client/console/session/supervisorPulse';
-import {noteViewFetch} from '@/client/console/transport/viewDelivery';
+import {noteViewFetch, parkedViewIsAhead, viewFetchLost} from '@/client/console/transport/viewDelivery';
 import {
   applyHazardTileSwap,
   detectHazardCleanup,
@@ -312,7 +312,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleModeState, requestConsoleFullscreen} from '@/client/console/consoleModeState';
 import {showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleLoadingScreen from '@/client/components/console/ConsoleLoadingScreen.vue';
-import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, navigateWithCurtain, noteScreenResolved} from '@/client/console/loadingScreenState';
+import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, navigateWithCurtain, noteScreenResolved, reloadWithCurtain} from '@/client/console/loadingScreenState';
 import {opensAnewFor} from '@/client/console/transport/seatElsewhere';
 import TurnHandoffLayer from '@/client/components/overview/TurnHandoffLayer.vue';
 import EffectDetailOverlay from '@/client/components/notifications/EffectDetailOverlay.vue';
@@ -484,7 +484,7 @@ const endgameConsoleNative = computed((): boolean => {
 
 /** B on a deep-linked dev stand: drop the ?…Playground query → main menu. */
 function closePlaygroundDeepLink(): void {
-  window.location.assign('/');
+  navigateWithCurtain('/', 'interface');
 }
 /** The resolutions stand's pad target — the slotted showcase (resolved late: it mounts async). */
 function resolutionsPlaygroundTarget(): {handleIntent?: (intent: GamepadIntent) => boolean} | undefined {
@@ -534,7 +534,12 @@ const VIEW_FETCH_TIMEOUT_MS = 15_000;
 /** The view's failure, said and ended (`viewFailure.ts` — never a native dialog). */
 const viewFailedHere = (phase: 'fetch' | 'apply', err: unknown) => viewFailed(phase, err, playerView.value as PlayerViewModel | undefined);
 
-function update(path: typeof paths.PLAYER): void {
+/**
+ * `parked` — the view a scene on stage kept from being shown (`deferredViewRefresh.ts`). What happened since is asked for first; when the
+ * network has gone meanwhile, the view already here is the newest there is: it was thrown away with the failed fetch, and the page stood on a
+ * table older than the one it had, with a question the player had been asked and could not see.
+ */
+function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
   const currentPathname = getLastPathSegment();
 
   const url = apiUrl('api/' + path) + identitySearch().replace('&noredirect', '');
@@ -564,6 +569,16 @@ function update(path: typeof paths.PLAYER): void {
       }
       perfMark('ingest:fetch:resp');
       return resp.json();
+    })
+    .catch((err) => {
+      const lost = isNetworkFailure(err);
+      if (lost) {
+        viewFetchLost();
+      }
+      if (!lost || parked === undefined || !parkedViewIsAhead(parked as PlayerViewModel, playerView.value as PlayerViewModel | undefined)) {
+        throw err;
+      }
+      return parked;
     })
     .then((model: ViewModel) => {
       landed();
@@ -600,7 +615,7 @@ function update(path: typeof paths.PLAYER): void {
       const scenes = (): Array<string> => scenesHoldingView(liveViewScenes());
       const sceneBlocked = () => scenes().length > 0;
       if (sceneBlocked()) {
-        armDeferredViewRefresh(sceneBlocked, () => update(path), () => scenes().join('+'));
+        armDeferredViewRefresh(sceneBlocked, () => update(path, model), () => scenes().join('+'));
         return;
       }
       // A refresh is committing — any parked retry is superseded by it.
@@ -1119,7 +1134,7 @@ onErrorCaptured((err: unknown) => {
     staleChunkNoted(err);
     // A RELEASE of the PAGE's scope: once OK is pressed the reload is owed, whatever game screen comes or goes.
     showAlert('Page out of date', 'This page is out of date. Click OK to refresh it.', () => {
-      consoleAppScope().guarantee(100, 'the reload after a chunk load error', () => window.location.reload());
+      consoleAppScope().guarantee(100, 'the reload after a chunk load error', () => void reloadWithCurtain());
     });
     // (Said, and answered: it does not go on to the error handler as an exception of the game.)
     return false;
