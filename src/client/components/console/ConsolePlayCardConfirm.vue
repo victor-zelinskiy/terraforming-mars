@@ -928,7 +928,7 @@ import {isGeneralBranch, sharedLeadingEffects,
   variantGroupNav, VariantAxis,
 } from '@/client/console/consolePlayCardComposer';
 import {useResizeObserver} from '@vueuse/core';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {
   buildPaymentView, PaymentDensity, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow, paymentLineEligible,
   initialCounts, dialLaneCount, payableMegacredits, playKeep,
@@ -1309,7 +1309,7 @@ const armedForecastFacts = computed((): ReadonlyArray<EffectForecastFact> | unde
 });
 /** The server's own change counter — the ONE key a preview is fresh by. */
 const stateVersion = computed((): string => {
-  return gameStateVersion(props.playerView);
+  return previewStateVersion(props.playerView);
 });
 /** The compact «Сработает» row exists iff it has a chip. */
 const forecastRowShown = computed((): boolean => {
@@ -2971,6 +2971,12 @@ function refreshPreview(): void {
         return;
       }
       storeHandPlayPreview(props.playerView, cardName, next);
+      if (preview.value === undefined) {
+        // (The first one was lost with the network: there is nothing standing to keep, the sheet gets its choices now.)
+        preview.value = next;
+        applyPreview();
+        return;
+      }
       if (samePreviewShape(preview.value, next)) {
         preview.value = next;
         reseatSeeds();

@@ -38,6 +38,8 @@
  * verdict costs the player a move they were entitled to.
  */
 
+import {previewsAskedAgain} from '@/client/utils/previewFetch';
+
 /** What a cache needs off the view to stamp an entry. */
 export type VersionedView = {
   id?: unknown,
@@ -58,4 +60,13 @@ export type VersionedView = {
 export function gameStateVersion(view: VersionedView): string {
   const game = view.game;
   return `${String(view.id ?? '')}|a${game?.gameAge ?? '?'}|u${game?.undoCount ?? '?'}`;
+}
+
+/**
+ * The stamp of a PREVIEW (and of nothing else): the same state, and which asking of it. A preview lost with the network left the cache an
+ * honest «none» under this very version, and nothing would ask again until the game moved; when a server answers, the version moves
+ * (`previewFetch.previewsAskedAgain`).
+ */
+export function previewStateVersion(view: VersionedView): string {
+  return previewsAskedAgain.value === 0 ? gameStateVersion(view) : `${gameStateVersion(view)}|again${previewsAskedAgain.value}`;
 }

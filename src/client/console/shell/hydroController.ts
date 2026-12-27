@@ -47,7 +47,7 @@ import type {DeltaStageAnswer} from '@/common/inputs/InputResponse';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
 import {consoleState} from '@/client/console/consoleRouter';
 import {actionPreviewMap, branchOutcomeClaimPlan, previewBranchByIndex} from '@/client/console/actionPreviewStore';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
 import {hydroAdvanceBatch, hydroAdvanceResponses, hydroAdvanceTail, HydroAdvancePayload} from '@/client/console/consoleHydroAdvance';
 import {cardDeltaAdvanceCard, cardDeltaAdvanceOffer, deltaAdvanceEntryState, deltaAdvancePrefix} from '@/client/console/hydroFlow/deltaAdvanceEntry';
@@ -648,7 +648,7 @@ export function createHydroController(shell: HydroPort) {
    * overlay's within-generation refetch).
    */
   const hydroCacheKey = computed((): string => {
-    return gameStateVersion(shell.playerView);
+    return previewStateVersion(shell.playerView);
   });
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────

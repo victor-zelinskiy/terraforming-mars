@@ -128,7 +128,7 @@ import {NextStepRow, noteRow, placementRow} from '@/client/console/consolePlacem
 import {consoleTranslate} from '@/client/console/consoleTranslate';
 /** The «ДАЛЕЕ» row's inline tile pictogram (the same art as the card face). */
 import {tileIconStyle} from '@/client/console/consoleTileIcon';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {startFlowCorpPrompt, corpActionOptionIndexFor} from '@/client/components/startGameFlow/startGameFlowState';
 import {firstActionPreviewable} from '@/client/console/startFirstAction';
 
@@ -186,7 +186,7 @@ const actionText = computed((): string => {
 });
 /** The game-state version the fetched previews belong to. */
 const previewVersion = computed((): string => {
-  return gameStateVersion(props.playerView);
+  return previewStateVersion(props.playerView);
 });
 const loading = computed((): boolean => {
   const name = currentName.value;
