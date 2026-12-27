@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
-import {bootFixtureSeats, cinematicBeat, fetchPlayerModel, FixtureName, openConsole, reloadConsole, sendPlayerInput} from './consoleStart';
+import {bootFixtureSeats, cinematicBeat, fetchPlayerModel, FixtureName, openConsole, reloadWhereItStands, sendPlayerInput} from './consoleStart';
 import {awayFromConsole, installPageAway} from './pageAway';
 
 /**
@@ -176,7 +176,7 @@ async function walk(page: Page, request: APIRequestContext, others: ReadonlyArra
     }
     if (reload !== undefined && reload() < 1 / 120) {
       log.push(`${Date.now() % 1_000_000}:RELOAD`);
-      await reloadConsole(page);
+      await reloadWhereItStands(page);
       continue;
     }
     const key = pick(r);
