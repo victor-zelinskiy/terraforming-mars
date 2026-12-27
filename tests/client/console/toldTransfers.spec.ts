@@ -136,6 +136,39 @@ describe('a told flight at the moment the player changes the screen', () => {
     }
   });
 
+  /*
+   * THE PLAYER ENDED THE SCENE WHILE ITS TOKENS WAITED FOR THEIR LOOK TO CLOSE (the monkey's `board-of-directors-draw`, #535: two presses over a risen
+   * card — skipped —, the numbers there at once, and a moment later its tokens left a card that was gone).
+   */
+  it('a scene the player has ended meanwhile: nothing leaves after the wait, and it is their cut', async () => {
+    const look = document.createElement('div');
+    look.className = 'con-zoom';
+    const veil = look.appendChild(document.createElement('div'));
+    veil.className = 'con-zoom-veil';
+    document.body.appendChild(look);
+    const doc = document as unknown as {elementsFromPoint?: (x: number, y: number) => Array<Element>};
+    const own = doc.elementsFromPoint;
+    doc.elementsFromPoint = () => look.isConnected ? [veil, look, rail] : [rail];
+    let ended: 'hurry' | undefined;
+    let asked = 0;
+    const landed: Array<ResourceTransferSpec> = [];
+    try {
+      const before = {untold: untold(), cut: tally()?.cut ?? 0};
+      const flight = runToldTransfers(FLIGHT, 'the risen card', {specs: [MC], source: {}, arrival: 'auto', onArrive: (spec) => landed.push(spec), onDegrade: () => {
+        asked++;
+      }}, {coveredByPlayer: () => undefined, takenDown: () => ended});
+      await motion.advance(500);
+      ended = 'hurry';
+      look.remove();
+      await motion.drive(flight, 'the flight nobody waits for');
+      expect({asked, landed: landed.length}, 'the engine is not asked; what was held is let go').to.deep.equal({asked: 0, landed: 1});
+      expect({untold: untold() - before.untold, cut: (tally()?.cut ?? 0) - before.cut}).to.deep.equal({untold: 0, cut: 1});
+    } finally {
+      doc.elementsFromPoint = own;
+      look.remove();
+    }
+  });
+
   it('A PLACE THE HOST NAMES ITSELF is waited for as the rail is: a rival\'s chip that is fading back in, or under the wire\'s alert', async () => {
     // (Autopilot 51904951597: a rival's plants, game 305011 — the strip was coming back in; game 305004 — «Ошибка сети» stood over it.)
     const chip = at(document.createElement('span'), 400, 10, 20, 20);
