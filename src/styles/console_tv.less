@@ -2811,8 +2811,8 @@ html.con-profile-tv {
     .con-tport__reason {
         font-size: var(--con-t-floor);
     }
-    /* (A refusal takes the row's second line; at the floor its lines stood 1.15 apart and the last one was cut by the row's own edge.) */
-    .con-pseal__pick--refused { line-height: 1.3; }
+    /* (A refusal is one word in a row of one line: at the floor the word's own box cut its ink — nothing of it needs a clip.) */
+    .con-pseal__pick--refused { overflow: visible; }
     /* (…and a zero of three lines — «+0 · область / заполнена» — takes its short words: only its middle one was seen.) */
     .con-pseal__pick--refused[data-text-short] {
         font-size: 0;

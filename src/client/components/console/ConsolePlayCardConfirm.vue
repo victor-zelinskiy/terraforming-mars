@@ -11,7 +11,9 @@
        role="dialog" :aria-label="titleText"
        :data-cursor-pending="lateCursor.pending ? '' : undefined"
        :data-chip-receipt="playTaken ? '' : undefined"
+       :data-chips-partial="!loading && preview === undefined ? '' : undefined"
        :data-motion-surface="embedded ? undefined : 'play-composer'">
+    <!-- (`data-chips-partial`: no preview came — the sheet names the PRICE, and nothing of what the play brings.) -->
     <div class="con-composer__panel con-composer__panel--play" data-motion-panel>
       <!-- ── Header — standalone only (see the EMBEDDED note above) ───
            NO price/verdict line here: the price is stated once, in the head of

@@ -1455,5 +1455,5 @@
   "when taking actions": "при действиях",
   "your stock +${0} M€": "ваш запас +${0} M€",
   "No places left": "мест нет",
-  "The supply is empty": "запас пуст"
+  "Supply: 0": "запас 0"
 }
