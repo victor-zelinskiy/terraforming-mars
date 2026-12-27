@@ -201,6 +201,10 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       // (An aside nobody could make is no reason to play on: the question answered ends the walk, and it says «not reached».)
       done: () => anotherPage || ((struck() || isAside(fault)) && caughtUp()),
       afterPress: async () => {
+        if (nodeProcess().env.TM_BOTTLE_FAULTS_LINES === '1') {
+          const truth = server.seatTruth(page.seat);
+          console.log(`        #${n} press ${presses + 1} · ${bottle.frames().join('>') || 'the board'} · «${bottle.bar().replace(/\s+/g, ' ').slice(0, 70)}» · holds ${bottle.ready().holds.join(' ') || 'none'} · asked ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'} shown ${bottle.view()?.waitingFor?.type ?? 'nothing'}#${bottle.view()?.waitingFor?.promptId ?? '-'}`);
+        }
         if (fault === 'lid' && !sleptInTheScene && server.seatTruth(page.seat).promptId !== asked) {
           sleptInTheScene = true;
           if (nodeProcess().env.TM_BOTTLE_FAULTS_LINES === '1') {

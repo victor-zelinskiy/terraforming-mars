@@ -31,7 +31,8 @@ export function interfaceAside(): boolean {
 /** Resolves when the interface stands again. (Ask `interfaceAside()` first: a run that need not wait starts in the caller's own task.) */
 export async function interfaceBack(what: string): Promise<void> {
   const node = beginCeilingWait({
-    id: 'transfer:interface-aside', owner: 'resourceTransfer', what: `${what}: the interface back from the scene it stepped aside for`, maxMs: INTERFACE_ASIDE_MAX_MS,
+    id: 'transfer:interface-aside', owner: 'resourceTransfer', what: 'the interface back from the scene it stepped aside for', maxMs: INTERFACE_ASIDE_MAX_MS,
+    detail: what,
   });
   const result = await consoleSessionScope().wait(until('the interface back from the scene it stepped aside for', () => !interfaceAside()),
     {bound: {ms: INTERFACE_ASIDE_MAX_MS, quiet: 'said by the ceiling line'}});

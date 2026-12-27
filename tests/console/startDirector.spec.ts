@@ -251,6 +251,6 @@ describe('startDirector — the level door', () => {
     expect(START_LEVEL_DOOR_QUIET_MS, 'never seconds').to.be.lessThan(500);
     // …and the door is the family's module — the floor is not this door's to forget.
     const controller = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/shell/startController.ts'), 'utf8').replace(/\r\n/g, '\n');
-    expect(controller).to.match(/observeLevelDoor\(level, \{key: standing, quiet: flight === '', now: Date\.now\(\)\},\s+\{frames: START_LEVEL_DOOR_QUIET_FRAMES, ms: START_LEVEL_DOOR_QUIET_MS\}\);/);
+    expect(controller).to.match(/observeLevelDoor\(level, \{key: standing, quiet: flight === '', now: pageNow\(\)\},\s+\{frames: START_LEVEL_DOOR_QUIET_FRAMES, ms: START_LEVEL_DOOR_QUIET_MS\}\);/);
   });
 });
