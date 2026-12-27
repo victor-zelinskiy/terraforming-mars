@@ -3276,6 +3276,10 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      were leaving ended in a defect of ours (#537, #538): both are the player's own choice, and end in silence.
   24. Of the judge's: the system card is owned above the router, so its presses were not the player's, and walking the settings read as a screen that
      turns by itself (600434).
+  *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
+  dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
+  stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
+  tables only; nine start from the plates of the main menu, and wherever one stops, B leads home.
   Twenty-seven games nobody had played (600410–600436): twenty-two clean at once, two that named 17 and 18, two the pilot's own, one the judge's (24).
   The census has the way `outage` beside them, on the question and in the scenes of its answer, and `fidget`: forty-five random presses on every kind of
   question, quicker than any scene, then the pilot answers what is left (159 kinds on 2026-12-27: 157 clean, one known reader's error).
