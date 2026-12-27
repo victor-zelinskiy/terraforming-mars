@@ -3205,6 +3205,10 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      openings of its zone up to one strand. Every count of the detector is over ONE stack (`workspaceStackStand`).
   5. *A price that left with no token* (game 500009): Soil Enrichment takes a microbe off Decomposers, whose answer to that very play gives two. The price
      leaves before the commit and asked only for what the scene held after it. One reading for every price off a card (`cardMovesOfThisAnswer`).
+  6. *A server that came back on its last save* (found by reading, not by a record): the console that hosts is restarted while the other player's page stays
+     open. The game stands BEHIND the page's cursor, and «is there anything newer than mine?» was «no» for every move until the count caught up:
+     a table that was no more, until the page's own press was refused. The page says which run of the server it was drawn from, and another run
+     is a change (`ApiWaitingFor` · `runId`). `replayServerRestarted` reads a real save back under a standing page, on both seats' turns.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.

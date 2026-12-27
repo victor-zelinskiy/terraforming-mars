@@ -2110,7 +2110,9 @@ export function waitForUpdate(immediate = false, inMs?: number): void {
     // phase; an answer over another channel) is a change the server can only see if told what the page shows.
     const shownPrompt = currentWaitingFor()?.promptId;
     xhr.open('GET', apiUrl(paths.API_WAITING_FOR) + identitySearch() + '&gameAge=' + currentView().game.gameAge + '&undoCount=' + currentView().game.undoCount +
-      (shownPrompt !== undefined ? '&promptId=' + shownPrompt : ''));
+      (shownPrompt !== undefined ? '&promptId=' + shownPrompt : '') +
+      // …AND THE RUN OF THE SERVER THE PAGE WAS DRAWN FROM: one that came back on its last save is behind this very cursor.
+      (currentView().runId !== undefined ? '&runId=' + encodeURIComponent(currentView().runId) : ''));
     // ⚠️ THE CHAIN'S LIVENESS RIDES THIS ONE REQUEST. The re-arm lives in
     // onload/onerror — with no timeout, a request that neither answers nor
     // fails (a half-dead LAN host: the WS flapping while TCP quietly hangs)
