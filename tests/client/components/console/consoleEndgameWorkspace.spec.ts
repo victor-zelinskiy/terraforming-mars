@@ -135,8 +135,7 @@ describe('ConsoleEndgameWorkspace — the final scoring workspace', () => {
   /** Takes the mounted workspace down (its flow scope and its ceremony end with it). */
   let unmountWorkspace: (() => void) | undefined;
 
-  function mountUnderHost() {
-    const playerView = endedView();
+  function mountUnderHost(playerView: ViewModel = endedView()) {
     const Host = defineComponent({
       render: () => h('div', [h(ConsoleEndgameWorkspace, {ref: 'endgameWs', playerView})]),
     });
@@ -208,6 +207,40 @@ describe('ConsoleEndgameWorkspace — the final scoring workspace', () => {
       {control: 'confirm', label: 'Confirm'},
       {control: 'back', label: 'Minimize'},
     ]);
+  });
+
+  it('a tie\'s M€ tab hangs off the DIGITS — and on a page that cannot measure a text, off the box: nothing throws (#521)', async () => {
+    const tied = (): ViewModel => {
+      const view = endedView();
+      Object.assign(view.players[0], {...seat('blue', 'Ben', 31), megacredits: 12});
+      Object.assign(view.players[1], {...seat('red', 'Ada', 31), megacredits: 40});
+      return view;
+    };
+    // The page is laid out (90 × 40 for every box), and jsdom's `Range` has no box of its own — the bottle's page.
+    const own = {rect: HTMLElement.prototype.getBoundingClientRect, width: Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!};
+    const box = (width: number) => () => ({x: 0, y: 0, left: 0, top: 0, right: width, bottom: 40, width, height: 40, toJSON: () => ''}) as DOMRect;
+    const slacks = (w: ReturnType<typeof mountUnderHost>['wrapper']) => w.findAll('.con-eg__tieanchor').map((a) => (a.element as HTMLElement).style.getPropertyValue('--eg-tie-slack'));
+    HTMLElement.prototype.getBoundingClientRect = box(90);
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {configurable: true, get: () => 90});
+    try {
+      expect((document.createRange() as Partial<Range>).getBoundingClientRect, 'the page of this test measures no text').to.eq(undefined);
+      const bare = mountUnderHost(tied());
+      await nextTick();
+      await nextTick();
+      expect(slacks(bare.wrapper), 'off the box').to.deep.eq(['0px', '0px']);
+      unmountWorkspace?.();
+      resetConsoleEndgame();
+
+      Range.prototype.getBoundingClientRect = box(60);
+      const measured = mountUnderHost(tied());
+      await nextTick();
+      await nextTick();
+      expect(slacks(measured.wrapper), 'off the digits: the empty part of the box, 90 − 60').to.deep.eq(['30px', '30px']);
+    } finally {
+      delete (Range.prototype as Partial<Range>).getBoundingClientRect;
+      HTMLElement.prototype.getBoundingClientRect = own.rect;
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', own.width);
+    }
   });
 
   it('the SHELL\'s ref sees exactly `expandFromBoard` and `handleIntent` — the pad walks the action list, A descends into the overview, which then owns the pad', async () => {
