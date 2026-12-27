@@ -78,6 +78,30 @@ describe('ConsoleInfluenceYield — the rule line says the WHOLE rule', () => {
   });
 });
 
+describe('ConsoleInfluenceYield — an arrow stands after what it comes from', () => {
+  it('no reading of the catalog opens with a bare arrow: a part whose inputs the seat has none of (the bot\'s cards of Climate Research) is its result alone', () => {
+    const bare: Array<string> = [];
+    let arrows = 0;
+    for (const resolution of allResolutions()) {
+      // (The record of a seat with nothing to count: the influence and what came of it — no production before and after, no count.)
+      const seats = model([seat('blue' as Color, 5, 3, [ColonyName.LUNA])]);
+      const yields = voteYieldsOf(resolution, seats, 'blue' as Color).filter((y) => y.context !== 'forecast')
+        .map((y) => ({...y, influence: 3, amount: 2, total: undefined, target: undefined, count: undefined, countedByTag: undefined, countedByResource: undefined, countedMetric: undefined}));
+      const wrapper = mount(ConsoleInfluenceYield, {props: {yields, formula: false, oneNumber: true, captions: false}, global: {mocks: {$t: (key: string) => key}}});
+      for (const arrow of wrapper.findAll('.con-iyield__arrow')) {
+        arrows++;
+        const before = arrow.element.previousElementSibling;
+        if (before === null || (before.textContent ?? '').trim() === '') {
+          bare.push(`${resolution.code} ${arrow.element.closest('[data-yield-effect]')?.getAttribute('data-yield-effect') ?? ''}`);
+        }
+      }
+      wrapper.unmount();
+    }
+    expect(arrows, 'the readings were read').to.be.greaterThan(10);
+    expect(bare).to.deep.eq([]);
+  });
+});
+
 describe('ConsoleInfluenceYield — a counted part with no influence term (Jovian Tax Rights)', () => {
   it('the formula: «1 [M€ production] / [colony] · max 5» prints NO influence term, while the titanium formula beside it keeps «1 [titanium] / [influence]»', () => {
     const wrapper = mountBlock(RIGHTS_ID, {formula: true, oneNumber: false, captions: true});
