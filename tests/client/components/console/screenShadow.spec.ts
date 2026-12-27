@@ -111,6 +111,27 @@ describe('screen shadow — positive controls through the leak detector', () => 
     expect(screenShadowLog.judged).eq(SCREEN_SHADOW_CONFIRM_TICKS + 2);
   });
 
+  /*
+   * ONE LIST OF EXCUSES (the pilot's game 600318, 2026-12-27): a rival's card asked the viewer whom it hits while the board still told the scale's
+   * story; the shell kept the question's surface back for it, the shadow read «held», and the stranded guard beside it, which did not
+   * know that door, put «This prompt is not available in console mode yet» over a healthy screen two seconds later.
+   */
+  it('a question the shell\'s own door holds is stranded for NEITHER judge; the door open and nothing there — for both', () => {
+    const view = {
+      waitingFor: {type: 'player', title: 'Select player', buttonLabel: 'Select', players: ['red'], promptId: 9},
+      cardsInHand: [], thisPlayer: {selfReplicatingRobotsCards: []},
+    } as unknown as PlayerViewModel;
+    admission = 'board-story';
+    passes(view, 6);
+    expect({stranded: leakDetectorState.stranded, findings: screenShadowLog.findings.length}).deep.eq({stranded: undefined, findings: 0});
+    admission = '';
+    passes(view, SCREEN_SHADOW_CONFIRM_TICKS);
+    expect({stranded: leakDetectorState.stranded?.taskKind, findings: screenShadowLog.findings.length}).deep.eq({stranded: 'player', findings: 1});
+    admission = 'board-story';
+    passes(view, 1);
+    expect(leakDetectorState.stranded, 'and the guard comes down with it').eq(undefined);
+  });
+
   it('MISSERVED — a FOREIGN workspace stands (the class no other net judges): named with what stood', () => {
     enterWorkspace('colonies');
     paint('con-colonies');
