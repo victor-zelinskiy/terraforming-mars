@@ -3219,6 +3219,21 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
 - **…and the third: `lid`.** The machine is put to sleep for three hours, on the question and once more in the scene of its answer. At rest nothing is lost.
   In a scene every bound was over at once, and the nets counted the sleep against a healthy game. The clock of the kernel knows that it stood still
   (`wakefulClock`), and a page that slept in a scene opens anew before any of them speaks (`session/sessionSleep.ts`, `replayLidClosed`).
+- **An evening beside the game (2026-12-27): what the pilots had never met.** The debt of the pilots' own limits is zero, so what is left unknown is
+  what happens BESIDE a game. `TM_BOTTLE_AUTOPILOT_LIFE=<n>`: every n-th press, wherever the game stands, one of seven things in turn: the lid
+  closed for three hours, the server restarted on its last save, the page opened anew, the game gone on with from another device, the network
+  lost for a minute with the player pressing on, a second gamepad that dies with its button down, the settings gone through and changed. The
+  nightly pass plays it in every second game (`14/2`). The first 31 games named, each cured red first:
+  1. *A sleep was counted against whatever stood* (7 games: the bot's turn, told card by card). The kernel told one listener of the sleep, and everybody
+     else read the wall. The page has one time now and a sleep is not on it: `pageNow()`, 46 readers moved, `pageTime.spec` keeps the list of who
+     may read the wall. One reader had been wrong every day: a surface's hand-over was dated by one clock and judged by another.
+  2. *A table that went back in time.* The server comes up on a save older than the page (`replayServerRestarted`), or the host takes a stuck
+     game back (`ApiAdminRollback`). Following it, a page that had closed its opening could not show the opening cards. Every module remembers
+     what it told, and none is built to unlearn it: another run of the server and a table taken back open the page anew (`opensAnewFor`).
+     Beside it, on the server: the second rollback to one save said the first one's number, and no open page heard of it (`countTakenBack`).
+  3. *A token with nowhere to land under the planet's ceremony* (#514, the browser's game): the interface stands aside at zero ink for five seconds,
+     and three tellers of many knew it. It is the engine's rule now (`interfaceAside.ts`).
+  4. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
