@@ -3239,8 +3239,17 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   5. *The rail behind the game for as long as the player read their hand* (six games of sixty): the chain of the table's answers waited for the
      sitting, the sitting for the player. The rows go, by the owner's decision of 2026-12-26 (`keepPlayersTime`).
   6. *A sitting with no step in it* after any reload that found it owing a colony: the edge had been spent under the plate.
-  7. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene. Of the nets': a quest's answer
-     handed back before its beats had a run, the board's beats kept for a player in their hand.
+  7. *The flight of the cards ended by its own watchdog* (two games of forty-eight; two batches stood, the second waiting for the first's flight
+     behind a claim the watchdog gave no grace to): while a live hold stands a scene plays, and it answers for what waits behind it
+     (`replayUntakenBatches`).
+  8. *«Not available in console mode yet» over a healthy screen*: the stranded guard did not know the shell's own door, which the shadow beside it did.
+  9. *The rail behind the game, in the two ledgers that were left*: what a card answers to a change of power, and the points of a foreign tile behind
+     the player's own screen. All five keep one law now: a glance beside a screen of theirs, a breath before a door.
+  10. *A lie on the face of a card*: the reactor rose with a «0» over whatever was stored on it (the model was the caller's to hand over, and one of a
+     dozen did).
+  11. *A lost preview kept for «there is none»*, and a card played with its price on the chips and nothing of what it gives.
+  12. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene. Of the nets': a quest's answer
+     handed back before its beats had a run, the board's beats kept for a player in their hand, a trade that waited for the player's discard.
   The census has the way `outage` beside them, on the question and in the scenes of its answer.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
