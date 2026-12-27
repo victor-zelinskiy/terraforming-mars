@@ -331,6 +331,19 @@ export function seatTruth(playerId: string): {waitingFor: string | undefined, pr
   throw new Error(`no seat ${playerId} in the bottle`);
 }
 
+/** The question a seat is asked, in words, and the last lines of its game's log: what a record of the pilot's cannot be read without. */
+export function seatStory(playerId: string, lines = 10): {title: string, answers: number, log: Array<string>} {
+  for (const game of loader.games.values()) {
+    const player = game.players.find((candidate) => candidate.id === playerId);
+    if (player !== undefined) {
+      const words = (message: string | {message: string, data?: ReadonlyArray<{value?: unknown}>} | undefined): string => message === undefined ? '' : typeof message === 'string' ? message :
+        message.message.replace(/\$\{(\d+)\}/g, (_, i) => String(message.data?.[Number(i)]?.value ?? '?'));
+      return {title: words(player.getWaitingFor()?.title), answers: player.answersTaken, log: game.gameLog.slice(-lines).map((line) => words(line as {message: string}))};
+    }
+  }
+  throw new Error(`no seat ${playerId} in the bottle`);
+}
+
 /** ANOTHER SEAT'S MOVE, through the same door a page uses (`/player/input`) — the server's own validation runs. */
 export async function answerAs(playerId: string, response: InputResponse): Promise<BottleAnswer> {
   const truth = seatTruth(playerId);
