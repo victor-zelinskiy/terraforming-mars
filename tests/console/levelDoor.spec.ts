@@ -79,7 +79,7 @@ describe('the strand\'s level door — the watchdog\'s cure, by level (the wirin
     // ONE STATE — ONE DOOR: a strand the director's door owns (a disagreement it may cure — the same pure functions
     // that arm it) is not this door's standing state at all; both stand on one bar, so nothing else keeps them apart.
     expect(body).to.contain('const mine = !directorDoorOwnsNow();');
-    expect(body).to.contain('const seen = observeLevelDoor(door, {key: !mine ? undefined : strandCure.healed() ? `${stood} · healed` : stood, quiet: flight === \'\', now: Date.now()},');
+    expect(body).to.contain('const seen = observeLevelDoor(door, {key: !mine ? undefined : strandCure.healed() ? `${stood} · healed` : stood, quiet: flight === \'\', now: pageNow()},');
     expect(start).to.match(/function directorDoorOwnsNow\(\): boolean \{\s+const s = startShadowNow\.value;\s+if \(!startShadowInScope\(s\.expected, s\.actual\) \|\| sceneTransitionInputLocked\(\)\) \{\s+return false;\s+\}\s+return startShadowVerdict\(s\.expected, s\.actual, s\.held\) === 'disagree' &&\s+startLevelDoorMay\(\{kind: 'disagree', expected: s\.expected, actual: s\.actual\}\);/);
     expect(body).to.contain('{frames: START_STRAND_DOOR_QUIET_FRAMES, ms: START_STRAND_DOOR_QUIET_MS});');
     expect(body).to.match(/if \(seen\.open\) \{\s+if \(strandCure\.healed\(\)\) \{\s+strandCure\.yieldToShell\('level'\);\s+\} else \{\s+strandCure\.heal\('level'\);/);
@@ -111,14 +111,14 @@ describe('the BEAT track — what is in flight UNDER a beat (the wiring)', () =>
 
   it('the reader of flights leaves out the node it is asked about', () => {
     const flights = read('waitGraph/flightsInTheAir.ts');
-    expect(flights).to.contain('export function flightsInTheAir(now: number = Date.now(), under?: string | ReadonlyArray<string>): string {');
+    expect(flights).to.contain('export function flightsInTheAir(now: number = pageNow(), under?: string | ReadonlyArray<string>): string {');
     expect(flights).to.contain('.filter((node) => !asked.includes(node.id) && node.targets.some((target) => target.kind === \'motion\' || target.kind === \'server\'))');
   });
 
   it('the beat\'s measure asks under the frame\'s own node — the id the supervisor declares it by', () => {
     const outcome = read('shell/outcomeController.ts');
     const measure = outcome.slice(outcome.indexOf('function measureStandingBeat(): void {'), outcome.indexOf('const conclusionDoor = '));
-    expect(measure).to.contain('const flight = flightsInTheAir(Date.now(), `surface:${top.kind}`);');
+    expect(measure).to.contain('const flight = flightsInTheAir(pageNow(), `surface:${top.kind}`);');
     expect(read('supervisor/supervisorController.ts')).to.contain('id: `surface:${top.kind}`, family: \'surface\', owner: `workspace:${top.kind}`, targets, since: waitSurfacePhase.since,');
   });
 });

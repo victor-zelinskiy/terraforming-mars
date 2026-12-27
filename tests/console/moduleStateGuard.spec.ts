@@ -59,6 +59,13 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/console/resourceTransfer/consoleResourceTransfer.ts': {
     answerHosts: 'filled at import: the two modules that promise the table\'s answers register how they give one up (`registerAnswerHost`) — what they hold is theirs to reset',
   },
+  'src/client/console/resourceTransfer/interfaceAside.ts': {
+    asideRef: 'filled at import: the scene that takes the interface aside registers how it says so (`registerInterfaceAside`) — a function, never a game\'s fact',
+  },
+  'src/client/utils/previewFetch.ts': {
+    previewsAskedAgain: 'a count of the page\'s askings: it only grows, and is a term of a version, never a fact of a game',
+    lookers: 'the number of the last looker: it only grows, so that one of a game that has left is told from this one\'s',
+  },
   'src/client/console/consoleWorkspaceStack.ts': {
     boardWheelClose: 'filled at import: the router registers how the board\'s wheel is closed (`registerBoardWheel`) — a function, never a game\'s fact; the wheel itself is the router\'s state and goes with it',
   },
