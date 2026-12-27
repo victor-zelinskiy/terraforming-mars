@@ -15,7 +15,8 @@
         </span>
         <span class="con-venusrow__answer" :class="{'con-venusrow__face--off': !answered}" :aria-hidden="answered ? undefined : 'true'"
               data-venus-summary>
-          <span v-for="u in summary.units" :key="u.key" class="con-venusrow__chip" :data-venus-summary-unit="u.key">
+          <span v-for="u in summary.units" :key="u.key" class="con-venusrow__chip" :data-venus-summary-unit="u.key"
+                v-bind="answered ? promiseAttrs(poolStep(u.key, u.n)) : {}">
             <i class="con-venusrow__icon" :class="iconClass(u.key)" aria-hidden="true"></i><b>+{{ u.n }}</b>
           </span>
           <template v-if="summary.card !== undefined">
@@ -46,6 +47,7 @@
 import {computed, PropType} from 'vue';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
+import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {cardResourceKey} from '@/client/console/resourceTransfer/resourceTransferModel';

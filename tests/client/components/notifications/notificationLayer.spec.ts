@@ -29,7 +29,7 @@ import {resetBotTurnAckForTesting} from '@/client/components/marsbot/botTurnAck'
 import {resetPresentationLeases} from '@/client/components/presentation/presentationFlow';
 import {realtimePollIntervalMs} from '@/client/components/realtime/realtimeService';
 import {resetNotificationIngest} from '@/client/components/notifications/notificationIngest';
-import {notificationState, pushMany, resetNotifications, setTurn} from '@/client/components/notifications/notificationState';
+import {noteNotificationPlateFoot, notificationState, pushMany, resetNotifications, setTurn} from '@/client/components/notifications/notificationState';
 import {NotificationKind, NotificationModel, NOTIFICATION_PRIORITY} from '@/client/components/notifications/notificationTypes';
 import ConsoleNotificationCard from '@/client/components/console/ConsoleNotificationCard.vue';
 import NotificationCard from '@/client/components/notifications/NotificationCard.vue';
@@ -73,6 +73,7 @@ describe('NotificationLayer — the notification center\'s surface', () => {
     resetMaCeremony();
     resetQuestCeremony();
     resetBotTurnAckForTesting();
+    noteNotificationPlateFoot(0);
     journalState.open = false;
   }
 
@@ -111,6 +112,31 @@ describe('NotificationLayer — the notification center\'s surface', () => {
     unmounts.push(() => wrapper.unmount());
     return wrapper;
   }
+
+  it('A CARD HANGS UNDER THE PLATE THAT ASKS: it takes its foot as it comes, gives way to a plate that rises, and never jumps up', async () => {
+    const w = mountLayer();
+    await flushPromises();
+    const foot = () => (w.find('.notifications-layer').element as HTMLElement).style.getPropertyValue('--con-plate-foot');
+    noteNotificationPlateFoot(132);
+    await nextTick();
+    expect(foot(), 'no card stands — nothing to move').to.eq('0px');
+    pushMany([model('a')]);
+    await nextTick();
+    expect(notificationState.transient.map((n) => n.id)).to.deep.eq(['a']);
+    expect(foot(), 'delivered beside a standing plate: under it').to.eq('132px');
+    noteNotificationPlateFoot(0);
+    await nextTick();
+    expect(foot(), 'the plate has gone, the card stays where it is read').to.eq('132px');
+    noteNotificationPlateFoot(168);
+    await nextTick();
+    expect(foot(), 'a taller plate pushes it down').to.eq('168px');
+    noteNotificationPlateFoot(0);
+    resetNotifications();
+    await nextTick();
+    pushMany([model('b')]);
+    await nextTick();
+    expect(foot(), 'the next first card starts from the corner').to.eq('0px');
+  });
 
   it('mounts with an empty feed; its first pass hands the store the viewer and the generation, asks both streams once and seeds the feed', async () => {
     const w = mountLayer();
