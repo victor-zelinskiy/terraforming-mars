@@ -52,7 +52,7 @@ import {boardExcursionActive, releaseBoardExcursion} from '@/client/console/boar
 import {firstActionOwed} from '@/client/console/startFirstAction';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {actionCommitState} from '@/client/console/consoleActionCommit';
-import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
+import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
 import {registerPlayersScreenProbe, frameLeftDetail, isResourceTransferActive, noteTransferTrail, resourceTransferDiagnostics} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {LEAVE_WAITS_TOKENS_ATTR} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {consoleCardZoom} from '@/client/console/consoleCardZoom';
@@ -1109,7 +1109,7 @@ ${ownerEdge.facts}`;
       if (top !== undefined && !performing && top.anchor.type !== 'phase' && !isCommitted(top.phase)) {
         return `${top.kind} ${top.phase}`;
       }
-      return document.querySelector(PLAYER_LOOK_SELECTOR) === null ? undefined : 'a look';
+      return document.querySelector(PLAYER_SCREEN_SELECTOR) === null ? undefined : 'a look';
     });
     // …and WHO OF THE GAME waits for the scales' story — while somebody does, a parked story ages wherever the board is.
     registerBoardStoryWaiter(() => shell.boardStoryWaiter());

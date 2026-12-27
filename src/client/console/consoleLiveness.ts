@@ -331,6 +331,12 @@ export const PAD_OWNING_OVERLAY_SELECTOR = PAD_OWNING_OVERLAYS.map((overlay) => 
  */
 export const PLAYER_LOOK_SELECTOR = PAD_OWNING_OVERLAYS.filter((overlay) => overlay.look === true).map((overlay) => overlay.selector).join(', ');
 
+/**
+ * WHAT ONLY THE PLAYER PUTS OVER THE INTERFACE: a look, and the quick wheel (no reading — a moment on the way to somewhere, and it covers the
+ * rail all the same: #532). For the tellers alone (`story/waveUnits.ts`, `toldTransfers.ts`): the arbiter goes on judging what waits under a wheel.
+ */
+export const PLAYER_SCREEN_SELECTOR = `${PLAYER_LOOK_SELECTOR}, .con-quick`;
+
 // ── THE LADDER — releases registered by their owners, in the order they are run ───────────────────────────────
 
 export type LivenessRung = {
