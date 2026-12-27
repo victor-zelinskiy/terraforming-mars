@@ -20,7 +20,7 @@ import {
 } from '../../src/client/console/presentationLedger';
 import {dumpFlowTree} from '../../src/client/console/kernel/flowScope';
 import {beginConsoleSession, endConsoleSession} from '../../src/client/console/session/consoleSession';
-import {createManualClock, FlowClock, setFlowClock} from '../../src/client/console/kernel/flowClock';
+import {createManualClock, FlowClock, pageNow, setFlowClock} from '../../src/client/console/kernel/flowClock';
 import {__resetFrameWitnessForTesting} from '../../src/client/console/kernel/frameWitness';
 import {causeOf} from '../../src/common/diagnostics/cause';
 import type {Story, StoryEnd} from '../../src/client/console/story/storyBook';
@@ -315,7 +315,8 @@ describe('presentationLedger', function() {
     try {
       let telling = false;
       owePresentation({id: 'graced', ready: () => false, redrive: () => {}, dueMs: 30_000, telling: () => telling});
-      const born = t;
+      // (On the page's own time: a spec before this one may have left a machine that slept.)
+      const born = pageNow();
       t += 10_000;
       const at10 = presentationLedgerSnapshot().stories.find((s) => s.id === 'graced');
       expect(at10?.sinceMs, 'the owed age as a moment').to.eq(born);

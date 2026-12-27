@@ -24,7 +24,7 @@ function body(source: string, signature: string): string {
 
 describe('the law of the fold — source guard', () => {
   const engine = read(ENGINE);
-  const run = body(engine, 'export async function runResourceTransfers(');
+  const run = body(engine, 'async function setOut(');
 
   it('the run registers both ends BEFORE its first await — a host asking right after the call sees its tokens', () => {
     const registered = run.indexOf('registerTransferEnds(');

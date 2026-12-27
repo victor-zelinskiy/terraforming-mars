@@ -108,7 +108,7 @@ describe('a flight end is an object — the director and the run (source guard)'
   });
 
   it('the run keeps every end as what it is (an object, the home ladder, a bare point) and hands the director live closures', () => {
-    const fn = run.slice(run.indexOf('export async function runResourceTransfers('), run.indexOf('/** One end of a flight as it IS'));
+    const fn = run.slice(run.indexOf('async function setOut('), run.indexOf('/** One end of a flight as it IS'));
     expect(fn).to.include(`liveFrom,`);
     expect(fn, 'the approach asks «is it painted» first and «is the object still THERE» second')
       .to.include(`liveTo: () => measureEndRef(e.toRef, e.spec, 'destination') ?? approachLeniently(runId, e),`);
