@@ -41,10 +41,16 @@ const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
 /**
  * AN EVENING AS IT IS (`TM_BOTTLE_AUTOPILOT_LIFE=<n>`): every n-th press one of the things that happen to a player beside the game, in turn —
  * the lid closed for three hours wherever the press left the screen; the server restarted, back on its last save; the page opened anew by the
- * player's own hand; the game gone on with from another device. The census plays each on one question; here they fall into whole games.
+ * player's own hand; the game gone on with from another device; the network lost for a minute and more, with the player pressing on through it
+ * (a look and an answer fail as they do with no Wi-Fi: at once), and back. The census plays each on one question; here they fall into whole
+ * games.
  */
 const LIFE = Number(env.TM_BOTTLE_AUTOPILOT_LIFE ?? 0);
-const LIFE_EVENTS = ['lid', 'restart', 'reload', 'away'] as const;
+const LIFE_EVENTS = ['lid', 'restart', 'reload', 'away', 'outage'] as const;
+/** What a player presses at a screen that no longer answers. */
+const AT_A_DEAD_SCREEN = ['Enter', 'Enter', 'ArrowRight', 'ArrowDown', 'Escape', 'Enter', 'KeyX', 'Period'] as const;
+/** What the page says of a network that is not there, because it is not. */
+const OF_THE_OUTAGE = /Failed to fetch|Unable to reach the server/;
 /** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it. */
 const SILENCE_MS = 61_000;
 /** What the page says of a fault because it happened. */
@@ -126,6 +132,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
       let stories: ReturnType<ConsoleBottle['stories']> | undefined;
       let weatherSaid = 0;
       const life: Array<typeof LIFE_EVENTS[number]> = [];
+      const ofTheOutage = (row: {text: string}): boolean => life.includes('outage') && OF_THE_OUTAGE.test(row.text);
       try {
         // THE GAME'S WHOLE WORLD IS ITS SEED (as a walk's): every roll that is not the engine's own seeded one.
         restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${seed}:world`)());
@@ -159,17 +166,21 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         await page.advance(3_000);
         /** The page goes and another opens on the same table: what the one that goes had named is kept. */
         const openAnew = async (): Promise<void> => {
-          for (const defect of current.liveness().defects) {
+          for (const defect of current.liveness().defects.filter((row) => !ofTheOutage(row))) {
             records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
           }
           for (const lie of current.truth().lies) {
             records.push(filed(`truth/${lie.instrument}`, 'defect', 1, `${lie.shown} / ${lie.applied} — ${lie.where}`));
           }
           current = await current.reload();
+          current.wire.storm = weather;
           await current.advance(3_000);
         };
         let sinceLife = 0;
         const lifeRng = monkeyRng(`${seed}:life`);
+        let networkLost = false;
+        /** What breaks on the wire, and how. Each page has a wire of its own: whoever opens one gives it the same weather. */
+        let weather: ((answer: string) => WireFault | undefined) | undefined;
         const lifeGoesOn = async (gameId: string, seats: ReadonlyArray<{id: string}>): Promise<void> => {
           if (LIFE === 0 || ++sinceLife < LIFE) {
             return;
@@ -188,6 +199,14 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           }
           if (event === 'lid') {
             await page.sleep(3 * 3_600_000);
+          } else if (event === 'outage') {
+            networkLost = true;
+            for (const over = page.clock.now() + 45_000 + lifeRng() * 60_000; page.clock.now() < over;) {
+              await page.press(AT_A_DEAD_SCREEN[Math.floor(lifeRng() * AT_A_DEAD_SCREEN.length)]);
+              await page.advance(1_500 + lifeRng() * 6_000);
+            }
+            networkLost = false;
+            await page.advance(8_000);
           } else if (event === 'restart') {
             server.restart(gameId);
             const view = page.view() as {runId: string} | undefined;
@@ -219,8 +238,11 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         let since = 0;
         let waited = 0;
         let sinceAside = 0;
-        if (WEATHER > 0 || BLIND !== undefined) {
-          page.wire.storm = (answer) => {
+        if (WEATHER > 0 || BLIND !== undefined || LIFE > 0) {
+          weather = (answer) => {
+            if (networkLost) {
+              return 'network';
+            }
             if (BLIND !== undefined && /^GET .*preview/.test(answer)) {
               return BLIND;
             }
@@ -248,6 +270,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             }
             return fault;
           };
+          page.wire.storm = weather;
         }
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
@@ -373,7 +396,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         // THE STORIES OF THE GAME (stage 8): the page's book read after the last word — a story still open now, in a game
         // that reached its final scoring, is a promise nobody kept or named (the report's gate).
         stories = bottle.stories();
-        const ofTheWeather = live.defects.filter((row) => (WEATHER > 0 || BLIND !== undefined) && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`) ||
+        const ofTheWeather = live.defects.filter((row) => ofTheOutage(row) || (WEATHER > 0 || BLIND !== undefined) && (row.text.includes(INJECTED) || OF_THE_WEATHER.test(`${row.cls} ${row.text}`) ||
           // (With no preview to say it, what a card will ask is not known before the press: asked after it, as the server asks.)
           (BLIND !== undefined && row.cls.startsWith('console-preselect/post-commit'))));
         weatherSaid = ofTheWeather.reduce((sum, row) => sum + row.count, 0);
