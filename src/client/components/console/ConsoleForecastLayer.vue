@@ -40,6 +40,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {EffectForecast} from '@/common/models/EffectForecastModel';
 import {EffectOverlayStat} from '@/common/events/aggregate';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {ForecastBranchInfo, ForecastOperation} from '@/client/console/effectForecastModel';
 import {EffectForecastHost, effectForecastOpen, forecastExplorerUi} from '@/client/console/consoleEffectForecast';
 import {EffectsExplorerUi} from '@/client/console/consoleEffectsExplorer';
@@ -77,8 +78,7 @@ function consumeBack(): boolean {
   return explorerNow?.consumeEffectsBack() === true;
 }
 function handleIntent(intent: GamepadIntent): void {
-  const explorerNow = explorer.value;
-  explorerNow?.handleIntent(intent);
+  handPadTo(explorer.value, 'forecastExplorer', intent);
 }
 
 // What the six hosts reach through their `ref="forecastLayer"` (`forecastHostIntent` — `ForecastLayerHandle`).

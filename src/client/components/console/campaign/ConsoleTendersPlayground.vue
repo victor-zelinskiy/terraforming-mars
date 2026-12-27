@@ -111,6 +111,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 import {computed, ref, useTemplateRef} from 'vue';
+import {handPadTo} from '@/client/console/padHandOver';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {Color} from '@/common/Color';
 import {CampaignSeat} from '@/common/campaign/CampaignTypes';
@@ -314,7 +315,7 @@ function handleIntent(intent: GamepadIntent): boolean {
     if (intent.kind === 'nav' && (intent.dir === 'up' || intent.dir === 'down')) {
       return false; // the stand scrolls
     }
-    return hostedScene()?.handleIntent?.(intent) ?? true;
+    return handPadTo(hostedScene(), 'tendersScene', intent) ?? true;
   }
   if (intent.kind === 'nav' && (intent.dir === 'left' || intent.dir === 'right')) {
     cursor.value = stepIndex(cursor.value, intent.dir === 'right' ? 1 : -1, catalog.value.length);

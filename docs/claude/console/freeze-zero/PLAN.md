@@ -3268,7 +3268,15 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      generator repeated every four steps. A walk that finds nothing is asked first whether it walked.
   21. Of the pilot's own: it read the bar by its letters, so A and B swapped or a DualSense's glyphs blinded it, and it could not use the wheel that waits
      for A. Of the judge's: a row waiting behind another's scene was called late (600329) with two seconds of its own breath left.
-  Eighteen games nobody had played (600410–600427): fifteen clean at once, two that named 17 and 18, one the pilot's own.
+  22. *A press nobody received* (#534, the nightly random presses): X over «You discarded <colony>» in the journal marked a look open over a tile the game no
+     longer holds. Nothing was drawn, and the open look owned the pad, B with it, until a second X. The tile is drawn as it lies in the box. The class is
+     wider than the colony: the shell's router says when the surface it hands the pad to is not mounted, and forty places one level deeper did not
+     (`ref?.handleIntent(intent)`). All of them go through one door now (`padHandOver.ts`; the bare form is refused by `padHandOver.spec`).
+  23. *The tokens of a reaction the player skipped* flew out of nothing when their screen closed (#535, #536), and *a page the player folded* while its tokens
+     were leaving ended in a defect of ours (#537, #538): both are the player's own choice, and end in silence.
+  24. Of the judge's: the system card is owned above the router, so its presses were not the player's, and walking the settings read as a screen that
+     turns by itself (600434).
+  Twenty-seven games nobody had played (600410–600436): twenty-two clean at once, two that named 17 and 18, two the pilot's own, one the judge's (24).
   The census has the way `outage` beside them, on the question and in the scenes of its answer, and `fidget`: forty-five random presses on every kind of
   question, quicker than any scene, then the pilot answers what is left (159 kinds on 2026-12-27: 157 clean, one known reader's error).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its

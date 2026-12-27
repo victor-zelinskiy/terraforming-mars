@@ -1068,6 +1068,7 @@
  * the parent assembles the byte-identical batch. A Viron repeat-action step
  * hands off via `repeat-pick`.
  */
+import {handPadTo} from '@/client/console/padHandOver';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -3841,7 +3842,7 @@ function onForecastIntent(intent: GamepadIntent): void {
     }
     return;
   }
-  explorer?.handleIntent(intent);
+  handPadTo(explorer, 'composerEffects', intent);
 }
 function iconClass(icon: string | undefined): string {
   return icon !== undefined ? iconClassFor(icon) : '';

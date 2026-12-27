@@ -390,6 +390,7 @@ import {gsap} from 'gsap';
 import {ViewModel} from '@/common/models/PlayerModel';
 import {Color} from '@/common/Color';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {clearPanelCommands, setPanelCommands} from '@/client/console/consolePanelUi';
@@ -1878,16 +1879,16 @@ function handleIntent(intent: GamepadIntent): void {
   // a transition must never absorb input). Its `leaving` beat belongs to
   // the scoring scene the player is returning to.
   if (overviewParked.value) {
-    overview.value?.handleIntent(intent);
+    handPadTo(overview.value, 'endgameOverview', intent);
     return;
   }
   // THE CAMPAIGN SCENE owns the pad while it stands (the same law).
   if (campaignScene.value === 'map') {
-    campaignMap.value?.handleIntent?.(intent);
+    handPadTo(campaignMap.value, 'endgameCampaignMap', intent);
     return;
   }
   if (campaignScene.value === 'bidding') {
-    bidding.value?.handleIntent?.(intent);
+    handPadTo(bidding.value, 'endgameBidding', intent);
     return;
   }
   // THE MANDATORY CHAMPION CEREMONY absorbs the whole pad: no skip (X),

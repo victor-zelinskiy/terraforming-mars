@@ -276,6 +276,7 @@ import {paths} from '@/common/app/paths';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
 import {JoinableGameStatus, JoinableGameSummary} from '@/common/models/JoinableGameModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {installMenuPad, menuPadState} from '@/client/console/menu/consoleMenuPad';
 import {stepIndex} from '@/client/console/consoleRouter';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -804,7 +805,7 @@ function onIntent(intent: GamepadIntent): boolean {
   // The profile editor hosts the text-entry fallback — route to it.
   if (overlay.value === 'profile') {
     const profileNow = profile.value ?? undefined;
-    if (profileNow?.handleIntent?.(intent) === true) {
+    if (handPadTo(profileNow, 'menuProfile', intent) === true) {
       return true;
     }
     if (action === 'back') {
@@ -814,7 +815,7 @@ function onIntent(intent: GamepadIntent): boolean {
   }
   if (overlay.value === 'profiles') {
     const profilesNow = profiles.value ?? undefined;
-    if (profilesNow?.handleIntent?.(intent) === true) {
+    if (handPadTo(profilesNow, 'menuProfiles', intent) === true) {
       return true;
     }
     if (action === 'back') {
@@ -824,7 +825,7 @@ function onIntent(intent: GamepadIntent): boolean {
   }
   if (overlay.value === 'friends') {
     const friendsNow = friends.value ?? undefined;
-    if (friendsNow?.handleIntent?.(intent) === true) {
+    if (handPadTo(friendsNow, 'menuFriends', intent) === true) {
       return true;
     }
     if (action === 'back') {
@@ -834,29 +835,29 @@ function onIntent(intent: GamepadIntent): boolean {
   }
   if (overlay.value === 'language') {
     const picker = language.value ?? undefined;
-    return picker?.handleIntent?.(intent) ?? true;
+    return handPadTo(picker, 'menuLanguage', intent) ?? true;
   }
   if (overlay.value === 'options') {
     const optionsNow = options.value ?? undefined;
-    return optionsNow?.handleIntent?.(intent) ?? true;
+    return handPadTo(optionsNow, 'menuOptions', intent) ?? true;
   }
   if (overlay.value === 'admin') {
     const adminNow = admin.value ?? undefined;
-    return adminNow?.handleIntent?.(intent) ?? true;
+    return handPadTo(adminNow, 'menuAdmin', intent) ?? true;
   }
   if (overlay.value === 'playground') {
     const hub = playground.value ?? undefined;
-    return hub?.handleIntent?.(intent) ?? true;
+    return handPadTo(hub, 'menuPlayground', intent) ?? true;
   }
   if (overlay.value === 'campaigns') {
     const panel = campaigns.value ?? undefined;
-    return panel?.handleIntent?.(intent) ?? true;
+    return handPadTo(panel, 'menuCampaigns', intent) ?? true;
   }
   if (overlay.value === 'games') {
     // The on-screen keyboard owns every intent while an address is typed.
     if (lanEntry.value) {
       const vk = lankeyboard.value ?? undefined;
-      if (vk?.handleIntent?.(intent) === true) {
+      if (handPadTo(vk, 'menuAddressKeyboard', intent) === true) {
         return true;
       }
       if (action === 'back') {
