@@ -6,7 +6,7 @@ import {setMandatoryGateHeld, resetMandatoryGate} from '@/client/console/console
 import {beginAnimationHold, expireActiveAnimationHolds, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
 import {resetGovScaleFocus} from '@/client/console/consoleGovScaleFocus';
 import {resetConsoleHandPick} from '@/client/console/consoleHandPick';
-import {enterWorkspace, resetWorkspaceStack, setWorkspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
+import {enterWorkspace, pushWorkspaceFrame, resetWorkspaceStack, setWorkspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /*
@@ -184,6 +184,21 @@ describe('screen shadow — positive controls through the leak detector', () => 
     passes(handSelectView(), 4);
     expect(screenShadowLog.findings).length(0);
     expect(screenShadowLog.stats.owners.handSelect).deep.eq({'card-actions@host': 4});
+  });
+
+  // (The fault census's question 65, #523: the bonus advance of the Hydronetwork had the player choose which action to repeat, on a page of its own
+  //  over the track, and three looks at it were «expected hydro, on screen repeat-pick».)
+  it('a PICK opened over the frame that answers is that frame\'s own step — never a foreign surface; past its commit, or over another frame, it is one', () => {
+    enterWorkspace('hand');
+    pushWorkspaceFrame({kind: 'repeat-pick', subject: '', stage: '', phase: 'configure', serves: [], anchor: {type: 'always'}, overlay: true});
+    paint('con-cardactions');
+    passes(handSelectView(), SCREEN_SHADOW_CONFIRM_TICKS + 1);
+    expect({findings: screenShadowLog.findings, basis: screenShadowLog.stats.owners.handSelect}).deep.eq({findings: [], basis: {'repeat-pick@step': SCREEN_SHADOW_CONFIRM_TICKS + 1}});
+    resetWorkspaceStack();
+    enterWorkspace('colonies');
+    pushWorkspaceFrame({kind: 'repeat-pick', subject: '', stage: '', phase: 'configure', serves: [], anchor: {type: 'always'}, overlay: true});
+    passes(handSelectView(8), SCREEN_SHADOW_CONFIRM_TICKS);
+    expect(screenShadowLog.findings.map((finding) => finding.kind), '(the control: under it stands nobody the question belongs to)').deep.eq(['misserved']);
   });
 
   it('…but a host only BROWSED is no flow: a question over a browsed list is misserved', () => {

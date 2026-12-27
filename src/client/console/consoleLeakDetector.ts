@@ -46,7 +46,7 @@ import {sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittin
 import {resetForegroundWatchdog, runForegroundWatchdog} from '@/client/console/consoleForegroundWatchdog';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
-import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, workspaceVerbTrail, yieldedStackServes, WorkspaceFrameKind, workspaceStackStand} from '@/client/console/consoleWorkspaceStack';
+import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspacePageOver, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, workspaceVerbTrail, yieldedStackServes, WorkspaceFrameKind, workspaceStackStand} from '@/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, BEAT_SURFACES, OWNER_SURFACES, SCREEN_SHADOW_CONFIRM_TICKS, ScreenCurePlan, ScreenOwner, ScreenShadowFinding, ScreenShadowStreak, advanceScreenShadowStreak, expectedScreenOwners, noteScreenShadowPass, planScreenCure, recordScreenShadowFinding, screenCureArmed, screenShadowKey, screenShadowLog, screenCurePlanText, screenPromptShape, screenPromptToken, screenShadowVerdict, screenCureArming} from '@/client/console/screenDirector';
 import {StartServes, startServesSomething} from '@/client/console/startServing';
 import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} from '@/client/console/servingOwner';
@@ -839,6 +839,7 @@ function runScreenShadow(view: PlayerViewModel | undefined, task: ConsoleTask | 
     startOwned: false,
     frameServes: workspacesServing(task.kind),
     host: flowHost(),
+    over: workspacePageOver(),
     // (The board's branch of the question: a task's nested placement answered on the board — and the finale's offer
     // under a law that replaces the greenery, which the finale session answers on the board's context panel.)
     boardBranch: consoleTaskSpacePlacement || document.querySelector(FINALE_OFFER_STAGE) !== null,

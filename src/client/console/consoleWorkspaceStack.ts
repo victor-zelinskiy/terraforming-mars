@@ -1323,6 +1323,16 @@ export function workspaceLateralBackTarget(asked?: TaskKind): WorkspaceFrameKind
 }
 
 /**
+ * THE FRAME A REVERSIBLE PAGE WAS OPENED OVER — a pick of the flow under it (which action to repeat, over the Hydronetwork that will repeat it), or a
+ * look: B leads back to that frame either way, and nothing on the page is past its commit. `undefined`: the top is no such page.
+ */
+export function workspacePageOver(): WorkspaceFrameKind | undefined {
+  const frames = workspaceStackState.frames;
+  const top = frames[frames.length - 1];
+  return top === undefined || frames.length < 2 || !top.overlay || !['close', 'back'].includes(backVerbFor(top.phase)) ? undefined : frames[frames.length - 2].kind;
+}
+
+/**
  * THE PLAYER's OWN LOOK BESIDE A FLOW THAT IS ASIDE FOR THE BOARD (#399 — the bottle's game ap0:244013, the stack's own
  * trail). The sitting stepped aside for its winner's tile; over the board the player opened «Колонии» from the wheel to
  * look, and B there minimized it AS THE QUESTION's CHAIN: the sitting's question was set aside, «Вернуться к решению»
