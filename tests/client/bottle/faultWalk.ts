@@ -55,7 +55,7 @@ export type FaultWalk = {n: number, kind: string, seed: number, step: number, fa
 type AtlasPlace = {kind: string, seed: number, step: number, seat: string};
 
 /** The pilot answers `page`'s question, the answer's request breaks by `fault`, and the pilot answers again: what the page said meanwhile. */
-async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined): Promise<FaultWalk> {
+async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, stream = ''): Promise<FaultWalk> {
   const giveBackRandom = bottleServer().seedProcessRandom(monkeyRng(`faults:${page.seed}:${page.step}`)());
   const findings: Array<string> = [];
   const row: FaultWalk = {n, kind: page.kind, seed: page.seed, step: page.step, fault, end: 'harness', taken: false, findings, presses: 0, log: ''};
@@ -113,7 +113,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined): Pr
     }
     let presses = 0;
     const struck = (): boolean => isAside(fault) ? gone > 0 : fault === undefined || bottle.wire.faulted.length > 0;
-    const played: AutopilotResult = await autopilotGame(bottle, table.seats, `faults:${page.seed}:${page.step}:${fault}`, {
+    const played: AutopilotResult = await autopilotGame(bottle, table.seats, `faults:${page.seed}:${page.step}:${fault}${stream}`, {
       maxPresses: 240,
       // (One question, answered twice: twice a game's own patience, and a little.)
       questionBudget: 110,
@@ -162,13 +162,14 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined): Pr
 
 /**
  * …and a walk the DOOR had to answer is held against the same hands with no fault at all: what they cannot answer then is theirs to learn
- * (`hands/…` — two cards of four on one toggle), never the screen's.
+ * (`hands/…` — two cards of four on one toggle), never the screen's. And one that the same hands answer on ANOTHER stream of presses was a
+ * walk that lost its way (a hundred steps of a cursor over a hand that answers every one), not a screen that would not be answered.
  */
 export async function faultWalk(n: number, page: AtlasPlace, fault: Way): Promise<FaultWalk> {
   const row = await walkOnce(n, page, fault);
   if (row.findings.some((finding) => finding.startsWith('door:'))) {
-    const control = await walkOnce(n, page, undefined);
-    if (control.findings.some((finding) => /^(?:unreached\/)?door:/.test(finding))) {
+    const doors = (walk: FaultWalk): boolean => walk.findings.some((finding) => /^(?:unreached\/)?door:/.test(finding));
+    if (!doors(await walkOnce(n, page, fault, ':again')) || doors(await walkOnce(n, page, undefined))) {
       row.hands = true;
       row.findings.splice(0, row.findings.length, ...row.findings.filter((finding) => !finding.startsWith('door:')));
     }

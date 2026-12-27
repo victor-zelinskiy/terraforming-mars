@@ -58,7 +58,9 @@ describe('THE CENSUS OF THE FAULTS — every kind of question, every way the wir
     console.log(`      ${pages.length} kinds of question · ${pairs.length} walks`);
     fs.mkdirSync(outDir, {recursive: true});
     const rows: Array<FaultWalk> = [];
-    // (A part with no question to walk says so too: a missing file is a part that died.)
+    // (A part with no question to walk says so too: a missing file is a part that died — and so is one that walked fewer than it set out to:
+    // six processes ran out of memory at their hundred and sixty-fifth walk, and their files read as a whole pass.)
+    fs.writeFileSync(path.join(outDir, `plan-${RUN}-${SHARD}.json`), JSON.stringify({walks: pairs.length}));
     fs.writeFileSync(path.join(outDir, `faults-${RUN}-${SHARD}.json`), '[]');
     for (const {n, page, fault} of pairs) {
       const row = await faultWalk(n, page, fault);
