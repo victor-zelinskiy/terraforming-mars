@@ -2275,6 +2275,15 @@ const confirmReady = computed((): boolean => {
     return true;
   }
 });
+/**
+ * THE CARD UNDER THE CURSOR REFUSES A — a candidate that is shown with its reason and may not be chosen, or one more where every place is taken
+ * (the verdict line says which). The surface has always refused the press; the bar offered «A Выбрать» over it all the same, taken and answered by
+ * nothing (the census of the asides, question 105: Scientific Breakthrough, Habitat Science with too little on it).
+ */
+const focusRefused = computed((): boolean => {
+  const entry = focusedCardEntry.value;
+  return entry !== undefined && (entry.disabled || (cardMax.value > 1 && picks.value.length >= cardMax.value && !isPicked(entry.card.name)));
+});
 const footCommands = computed(() => footCommandsOf(port));
 const baseFootCommands = computed((): Array<ConsoleCommand> => {
   // While the deal cinematic / a draft beat runs, selection is NOT
@@ -2456,7 +2465,7 @@ const baseFootCommands = computed((): Array<ConsoleCommand> => {
       // and undiscoverable. Mutually exclusive with the workspace hint below
       // (that one is embedded-only).
       const pickHints: Array<ConsoleCommand> = [
-        nav, {control: 'confirm', label: 'Select'}, inspect, ...sourceHint.value,
+        nav, {control: 'confirm', label: 'Select', enabled: !focusRefused.value}, inspect, ...sourceHint.value,
       ];
       if (workspaceSourceCard.value !== undefined) {
         // Discoverable nowhere else → survives the Deck bar's fit drops
@@ -2474,7 +2483,7 @@ const baseFootCommands = computed((): Array<ConsoleCommand> => {
     // revealed result here — the same X/L3 split every reveal stage uses).
     const buyHints: Array<ConsoleCommand> = [
       nav,
-      {control: 'confirm', label: focusedCardEntry.value !== undefined && isPicked(focusedCardEntry.value.card.name) ? 'Deselect' : 'Select'},
+      {control: 'confirm', label: focusedCardEntry.value !== undefined && isPicked(focusedCardEntry.value.card.name) ? 'Deselect' : 'Select', enabled: !focusRefused.value},
       inspect,
       ...sourceHint.value,
     ];

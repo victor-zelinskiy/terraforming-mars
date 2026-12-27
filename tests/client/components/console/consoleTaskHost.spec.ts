@@ -5,6 +5,7 @@ import {globalConfig} from '../getLocalVue';
 import {fakePlayerViewModel, fakePublicPlayerModel} from '../testHelpers';
 import ConsoleTaskHost from '@/client/components/console/ConsoleTaskHost.vue';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
+import {CardName} from '@/common/cards/CardName';
 import {panelCommands} from '@/client/console/consolePanelUi';
 import {resetPromptSequence} from '@/client/console/promptSequence';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
@@ -110,6 +111,39 @@ describe('ConsoleTaskHost', () => {
     expect(commit, 'X is the layout\'s commit').to.not.eq(undefined);
     expect(commit?.priority, 'kept like A and B — a narrow bar dropped it first').to.eq(0);
     wrapper.unmount();
+  });
+
+  it('A is OFFERED only where it is taken for something: grey over a candidate that may not be chosen, and over one more where every place is taken', async () => {
+    const pick = (max: number) => ({
+      type: 'card', title: 'Select card', buttonLabel: 'Select', promptId: 12, min: 1, max, cards: [{name: CardName.FISH}, {name: CardName.BIRDS}, {name: CardName.PETS}],
+      disabledCards: [{name: CardName.LIVESTOCK, isDisabled: true, disabledReason: 'Not enough resources on this card'}],
+      showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false,
+    } as unknown as PlayerInputModel);
+    // (The host's own bar, before the settle of a fresh question greys every verb for a moment.)
+    const offered = async (of: VueWrapper): Promise<boolean> => {
+      await nextTick();
+      const bar = (of.vm as unknown as {baseFootCommands: ReadonlyArray<{control: string, label: string, enabled?: boolean}>}).baseFootCommands;
+      return bar.find((c) => c.control === 'confirm' && /^(?:Select|Deselect)$/.test(c.label))?.enabled === true;
+    };
+    const one = mountHost(pick(1), {kind: 'cardSelect', mode: 'target'} as unknown as ConsoleTask);
+    await nextTick();
+    stateOf(one).handleIntent(A); // (any press ends the deal of the cards, and is nothing more)
+    await nextTick();
+    expect(await offered(one), 'a card that may be chosen').to.eq(true);
+    stateOf(one).focusIdx = 3;
+    expect(await offered(one), 'the refused one, shown with its reason').to.eq(false);
+    stateOf(one).handleIntent(A);
+    expect(one.emitted('submit'), 'and nothing is sent for it').to.eq(undefined);
+    one.unmount();
+    const two = mountHost(pick(2), {kind: 'cardSelect', mode: 'target'} as unknown as ConsoleTask);
+    await nextTick();
+    stateOf(two).handleIntent(A);
+    (two.vm as unknown as {picks: Array<CardName>}).picks = [CardName.FISH, CardName.BIRDS];
+    stateOf(two).focusIdx = 1;
+    expect(await offered(two), 'a chosen one may be given back').to.eq(true);
+    stateOf(two).focusIdx = 2;
+    expect(await offered(two), 'a third, where two are asked and two are chosen').to.eq(false);
+    two.unmount();
   });
 
   it('B sets the question aside — `defer`, nothing answered', () => {
