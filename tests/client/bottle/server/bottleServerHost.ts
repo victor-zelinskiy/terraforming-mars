@@ -258,6 +258,11 @@ export function restart(gameId: string): void {
   game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
 }
 
+/** Is there a save to come back on? (A table stood up from a file has none before its first own.) */
+export function hasSave(gameId: string): boolean {
+  return loader.saves.has(gameId as GameId);
+}
+
 /** The questions `bootQuestion` can stand on: one page of every kind the games of `seeds` asked — the turn's own menu and the ends of games aside. */
 export function questionPages(seeds: ReadonlyArray<number>): Array<AtlasPage> {
   return questionAtlas(seeds).filter((page) => page.kind !== MENU_KIND && !page.kind.startsWith('over{'));
