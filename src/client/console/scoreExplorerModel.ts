@@ -665,16 +665,8 @@ export function formulaRowText(f: ScoreFormula): string {
   return f.kind === 'per' ? formulaOperandsText(f) + unitTailOf(f) : formulaText(f);
 }
 
-/** «N toward the next VP» — the units already gathered past the last step (per > 1, remainder > 0). */
-export function remainderText(f: ScoreFormula): string {
-  if (f.kind === 'per' && f.remainder !== undefined && f.remainder > 0) {
-    return translateTextWithParams('${0} toward the next VP', [String(f.remainder)]);
-  }
-  return '';
-}
-
-/** «ещё N до следующего ПО» — the units still SHORT of the next VP step (the
- *  other face of the same remainder; per > 1, remainder > 0). */
+/** «ещё N до следующего ПО» — the units still SHORT of the next VP step (per > 1, remainder > 0). The units gathered past the
+ *  last step are never the number of this sentence: «1 до следующего ПО» was said of 4 / 3, which wants two more. */
 export function shortfallText(f: ScoreFormula): string {
   if (f.kind === 'per' && f.remainder !== undefined && f.remainder > 0) {
     return translateTextWithParams('${0} more to the next VP', [String(f.per - f.remainder)]);

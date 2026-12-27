@@ -24,6 +24,7 @@ import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {VictoryPointsBreakdown} from '@/common/game/VictoryPointsBreakdown';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {Phase} from '@/common/Phase';
+import {CardName} from '@/common/cards/CardName';
 import {consoleEndgameUi, resetConsoleEndgame} from '@/client/console/endgame/consoleEndgameState';
 import {infoModeState} from '@/client/console/infoModeState';
 import {resetScoreExplorer, scoreExplorerUi} from '@/client/console/consoleScoreExplorer';
@@ -93,10 +94,10 @@ const ME = seat('blue', 'Ada', MINE);
 const RIVAL = seat('red', 'Bruno', THEIRS);
 
 /** A base game: no bot, no parliament, no hydronetwork, no campaign. */
-function view(showOtherPlayersVP: boolean, phase: Phase = Phase.ACTION): PlayerViewModel {
+function view(showOtherPlayersVP: boolean, phase: Phase = Phase.ACTION, me: PublicPlayerModel = ME): PlayerViewModel {
   return {
-    players: [ME, RIVAL],
-    thisPlayer: ME,
+    players: [me, RIVAL],
+    thisPlayer: me,
     game: {
       phase,
       moon: undefined,
@@ -121,8 +122,8 @@ const OVERVIEW = buildScoreOverview(
   {isBot: false});
 const KEYS = OVERVIEW.tiles.map((tile) => tile.key);
 
-function mountUnderHost(showOtherPlayersVP = false, phase: Phase = Phase.ACTION) {
-  const playerView = view(showOtherPlayersVP, phase);
+function mountUnderHost(showOtherPlayersVP = false, phase: Phase = Phase.ACTION, me: PublicPlayerModel = ME) {
+  const playerView = view(showOtherPlayersVP, phase, me);
   const Host = defineComponent({
     render: () => h('div', [h(ConsoleScoreExplorer, {ref: 'scoreView', playerView})]),
   });
@@ -347,6 +348,21 @@ describe('ConsoleScoreExplorer — the score explorer', () => {
     await nextTick();
     expect(scoreExplorerUi.inspect, 'the laurel may not exist for the arriving seat').to.eq(undefined);
     expect(root.find('.con-vpx__inspect').exists()).to.eq(false);
+  });
+
+  it('a card of resources: the preview shows WHAT it holds and how many more the next point takes — never the ones past the last step', async () => {
+    infoModeState.vpCategoryKey = 'cards';
+    infoModeState.vpCardsGroup = 'cards-resource';
+    infoModeState.route = 'vpCards';
+    // Stratopolis, a point per three floaters, holding four: one is past the step, TWO more are wanted.
+    const scored: VictoryPointsBreakdown = {...BASE, victoryPoints: 1, total: 21,
+      detailsCards: [{cardName: CardName.STRATOPOLIS, victoryPoint: 1, kind: 'resource', mechanics: {shape: 'per', each: 1, per: 3, counted: 4, unit: 'resources'}}]};
+    const mine = {...seat('blue', 'Ada', scored), tableau: [{name: CardName.STRATOPOLIS, resources: 4}]} as unknown as PublicPlayerModel;
+    const {wrapper} = mountUnderHost(true, Phase.ACTION, mine);
+    await nextTick();
+    const line = wrapper.find('.con-vpx__preview-res');
+    expect(line.find('i').classes(), 'the resource is drawn at the size of the table\'s').to.include('con-vpx__resicon');
+    expect(line.find('.con-vpx__preview-rem').text()).to.eq('2 more to the next VP');
   });
 
   it('a seat switch that SHRINKS the list under the cursor clamps it — the depth is kept', async () => {

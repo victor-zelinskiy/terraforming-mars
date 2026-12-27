@@ -223,9 +223,9 @@
                   </template>
                 </div>
                 <div v-if="currentRow !== undefined && currentRow.resources !== undefined" class="con-vpx__preview-res">
-                  <i :class="rowResourceIcon(currentRow)" aria-hidden="true"></i>
+                  <i class="con-vpx__resicon" :class="rowResourceIcon(currentRow)" aria-hidden="true"></i>
                   <span>×{{ currentRow.resources }}</span>
-                  <span v-if="remainderText(currentRow) !== ''" class="con-vpx__preview-rem">{{ remainderText(currentRow) }}</span>
+                  <span v-if="shortfallText(currentRow) !== ''" class="con-vpx__preview-rem">{{ shortfallText(currentRow) }}</span>
                 </div>
               </div>
             </aside>
@@ -352,7 +352,7 @@ import {
   TrProvenanceModel,
   formulaText as scoreFormulaText,
   formulaRowText as scoreFormulaRowText,
-  remainderText as scoreRemainderText,
+  shortfallText as scoreShortfallText,
   formulaTagIcon as scoreFormulaTagIcon,
   formulaGlyph as scoreFormulaGlyph,
   formulaCountedCities as scoreFormulaCountedCities,
@@ -775,8 +775,9 @@ function formulaText(row: ScoreCardRow): string {
 function formulaRowText(row: ScoreCardRow): string {
   return scoreFormulaRowText(row.formula);
 }
-function remainderText(row: ScoreCardRow): string {
-  return scoreRemainderText(row.formula);
+/** «ещё 2 до следующего ПО» — what the next point still takes, as on the play composer. */
+function shortfallText(row: ScoreCardRow): string {
+  return scoreShortfallText(row.formula);
 }
 function formulaTagIcon(row: ScoreCardRow): string | undefined {
   return scoreFormulaTagIcon(row.formula);
