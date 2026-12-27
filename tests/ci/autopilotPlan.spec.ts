@@ -11,9 +11,9 @@ import {pathToFileURL} from 'node:url';
  * would play nothing, or judge another number of games than it played.
  */
 type Page = {world: string, seeds: string};
-type Plan = {shards: Array<string>, pages: Array<Page>, from: number, games: number, players: number, name: string, deal: string, worlds: string, parallel: number};
-type Ask = {event?: string, run?: number, from?: string, games?: string, shards?: string, name?: string, deal?: string, where?: string};
-type Lib = {planOf: (ask: Ask) => Plan, NIGHT: {games: number, shards: number, parallel: number, players: number}};
+type Plan = {shards: Array<string>, pages: Array<Page>, from: number, games: number, players: number, name: string, deal: string, worlds: string, parallel: number, life: string};
+type Ask = {event?: string, run?: number, from?: string, games?: string, shards?: string, name?: string, deal?: string, where?: string, life?: string};
+type Lib = {planOf: (ask: Ask) => Plan, NIGHT: {games: number, shards: number, parallel: number, players: number, life: string}};
 
 const ROOT = join(__dirname, '..', '..');
 const SCRIPT = join(ROOT, 'scripts', 'ci', 'autopilot-plan.mjs');
@@ -34,6 +34,9 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     expect(pagesOf(night, 'browser'), 'the same games in the browser').to.deep.eq(range(237_000, NIGHT.games));
     expect(NIGHT.parallel * 2, 'the bottle\'s jobs and the page\'s (both its worlds) leave the runners to a push').to.be.at.most(8);
     expect(planOf({event: 'schedule', run: 138}).from, 'the next night is another thousand').to.eq(238_000);
+    expect([night.life, planOf({event: 'workflow_dispatch', run: 5}).life, planOf({event: 'workflow_dispatch', run: 5, life: '20'}).life],
+      'an evening beside every second game of a night; by hand, only when asked').to.deep.eq(['14/2', '', '20']);
+    expect(() => planOf({event: 'workflow_dispatch', run: 5, life: 'often'})).to.throw('life is');
   });
 
   it('THE PLAYER LANE plays the browser\'s own first games, one a job — the same tables and presses by a pad — and nothing but what was asked', async () => {
@@ -60,7 +63,7 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     const plan = planOf({event: 'workflow_dispatch', run: 5, from: '585', games: '7', shards: '3', name: 'box', deal: 'missing', where: 'browser'});
     const lists = ['585,588,591', '586,589', '587,590'];
     expect(plan).to.deep.eq({shards: [], pages: lists.map((seeds) => ({world: 'browser', seeds})),
-      from: 585, games: 7, players: 0, name: 'box', deal: 'missing', worlds: 'browser', parallel: 3});
+      from: 585, games: 7, players: 0, name: 'box', deal: 'missing', worlds: 'browser', parallel: 3, life: ''});
     expect(planOf({event: 'workflow_dispatch', run: 5, from: '632', games: '1', shards: '8'}).shards, 'never an empty shard').to.deep.eq(['632']);
     expect(planOf({event: 'workflow_dispatch', run: 5}), 'nothing said — the defaults').to.include({from: 105_000, games: 24, parallel: 8, worlds: 'bottle browser'});
   });
@@ -80,7 +83,7 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     const run = (env: Record<string, string>) => spawnSync(process.execPath, [SCRIPT], {encoding: 'utf8', env: {...process.env, GITHUB_OUTPUT: out, ...env}});
     expect(run({EVENT: 'schedule', RUN: '137', FROM: '', GAMES: '', SHARDS: '', NAME: '', DEAL: '', WHERE: ''}).status).to.eq(0);
     const said = Object.fromEntries(readFileSync(out, 'utf8').trim().split('\n').map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
-    expect(Object.keys(said).sort()).to.deep.eq(['deal', 'from', 'games', 'name', 'pages', 'parallel', 'players', 'shards', 'worlds']);
+    expect(Object.keys(said).sort()).to.deep.eq(['deal', 'from', 'games', 'life', 'name', 'pages', 'parallel', 'players', 'shards', 'worlds']);
     expect(JSON.parse(said.shards)).to.be.an('array');
     expect(JSON.parse(said.pages)[0]).to.have.keys('world', 'seeds');
     expect(run({EVENT: 'workflow_dispatch', RUN: '5', GAMES: '0'}).status, 'a bad ask').to.not.eq(0);
@@ -94,7 +97,7 @@ describe('the Autopilot\'s pass is decided in one place', () => {
     // (A comment may say the word.)
     const code = afterPlan.split('\n').filter((line) => !line.trim().startsWith('#')).join('\n');
     expect([...code.matchAll(/\binputs\.\w+/g)].map((m) => m[0])).to.deep.eq([]);
-    for (const value of ['shards', 'pages', 'games', 'players', 'name', 'deal', 'worlds', 'parallel']) {
+    for (const value of ['shards', 'pages', 'games', 'players', 'name', 'deal', 'worlds', 'parallel', 'life']) {
       expect(code, value).to.contain(`needs.plan.outputs.${value}`);
     }
     expect(code.match(/--expect "\$\{\{ needs\.plan\.outputs\.games \}\}"/g), 'the bottle and the browser are held to the games dealt').to.have.length(2);
