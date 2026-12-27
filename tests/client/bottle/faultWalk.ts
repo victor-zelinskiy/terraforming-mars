@@ -53,8 +53,8 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid'
 };
 
 const LID_MS = 3 * 3_600_000;
-/** The network is gone for so long: past the alert (`newsOutage.OUTAGE_SAID_AFTER_MS`) and every net's patience. */
-const OUTAGE_MS = 40_000;
+/** The network is gone for so long: past the alert (eight seconds, `newsOutage.ts`) and the arbiter's whole ladder (fourteen). */
+const OUTAGE_MS = 16_000;
 /** …the answers a table gives while the page sleeps: a couple of generations, by the way the seats play here. */
 const AWAY_MOVES = 30;
 /** …and how long a page that woke may take to stand where the server does (the scenes it owes the player play first). */
@@ -95,7 +95,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       bottle.wire.storm = () => 'network';
       await bottle.advance(OUTAGE_MS);
       bottle.wire.storm = undefined;
-      await bottle.advance(12_000);
+      await bottle.advance(7_000);
     };
     /** The server went past the question, and the page stands where the server does. */
     const caughtUp = (): boolean => {
