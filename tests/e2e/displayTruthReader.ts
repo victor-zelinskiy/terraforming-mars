@@ -16,6 +16,8 @@ export type TruthLie = {
   applied: string,
   /** How long the two had stood apart, with no newer view, when it was said (ms). */
   heldMs: number,
+  /** …of them, how long a scene was playing (`holds`): a row kept back behind a busy screen and one behind a still one are two defects. */
+  busyMs?: number,
   /** Something moved on the screen at that moment (the motion witness's movers). */
   moving: boolean,
   /** Where: `<viewport> | <surfaces> | <scene> | <crumb>` — the screen census's own key, short. */
@@ -314,7 +316,7 @@ export function plantViewWitness(): void {
 
 /** The page's look — self-contained. `null`: nothing new to say. */
 export function displayTruthReader(args: TruthConfig): TruthLie | null {
-  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string, run?: number, told?: number};
+  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, busy: number, said: boolean}>, said: number, beat?: string, run?: number, told?: number};
   const w = window as unknown as TruthWindow & {__tmTruthState?: State, __tmMotion?: {live?: {size: number}}};
   const now = performance.now();
   const s = (w.__tmTruthState ??= {at: -Infinity, apart: {}, said: 0});
@@ -582,8 +584,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const applied = String(r.applied);
     const was = s.apart[r.instrument];
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
-    const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, stood: -stretch, said: false};
+    const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, stood: -stretch, busy: 0, said: false};
     at.stood += theirTake && r.instrument.startsWith('held/') ? 0 : stretch;
+    at.busy = Math.min(Math.max(0, at.stood), at.busy + (holds().length > 0 ? stretch : 0));
     s.apart[r.instrument] = at;
     // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
@@ -595,7 +598,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       at.said = true;
       s.said++;
       said = {
-        instrument: r.instrument, shown, applied, heldMs: Math.round(at.stood), moving,
+        instrument: r.instrument, shown, applied, heldMs: Math.round(at.stood), busyMs: Math.round(at.busy), moving,
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
         ...(r.by === undefined ? {} : {by: r.by}),
         ...(holds().length > 0 ? {holds: holds()} : {}),

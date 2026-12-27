@@ -243,6 +243,25 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
+  it('a row kept back says how much of its time a scene was playing', () => {
+    served(view({plants: 7}));
+    rail({plants: '5'});
+    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    const page = window as unknown as {__conReady?: () => unknown};
+    const own = page.__conReady;
+    let holds: Array<string> = ['remote-placement[blocking]'];
+    page.__conReady = () => ({holds});
+    try {
+      expect(run(5_000)).to.deep.equal([]);
+      holds = [];
+      const [lie] = run(9_000);
+      expect(lie?.instrument).to.equal('held/plants');
+      expect(lie?.busyMs, `of ${lie?.heldMs} ms`).to.be.within(4_000, 5_600);
+    } finally {
+      page.__conReady = own;
+    }
+  });
+
   it('A STORY THAT MOVES ON is being told: each beat of the rail\'s trail begins the clock anew — and one that says nothing more is a lie', () => {
     served(view({plants: 7}));
     rail({plants: '5'});
