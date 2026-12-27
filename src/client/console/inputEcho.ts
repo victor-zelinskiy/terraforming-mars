@@ -24,6 +24,7 @@
  * `e2eReadiness.ts`) folds this snapshot in.
  */
 import {nextTick} from 'vue';
+import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {pageStarvedNow, watchFrames} from '@/client/console/kernel/frameWitness';
 
@@ -388,6 +389,26 @@ let trailCount = 0;
 /** How many press edges and directions the router has seen, of any device (`livenessOscillation`: a spell is untouched while this stands). */
 export function inputTrailCount(): number {
   return trailCount;
+}
+
+/** The trail's word for an intent: a PRESS edge or a direction (a held direction's repeats are one press); `undefined` — not a touch of its own. */
+export function trailWordOf(intent: GamepadIntent): string | undefined {
+  if (intent.kind === 'press') {
+    return intent.button;
+  }
+  return intent.kind === 'nav' && !intent.repeat ? `nav:${intent.dir}` : undefined;
+}
+
+/**
+ * A TOUCH OF THE SYSTEM CARD. It is owned ABOVE the console's router, so its presses never came to the trail — and the judges that ask «did the player
+ * touch anything» read a player opening it, walking its settings and closing it as a screen that moves by itself (`livenessOscillation`; the pilot's
+ * game 600434).
+ */
+export function noteSystemTouch(intent: GamepadIntent): void {
+  const what = trailWordOf(intent);
+  if (what !== undefined) {
+    recordInputTrail(what, 'taken', pageNow(), 'system');
+  }
 }
 
 export function recordInputTrail(what: string, how: InputTrailHow, at: number = pageNow(), by?: string): void {
