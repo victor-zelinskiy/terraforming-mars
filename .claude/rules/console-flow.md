@@ -363,6 +363,13 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   pass in three looks has nobody else to ask; its cause is `…/no-pass` · `…/no-shell`). A pass of the supervisor that
   throws is not a pass — never swallow an error inside `checkLiveness` to «keep the arbiter alive»: the silence IS
   the signal. Contract: `docs/claude/console/liveness-arbiter.md` § 3a – 3b.
+- **…AND A PAGE THAT WAS NOT THERE OPENS ANEW — no stall, no defect** (2026-12-27). Two facts, each said in the very task that learns it, both by
+  `navigateWithCurtain` to the page's own address (a reload, once): the SEAT WENT ON ELSEWHERE (`transport/seatElsewhere.ts` — the server
+  counts a seat's answers, and eight this page never gave are another device's; it does not replay them as if they were happening now), and THE
+  MACHINE SLEPT IN A SCENE (`session/sessionSleep.ts` over the kernel's `wakefulClock`: nothing armed before the sleep runs in the page that
+  leaves, so no net counts the sleep). A page that slept AT REST goes on where it stood. What is «in the air» is `screenHandoffReasons`' word
+  (never a hold's alone: between two scenes none stands). And a server that came back on its last save is a CHANGE like any other (`runId` in the
+  poll): the view is fetched, the page stays. Walked over every kind of question: the census's ways `lid` · `away` · `restart` (`faultWalk.ts`).
 - **The supervisor** (`console/supervisor/supervisorController.ts`) is the one sampler. Its PORT is the list of what
   the nets read of the shell — it only shrinks; a new net is a state with an `after` in a machine, not a new row.
 
