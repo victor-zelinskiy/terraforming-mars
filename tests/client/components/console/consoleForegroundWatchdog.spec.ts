@@ -428,6 +428,35 @@ describe('consoleForegroundWatchdog', () => {
       expect(foregroundWatchdogState.expiredSignals.has('cardArrival')).eq(true);
     });
 
+    /*
+     * …AND SO IS THE CLAIM OF WHAT WAITS BEHIND IT (the pilot's games 600304 and 600337, 2026-12-27). Two batches of cards stood; the first was
+     * taken whole and flew to the hand, two to three and a half seconds of it at 4K; the second, which waits for that flight, kept its claim
+     * with nothing of its own on screen, and on the third look this watchdog called it a lie and ended the flight.
+     */
+    it('a BATCH waiting for the flight of the one before it is no ghost — neither its lease nor its signal', () => {
+      const clock = createManualClock(100_000);
+      const previous = setFlowClock(clock);
+      const flight = beginAnimationHold('watchdog-spec-delivery', {scope: 'notification-only'});
+      try {
+        acquireForegroundLease('ceremony', () => 'the batch that waits');
+        noteAdmissionSignals(signals({revealPending: true, cardArrival: true, anyAnimation: true}));
+        for (let i = 0; i < 6; i++) {
+          clock.advance(1_000);
+          expect(tick(1, STALLED), `look ${i}`).eq(0);
+        }
+        expect(activeAnimationHoldLabels(), 'the cards still fly').deep.eq(['watchdog-spec-delivery[notification-only]']);
+        // The flight is over and the batch still shows nothing: now it is one.
+        flight.release();
+        noteAdmissionSignals(signals({revealPending: true}));
+        expect(currentBlockReason()).eq('ceremony');
+        expect(tick(STALL_CONFIRM_TICKS, STALLED)).eq(1);
+        expect(currentBlockReason()).eq(undefined);
+      } finally {
+        flight.release();
+        setFlowClock(previous);
+      }
+    });
+
     it('…and past every flow\'s own safety the backing hold stops vouching for its signal', () => {
       const realNow = Date.now;
       try {

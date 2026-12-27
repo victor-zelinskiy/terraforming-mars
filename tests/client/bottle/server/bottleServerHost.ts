@@ -229,10 +229,13 @@ export async function bootFixture(name: string, edit: (game: SerializedGame) => 
  * A QUESTION OF THE GALLERY, IN THE BOTTLE — the live table of a game of the atlas standing on its question (`tests/fuzz/questionAtlas.ts`:
  * its page's `seed` and `step`; the gallery's report names both). What a gallery's picture shows a moment of can be pressed here.
  */
-export function bootQuestion(seed: number, step: number): BottleTable {
-  const game = tableAfter(seed, step);
-  // (A game nobody looked at took none of its drawn cards: the page would open on every batch of the game, one after another.)
-  game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
+export function bootQuestion(seed: number, step: number, options: {untaken?: number} = {}): BottleTable {
+  const game = tableAfter(seed, step, options.untaken);
+  // (A game nobody looked at took none of its drawn cards: the page would open on every batch of the game, one after another. `untaken`: so many
+  //  of the last ones are left standing, for a page that does open on them.)
+  if (options.untaken === undefined) {
+    game.players.forEach((player) => player.acknowledgeCardDrawReveals('all'));
+  }
   loader.games.set(game.id, game);
   return tableOf(game);
 }

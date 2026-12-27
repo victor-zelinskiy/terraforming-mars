@@ -50,7 +50,6 @@ import {presentationStalled} from '@/client/components/presentation/presentation
 import {
   activeAnimationHoldLabels,
   animationHoldCount,
-  blockingAnimationHoldCount,
   expireActiveAnimationHolds,
   oldestAnimationHoldAgeMs,
   refreshAnimationHolds,
@@ -86,29 +85,6 @@ const GUARDABLE: ReadonlyArray<GuardableAdmissionSignal> = [
   'revealOpen', 'revealPending', 'playedHero', 'tileHero',
   'cardArrival', 'boardBonus', 'cardDiscard', 'presentation', 'anyAnimation',
 ];
-
-/**
- * The signals that MIRROR A CINEMATIC — a scene's raw predicate (a hero
- * landing, a tile landing, a deck deal / a hand delivery, the board card-bonus
- * lift, a discard flight). Such a signal is honest for exactly as long as its
- * scene is, and every scene registers an animation hold with its own named
- * ceiling. So while a LIVE hold stands behind it — and that hold is younger
- * than every flow's own safety (`ANIMATION_STALL_GRACE_MS`) — the signal is a
- * working cinematic, not a stuck flag, and the DOM evidence is not yet
- * meaningful: a card flying into the dock is painted on a flight layer, which
- * is not a SERVING surface, so «nothing rendered» reads true the whole flight.
- *
- * Measured (2026-10-08, PL-093): a verdict's hand delivery stood 4.1 s on a
- * loaded 4-worker FHD run (it legitimately takes 2.3–3.5 s at 4K unloaded —
- * lift, 820 ms arc, the dock-pose poll), `cardArrival` stood with it, and the
- * watchdog expired `admission:cardArrival` + `animation:hand-delivery` on the
- * third pass and told the player «Экран завис» over a card still landing. A
- * signal with NO live hold behind it (the stuck-flag shape this watchdog was
- * built for) keeps the immediate rule.
- */
-const CINEMATIC_SIGNALS: ReadonlySet<GuardableAdmissionSignal> = new Set<GuardableAdmissionSignal>([
-  'playedHero', 'tileHero', 'cardArrival', 'boardBonus', 'cardDiscard',
-]);
 
 /**
  * A stall must be observed on THIS MANY CONSECUTIVE passes before the watchdog
@@ -300,30 +276,27 @@ function foregroundClaimed(): boolean {
   const animationCountIsPhantom = animationHoldCount() > 0 && activeAnimationHoldLabels().length === 0;
   const animationClaimIsStale = animationCountIsPhantom ||
     paintedAnimationHoldAgeMs() >= ANIMATION_STALL_GRACE_MS;
-  const reason = currentBlockReason();
-  if (reason !== undefined && (reason !== 'animation' || animationClaimIsStale)) {
-    return true;
+  // WHILE A LIVE, NAMED HOLD STANDS and is younger than every flow's own safety, A SCENE PLAYS — and it answers for every claim beside it: for
+  // the signal that mirrors it, and for whatever waits its turn behind it with nothing of its own on screen yet. «Nothing rendered» reads true
+  // of any scene (a card flying into the dock is painted on a flight layer, which is no SERVING surface), so it is no evidence then.
+  //  · A verdict's hand delivery stood 4.1 s on a loaded run (2.3–3.5 s is its length at 4K), its `cardArrival` with it, and the third
+  //    pass expired both and told the player «Экран завис» over a card still landing (PL-093, 2026-10-08).
+  //  · Two batches of cards stood: the first taken whole and flying to the hand, the second waiting for that flight behind its own claim
+  //    (`result-modal`, `revealPending`) — the one claim with no grace, and the flight was ended under the player's eyes (the
+  //    pilot's games 600304 and 600337, 2026-12-27; `replayUntakenBatches`).
+  // The flight over and the claim still bare: three passes, as ever. A claim with NO hold beside it was always judged at once, and is.
+  if (!animationClaimIsStale && activeAnimationHoldLabels().length > 0) {
+    return false;
   }
-  // `isMandatoryPromptsHeld()` folds blocking animation holds — same rule.
-  if (isMandatoryPromptsHeld() && (blockingAnimationHoldCount() === 0 || animationClaimIsStale)) {
+  if (currentBlockReason() !== undefined || isMandatoryPromptsHeld()) {
     return true;
   }
   if (lastRaw === undefined) {
     return false;
   }
   const guarded = guardedAdmissionSignals(lastRaw);
-  // A cinematic's signal is BACKED while a live, named hold stands behind it and is younger than every
-  // flow's own safety — then the scene is working and its signal gets the same grace as the hold itself.
-  const cinematicBacked = !animationClaimIsStale && activeAnimationHoldLabels().length > 0;
-  return GUARDABLE.some((key) => {
-    if (guarded[key] !== true) {
-      return false;
-    }
-    if (key === 'anyAnimation' || key === 'presentation') {
-      return animationClaimIsStale;
-    }
-    return !(CINEMATIC_SIGNALS.has(key) && cinematicBacked);
-  });
+  // (`anyAnimation` and `presentation` mirror the holds themselves: with none standing they claim nothing.)
+  return GUARDABLE.some((key) => guarded[key] === true && (key !== 'anyAnimation' && key !== 'presentation' || animationClaimIsStale));
 }
 
 /**
