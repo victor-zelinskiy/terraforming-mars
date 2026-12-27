@@ -348,6 +348,17 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await said(), 'CONTROL — the stage stands').to.deep.equal(['promise/stock/energy +7 -1']);
     });
 
+    it('an answer the seat gave on another device is not this press\'s: two were taken between the views — with one, the promise is judged', async () => {
+      const step = async (taken: number | undefined): Promise<Array<string>> => {
+        chips([['stock/energy', 9, 16]]);
+        const lies = await press({...view({energy: 8}), answersTaken: taken}, {...view({energy: 9}), answersTaken: 40});
+        return lies.map((lie) => `${lie.instrument} ${lie.shown} ${lie.applied}`);
+      };
+      expect(await step(42), 'one here, one elsewhere').to.deep.equal([]);
+      expect(await step(41), 'CONTROL — this press alone (a batch is one answer too)').to.deep.equal(['promise/stock/energy +7 -1']);
+      expect(await step(undefined), 'CONTROL — a server that counts nothing').to.deep.equal(['promise/stock/energy +7 -1']);
+    });
+
     it('a payment\'s row that takes nothing promises nothing; one that takes is held to what it takes', async () => {
       const row = (heat: number): void => {
         document.body.innerHTML = `<div class="con-payrow"><em class="con-payrow__stock" data-chip-pool="stock/heat" data-chip-now="8" data-chip-then="${heat}"></em></div>` +
