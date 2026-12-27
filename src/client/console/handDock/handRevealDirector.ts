@@ -990,7 +990,7 @@ function turnTimeline(ep: Episode): void {
  *
  * OUT: the hand it opens for stands up FIRST (its park restored, or a new stand): an album never opens over a board
  * with no hand on it. HOME: an open turned back leaves at its end, with its cards; a close whose reopening was taken
- * back leaves at once, as a close does. Turned either way, the flight is for the hand that stands NOW.
+ * back leaves as a close does, a tick late. Turned either way, the flight is for the hand that stands NOW.
  */
 export function turnHandFlight(to: HandFlightHeading): boolean {
   const heading = handFlightHeading();
@@ -1009,7 +1009,9 @@ export function turnHandFlight(to: HandFlightHeading): boolean {
   }
   flightStand = hooks?.stand() ?? 0;
   if (to === 'home' && kind === 'close') {
-    hooks?.leave(flightStand);
+    // (A tick late, as every close says it: the B that turned it sets the whole flow aside in this very task, and the hand gone before that was a
+    //  park without its step — a discard asked of nobody: `replayHandTurnedTwice`, #525.)
+    leaveOnTheNextTick(flightStand, () => handFlightHeading() !== 'out');
   } else if (to === 'out' && ep !== undefined && ep.kind === 'close') {
     void nextTick().then(() => hooks?.restoreScroll(ep.scrollTop));
   }
