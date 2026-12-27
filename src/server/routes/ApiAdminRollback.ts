@@ -8,6 +8,7 @@ import {isGameId} from '../../common/Types';
 import {rollbackAuthorized, savesToDelete} from '../models/adminRollback';
 import {AdminRollbackResult} from '../../common/models/AdminRollbackModel';
 import {CampaignManager} from '../campaign/CampaignManager';
+import {countTakenBack} from '../database/takenBack';
 
 /**
  * POST /api/admin/rollback?id=<gameId>&saveId=<n>&name=<displayName>
@@ -92,7 +93,7 @@ export class ApiAdminRollback extends Handler {
       }
       // Mirror restoreGameAt: bump the observable version + broadcast so any
       // connected player refetches and sees the rolled-back state.
-      game.undoCount++;
+      countTakenBack(game, before);
       ctx.gameLoader.notifyGameStateChanged(game);
 
       const result: AdminRollbackResult = {

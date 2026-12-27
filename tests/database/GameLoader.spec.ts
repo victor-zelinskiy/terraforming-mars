@@ -455,6 +455,21 @@ describe('GameLoader', () => {
     expect(await database.getSaveIds(game.id)).deep.eq([0, 1, 2]);
   });
 
+  // The save it comes back on was written before the table was ever taken back, and says so: counted from it, the second time read as the
+  // first, and an open page, which asks «is there anything newer than mine?», was told of nothing (2026-12-27).
+  it('restoreGameAt — taken back twice to one save, it is told apart by the pages both times', async () => {
+    game.save();
+    game.save();
+    const counts = [game.undoCount];
+    for (let i = 0; i < 2; i++) {
+      const back = await instance.restoreGameAt(game.id, 1);
+      counts.push(back.undoCount);
+      back.save();
+      back.save();
+    }
+    expect(counts).deep.eq([0, 1, 2]);
+  });
+
   // The saves to take back are counted by the game's own `lastSaveId`: the next save's number while the game is
   // played, the number of the save it came from once it is loaded — until it saves. A research phase picked up by a
   // load saves itself, at every table: without that this restore took back one save too few (here, none) and came
