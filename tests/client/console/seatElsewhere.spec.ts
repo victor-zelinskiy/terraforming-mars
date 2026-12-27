@@ -25,4 +25,12 @@ describe('the seat went on with the game elsewhere', () => {
     expect([opensAnewFor(shown, shown), opensAnewFor(undefined, shown), opensAnewFor({...shown, runId: undefined}, shown), opensAnewFor(shown, {...shown, runId: undefined}),
       opensAnewFor({...shown, id: 'p-red' as const}, {...shown, runId: 'r-2'})]).to.deep.eq([undefined, undefined, undefined, undefined, undefined]);
   });
+
+  it('a table taken back stands behind the page; an answer the engine broke on is taken back in front of it, and is followed', () => {
+    const at = (gameAge: number, undoCount: number) => ({...shown, game: {gameAge, undoCount}});
+    expect(opensAnewFor(at(120, 0), at(80, 1))).to.contain('taken back');
+    expect(opensAnewFor(at(120, 0), at(121, 1)), 'the answer\'s own rollback: past the live table').to.eq(undefined);
+    expect(opensAnewFor(at(120, 1), at(80, 1)), 'a look that was overtaken is the freshness\'s to judge').to.eq(undefined);
+    expect(opensAnewFor(at(120, 0), at(130, 0))).to.eq(undefined);
+  });
 });

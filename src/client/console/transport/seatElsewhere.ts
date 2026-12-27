@@ -14,17 +14,26 @@
  * closed for good while the server asks for the opening cards again; a reward is held for a move that was taken back. Every module
  * remembers what it has told, and none is built to unlearn it. The page used to say so through a refused press («The server has restarted.
  * Click OK to refresh this page»); now its own look tells it first (`&runId=` of the poll), and it opens anew by itself.
+ *
+ * …AND A TABLE TAKEN BACK BY ITS HOST («Game rollback», `ApiAdminRollback`): an older save in the same run. (An answer the engine broke
+ * on is taken back too, `inputs/answerRollback.ts`, but never behind the page: its age moves on, and the page follows it as ever.)
  */
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
 /** So many answers of its own seat, between two views of one page, are another device's. (A handful — a slow page, a long scene — is told.) */
 export const WENT_ON_ANSWERS = 8;
 
-type Counted = Pick<PlayerViewModel, 'id' | 'runId' | 'answersTaken'>;
+type Counted = Pick<PlayerViewModel, 'id' | 'runId' | 'answersTaken'> & {game: Pick<PlayerViewModel['game'], 'gameAge' | 'undoCount'>};
 
 /** Is the fetched view another run's of the server than the one this page was drawn from? PURE. */
 export function anotherRunOfTheServer(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): boolean {
   return shown?.runId !== undefined && fetched.runId !== undefined && shown.id === fetched.id && shown.runId !== fetched.runId;
+}
+
+/** Does the fetched view stand BEHIND the shown one, by a move that was taken back? PURE. */
+export function tableTakenBack(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): boolean {
+  return shown?.game !== undefined && fetched.game !== undefined && shown.id === fetched.id &&
+    fetched.game.undoCount > shown.game.undoCount && fetched.game.gameAge < shown.game.gameAge;
 }
 
 /** How many answers the seat gave since `shown` — when they are too many to be this page's; `undefined` otherwise. PURE. */
@@ -40,6 +49,9 @@ export function answersGivenElsewhere(shown: Partial<Counted> | undefined, fetch
 export function opensAnewFor(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): string | undefined {
   if (anotherRunOfTheServer(shown, fetched)) {
     return 'the server was restarted: the table is what its last save says';
+  }
+  if (tableTakenBack(shown, fetched)) {
+    return 'the table was taken back to an older save';
   }
   const elsewhere = answersGivenElsewhere(shown, fetched);
   return elsewhere === undefined ? undefined : `the seat went on with the game elsewhere: ${elsewhere} answers of its own since this page last showed the table`;
