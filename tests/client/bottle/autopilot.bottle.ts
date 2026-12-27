@@ -46,7 +46,9 @@ const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
  * games.
  */
 const LIFE = Number(env.TM_BOTTLE_AUTOPILOT_LIFE ?? 0);
-const LIFE_EVENTS = ['lid', 'restart', 'reload', 'away', 'outage'] as const;
+const EVERY_LIFE_EVENT = ['lid', 'restart', 'reload', 'away', 'outage'] as const;
+/** (`_LIFE_OF=lid,restart` — these alone, in this order: a game found under one list is played again under it.) */
+const LIFE_EVENTS = env.TM_BOTTLE_AUTOPILOT_LIFE_OF === undefined ? EVERY_LIFE_EVENT : EVERY_LIFE_EVENT.filter((event) => env.TM_BOTTLE_AUTOPILOT_LIFE_OF?.split(',').includes(event));
 /** What a player presses at a screen that no longer answers. */
 const AT_A_DEAD_SCREEN = ['Enter', 'Enter', 'ArrowRight', 'ArrowDown', 'Escape', 'Enter', 'KeyX', 'Period'] as const;
 /** What the page says of a network that is not there, because it is not. */
