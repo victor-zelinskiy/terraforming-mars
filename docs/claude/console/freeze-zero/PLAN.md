@@ -3233,7 +3233,15 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      Beside it, on the server: the second rollback to one save said the first one's number, and no open page heard of it (`countTakenBack`).
   3. *A token with nowhere to land under the planet's ceremony* (#514, the browser's game): the interface stands aside at zero ink for five seconds,
      and three tellers of many knew it. It is the engine's rule now (`interfaceAside.ts`).
-  4. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene.
+  4. *The network lost for a minute REBUILT THE PAGE* (the arbiter's last line, with nothing to rebuild it from), and a view that had come was
+     thrown away with the failed fetch. One road out of a page, and only for a page that is served; the view already here is shown; the lost
+     network is a holder with no bound; lost previews are asked again (`replayNetworkLost`).
+  5. *The rail behind the game for as long as the player read their hand* (six games of sixty): the chain of the table's answers waited for the
+     sitting, the sitting for the player. The rows go, by the owner's decision of 2026-12-26 (`keepPlayersTime`).
+  6. *A sitting with no step in it* after any reload that found it owing a colony: the edge had been spent under the plate.
+  7. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene. Of the nets': a quest's answer
+     handed back before its beats had a run, the board's beats kept for a player in their hand.
+  The census has the way `outage` beside them, on the question and in the scenes of its answer.
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
