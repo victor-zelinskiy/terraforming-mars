@@ -10,6 +10,8 @@ import {
   handPlayVersionOf,
 } from '@/client/console/consoleHandPlayPrewarm';
 import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {forgetLostPreviews} from '@/client/utils/previewFetch';
 
 /** A minimal view carrying exactly what the version key reads. */
 function view(gameAge: number, undoCount = 0, id = 'p-test'): PlayerViewModel {
@@ -70,6 +72,38 @@ describe('consoleHandPlayPrewarm — the focus-dwell preparation pipeline', () =
     expect(fetched).to.deep.eq(['Third']);
     expect(takeHandPlayPreview(v, 'First').hit).to.eq(false);
     expect(takeHandPlayPreview(v, 'Third').hit).to.eq(true);
+  });
+
+  /**
+   * NOTHING CAME IS NOT «THERE IS NOTHING» (the pilot with its network lost, games 600307 and 600327): the preview lost with the
+   * network was kept as a warm answer, so the sheet opened a moment after the network was back took it, asked nobody, and the card was
+   * played with its price on the chips and nothing of what it gives.
+   */
+  it('a preview LOST with the network is no hit: the sheet asks for itself', async () => {
+    const v = view(9);
+    const realFetch = globalThis.fetch;
+    const clock = createManualClock(0);
+    const previous = setFlowClock(clock);
+    try {
+      globalThis.fetch = (() => Promise.reject(new TypeError('Failed to fetch'))) as unknown as typeof fetch;
+      armHandPlayPrewarm(v, 'AI Central', undefined, 0);
+      for (let ms = 0; ms < 4_000; ms += 100) {
+        clock.advance(100);
+        for (let i = 0; i < 12; i++) {
+          await Promise.resolve();
+        }
+      }
+      expect(takeHandPlayPreview(v, 'AI Central').hit).to.eq(false);
+      storeHandPlayPreview(v, 'AI Central', undefined);
+      expect(takeHandPlayPreview(v, 'AI Central').hit, 'nor by the sheet\'s own asking').to.eq(false);
+      forgetLostPreviews();
+      storeHandPlayPreview(v, 'AI Central', undefined);
+      expect(takeHandPlayPreview(v, 'AI Central').hit, '(the server\'s «no preview» is an answer, and is kept)').to.eq(true);
+    } finally {
+      globalThis.fetch = realFetch;
+      forgetLostPreviews();
+      setFlowClock(previous);
+    }
   });
 
   it('cancel kills the pending dwell outright (leaving the hand mid-dwell)', async () => {

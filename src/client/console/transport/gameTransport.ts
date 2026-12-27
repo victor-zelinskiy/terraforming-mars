@@ -45,6 +45,7 @@ import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/d
 import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire, whenViewFetchLost} from '@/client/console/transport/viewDelivery';
+import {previewServerAnswers} from '@/client/utils/previewFetch';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
 import {PlayerViewModel, PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
@@ -2165,6 +2166,9 @@ export function waitForUpdate(immediate = false, inMs?: number): void {
       }
       try {
         takePollAnswer(xhr.response as WaitingForModel | null);
+        if (serverUnreachable()) {
+          previewServerAnswers();
+        }
         newsHeard();
       } catch (err) {
         // THE CHAIN OUTLIVES ITS ANSWER: the re-arm below used to be the LAST statement of this handler — any throw

@@ -55,6 +55,27 @@ export const previewsAskedAgain = ref(0);
 /** The one looker that stands, by its number (0 — none). */
 let looking = 0;
 let lookers = 0;
+/** What was asked and found no server, since one last answered. */
+const lost = new Set<string>();
+
+/** Is «nothing» for this url a LOSS, not the server's word? A cache that kept it would dress a sheet that never asked (`consoleHandPlayPrewarm`). */
+export function previewLost(url: string): boolean {
+  return lost.has(url);
+}
+
+/** Every preview that was lost is worth asking for again. */
+function askAgain(): void {
+  looking = 0;
+  lost.clear();
+  previewsAskedAgain.value++;
+}
+
+/** The page's own looks found the server again (`gameTransport.newsHeard`): the lost previews need not wait for their looker's next turn. */
+export function previewServerAnswers(): void {
+  if (lost.size > 0) {
+    askAgain();
+  }
+}
 
 /** One looker for all the previews that were lost: the first of them is asked, until anybody answers. */
 async function lookForTheServer(url: string): Promise<void> {
@@ -67,7 +88,7 @@ async function lookForTheServer(url: string): Promise<void> {
     for (let i = 0; await consoleSessionScope().sleep(PREVIEW_BACK_MS[Math.min(i, PREVIEW_BACK_MS.length - 1)]) && looking === mine; i++) {
       if ((await ask(url, undefined)).is === 'answer') {
         if (looking === mine) {
-          previewsAskedAgain.value++;
+          askAgain();
         }
         return;
       }
@@ -79,6 +100,7 @@ async function lookForTheServer(url: string): Promise<void> {
 /** THE GAME SCREEN LEAVES: nobody looks for its previews any more. */
 export function forgetLostPreviews(): void {
   looking = 0;
+  lost.clear();
 }
 sessionState('lost-previews', forgetLostPreviews, 452);
 
@@ -147,10 +169,12 @@ export async function fetchPreview<T>(url: string, init?: RequestInit): Promise<
     }
     const asked = await ask<T>(url, init);
     if (asked.is === 'answer') {
+      lost.delete(url);
       return asked.preview;
     }
   }
   if (given?.aborted !== true) {
+    lost.add(url);
     void lookForTheServer(url);
   }
   return undefined;
