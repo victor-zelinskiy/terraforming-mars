@@ -4,12 +4,15 @@ import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceId} from '@/common/Types';
 import {TileType} from '@/common/TileType';
 import {
-  abortRemotePlacements, isRemotePlacementActive, registerBoardCoveredByLook, remoteLandingOwed, remotePlacementState, stageRemotePlacements,
+  abortRemotePlacements, isRemotePlacementActive, registerBoardCoveredByLook, REMOTE_TILE_VP_OWNER, remoteLandingOwed, remotePlacementState, stageRemotePlacements,
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {clearRemoteRevealHolds, isRemoteRevealHeld} from '@/client/console/tilePlacement/remoteRevealHold';
 import {cubePhase} from '@/client/components/board/cubeDropState';
 import {registerBoardGeometryProbe, resetBoardSpaceGeometry} from '@/client/console/boardSpaceGeometry';
-import {resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {seedVpShares, vpSharesHeldBy} from '@/client/console/scoreCell/vpShareLedger';
+import {heldVictoryPoints} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {deckDrawState} from '@/client/console/deckDraw/consoleDeckDraw';
 import {waitTable} from '@/client/console/kernel/flowScope';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
@@ -129,6 +132,30 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
     expect(['71', '72'].every((id) => !isRemoteRevealHeld(id)), 'every tile shown').is.true;
     expect(['71', '72'].map((id) => cubePhase(id as SpaceId)), 'every cube set down').deep.eq(['rest', 'rest']);
     expect(remoteLandingOwed(), 'the block falls with it').is.false;
+  });
+
+  /*
+   * THE TILE WAITS FOR THE BOARD, ITS POINTS DO NOT (the pilot's game 600304, 2026-12-27: 26 points over an applied 27, fourteen seconds and
+   * on, the viewer in their hand). The landing waits behind a screen of the player's own for as long as they like, and the point it brings
+   * was held with it, up to the ledger's twenty seconds: the rail stands beside that very screen (`boardStoryStage`, law 3).
+   */
+  it('behind the player\'s own screen the points of a tile go to the rail after a glance; the tile itself waits', async () => {
+    const seat = (tiles: number) => ({id: 'p-viewer', game: {phase: 'action', gameAge: tiles}, thisPlayer: {color: 'red', terraformRating: 20, tableau: [],
+      victoryPointsBreakdown: {terraformRating: 20, milestones: 0, awards: 0, greenery: tiles, city: 0, escapeVelocity: 0, moonHabitats: 0, moonMines: 0, moonRoads: 0, planetaryTracks: 0,
+        victoryPoints: 0, total: 20 + tiles, detailsCards: [], detailsMilestones: [], detailsAwards: [], detailsPlanetaryTracks: [], negativeVP: 0}}}) as unknown as PlayerViewModel;
+    enterWorkspace('hand');
+    stageRemotePlacements([space('91')], [space('91', {tileType: TileType.GREENERY, color: 'blue'})], {gamePhase: 'action'});
+    seedVpShares(seat(0), seat(1));
+    expect(vpSharesHeldBy(REMOTE_TILE_VP_OWNER).length, 'the premise: the point is held for the tile').eq(1);
+    await motion.until(() => remotePlacementState.waitingForBoard, 'the landing waits behind the hand');
+    await motion.advance(1_000);
+    expect(heldVictoryPoints(), 'a glance keeps the story').eq(1);
+    await motion.advance(2_500);
+    expect({held: heldVictoryPoints(), tile: isRemoteRevealHeld('91'), queued: remotePlacementState.queued}).deep.eq({held: 0, tile: true, queued: 1});
+    // …and what comes for it later, under the same screen, waits no longer than that either.
+    seedVpShares(seat(1), seat(2));
+    await motion.advance(3_000);
+    expect(heldVictoryPoints()).eq(0);
   });
 
   it('the landing\'s waits are rows of ITS run, under the stage\'s — and the stage keeps no safety timer of its own', async () => {
