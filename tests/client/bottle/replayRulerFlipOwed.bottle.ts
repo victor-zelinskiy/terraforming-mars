@@ -95,8 +95,8 @@ describe('THE PLAQUES\' FLIP IS OWED FROM THE MOMENT IT IS DECIDED (#254)', func
     const view = live.view();
     const access = view?.game.parliament?.players.find((p) => p.color === view.thisPlayer?.color)?.access;
     expect(alliedPartiesOf(access), 'the premise: the walk made a party the viewer\'s by the alliance road').to.not.deep.equal([]);
-    expect(live.lines().some((line) => line.includes('ceiling ruling-change:alliance-impulse')), 'the premise: the walk reached the enactment\'s tail')
-      .to.equal(true);
+    // (That the enactment was walked is said by the plaques themselves, below. Its tail used to be the witness, by the line its wait for the impulse
+    //  ended with; it has nothing left to tell now when the blind walk stood elsewhere past a glance: `parliamentController.sittingOwesTheRail`.)
     expect(live.ready().sitting.run, 'the premise: no sitting runs any more').to.match(/^$|\/finished$/);
     stopWatch();
     flipSeen.disconnect();

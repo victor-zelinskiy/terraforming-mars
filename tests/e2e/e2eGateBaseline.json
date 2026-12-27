@@ -67,8 +67,8 @@
     {
       "guard": "page-errors",
       "spec": "console-view-delivery.spec.ts",
-      "says": ["caught by the view's apply: TypeError: Cannot read properties of null (reading 'generation')"],
-      "why": "a view that can't be applied, on purpose: the page rebuilt by its road is what the spec asserts"
+      "says": ["caught by the view's apply: TypeError: Cannot read properties of null (reading 'undoCount')"],
+      "why": "a view that can't be applied, on purpose (its game is null; the first to read it is the seat's count, seatElsewhere.ts): the page rebuilt by its road is what the spec asserts"
     },
     {
       "guard": "screen-shadow",
