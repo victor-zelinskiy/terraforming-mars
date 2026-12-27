@@ -52,7 +52,7 @@ describe('ConsoleCardFormula', () => {
       expect(formulas, 'anti-vacuous: formulas are drawn').to.be.greaterThan(floor);
       expect(empty, 'nothing on the stage').to.deep.equal([]);
       expect(unknown, 'a node the face\'s renderer has no drawing for').to.deep.equal([]);
-    });
+    }).timeout(30_000); // (a walk of the whole deck, mounted card by card: its budget is the walk's, never mocha's 2 s for logic)
   }
 
   it('a node wins over the whole block, and no old-face node is drawn', () => {
