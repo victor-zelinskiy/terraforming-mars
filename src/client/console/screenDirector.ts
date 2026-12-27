@@ -208,8 +208,8 @@ export function hostableStep(kind: TaskKind): boolean {
 }
 
 /** Why an owner is entitled: its row in the table, a frame's `serves` (the registry's default or earned at runtime), the
- *  host of the flow, the board under a task's nested placement. */
-export type ScreenOwnerBasis = 'table' | 'serves' | 'host' | 'branch';
+ *  host of the flow, a reversible page opened over the frame that is entitled, the board under a task's nested placement. */
+export type ScreenOwnerBasis = 'table' | 'serves' | 'step' | 'host' | 'branch';
 
 export function expectedScreenOwners(task: ConsoleTask): ReadonlyArray<ScreenOwner> | ScreenScope {
   const row = EXPECTED[task.kind] as (t: ConsoleTask) => ReadonlyArray<ScreenOwner> | ScreenScope;
@@ -226,6 +226,8 @@ export type ScreenShadowInput = {
   frameServes: ReadonlyArray<WorkspaceFrameKind>;
   /** The flow's HOST for a step right now (`workspaceHostForStep()`), undefined when the top frame hosts nothing. */
   host?: WorkspaceFrameKind;
+  /** The frame the top's own reversible page was opened over (`workspacePageOver`): B leads back to it. */
+  over?: WorkspaceFrameKind;
   /** A task's nested placement is answered on the BOARD (the final greenery's branch, the WGT ocean). */
   boardBranch?: boolean;
   /** A named, bounded hold the prompt legitimately waits behind ('' = none). */
@@ -276,6 +278,10 @@ export function screenShadowVerdict(i: ScreenShadowInput): ScreenShadowVerdict {
     return {kind: 'agree', owners: byServes, basis: 'serves'};
   }
   const table = [...new Set<ScreenOwner>([...row, ...i.frameServes])];
+  // A PAGE OVER THE FRAME THAT ANSWERS is a step of it (the fault census's question 65, #523: «which action to repeat», over the track that asks).
+  if (i.over !== undefined && i.present.length > 0 && table.includes(i.over) && (i.blind === undefined || i.blind === '')) {
+    return {kind: 'agree', owners: i.present, basis: 'step'};
+  }
   // A BLIND hold: the question is held behind a door nobody can see — no host stands for it (the host's stage cannot
   // show a question the gate has not let through), no hold explains it.
   if (i.blind !== undefined && i.blind !== '') {
