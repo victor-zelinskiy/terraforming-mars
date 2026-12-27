@@ -56,8 +56,9 @@ type ViewRead = {
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
  *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). `bill`: a row of the
- *  PAYMENT, whatever window it stands in — it says what the bill takes, never what is bought. */
-type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true, bill?: true, by?: string};
+ *  PAYMENT, whatever window it stands in — it says what the bill takes, never what is bought. `leaving`: its screen is on the way out (or waits for
+ *  its last tokens to be) — what it says is of the press before. */
+type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true, bill?: true, leaving?: true, by?: string};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
 type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true, by?: string};
 type TruthWindow = {
@@ -146,7 +147,8 @@ export function plantViewWitness(): void {
     // (Of the page's own surfaces: the classes of its root and its body say the mode, the profile — nobody's figure.)
     const host = el.closest('[data-motion-surface]')?.getAttribute('data-motion-surface') ||
       Array.from(el.closest('body [class*="con-"]')?.classList ?? []).find((c) => c.startsWith('con-'));
-    const by = {...(host === undefined ? {} : {by: host}), ...(el.closest('.con-payrow') === null ? {} : {bill: true as const})};
+    const by = {...(host === undefined ? {} : {by: host}), ...(el.closest('.con-payrow') === null ? {} : {bill: true as const}),
+      ...(el.closest('[data-motion-leaving], [data-leave-waits-tokens]') === null ? {} : {leaving: true as const})};
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)}), ...by} :
       {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt, ...by};
   });
@@ -187,7 +189,7 @@ export function plantViewWitness(): void {
     }
     return out.slice(0, 6).join(' · ');
   };
-  const broken = (chips: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string, pressed: string): void => {
+  const broken = (looked: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string, pressed: string): void => {
     // (The answer that ends a generation — or takes the game past its production, into the solar phase, the Parliament, the
     //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
     const phase = after.game?.phase;
@@ -208,6 +210,11 @@ export function plantViewWitness(): void {
     const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
     // (A ROW OF THE PAYMENT that takes nothing — «heat 8 → 8» — says what the bill takes, never what the thing paid for brings: a trade paid in M€
     //  as a question of its own then gave six heat, told on the stage before it.)
+    // (A RECEIPT ALREADY ANSWERED — its «now» is no more what the viewer has — is of the press before, and so is a screen on its way out: a trade
+    //  with Callisto had brought its seven energy, its tokens still held the colonies on the page, and the next press paid one on the Hydronetwork.)
+    const over = (c: ChipRead): boolean => c.leaving === true ||
+      (c.receipt === true && c.now !== undefined && c.pool.startsWith('stock/') && c.now !== w.__tmTruthPool!(before, c.pool));
+    const chips = looked.filter((c) => !over(c));
     const told = chips.filter((c) => c.step !== 0 || c.bill !== true);
     for (const pool of Array.from(new Set(told.map((c) => c.pool)))) {
       if (owed.has(pool) || (botMoved && !pool.startsWith('global/'))) {

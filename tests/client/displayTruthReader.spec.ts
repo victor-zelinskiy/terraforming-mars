@@ -326,6 +326,29 @@ describe('the display-truth reader — a figure on the screen against the server
       return run(300);
     };
 
+    it('a stage that is over promises nothing to the next press: its screen on the way out, its receipt already answered — standing, it does', async () => {
+      // (Game 600308: a trade with Callisto was answered, its tokens still flew and held the colonies on the page; the next press was a step of the
+      //  Hydronetwork, one energy paid — and «+7» was held to −1.)
+      const stage = (mark: string, now: number): void => {
+        document.body.innerHTML = `<section data-motion-surface="section" ${mark}><em data-chip-pool="stock/energy" data-chip-now="${now}" data-chip-then="${now + 7}"></em></section>`;
+      };
+      const step = (): Promise<Array<TruthLie>> => press(view({energy: 8}), view({energy: 9}));
+      const said = async (): Promise<Array<string>> => (await step()).map((lie) => `${lie.instrument} ${lie.shown} ${lie.applied}`);
+      stage('data-leave-waits-tokens="1"', 9);
+      expect(await said(), 'it waits for its tokens to leave').to.deep.equal([]);
+      stage('data-motion-leaving="1"', 9);
+      expect(await said(), 'it is leaving').to.deep.equal([]);
+      stage('data-chip-receipt=""', 2);
+      expect(await said(), 'a receipt of the press before: 2 → 9 has come').to.deep.equal([]);
+      stage('data-leave-waits-tokens="1"', 9);
+      document.body.innerHTML += '<em data-chip-pool="stock/energy" data-chip-now="9" data-chip-then="7"></em>';
+      expect(await said(), 'beside a promise of this press: only that one is read').to.deep.equal(['promise/stock/energy -2 -1']);
+      stage('data-chip-receipt=""', 9);
+      expect(await said(), 'CONTROL — a receipt of THIS press').to.deep.equal(['promise/stock/energy +7 -1']);
+      stage('', 9);
+      expect(await said(), 'CONTROL — the stage stands').to.deep.equal(['promise/stock/energy +7 -1']);
+    });
+
     it('a payment\'s row that takes nothing promises nothing; one that takes is held to what it takes', async () => {
       const row = (heat: number): void => {
         document.body.innerHTML = `<div class="con-payrow"><em class="con-payrow__stock" data-chip-pool="stock/heat" data-chip-now="8" data-chip-then="${heat}"></em></div>` +
