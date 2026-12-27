@@ -96,16 +96,27 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
     return;
   }
   const story = cls.open({units: run.specs.length, stage});
-  const cut = stage.takenDown?.();
-  if (cut !== undefined) {
+  /** The player has ended the scene these tokens belong to: what they were to pay is let go, and nothing leaves. */
+  const endedByPlayer = (): boolean => {
+    const cut = stage.takenDown?.();
+    if (cut === undefined) {
+      return false;
+    }
     run.specs.forEach((spec) => run.onArrive?.(spec));
     story.cut(cut);
     run.onLeft?.();
+    return true;
+  };
+  if (endedByPlayer()) {
     return;
   }
   // (Asked first: with no look over the rail the tokens leave in the caller's own step, as they always did.)
   if (veiled(run) || fading(run)) {
     await lookLifted(run);
+    // (Asked again: they ended it while its tokens waited for their look to close — two presses over a risen card, #535.)
+    if (endedByPlayer()) {
+      return;
+    }
   }
   const units = waveUnits(story, run.specs, subject);
   // (A DETACHED token outlives its run: the run counts it done at its pop, it lands once the surface over its row has left.)

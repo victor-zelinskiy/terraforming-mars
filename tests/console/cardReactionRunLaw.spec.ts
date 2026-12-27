@@ -76,6 +76,7 @@ const HANDED_OUT: Readonly<Record<string, {why: string, calls: ReadonlyArray<str
   'waitPlaceArrival:live': {why: 'READ — the pure wait asks whether the card\'s arrival is still live', calls: ['reactorPlaceArriving']},
   'waitPlaceArrival:over': {why: 'READ — the pure wait asks whether it is over (the run gone, nothing arriving)', calls: ['stands', 'reactorPlaceArriving']},
   'waitPlaceArrival:abandoned': {why: 'READ — the pure wait asks whether its run is gone', calls: ['stands']},
+  'reactionStage:takenDown': {why: 'READ — the waiting tokens ask whether the player SKIPPED the chain they are of (the reason its cut left on the run\'s signal)', calls: ['String', 'endsWith']},
   'riseAndPayRival:destinationOf': {why: 'READ — where a rival\'s token lands (its seat\'s plaque, else its chip)', calls: ['seatIntakeEnd', 'seatChipFallbackEnd']},
   'runStep:onLeft': {
     why: 'RELEASE — the surface\'s debt and the step\'s «launched» event, whatever became of the run (the batch and the fold wait on them)',

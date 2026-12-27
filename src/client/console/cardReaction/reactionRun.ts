@@ -49,7 +49,7 @@ export type RunBody<T> = Generator<unknown, T, unknown>;
 export type ReactionRun = {
   /** What the run is — `chain` (the standalone chain) or `flight` (a host's answer flight). */
   readonly label: string;
-  /** Aborted when the run ends — handed to a place whose emergence WAITS: it never lifts for a run that ended. */
+  /** Aborted when the run ends — handed to a place whose emergence WAITS: it never lifts for a run that ended. A CUT leaves its reason on it. */
   readonly signal: AbortSignal;
   /**
    * THE RUN'S SCOPE while it stands (`undefined` before its first play and once it ended) — handed to a module whose
@@ -117,11 +117,11 @@ export function reactionRuns(options: ReactionRunsOptions = {}): ReactionRuns {
     const controller = new AbortController();
     let scope: FlowScope | undefined;
     let over = false;
-    const finish = (): void => {
+    const finish = (reason?: string): void => {
       if (!over) {
         over = true;
         live.delete(run);
-        controller.abort();
+        controller.abort(reason);
       }
     };
     const stands = (): boolean => !over && born === generation && (scope === undefined || scope.ended === undefined);
@@ -131,7 +131,7 @@ export function reactionRuns(options: ReactionRunsOptions = {}): ReactionRuns {
         opened.detail = label;
         scope = opened;
         live.set(run, (reason) => {
-          finish();
+          finish(reason);
           opened.end({how: 'cancelled', reason});
         });
         opened.onEnd(() => {
