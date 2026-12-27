@@ -90,6 +90,7 @@ describe('the Information polish — the dossier heroes', () => {
       expect(nodes.map((n) => n.classes().includes('con-dcmp__node--now'))).deep.eq([false, true, false, false]);
       expect(w.find('[data-dossier-mission]').text()).eq('2 of 4');
       expect(w.find('.con-info__cmp-tp').text()).eq('10 TP');
+      expect(w.find('.con-dcmp__corps').text().replace(/\s+/g, ' ')).eq('2 corporations');
       expect(w.find('.con-dcmp__board').exists(), 'no board known yet — no empty frame').is.false;
     });
 
@@ -117,6 +118,7 @@ describe('the Information polish — the dossier heroes', () => {
       });
       expect(w.findAll('[data-dossier-tender]')).has.length(0);
       expect(w.find('[data-dossier-tender-tally]').text()).eq('No tenders yet');
+      expect(w.find('.con-dcmp__corps').text().replace(/\s+/g, ' '), 'the word agrees with its number').eq('1 corporation');
     });
   });
 });

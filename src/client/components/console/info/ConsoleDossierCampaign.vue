@@ -34,7 +34,7 @@
         </div>
         <span class="con-info__note con-info__note--tp con-dcmp__tpnote">{{ $t(tpNote) }}</span>
       </template>
-      <span class="con-dcmp__corps"><b>{{ corpCount }}</b> {{ $t('Corporations') }}</span>
+      <span class="con-dcmp__corps"><b>{{ corpCount }}</b> {{ corpsWord }}</span>
     </div>
   </div>
 </template>
@@ -75,6 +75,9 @@ const props = defineProps({
   /** The «Тендеры» mode: the viewed seat's holdings — present (even empty) only on a tenders campaign. */
   tenders: {type: Array as PropType<ReadonlyArray<TenderHoldingView> | undefined>, default: undefined},
 });
+/** The word beside the count agrees with it: «1 корпорация», «2 корпорации» — the number itself stands in the zone's own figure. */
+const corpsWord = computed((): string =>
+  translateTextWithParams('${0} {corporation|corporations}', [props.corpCount]).replace(props.corpCount, '').trim());
 
 /** The ledger's count of the holdings («3 тендера») — the TP's register in the tenders mode. */
 const tenderTally = computed((): string => {
