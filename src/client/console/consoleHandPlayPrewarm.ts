@@ -34,7 +34,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {paths} from '@/common/app/paths';
 import {apiUrl} from '@/client/utils/runtimeConfig';
 import {fetchPreview} from '@/client/utils/previewFetch';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {activePlayPickLaw} from '@/client/console/consolePlayPick';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 
@@ -56,7 +56,7 @@ let armedName = '';
  *  stamp (`gameStateVersion`), not a private recipe: this cache and the action
  *  preview store must go stale on exactly the same events. */
 export function handPlayVersionOf(view: Pick<PlayerViewModel, 'id' | 'game'>): string {
-  return gameStateVersion(view);
+  return previewStateVersion(view);
 }
 
 /** The ONE preview URL builder — the composer and the prewarm share it, so

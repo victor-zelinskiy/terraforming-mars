@@ -1,5 +1,7 @@
 import {expect} from 'chai';
-import {fetchPreview} from '@/client/utils/previewFetch';
+import {fetchPreview, forgetLostPreviews, PREVIEW_AGAIN_MS, PREVIEW_BACK_MS, previewsAskedAgain} from '@/client/utils/previewFetch';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /**
  * THE ONE READ-ONLY PREVIEW FETCH — the client half of the preview family's
@@ -89,5 +91,48 @@ describe('fetchPreview', () => {
   it('degrades where there is no fetch at all (JSDOM / a headless host)', async () => {
     (globalThis as {fetch: unknown}).fetch = undefined;
     expect(await fetchPreview('/api/action-preview')).is.undefined;
+  });
+
+  it('lost with the network: when a server answers again, the version every preview is kept under moves — once, whoever answers, whatever it says', async () => {
+    forgetLostPreviews(); // (…the lookers of the tests before it, on the real clock)
+    const clock = createManualClock();
+    const previous = setFlowClock(clock);
+    const pass = async (ms: number): Promise<void> => {
+      for (let left = ms; left > 0; left -= 100) {
+        clock.advance(100);
+        for (let i = 0; i < 12; i++) {
+          await Promise.resolve();
+        }
+      }
+    };
+    try {
+      const view = {id: 'p-1', game: {gameAge: 7, undoCount: 0}};
+      const before = {again: previewsAskedAgain.value, version: previewStateVersion(view)};
+      let asked = 0;
+      let network = false;
+      (globalThis as {fetch: unknown}).fetch = () => {
+        asked++;
+        return network ? Promise.resolve(answer(204, undefined)) : Promise.reject(new TypeError('Failed to fetch'));
+      };
+      let told = 0;
+      void fetchPreview('/api/play-preview?card=1').then(() => told++);
+      void fetchPreview('/api/play-preview?card=2').then(() => told++);
+      await pass(PREVIEW_AGAIN_MS.reduce((sum, ms) => sum + ms, 0) + 300);
+      expect(told, 'nobody is kept waiting for it').eq(2);
+      expect(previewStateVersion(view)).eq(before.version);
+      const lost = asked;
+      await pass(PREVIEW_BACK_MS[0] + 200);
+      expect(asked - lost, 'one looker for them all').eq(1);
+      expect(previewsAskedAgain.value, 'still nobody').eq(before.again);
+      network = true;
+      await pass(PREVIEW_BACK_MS[1] + 200);
+      expect(previewsAskedAgain.value).eq(before.again + 1);
+      expect(previewStateVersion(view), 'the same state, another asking').not.eq(before.version);
+      const answered = asked;
+      await pass(60_000);
+      expect({asked, again: previewsAskedAgain.value}, 'and it looks no more').deep.eq({asked: answered, again: before.again + 1});
+    } finally {
+      setFlowClock(previous);
+    }
   });
 });

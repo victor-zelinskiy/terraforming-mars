@@ -1494,7 +1494,7 @@ import {NextStepRow, noteRow, placementRow} from '@/client/console/consolePlacem
 import {delegateGrantFollowUpRow, nextRowText} from '@/client/console/consolePlayCardComposer';
 import {consoleTranslate} from '@/client/console/consoleTranslate';
 import {tileIconStyle} from '@/client/console/consoleTileIcon';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {
   armPlayedHero, isPlayedHeroActive, playedHeroHolding, playedHeroOwns, playedHeroState,
 } from '@/client/console/played/consolePlayedHero';
@@ -5101,7 +5101,7 @@ const deliveryHoldSignature = computed((): string => {
  * alone outlives the state it was priced against.
  */
 const startPreviewVersion = computed((): string => {
-  return gameStateVersion(props.playerView);
+  return previewStateVersion(props.playerView);
 });
 /**
  * THE CARDS WHOSE PLAY PREVIEW THE PRESS RIDES ON — ONE list, read by the prefetch and by its key. Its core is DERIVED

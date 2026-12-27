@@ -39,7 +39,7 @@ import {apiUrl} from '@/client/utils/runtimeConfig';
 import {fetchPreview} from '@/client/utils/previewFetch';
 import {buildActionEntries} from '@/client/components/actions/actionModel';
 import {findPerformActionCard} from '@/client/console/turnIntents';
-import {gameStateVersion} from '@/client/console/gameStateVersion';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {isResolutionActionSource, partyTileKey, resolutionTileKey} from '@/client/console/consoleCardActions';
 import {parliamentActionSources} from '@/client/console/parliament/parliamentActionSources';
 import {sessionState} from '@/client/console/session/consoleSession';
@@ -197,7 +197,7 @@ export function actionPreviewFingerprint(playerView: PlayerViewModel): string {
   // landing stage), and the ordinary track advance changes NONE of the terms
   // above.
   const delta = p.deltaProject?.position ?? '';
-  return `${gameStateVersion(playerView)}#${cards}#${available}#${stock}#${prod}#dp${delta}`;
+  return `${previewStateVersion(playerView)}#${cards}#${available}#${stock}#${prod}#dp${delta}`;
 }
 
 /**
