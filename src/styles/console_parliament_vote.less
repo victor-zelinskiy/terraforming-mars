@@ -30,7 +30,7 @@
         display: inline-flex;
         align-items: center;
         gap: .25rem;
-        font-size: .66rem;
+        .con-small(.66rem);
         letter-spacing: .05em;
         text-transform: uppercase;
         white-space: nowrap;
@@ -120,7 +120,7 @@
     &__info-emblem { width: 1.5rem; height: 1.5rem; object-fit: contain; flex-shrink: 0; }
     &__info-name { font-size: 1rem; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; color: #f6f3ec; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
     /* The two KICKERS the panel has — tracked caps, quiet; the number is the loud voice. */
-    &__info-kicker { font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
+    &__info-kicker { .con-small(.58rem); letter-spacing: .12em; text-transform: uppercase; opacity: .7; white-space: nowrap; }
     /* THE READING — the main block: the card's graphic as the formula, the ONE
        number beside it (its suffix inside the same plate), the party's answer
        after it. A card that scales nothing keeps the frame with the graphic. */
@@ -226,7 +226,7 @@
     &__info-support-tail {
         height: .8rem;
         max-width: 100%;
-        font-size: .6rem;
+        .con-small(.6rem);
         line-height: .8rem;
         letter-spacing: .06em;
         font-weight: 700;
@@ -245,10 +245,10 @@
         display: flex; align-items: center; gap: .3rem; min-width: 0; min-height: 1rem;
         padding-top: .14rem;
         border-top: .05rem dashed rgba(255, 255, 255, 0.16);
-        font-size: .78rem; line-height: 1.1; color: fade(@con-text, 86%);
+        .con-small(.78rem); line-height: 1.1; color: fade(@con-text, 86%);
     }
     &__info-receipt-key { letter-spacing: .04em; }
-    &__info-party-when { font-size: .5rem; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-parl-gold, 88%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    &__info-party-when { .con-small(.5rem); letter-spacing: .12em; text-transform: uppercase; color: fade(@con-parl-gold, 88%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     /* THE LAW'S OWN COLUMN (Water Export): two quiet rows beside the seat's reading — what the card does to
        the TABLE (no recipient: outside «для вас» by construction) and what it does WHILE ENACTED. The same
        quiet register as the party box (a neutral plate, the gold hairline), one fixed width so the reading
@@ -272,8 +272,8 @@
     &__info-law-kicker { color: fade(@con-parl-gold, 88%); opacity: 1; }
     &__info-law-line { display: flex; align-items: center; gap: .3rem; min-width: 0; }
     &__info-law-icon { flex-shrink: 0; width: 1.05rem; height: 1.05rem; }
-    &__info-law-text { font-family: @con-font-read; font-size: .74rem; line-height: 1.2; letter-spacing: .01em; color: fade(@con-text, 94%); min-width: 0; }
-    &__info-law-note { font-family: @con-font-read; font-size: .62rem; line-height: 1.2; color: fade(@con-text, 66%); min-width: 0; }
+    &__info-law-text { font-family: @con-font-read; .con-small(.74rem); line-height: 1.2; letter-spacing: .01em; color: fade(@con-text, 94%); min-width: 0; }
+    &__info-law-note { font-family: @con-font-read; .con-small(.62rem); line-height: 1.2; color: fade(@con-text, 66%); min-width: 0; }
     &__info-mech {
         .con-parl-mech-vars();
         zoom: var(--con-parl-info-mech-zoom);
@@ -317,13 +317,13 @@
        own line beside the seat's reading, in the same quiet register as a caption. */
     &__info-tracks {
         display: inline-flex; align-items: center; gap: .3rem; max-width: 100%; min-width: 0;
-        font-family: @con-font-read; font-size: .74rem; letter-spacing: .02em; opacity: .9; white-space: nowrap;
+        font-family: @con-font-read; .con-small(.74rem); letter-spacing: .02em; opacity: .9; white-space: nowrap;
     }
     /* THE CARDS IT WOULD FEED (RX40): one wrapping run — each holder its kind, its name quiet, «2 → 3» the voice; the
        points at the tail in the score cell's gold. */
     &__info-holders {
         display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; max-width: 100%; min-width: 0;
-        font-family: @con-font-read; font-size: .74rem; letter-spacing: .02em;
+        font-family: @con-font-read; .con-small(.74rem); letter-spacing: .02em;
     }
     &__info-holder { display: inline-flex; align-items: center; gap: .22rem; white-space: nowrap; }
     &__info-holder-unit { display: inline-block; width: .95rem; height: .95rem; flex-shrink: 0; background-size: contain; background-repeat: no-repeat; background-position: center; }
@@ -334,7 +334,7 @@
        run grouped — each KIND an unbreakable unit (its icon, its cards quiet); a wrap starts on a kind's icon. */
     &__info-kinds {
         display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem .8rem; max-width: 100%; min-width: 0;
-        font-family: @con-font-read; font-size: .74rem; letter-spacing: .02em;
+        font-family: @con-font-read; .con-small(.74rem); letter-spacing: .02em;
     }
     &__info-kind { display: inline-flex; align-items: center; gap: .26rem; white-space: nowrap; }
     &__info-kinds-total { color: #e9f6ff; font-weight: 700; white-space: nowrap; }
@@ -407,7 +407,7 @@
         &--dim { opacity: .62; }
     }
     /* The key may take TWO lines beside a wide value (TV: «1 из 2 → эффект ваш») — never an ellipsis on a decision fact. */
-    &__fact-key { font-size: .58rem; letter-spacing: .1em; text-transform: uppercase; opacity: .78; white-space: normal; overflow: hidden; line-height: 1.2; }
+    &__fact-key { .con-small(.58rem); letter-spacing: .1em; text-transform: uppercase; opacity: .78; white-space: normal; overflow: hidden; line-height: 1.2; }
     &__fact-val { display: inline-flex; align-items: center; gap: .3rem; font-size: .8rem; line-height: 1.05; white-space: nowrap; b { font-size: .96rem; line-height: 1.1; font-variant-numeric: tabular-nums; } }
     &__fact-arrow { opacity: .55; }
     &__fact-after { color: @con-cyan; border-bottom: .08rem dashed fade(@con-cyan, 55%); }
@@ -460,7 +460,7 @@
     }
     &__fact-obj { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; }
     /* The party effect crossed: its word on its own line under the places. */
-    &__fact-yours { border-bottom: none; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    &__fact-yours { border-bottom: none; .con-small(.7rem); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
     /* An empty SOCKET — nobody holds the lead (the plaques' own empty place, by form: a hollow ring). */
     &__fact-socket { display: inline-block; flex-shrink: 0; width: 1.05rem; height: 1.05rem; border-radius: 50%; box-shadow: inset 0 0 0 .07rem rgba(255, 255, 255, 0.36); background: rgba(0, 0, 0, 0.25); }
     /* THE CROWN — the card's own «★ ПОБЕЖДАЕТ» mark; «does not lead» is its hollow ring (form, never a dimmed star). */
@@ -707,17 +707,17 @@ html.con-profile-handheld .con-parl__info-own--yields {
         opacity: .72;
         transition: opacity calc(140ms * var(--motion-scale, 1)) @con-ease-standard;
     }
-    &__you { font-size: .48rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: fade(@con-cyan, 92%); }
+    &__you { .con-small(.48rem); letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: fade(@con-cyan, 92%); }
     /* The viewer's word keeps the «mine» cyan on every tab, raised or not. */
     /* A seat this card pays nothing at all: a dash, never a bare cube (which reads as «unknown»). */
-    &__none { font-size: .72rem; color: fade(@con-text, 45%); }
+    &__none { .con-small(.72rem); color: fade(@con-text, 45%); }
     &__part {
         display: inline-flex;
         align-items: center;
         gap: .08rem;
         /* The tones are the readings' own, word for word: mint arrives, amber leaves, a STRUCK
            amber is computed-and-forfeited, gold is the winner's alone, a real zero is quiet. */
-        b { font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums; color: fade(@con-text, 92%); }
+        b { .con-small(.76rem); font-weight: 700; font-variant-numeric: tabular-nums; color: fade(@con-text, 92%); }
         &--gain b { color: fade(@con-parl-mint, 96%); }
         &--loss b { color: fade(@con-amber, 96%); }
         &--lost b { color: fade(@con-amber, 94%); text-decoration: line-through; text-decoration-thickness: .07rem; }
@@ -859,7 +859,7 @@ html .con-parl__info-seats .con-vledger {
     gap: .25rem .35rem;
     padding: .16rem .22rem;
     .con-vledger__chip { gap: .26rem; padding: .14rem .5rem .16rem .36rem; }
-    .con-vledger__you { font-size: .56rem; }
+    .con-vledger__you { .con-small(.56rem); }
     .con-vledger__part b { font-size: .95rem; }
     .con-vledger__part .con-iyield__unit, .con-vledger__tile, .con-vledger__career { width: .95rem; height: .95rem; }
 }
@@ -911,11 +911,11 @@ html.con-profile-handheld .con-parl .con-parl__info-foot > .con-parl__cta { min-
     max-width: 100%;
     text-align: center;
     &__kicker {
-        font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 72%);
+        .con-small(.58rem); letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 72%);
         padding-top: .3rem; border-top: .05rem solid rgba(255, 255, 255, 0.12); align-self: stretch;
     }
     &__row { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 0; max-width: 100%; }
-    &__label { font-size: .5rem; letter-spacing: .14em; text-transform: uppercase; color: fade(@con-text, 60%); }
+    &__label { .con-small(.5rem); letter-spacing: .14em; text-transform: uppercase; color: fade(@con-text, 60%); }
     &__line { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .26rem .4rem; min-width: 0; max-width: 100%; }
     &__num { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; color: @con-text; line-height: 1; }
     &__from { font-size: .9rem; font-weight: 600; color: fade(@con-text, 72%); font-variant-numeric: tabular-nums; }
@@ -924,19 +924,19 @@ html.con-profile-handheld .con-parl .con-parl__info-foot > .con-parl__cta { min-
     &__tag { --pvpcard-size: 1.05rem; }
     &__arrow, &__slash { color: fade(@con-text, 46%); font-weight: 700; }
     &__gain { display: inline-flex; align-items: center; gap: .14rem; }
-    &__words { font-family: @con-font-read; font-size: .72rem; color: fade(@con-text, 74%); white-space: nowrap; }
+    &__words { font-family: @con-font-read; .con-small(.72rem); color: fade(@con-text, 74%); white-space: nowrap; }
     &__uses {
-        font-size: .62rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: fade(@con-text, 70%);
+        .con-small(.62rem); font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: fade(@con-text, 70%);
         white-space: nowrap;
         &--lead { font-size: .9rem; color: @con-text; letter-spacing: .06em; }
     }
     /* The law's rule where no number says what it does — the reading's own font, the panel's calm ink, whole (never clamped). */
-    &__rule { font-family: @con-font-read; font-size: .74rem; line-height: 1.3; color: fade(@con-text, 84%); max-width: 30rem; }
+    &__rule { font-family: @con-font-read; .con-small(.74rem); line-height: 1.3; color: fade(@con-text, 84%); max-width: 30rem; }
     &__suffix { display: inline-flex; align-items: center; gap: .2rem; white-space: nowrap; }
-    &__suffix-num { font-size: .74rem; font-weight: 800; color: fade(@con-parl-gold, 92%); font-variant-numeric: tabular-nums; }
+    &__suffix-num { .con-small(.74rem); font-weight: 800; color: fade(@con-parl-gold, 92%); font-variant-numeric: tabular-nums; }
     &__suffix-unit { display: inline-block; width: .78rem; height: .78rem; background-size: contain; background-repeat: no-repeat; background-position: center; }
     &__suffix-tag { --pvpcard-size: .78rem; }
-    &__suffix-words { font-size: .5rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: fade(@con-text, 64%); }
+    &__suffix-words { .con-small(.5rem); font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: fade(@con-text, 64%); }
     /* THE PLATE'S WHOLE VOICE — a law that pays nothing at the enactment: the number at the reading's own size. */
     &--hero {
         gap: .45rem;
@@ -981,13 +981,13 @@ html.con-profile-handheld .con-lawst {
         (hosted on 720 the two rungs above left 14 px of the standing under the edge, the E2E of 2026-12-09). */
 .con-parl__info-own:is([data-own-fit="1"], [data-own-fit="2"], [data-own-fit="3"]) .con-lawst {
     gap: .1rem;
-    .con-lawst__kicker { font-size: .42rem; padding-top: .15rem; }
-    .con-lawst__num { font-size: .78rem; }
-    .con-lawst__from { font-size: .7rem; }
+    .con-lawst__kicker { .con-small(.42rem); padding-top: .15rem; }
+    .con-lawst__num { .con-small(.78rem); }
+    .con-lawst__from { .con-small(.7rem); }
     .con-lawst__unit { width: .8rem; height: .8rem; }
     .con-lawst__tag { --pvpcard-size: .8rem; }
-    .con-lawst__words { font-size: .54rem; }
-    .con-lawst__uses { font-size: .46rem; }
+    .con-lawst__words { .con-small(.54rem); }
+    .con-lawst__uses { .con-small(.46rem); }
 }
 .con-parl__info-own:is([data-own-fit="2"], [data-own-fit="3"]) {
     gap: .08rem;

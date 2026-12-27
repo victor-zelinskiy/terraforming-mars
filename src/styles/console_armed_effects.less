@@ -117,7 +117,7 @@
     &--chip &__spark { font-size: .78rem; }
     &__kicker {
         .con-whole-or-none(1.9rem);
-        font-size: .64rem;
+        .con-small(.64rem);
         font-weight: 800;
         letter-spacing: .1rem;
         text-transform: uppercase;
@@ -153,21 +153,21 @@
         flex: 0 0 auto;
         padding: .08rem .42rem;
         border-radius: .45rem;
-        font-size: .78rem;
+        .con-small(.78rem);
         font-weight: 800;
         font-variant-numeric: tabular-nums;
         color: #062b20;
         background: linear-gradient(180deg, #c3f9e8 0%, #74dbba 100%);
         box-shadow: inset 0 .05rem 0 rgba(255, 255, 255, 0.6);
     }
-    &--chip &__badge { font-size: .7rem; padding: .04rem .34rem; }
+    &--chip &__badge { .con-small(.7rem); padding: .04rem .34rem; }
     /* the WAIVER's glyph: the printed plate, struck by the scan's red diagonal (the cassette's own stroke) */
     &__struck {
         position: relative;
         flex: 0 0 auto;
         padding: .06rem .4rem;
         border-radius: .25rem;
-        font-size: .6rem;
+        .con-small(.6rem);
         font-weight: 800;
         letter-spacing: .05rem;
         text-transform: uppercase;
@@ -187,7 +187,7 @@
                 #e5322a calc(50% - .07rem) calc(50% + .07rem),
                 rgba(64, 6, 3, 0.6) calc(50% + .07rem) calc(50% + .11rem), transparent calc(50% + .11rem));
         }
-        &--chip { font-size: .56rem; padding: .03rem .3rem; }
+        &--chip { .con-small(.56rem); padding: .03rem .3rem; }
     }
     /* the PARTY waiver's glyph (TR70): the printed party plate, struck — sized to the badge's line in rem (the glyph
        takes `--pprq-size` as its plate HEIGHT; the strip, the chip and the flight token each set their own) */
@@ -230,8 +230,8 @@
 
     &__head { display: grid; grid-template-columns: auto 1fr; column-gap: .4rem; row-gap: .1rem; align-items: baseline; flex: 0 1 24rem; min-width: 0; }
     &__spark { color: lighten(@con-mint, 8%); font-size: .9rem; }
-    &__kicker { font-size: .66rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: lighten(@con-mint, 10%); }
-    &__sub { grid-column: 1 / -1; font-size: .68rem; line-height: 1.3; opacity: .62; }
+    &__kicker { .con-small(.66rem); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; color: lighten(@con-mint, 10%); }
+    &__sub { grid-column: 1 / -1; .con-small(.68rem); line-height: 1.3; opacity: .62; }
     &__row { display: flex; flex-wrap: wrap; gap: .7rem; flex: 1 1 auto; min-width: 0; }
     &__item {
         display: flex;
@@ -252,7 +252,7 @@
     &__why { display: flex; flex-direction: column; gap: .2rem; min-width: 0; max-width: 26rem; }
     &__name { font-size: .9rem; font-weight: 750; color: #f2fbff; }
     &__formula { display: inline-flex; align-items: center; gap: .45rem; font-size: .8rem; color: fade(@con-text, 88%); }
-    &__expiry { font-size: .66rem; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
+    &__expiry { .con-small(.66rem); letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
 }
 html.con-profile-tv .con-armsec {
     &__kicker, &__sub, &__expiry { font-size: .8rem; }
@@ -415,7 +415,7 @@ html.con-profile-tv .con-armsec {
 }
 .con-composer__reqrow-kicker {
     flex: none;
-    font-size: .62rem;
+    .con-small(.62rem);
     font-weight: 800;
     letter-spacing: .12em;
     text-transform: uppercase;
@@ -490,7 +490,7 @@ html.con-profile-tv .con-armsec {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    font-size: .62rem;
+    .con-small(.62rem);
     font-weight: 800;
     line-height: 1.15rem;
     letter-spacing: .02rem;

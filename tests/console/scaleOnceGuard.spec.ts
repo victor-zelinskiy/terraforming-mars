@@ -72,7 +72,7 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
     const inRem = fs.readdirSync(STYLES).filter((f) => f.endsWith('.less')).flatMap((f) => {
       const sheet = fs.readFileSync(path.join(STYLES, f), 'utf8').replace(/\r\n/g, '\n').replace(/\/\*[\s\S]*?\*\//g, '');
       return [...sheet.matchAll(/([^{};]*\.benefit-glyph__(?:or|num|card-cycle-arrow)\b[^{};]*)\{([^{}]*)\}/g)]
-        .filter(([, , body]) => /font-size:\s*(?:[\d.]+rem|var\()/.test(body)).map(([, selector]) => `${f}: ${selector.trim().replace(/\s+/g, ' ')}`);
+        .filter(([, , body]) => /font-size:\s*(?:[\d.]+rem|var\()|\.con-small\(/.test(body)).map(([, selector]) => `${f}: ${selector.trim().replace(/\s+/g, ' ')}`);
     });
     expect(inRem, 'px of the glyph itself, once scaled by its host').to.deep.equal([]);
   });
@@ -108,6 +108,11 @@ describe('a word is scaled once: no rem inside a slot zoomed by the UI scale', f
 
   describe('CONTROL — the tool tells the class apart on planted sheets', () => {
     const SLOT = '.slot{zoom:var(--con-ui-scale, 1)}';
+
+    it('small print that never goes under the couch\'s floor (`.con-small()`) is sized in rem all the same', () => {
+      expect(planted('least', `${SLOT}.word{font-size:max(.7rem, var(--con-t-least, 0rem))}`, '<div class="slot"><span class="word">{{ x }}</span></div>'))
+        .to.deep.equal(['slot ⊃ word (rem)']);
+    });
 
     it('a word sized in rem inside a zoomed slot — and the same word sized by a token of the type scale', () => {
       expect(planted('rem', `${SLOT}.word{font-size:.7rem}`, '<div class="slot"><span class="word">{{ x }}</span></div>'))

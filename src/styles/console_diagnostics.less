@@ -63,7 +63,7 @@
     border-radius: .3rem;
     background: fade(@con-cyan, 16%);
     font-family: @con-font;
-    font-size: .65rem;
+    .con-small(.65rem);
     font-weight: 700;
     line-height: 1.1rem;
     text-align: center;
@@ -86,7 +86,7 @@
 .con-diag__hidden {
     flex: 0 0 auto;
     padding: .5rem .9rem .2rem;
-    font-size: .76rem;
+    .con-small(.76rem);
     color: @con-text-dim;
     text-align: center;
 }
@@ -176,13 +176,13 @@
     flex: 0 0 auto;
     width: 4.6rem;
     font-family: @con-font-mono;
-    font-size: .7rem;
+    .con-small(.7rem);
     color: fade(@con-text-dim, 85%);
 }
 .con-diag__row-kind {
     flex: 0 0 auto;
     width: 7.2rem;
-    font-size: .62rem;
+    .con-small(.62rem);
     font-weight: 700;
     letter-spacing: .12rem;
     text-transform: uppercase;
@@ -213,7 +213,7 @@
 .con-diag__row-count {
     flex: 0 0 auto;
     font-family: @con-font-mono;
-    font-size: .72rem;
+    .con-small(.72rem);
     color: @con-text-dim;
 }
 /* Whether the developer has it: a filled dot (sent), a ring (waiting for the network), nothing (never offered). */
@@ -322,7 +322,7 @@
         gap: 1rem;
     }
     &__kind {
-        font-size: .65rem;
+        .con-small(.65rem);
         font-weight: 700;
         letter-spacing: .16rem;
         text-transform: uppercase;
@@ -335,7 +335,7 @@
     &__head--expected &__kind,
     &__head--trace &__kind { color: @diag-other; }
     &__meta {
-        font-size: .7rem;
+        .con-small(.7rem);
         color: @con-text-dim;
         white-space: nowrap;
     }
@@ -350,7 +350,7 @@
         display: flex;
         gap: 1.2rem;
         min-height: 1rem;
-        font-size: .75rem;
+        .con-small(.75rem);
     }
 
     &__scroll {
@@ -371,7 +371,7 @@
     }
     &__label {
         margin-bottom: .15rem;
-        font-size: .6rem;
+        .con-small(.6rem);
         letter-spacing: .16rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 72%);
@@ -397,7 +397,7 @@
         border-radius: .3rem;
         background: rgba(12, 20, 30, 0.6);
         font-family: @con-font-mono;
-        font-size: .78rem;
+        .con-small(.78rem);
         line-height: 1.35;
 
         /* A library's frame steps back by weight and tone — it stays readable. */
@@ -439,7 +439,7 @@
     }
     &__fact-key {
         flex: 0 0 11rem;
-        font-size: .76rem;
+        .con-small(.76rem);
         color: @con-text-dim;
     }
     &__fact-val {
@@ -451,7 +451,7 @@
 
         &--mono {
             font-family: @con-font-mono;
-            font-size: .76rem;
+            .con-small(.76rem);
             font-weight: 400;
         }
     }
@@ -463,7 +463,7 @@
         background: rgba(5, 9, 15, 0.82);
         box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 12%);
         font-family: @con-font-mono;
-        font-size: .76rem;
+        .con-small(.76rem);
         line-height: 1.5;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
@@ -485,7 +485,7 @@
     }
     &__lead {
         flex: 0 0 auto;
-        font-size: .65rem;
+        .con-small(.65rem);
         letter-spacing: .16rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 78%);
@@ -544,13 +544,13 @@
     }
     &__attach--off &__attach-label { font-weight: 400; color: @con-text-dim; }
     &__attach-note {
-        font-size: .68rem;
+        .con-small(.68rem);
         color: fade(@con-text-dim, 85%);
     }
     &__privacy {
         margin-top: auto;
         font-family: @con-font-read;
-        font-size: .74rem;
+        .con-small(.74rem);
         line-height: 1.4;
         color: @con-text-dim;
     }
@@ -585,7 +585,7 @@
     /* The refusal's line is ALWAYS reserved — a reason appears into a place that was waiting for it. */
     &__refusal {
         min-height: 1rem;
-        font-size: .72rem;
+        .con-small(.72rem);
         color: fade(@con-amber, 95%);
     }
     &__commit {
@@ -629,7 +629,7 @@
 
     &__kicker {
         min-height: 1rem;
-        font-size: .7rem;
+        .con-small(.7rem);
         letter-spacing: .18rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 80%);
@@ -721,7 +721,7 @@
         margin-top: .3rem;
     }
     &__where-key {
-        font-size: .6rem;
+        .con-small(.6rem);
         letter-spacing: .14rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 70%);
@@ -729,12 +729,12 @@
     &__folder {
         max-width: 46rem;
         font-family: @con-font-mono;
-        font-size: .74rem;
+        .con-small(.74rem);
         overflow-wrap: anywhere;
         color: fade(@con-text, 88%);
     }
     &__size {
-        font-size: .68rem;
+        .con-small(.68rem);
         color: fade(@con-text-dim, 85%);
     }
     &__contact {
@@ -797,7 +797,7 @@
         font-weight: 700;
     }
     &__what {
-        font-size: .72rem;
+        .con-small(.72rem);
         color: @con-text-dim;
     }
     &__result {
@@ -819,7 +819,7 @@
     &__reason {
         min-height: .9rem;
         font-family: @con-font-mono;
-        font-size: .66rem;
+        .con-small(.66rem);
         overflow-wrap: anywhere;
         color: fade(@con-text-dim, 85%);
     }
@@ -943,7 +943,7 @@
     }
     &__kind {
         flex: 0 0 auto;
-        font-size: .62rem;
+        .con-small(.62rem);
         font-weight: 700;
         letter-spacing: .14rem;
         text-transform: uppercase;
@@ -953,7 +953,7 @@
     &__outcome {
         flex: 1 1 auto;
         min-width: 0;
-        font-size: .66rem;
+        .con-small(.66rem);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -967,7 +967,7 @@
     }
     &__raw {
         font-family: @con-font-mono;
-        font-size: .6rem;
+        .con-small(.6rem);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -984,7 +984,7 @@
         &--errors { color: fade(@diag-error, 96%); }
         &--stalls { color: fade(@diag-stall, 96%); }
     }
-    &__tally-mark { font-size: .75rem; }
+    &__tally-mark { .con-small(.75rem); }
 
     &__hold {
         flex: 0 0 auto;
@@ -992,7 +992,7 @@
         align-items: center;
         gap: .35rem;
         margin-left: auto;
-        font-size: .6rem;
+        .con-small(.6rem);
         color: @con-text-dim;
         white-space: nowrap;
     }

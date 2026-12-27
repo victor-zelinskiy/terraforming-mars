@@ -60,7 +60,7 @@
     background: linear-gradient(180deg, rgba(90, 68, 34, 0.96), rgba(58, 43, 22, 0.96));
     box-shadow: inset 0 0 0 0.05rem rgba(232, 196, 130, 0.6);
     color: #ecd39a;
-    font-size: 0.62rem;
+    .con-small(0.62rem);
     font-weight: 700;
     letter-spacing: 0.14rem;
     text-transform: uppercase;
@@ -90,7 +90,7 @@
     z-index: 1;
   }
   &__board-name {
-    font-size: 0.78rem;
+    .con-small(0.78rem);
     font-weight: 700;
     letter-spacing: 0.05rem;
     color: #dfe9f5;
@@ -100,7 +100,7 @@
     text-overflow: ellipsis;
   }
   &__state {
-    font-size: 0.6rem;
+    .con-small(0.6rem);
     letter-spacing: 0.11rem;
     text-transform: uppercase;
     text-align: center;
@@ -120,7 +120,7 @@
     display: flex;
     align-items: center;
     gap: 0.3rem;
-    font-size: 0.66rem;
+    .con-small(0.66rem);
     color: #c2cfdd;
   }
   &__result-place { min-width: 0.7rem; color: #8fa1b5; font-weight: 700; }
@@ -137,7 +137,7 @@
   }
   &__result-row > &__result-tender { grid-row: 2; grid-column: 3 / -1; justify-self: start; min-width: 0; max-width: 100%; }
   &__result-score { margin-left: 0.2rem; font-weight: 700; color: #dfe9f5; white-space: nowrap; }
-  &__gens { padding-top: 0.15rem; font-size: 0.6rem; color: #7e8fa3; text-align: center; }
+  &__gens { padding-top: 0.15rem; .con-small(0.6rem); color: #7e8fa3; text-align: center; }
 }
 
 /* mission results (the shared dossier body) */
@@ -170,27 +170,27 @@
   &__cube { width: 0.7rem; height: 0.7rem; border-radius: 0.14rem; box-shadow: inset 0 0 0 0.04rem rgba(0, 0, 0, 0.45); flex: 0 0 auto; }
   &__cube--sm { width: 0.55rem; height: 0.55rem; }
   &__name { font-size: 0.82rem; font-weight: 700; color: #e6eef8; white-space: nowrap; }
-  &__tied { margin-left: 0.3rem; font-size: 0.6rem; color: #9db0c4; text-transform: uppercase; letter-spacing: 0.08rem; }
+  &__tied { margin-left: 0.3rem; .con-small(0.6rem); color: #9db0c4; text-transform: uppercase; letter-spacing: 0.08rem; }
   &__corps { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: 0.4rem; min-width: 0; }
   &__corp {
     padding: 0.06rem 0.4rem;
     border-radius: 0.75rem;
     background: rgba(28, 40, 56, 0.8);
     box-shadow: inset 0 0 0 0.04rem rgba(150, 180, 215, 0.2);
-    font-size: 0.62rem;
+    .con-small(0.62rem);
     color: #b9c8d9;
     white-space: nowrap;
   }
   /* The bot's portfolio on its row: a holding wears a dashed kant (form, never a halo), its dividend the score's gold ink. */
   &__title-slot { display: flex; align-items: center; gap: 0.25rem; margin-left: auto; }
   &__title { width: 1.5rem; height: 1.5rem; object-fit: contain; }
-  &__tp { font-size: 0.66rem; font-weight: 700; color: #ecd39a; white-space: nowrap; }
+  &__tp { .con-small(0.66rem); font-weight: 700; color: #ecd39a; white-space: nowrap; }
   &__score { min-width: 3.4rem; text-align: right; font-size: 0.9rem; font-weight: 800; color: #dfe9f5; }
-  &__gens { font-size: 0.66rem; color: #8fa1b5; }
+  &__gens { .con-small(0.66rem); color: #8fa1b5; }
 
   &__legacy-head {
     margin-top: 0.15rem;
-    font-size: 0.68rem;
+    .con-small(0.68rem);
     font-weight: 700;
     letter-spacing: 0.12rem;
     text-transform: uppercase;
@@ -205,8 +205,8 @@
     background: rgba(14, 22, 33, 0.6);
     box-shadow: inset 0 0 0 0.05rem rgba(150, 180, 215, 0.14);
   }
-  &__legacy-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; font-size: 0.7rem; color: #c2cfdd; }
-  &__legacy-cap { min-width: 7.2rem; font-size: 0.62rem; letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
+  &__legacy-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem; .con-small(0.7rem); color: #c2cfdd; }
+  &__legacy-cap { min-width: 7.2rem; .con-small(0.62rem); letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
   &__bonus { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; color: #ecd39a; }
   &__carry { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 600; }
   &__muted { color: #7e8fa3; }
@@ -240,7 +240,7 @@
   &__zone--facts { flex: 1 1 14rem; }
   &__cap {
     margin: 0;
-    font-size: 0.66rem;
+    .con-small(0.66rem);
     font-weight: 700;
     letter-spacing: 0.12rem;
     text-transform: uppercase;
@@ -268,20 +268,20 @@
     background: rgba(20, 30, 44, 0.95);
     box-shadow: inset 0 0 0 0.05rem rgba(232, 200, 132, 0.5);
     color: #ecd39a;
-    font-size: 0.56rem;
+    .con-small(0.56rem);
     font-weight: 700;
     letter-spacing: 0.06rem;
     white-space: nowrap;
     z-index: 1;
   }
-  &__note { font-size: 0.62rem; color: #8fa1b5; }
+  &__note { .con-small(0.62rem); color: #8fa1b5; }
   &__note--facts { display: flex; flex-wrap: wrap; gap: 0.1rem 0.9rem; }
-  &__muted { font-size: 0.7rem; color: #7e8fa3; }
+  &__muted { .con-small(0.7rem); color: #7e8fa3; }
   &__fact { display: flex; align-items: baseline; gap: 0.45rem; flex-wrap: wrap; }
-  &__fact-label { min-width: 7.6rem; font-size: 0.62rem; letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
+  &__fact-label { min-width: 7.6rem; .con-small(0.62rem); letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
   &__fact-value { font-size: 0.86rem; font-weight: 800; color: #ecd39a; }
   &__fact-status {
-    font-size: 0.64rem;
+    .con-small(0.64rem);
     color: #9db0c4;
     &--granted, &--settled { color: #9fc3a4; }
     &--pending { color: #e8c884; }
@@ -289,7 +289,7 @@
   &__titles { display: flex; flex-direction: column; gap: 0.3rem; padding-top: 0.15rem; }
   &__title { display: inline-flex; align-items: center; gap: 0.4rem; }
   &__title-art { width: 1.6rem; height: 1.6rem; object-fit: contain; }
-  &__title-text { font-size: 0.72rem; color: #c2cfdd; }
+  &__title-text { .con-small(0.72rem); color: #c2cfdd; }
 }
 
 /* the in-game overview host (Information route 'campaign') */
@@ -324,13 +324,13 @@
 
   &__headline { display: flex; align-items: baseline; gap: 0.7rem; padding: 0.1rem 0.2rem 0; }
   &__name { font-size: 1.05rem; font-weight: 800; letter-spacing: 0.03rem; color: #eef4fb; }
-  &__progress { font-size: 0.72rem; color: #a9bacd; }
+  &__progress { .con-small(0.72rem); color: #a9bacd; }
   &__chip {
     padding: 0.08rem 0.5rem;
     border-radius: 0.75rem;
     background: rgba(28, 40, 56, 0.8);
     box-shadow: inset 0 0 0 0.04rem rgba(150, 180, 215, 0.25);
-    font-size: 0.6rem;
+    .con-small(0.6rem);
     letter-spacing: 0.1rem;
     text-transform: uppercase;
     color: #a9d5ef;
@@ -413,7 +413,7 @@
   &__seat-cube { width: 0.75rem; height: 0.75rem; border-radius: 0.16rem; box-shadow: inset 0 0 0 0.04rem rgba(0, 0, 0, 0.45); }
   &__seat-name { font-size: 0.82rem; font-weight: 700; color: #e6eef8; white-space: nowrap; display: inline-flex; align-items: baseline; gap: 0.35rem; min-width: 0; }
   &__seat-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  &__seat-you { flex: 0 0 auto; font-size: 0.6rem; color: #a9d5ef; text-transform: uppercase; letter-spacing: 0.08rem; }
+  &__seat-you { flex: 0 0 auto; .con-small(0.6rem); color: #a9d5ef; text-transform: uppercase; letter-spacing: 0.08rem; }
   &__seat-crown { flex: 0 0 auto; font-size: 0.6rem; color: #ecd39a; text-transform: uppercase; letter-spacing: 0.08rem; }
   &__seat-titles { display: inline-flex; align-items: center; gap: 0.15rem; }
   &__seat-title { width: 1.35rem; height: 1.35rem; object-fit: contain; }
@@ -427,7 +427,7 @@
     border-radius: 0.75rem;
     background: rgba(28, 40, 56, 0.8);
     box-shadow: inset 0 0 0 0.04rem rgba(150, 180, 215, 0.2);
-    font-size: 0.74rem;
+    .con-small(0.74rem);
     color: #c6d4e3;
     white-space: nowrap;
   }
@@ -438,14 +438,14 @@
     height: 1rem;
     border-radius: 50%;
     background: rgba(48, 66, 88, 0.9);
-    font-size: 0.58rem;
+    .con-small(0.58rem);
     font-weight: 700;
     color: #cfdcea;
   }
-  &__seat-bonus { font-size: 0.66rem; font-weight: 700; color: #9fc3a4; white-space: nowrap; min-width: 0; }
+  &__seat-bonus { .con-small(0.66rem); font-weight: 700; color: #9fc3a4; white-space: nowrap; min-width: 0; }
   /* The roster's ONE TP-semantics line, tied to the value by the «ОТ»
      term — never repeated per row, never under an unrelated block. */
-  &__seats-note { padding: 0.05rem 0.65rem 0; font-size: 0.62rem; color: #94886a; letter-spacing: 0.02rem; }
+  &__seats-note { padding: 0.05rem 0.65rem 0; .con-small(0.62rem); color: #94886a; letter-spacing: 0.02rem; }
 
   /* Nested read-only layers open FROM the pressed object. */
   &__layer {
@@ -467,7 +467,7 @@
   &__layer-head { display: flex; align-items: center; gap: 0.5rem; flex: 0 0 auto; }
   &__layer-cube { width: 0.7rem; height: 0.7rem; border-radius: 0.14rem; box-shadow: inset 0 0 0 0.04rem rgba(0, 0, 0, 0.45); }
   &__layer-kicker { font-size: 0.9rem; font-weight: 800; color: #eef4fb; }
-  &__layer-board { font-size: 0.7rem; color: #a9bacd; letter-spacing: 0.06rem; text-transform: uppercase; }
+  &__layer-board { .con-small(0.7rem); color: #a9bacd; letter-spacing: 0.06rem; text-transform: uppercase; }
 }
 
 /* mission inspect (the shared «Осмотр миссии» body): the enlarged REAL
@@ -498,13 +498,13 @@
     background: rgba(58, 43, 22, 0.9);
     box-shadow: inset 0 0 0 0.05rem rgba(232, 196, 130, 0.5);
     color: #ecd39a;
-    font-size: 0.58rem;
+    .con-small(0.58rem);
     font-weight: 700;
     letter-spacing: 0.12rem;
     text-transform: uppercase;
   }
   &__state {
-    font-size: 0.62rem;
+    .con-small(0.62rem);
     letter-spacing: 0.11rem;
     text-transform: uppercase;
     text-align: center;
@@ -526,13 +526,13 @@
   }
   &__facts { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.55rem 0.65rem; border-radius: 0.45rem; background: rgba(14, 22, 33, 0.6); box-shadow: inset 0 0 0 0.05rem rgba(150, 180, 215, 0.14); }
   &__fact { display: flex; align-items: baseline; gap: 0.55rem; flex-wrap: wrap; }
-  &__fact-label { min-width: 7.2rem; font-size: 0.62rem; letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
+  &__fact-label { min-width: 7.2rem; .con-small(0.62rem); letter-spacing: 0.1rem; text-transform: uppercase; color: #8fa1b5; }
   &__fact-value { font-size: 0.9rem; font-weight: 800; color: #ecd39a; }
-  &__fact-note { font-size: 0.7rem; color: #c2cfdd; }
+  &__fact-note { .con-small(0.7rem); color: #c2cfdd; }
   &__party { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-  &__party-chip { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; color: #d5dfec; }
+  &__party-chip { display: inline-flex; align-items: center; gap: 0.3rem; .con-small(0.76rem); color: #d5dfec; }
   &__party-cube { width: 0.6rem; height: 0.6rem; border-radius: 0.13rem; box-shadow: inset 0 0 0 0.04rem rgba(0, 0, 0, 0.45); }
-  &__note { font-size: 0.68rem; color: #8fa1b5; }
+  &__note { .con-small(0.68rem); color: #8fa1b5; }
   &__mods {
     display: flex;
     flex-direction: column;
@@ -546,8 +546,8 @@
      достижения и награды» said it twice, and the two rows' words began at two different edges.) */
   &__mod .cmod__label { display: none; }
   &__mod-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-  &__mod-name { font-size: 0.74rem; font-weight: 700; color: #e6eef8; }
-  &__mod-desc { font-size: 0.64rem; line-height: 1.35; color: #a9bacd; }
+  &__mod-name { .con-small(0.74rem); font-weight: 700; color: #e6eef8; }
+  &__mod-desc { .con-small(0.64rem); line-height: 1.35; color: #a9bacd; }
 }
 
 /* MISSION MODIFIER badge (CampaignModifierBadge) — the roguelike mark of a
@@ -573,7 +573,7 @@
   &__pip { fill: mix(#ffffff, @cmod-tone, 45%); }
   &__stroke { fill: none; stroke: mix(#ffffff, @cmod-tone, 25%); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
   &__label {
-    font-size: 0.54rem;
+    .con-small(0.54rem);
     font-weight: 700;
     letter-spacing: 0.1rem;
     text-transform: uppercase;

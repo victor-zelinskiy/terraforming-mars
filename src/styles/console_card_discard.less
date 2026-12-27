@@ -160,7 +160,7 @@
 }
 .con-hand__discard-sep { color: rgba(150, 175, 205, 0.55); }
 .con-hand__discard-src {
-    font-size: .7rem;
+    .con-small(.7rem);
     letter-spacing: .04rem;
     color: fade(@con-amber, 92%);
     overflow: hidden;
@@ -174,7 +174,7 @@
     border-radius: 49.95rem;
     background: rgba(8, 14, 22, 0.7);
     box-shadow: inset 0 0 0 .05rem rgba(150, 180, 210, 0.26);
-    font-size: .62rem;
+    .con-small(.62rem);
     letter-spacing: .05rem;
     text-transform: uppercase;
     color: fade(@con-text-dim, 92%);
@@ -192,7 +192,7 @@
     background: linear-gradient(180deg, rgba(150, 165, 180, 0.2), rgba(60, 70, 82, 0.28));
     box-shadow: inset 0 0 0 .05rem rgba(190, 205, 220, 0.4);
     color: #d5dde5;
-    font-size: .68rem;
+    .con-small(.68rem);
     font-weight: 700;
     letter-spacing: .04rem;
 }
@@ -242,7 +242,7 @@
     background: rgba(8, 18, 16, 0.9);
     box-shadow: inset 0 0 0 .06rem fade(@con-mint, 70%), 0 .3rem .9rem rgba(0, 0, 0, 0.5);
     color: #c9f5e2;
-    font-size: .75rem;
+    .con-small(.75rem);
     font-weight: 800;
     letter-spacing: .05rem;
     text-transform: uppercase;
@@ -262,11 +262,11 @@ html.con-profile-tv .con-hand__fresh { zoom: ~"calc(1.2 / var(--con-hand-zoom, 0
     border-left: .05rem solid rgba(150, 180, 210, 0.22);
     font-variant-numeric: tabular-nums;
 }
-.con-hand__discard-out { color: fade(@con-amber, 95%); font-size: .78rem; font-weight: 800; }
+.con-hand__discard-out { color: fade(@con-amber, 95%); .con-small(.78rem); font-weight: 800; }
 .con-hand__discard-arrow { color: rgba(150, 175, 205, 0.7); }
 /* Between the two payouts of one discard («+3 [M€] · +3 [cards]») — the arrow's own quiet tone. */
 .con-hand__discard-sep { color: rgba(150, 175, 205, 0.55); padding: 0 .1rem; }
-.con-hand__discard-in { color: @con-mint; font-size: .78rem; font-weight: 800; }
+.con-hand__discard-in { color: @con-mint; .con-small(.78rem); font-weight: 800; }
 .con-hand__discard-in--zero { color: fade(@con-text-dim, 70%); }
 .con-hand__discard-icon {
     width: .9rem;
@@ -337,7 +337,7 @@ html.con-profile-tv .con-hand__fresh { zoom: ~"calc(1.2 / var(--con-hand-zoom, 0
 }
 .con-hand__discard-hidden {
     margin-left: .6rem;
-    font-size: .78rem;
+    .con-small(.78rem);
     font-weight: 700;
     letter-spacing: .02em;
     color: @con-amber;

@@ -46,7 +46,7 @@
         0 1.2rem 2.6rem rgba(0, 0, 0, 0.5);
 }
 .con-parl-v8-kicker() {
-    font-size: .62rem;
+    .con-small(.62rem);
     letter-spacing: .2em;
     text-transform: uppercase;
     color: rgba(140, 190, 235, 0.88);
@@ -280,7 +280,7 @@
     }
     &__effects-sum { display: inline-flex; gap: .7rem; }
     &__effects-sum-item {
-        display: inline-flex; align-items: center; gap: .25rem; font-size: .7rem; color: @con-parl-mint;
+        display: inline-flex; align-items: center; gap: .25rem; .con-small(.7rem); color: @con-parl-mint;
         b { font-weight: 400; font-variant-numeric: tabular-nums; }
         svg { width: .85rem; height: .85rem; fill: currentColor; }
         &--action { color: @con-amber; }
@@ -323,11 +323,11 @@
     &__effects-name {
         flex: 1 1 auto; min-width: 0;
         display: flex; align-items: center; min-height: 2.3em;
-        font-size: .6rem; line-height: 1.15; letter-spacing: .06em; text-transform: uppercase; color: #eef3f9;
+        .con-small(.6rem); line-height: 1.15; letter-spacing: .06em; text-transform: uppercase; color: #eef3f9;
     }
     &__effects-why {
         display: inline-flex; align-items: center; gap: .14rem; flex-shrink: 0;
-        font-size: .5rem; letter-spacing: .1em; text-transform: uppercase; color: @con-parl-gold;
+        .con-small(.5rem); letter-spacing: .1em; text-transform: uppercase; color: @con-parl-gold;
         &--law, &--granted { color: fade(@con-parl-silver, 75%); }
         .con-parl__card-mark { width: .7rem; height: .98rem; }
     }
@@ -378,7 +378,7 @@
     &__effects--s &__effects-row { gap: .15rem; padding: .35rem .5rem .3rem; }
     &__effects--s &__effects-seal { width: 1.45rem; height: 1.45rem; }
     &__effects--s &__effects-badge { width: .8rem; height: .8rem; right: -.3rem; bottom: -.24rem; border-radius: .24rem; svg { width: .5rem; height: .5rem; } }
-    &__effects--s &__effects-name { display: block; font-size: .5rem; letter-spacing: .04em; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    &__effects--s &__effects-name { display: block; .con-small(.5rem); letter-spacing: .04em; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__effects--s &__effects-why { display: none; }
     &__effects-badge {
         position: absolute; right: -.4rem; bottom: -.32rem; width: 1.1rem; height: 1.1rem; border-radius: .32rem;
@@ -703,12 +703,12 @@
     &__delegate-name { font-size: 1.15rem; font-weight: 800; line-height: 1.1; color: #f2f4f8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__delegate-place { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; font-size: .82rem; line-height: 1.2; color: fade(@con-text, 88%); }
     &__delegate-emblem { width: 1.15rem; height: 1.15rem; flex-shrink: 0; object-fit: contain; }
-    &__delegate-dest { display: inline-flex; align-items: center; gap: .3rem; font-size: .76rem; line-height: 1.2; color: fade(@con-text, 72%); }
+    &__delegate-dest { display: inline-flex; align-items: center; gap: .3rem; .con-small(.76rem); line-height: 1.2; color: fade(@con-text, 72%); }
     /* AN EXCHANGE's arriving half (TR74): the player's own figure, solid (it is the one that STAYS), and where it goes. */
     &__delegate-arrive { display: inline-flex; align-items: center; gap: .35rem; font-size: .82rem; line-height: 1.2; color: fade(@con-text, 88%); }
     &__delegate-arrive-figure { flex-shrink: 0; }
     /* THE ONLY TARGET (composer-preselect): a quiet mark — the figure is shown and marked, never taken without the press. */
-    &__delegate-sole { align-self: flex-start; font-size: .62rem; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 62%); }
+    &__delegate-sole { align-self: flex-start; .con-small(.62rem); letter-spacing: .12em; text-transform: uppercase; color: fade(@con-text, 62%); }
     &__delegate-facts { min-width: 0; align-self: center; }
     &__delegate-receipt { align-self: center; border-top: none; padding-top: 0; white-space: nowrap; }
     &__delegate-cta { align-self: center; }
@@ -856,7 +856,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        font-size: .6rem;
+        .con-small(.6rem);
         font-weight: 800;
         letter-spacing: .08em;
         line-height: 1.1;
@@ -869,7 +869,7 @@
     /* …times the FIT the plate solves for it (`ConsoleParliamentEngine.fitCondition`, ≤ 1): never wider than the room the
        chair, the arrow and the reward leave. */
     &__engine-cond .con-parl__quest-graphic { zoom: calc(var(--con-parl-engine-zoom) * var(--con-parl-engine-fit, 1)); padding: 2px 4px; background: none; border: none; box-shadow: none; }
-    &__engine-text { font-family: @con-font-read; font-size: .62rem; line-height: 1.15; max-width: 8.5rem; text-align: center; }
+    &__engine-text { font-family: @con-font-read; .con-small(.62rem); line-height: 1.15; max-width: 8.5rem; text-align: center; }
     /* THE STEP IT PAYS — a reward chip in the career's own gold («+1 [career insignia]» — the shared
        `.career-step-glyph`, the very mark the track's head wears), led by a drawn arrow (never a «→» glyph). */
     &__engine-step {
@@ -913,7 +913,7 @@
         padding-top: .4rem; border-top: .05rem solid fade(@con-parl-gold, 18%);
     }
     &__quest-row {
-        display: inline-flex; align-items: center; gap: .4rem; padding: 0; font-size: .6rem; color: #e3eaf3; background: none; box-shadow: none;
+        display: inline-flex; align-items: center; gap: .4rem; padding: 0; .con-small(.6rem); color: #e3eaf3; background: none; box-shadow: none;
         transition: opacity calc(260ms * var(--motion-scale, 1)) ease-out;
         &--behind { opacity: .45; }
         &--won .con-parl__engine-pip--on { background: @con-parl-mint; box-shadow: inset 0 0 0 .06rem @con-parl-mint; }
@@ -925,7 +925,7 @@
     @keyframes con-parl-quest-lead { 0% { transform: scale(1.18); } 100% { transform: scale(1); } }
     &__engine-pips { display: inline-flex; gap: .2rem; }
     &__engine-pip { width: .62rem; height: .62rem; border-radius: 50%; box-shadow: inset 0 0 0 .06rem fade(@con-parl-gold, 70%); &--on { background: @con-parl-gold; } }
-    &__quest-unreachable { font-size: .58rem; opacity: .5; }
+    &__quest-unreachable { .con-small(.58rem); opacity: .5; }
     &__quest--pulse { animation: con-parl-quest-pulse calc(1200ms * var(--motion-scale, 1)) ease-out both; }
 
     /* THE CAREER — the head (its name, the viewer's influence), then the instrument: a START cell + twelve TILES,
@@ -948,7 +948,7 @@
     }
     &__agenda--focus &__career { .con-cursor-on(); }
     &__agenda-head { gap: 1rem; .con-parl__kicker { .con-parl-v8-kicker(); } }
-    &__agenda-me { font-size: .7rem; color: #e3eaf3; b { font-size: .9rem; font-weight: 400; } }
+    &__agenda-me { .con-small(.7rem); color: #e3eaf3; b { font-size: .9rem; font-weight: 400; } }
     &__track {
         position: relative;
         flex: 1 1 auto;
@@ -1044,7 +1044,7 @@
         outline: .06rem dashed rgba(170, 195, 220, 0.35);
         outline-offset: -.1rem;
     }
-    &__step--start &__step-label { font-size: .46rem; letter-spacing: .18em; color: rgba(205, 218, 232, 0.5); }
+    &__step--start &__step-label { .con-small(.46rem); letter-spacing: .18em; color: rgba(205, 218, 232, 0.5); }
     /* The viewer's reached tiles read mint; the tile they stand on is lit; the NEXT tile wears the invitation ring. */
     &__step--passed &__step-node { box-shadow: inset 0 0 0 .06rem fade(@con-parl-mint, 40%), inset 0 .06rem 0 rgba(220, 238, 255, 0.1), 0 .4rem 1rem rgba(0, 0, 0, 0.4); }
     &__step--here &__step-node { background: linear-gradient(180deg, rgba(28, 66, 56, 0.98), rgba(12, 30, 26, 0.98)); box-shadow: inset 0 0 0 .08rem fade(@con-parl-mint, 80%), inset 0 .06rem 0 rgba(220, 238, 255, 0.1); }
@@ -1088,7 +1088,7 @@
         background: none;
         box-shadow: none;
         color: #3a2608;
-        font-size: .66rem;
+        .con-small(.66rem);
         font-weight: 400;
         line-height: 1;
         font-variant-numeric: tabular-nums;
@@ -1106,7 +1106,7 @@
         align-items: center;
         justify-content: center;
         min-width: 0;
-        font-size: .6rem;
+        .con-small(.6rem);
         color: #f2d98a;
         /* P70 · K3: the spans that are not the viewer's are a QUIET dimension line — a hairline, short ticks and the bare
            level (no plate ring around it): the coins already say the levels; the ruler only binds them to the tiles. */
@@ -1191,7 +1191,7 @@
         .con-pseal__ring { display: none; }
         /* RESERVED (invariant 13): the head is the action badge's height on EVERY bench. */
         .con-pseal__head { align-self: end; height: 1.25rem; gap: .4rem; }
-        .con-pseal__name { font-size: .64rem; font-weight: 400; letter-spacing: .02em; }
+        .con-pseal__name { .con-small(.64rem); font-weight: 400; letter-spacing: .02em; }
         .con-pseal__action { position: absolute; right: .55rem; bottom: .32rem; width: 1.4rem; height: 1.4rem; border-radius: .38rem; font-size: .8rem; }
         .con-pseal__action--available { color: @con-amber; background: fade(@con-amber, 12%); box-shadow: inset 0 0 0 .06rem fade(@con-amber, 80%); }
         .con-pseal__action--used { color: @con-parl-mint; }
@@ -1290,14 +1290,14 @@
            action's badge beside it goes UNDER the name when the two do not share the seat's line (the head WRAPS, the
            badge stays the name's neighbour; a short name keeps both on one line). */
         .con-pseal__head { flex-wrap: wrap; row-gap: .25rem; max-width: 100%; }
-        .con-pseal__name--long { font-size: .72rem; letter-spacing: 0; }
+        .con-pseal__name--long { .con-small(.72rem); letter-spacing: 0; }
         /* …and the seat gives such a word its side padding: the long word reads at the profile's floor (the TV's .8rem)
            across the seat's whole width instead of under it. */
         &.con-pseal--long-name { padding-left: 0; padding-right: 0; }
         .con-pseal__state { flex-direction: column; justify-content: flex-start; height: 2.3rem; gap: .3rem; overflow: visible; }
         .con-pseal__state-text {
             flex: 0 0 auto;
-            font-size: .56rem;
+            .con-small(.56rem);
             letter-spacing: .26em;
             line-height: 1;
             color: #22170a;
@@ -1610,8 +1610,8 @@ html.con-profile-tv .con-parl-fxhost { .con-act-slot-tokens-tv(); }
     &__seat-cube { position: absolute; right: -.2rem; bottom: -.1rem; }
     &__holder { font-size: .9rem; color: #fff; }
     &__note { align-self: stretch; text-align: left; display: flex; flex-direction: column; gap: .3rem; padding-top: .6rem; border-top: .05rem solid rgba(150, 180, 210, 0.16); }
-    &__label { font-size: .56rem; letter-spacing: .18em; text-transform: uppercase; color: rgba(140, 190, 235, 0.88); }
-    &__text { margin: 0; font-family: @con-font-read; font-size: .7rem; line-height: 1.4; color: rgba(233, 239, 247, 0.92); }
+    &__label { .con-small(.56rem); letter-spacing: .18em; text-transform: uppercase; color: rgba(140, 190, 235, 0.88); }
+    &__text { margin: 0; font-family: @con-font-read; .con-small(.7rem); line-height: 1.4; color: rgba(233, 239, 247, 0.92); }
     &__goal { display: flex; justify-content: center; padding: .3rem .5rem; border-radius: .6rem; background: rgba(0, 0, 0, 0.3); }
     &__graphic { .con-parl-mech-vars(); zoom: calc(1.6 * var(--con-ui-scale, 1)); padding: 2px 4px; background: none; border: none; box-shadow: none; }
     &__goal-text { font-family: @con-font-read; font-size: .8rem; text-align: center; }
@@ -1624,17 +1624,17 @@ html.con-profile-tv .con-parl-fxhost { .con-act-slot-tokens-tv(); }
     &__reward-arrow { opacity: .75; }
     &__reward-chair { width: 1rem; height: 1rem; fill: @con-parl-gold; }
     &__race { align-self: stretch; display: flex; flex-direction: column; gap: .35rem; padding-top: .6rem; border-top: .05rem solid fade(@con-parl-gold, 22%); }
-    &__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: .5rem; font-size: .72rem; }
+    &__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: .5rem; .con-small(.72rem); }
     &__row--won &__row-name { color: @con-parl-mint; }
     &__row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__row-off { opacity: .5; }
     &__pips { display: inline-flex; gap: .25rem; }
     &__pip { width: .7rem; height: .7rem; border-radius: 50%; box-shadow: inset 0 0 0 .07rem fade(@con-parl-gold, 75%); &--on { background: @con-parl-gold; } }
     &__row-value { font-weight: 400; font-variant-numeric: tabular-nums; color: @con-parl-gold-hi; }
-    &__source { font-family: @con-font-read; font-size: .6rem; color: rgba(205, 218, 232, 0.66); text-align: center; }
+    &__source { font-family: @con-font-read; .con-small(.6rem); color: rgba(205, 218, 232, 0.66); text-align: center; }
     &__rule { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
     &__tag {
-        font-size: .54rem; letter-spacing: .16em; text-transform: uppercase; padding: .12rem .45rem; border-radius: .28rem;
+        .con-small(.54rem); letter-spacing: .16em; text-transform: uppercase; padding: .12rem .45rem; border-radius: .28rem;
         color: @con-parl-gold; background: fade(@con-parl-gold, 10%); box-shadow: inset 0 0 0 .05rem fade(@con-parl-gold, 45%);
         &--reward { color: @con-parl-mint; background: fade(@con-parl-mint, 10%); box-shadow: inset 0 0 0 .05rem fade(@con-parl-mint, 45%); }
     }
@@ -1672,7 +1672,7 @@ html.con-profile-tv .con-parl-qd {
         box-shadow: inset 0 0 0 .05rem rgba(122, 160, 200, 0.2), 0 1.2rem 2.6rem rgba(0, 0, 0, 0.55);
     }
     .con-parl-qd__row--seat { grid-template-columns: auto minmax(0, 1fr) auto auto; }
-    .con-parl-qd__row-step { font-size: .62rem; color: rgba(205, 218, 232, 0.7); white-space: nowrap; }
+    .con-parl-qd__row-step { .con-small(.62rem); color: rgba(205, 218, 232, 0.7); white-space: nowrap; }
 }
 .con-parl-qd {
     &__coin {
@@ -1680,8 +1680,8 @@ html.con-profile-tv .con-parl-qd {
         width: 1.7rem; height: 1.7rem; border-radius: 50%;
         background: radial-gradient(circle at 40% 35%, #fbe9ac, #c99a2e 70%);
         box-shadow: inset 0 0 0 .05rem rgba(80, 55, 10, 0.5);
-        b { font-size: .5rem; line-height: 1; color: #3a2608; font-weight: 400; margin-top: 2%; }
-        &--rung { width: 2.6rem; height: 2.6rem; b { font-size: .7rem; } }
+        b { .con-small(.5rem); line-height: 1; color: #3a2608; font-weight: 400; margin-top: 2%; }
+        &--rung { width: 2.6rem; height: 2.6rem; b { .con-small(.7rem); } }
     }
     /* The glyph in the coin's upper half, the level CLEAR of it in the lower — never a digit over the rosette's foot. */
     &__coin-glyph { display: block; width: 46%; height: 46%; background: url(./assets/misc/influence.svg) center / contain no-repeat; }
@@ -1708,11 +1708,11 @@ html.con-profile-tv .con-parl-qd {
         /* The second row starts under step 1: the start cell holds the first column of both rows. */
         &:nth-child(8) { grid-column-start: 2; }
     }
-    &__rung-n { position: absolute; top: .2rem; left: .3rem; font-size: .46rem; color: rgba(205, 218, 232, 0.55); }
+    &__rung-n { position: absolute; top: .2rem; left: .3rem; .con-small(.46rem); color: rgba(205, 218, 232, 0.55); }
     &__rung-cubes { position: absolute; top: .2rem; right: .25rem; display: inline-flex; gap: .06rem; }
     &__rung--start &__rung-cubes { position: static; }
     &__rung-res { width: 1.7rem; height: 1.3rem; background-size: contain; background-repeat: no-repeat; background-position: center; &--card { width: 1.1rem; height: 1.55rem; } }
-    &__rung-label { font-size: .44rem; letter-spacing: .08em; text-transform: uppercase; color: rgba(205, 218, 232, 0.72); white-space: nowrap; }
+    &__rung-label { .con-small(.44rem); letter-spacing: .08em; text-transform: uppercase; color: rgba(205, 218, 232, 0.72); white-space: nowrap; }
     &__rung--influence &__rung-label { color: @con-parl-gold-hi; }
     &__tag--cyan { color: @con-cyan; background: fade(@con-cyan, 10%); box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 45%); }
 }
@@ -1875,7 +1875,7 @@ html.con-profile-handheld .con-parl.con-parl--hall {
         border-radius: .55rem;
         display: grid;
         place-items: center;
-        font-size: .62rem;
+        .con-small(.62rem);
         line-height: 1;
         color: #0b1018;
         background: var(--paccess-accent);
@@ -1887,8 +1887,8 @@ html.con-profile-handheld .con-parl.con-parl--hall {
     &__ring-mark--ally { padding: 0; width: 1.35rem; min-width: 0; height: 1.35rem; border-radius: 50%; background: #0d0b07; box-shadow: inset 0 0 0 .08rem #ffd27a; overflow: hidden; }
     &__ally-seal { display: block; width: 100%; height: 100%; object-fit: contain; }
     &__headtext { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
-    &__kicker { font-size: .56rem; letter-spacing: .16em; text-transform: uppercase; color: rgba(140, 190, 235, 0.88); }
-    &__state { font-family: @con-font-read; font-weight: 400; font-size: .78rem; line-height: 1.3; color: #f2f5fa; }
+    &__kicker { .con-small(.56rem); letter-spacing: .16em; text-transform: uppercase; color: rgba(140, 190, 235, 0.88); }
+    &__state { font-family: @con-font-read; font-weight: 400; .con-small(.78rem); line-height: 1.3; color: #f2f5fa; }
     &--rules &__state { color: @con-parl-gold-hi; }
     &--holds &__state { color: @con-parl-mint; }
     &--allied &__state { color: #f2f5fa; }
@@ -1901,7 +1901,7 @@ html.con-profile-handheld .con-parl.con-parl--hall {
         background: rgba(0, 0, 0, 0.28);
         box-shadow: inset 0 0 0 .05rem rgba(150, 180, 210, 0.16);
     }
-    &__places-label { flex: 1 1 auto; min-width: 0; font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(205, 218, 232, 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    &__places-label { flex: 1 1 auto; min-width: 0; .con-small(.58rem); letter-spacing: .12em; text-transform: uppercase; color: rgba(205, 218, 232, 0.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &__sockets { display: inline-flex; gap: .3rem; }
     &__socket {
         .pd-footprint(1.1rem);
@@ -1912,7 +1912,7 @@ html.con-profile-handheld .con-parl.con-parl--hall {
         &--void { visibility: hidden; }
     }
     &__count { font-size: .9rem; font-weight: 400; font-variant-numeric: tabular-nums; color: #f2f5fa; }
-    &__note { margin: 0; font-family: @con-font-read; font-size: .62rem; line-height: 1.35; color: rgba(205, 218, 232, 0.72); }
+    &__note { margin: 0; font-family: @con-font-read; .con-small(.62rem); line-height: 1.35; color: rgba(205, 218, 232, 0.72); }
 }
 html.con-profile-tv .con-paccess {
     .con-paccess__kicker, .con-paccess__places-label { font-size: .8rem; letter-spacing: .1em; }
@@ -1941,7 +1941,7 @@ html.con-profile-handheld .con-paccess {
     .con-parl__info-support-places { gap: .28rem; }
     .con-parl__info-support-places .con-pseal__support-place { width: 1rem; height: 1.15rem; --pd-host: 1.1rem; }
     .con-parl__info-support-num { font-size: .95rem; b { font-size: 1.2rem; } }
-    .con-parl__info-support-tail { height: .95rem; line-height: .95rem; font-size: .7rem; }
+    .con-parl__info-support-tail { height: .95rem; line-height: .95rem; .con-small(.7rem); }
 }
 html.con-profile-tv .con-parl.con-parl--hall .con-parl__vote .con-parl__info-support-tail { font-size: .8rem; }
 html.con-profile-handheld .con-parl.con-parl--hall .con-parl__vote {

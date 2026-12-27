@@ -54,25 +54,32 @@ describe('the type tokens (`--con-t-*`)', () => {
 });
 
 /**
- * SMALL PRINT HAS A WORD OF THE COUCH. A kicker authored at .54rem for the desk is 22 px of the owner's 4K screen, where the floor is 32; the census asks
- * a screen it stands on, and a hundred such sizes stood on screens it passed by a hair. The guard asks the sheets: a size of the console under
- * four fifths of the floor is either named by the TV profile or a MARK — a tick, a lock, a crown: a sign in its own disc, never a word to read.
+ * SMALL PRINT NEVER STANDS UNDER THE COUCH'S FLOOR — by construction. A kicker authored at .54rem for the desk is 22 px of the owner's 4K screen, where
+ * the floor is 32. A list of names raised a hundred of them (2026-12-25), and two hundred and twenty-seven more stood on the pictures of the next census:
+ * every component adds its own. So a size of the console under the floor is WRITTEN through `.con-small()` (`console.less`), which never goes under what
+ * the profile states (`--con-t-least`) — and a bare one is a MARK: a tick, a lock, an arrow between two figures, a sign in its own disc, never a word
+ * to read. (The band of the Parliament keeps its own ladder, `data-band-fit`: its words give way by whole members.)
  */
 describe('small print of the console on the couch', () => {
   // (The compiler of the build itself — `npm run make:css`; the package states no types of its own.)
   const less = createRequire(__filename)('less') as {render(source: string, options: {filename: string}): Promise<{css: string}>};
-  const SMALL = 0.64; // (four fifths of it, .8rem)
+  const FLOOR = 0.8;
   const MARKS = new Set([
-    'cm-vk__key--done', 'cm-vk__key--lang', // the badge of a pad's button on the corner of a key
+    'cm-field__arrow', 'cm-vk__key--done', 'cm-vk__key--lang', // the badge of a pad's button on the corner of a key
     'con-jrail__phase-state', 'con-jrail__terminal-mark', 'con-strat__ownseal-tick', 'con-zoom__swap-mark', 'con-context__next-mark',
     'con-pseal__action-mark', 'con-reveal__closer-lock', 'con-cmpov__seat-crown',
-    'con-band__text--dim', // no mark but a word between two figures of one line, on the bound itself: the line has its own ladder (`data-band-fit`)
+    'con-agrant__arrow', 'con-armed__spark', 'con-colfocus__srcchip-mark', 'con-colfocus__xcell-plus', 'con-govsupport__rule-mark', 'con-hand__pickctx-mark',
+    'con-hand__salebar-arrow', 'con-hand__salebar-spark', 'con-status__pstatus-glyph', 'con-status__pstatus-sizer-glyph', 'con-tdossier__row-join',
+    'con-tgrant__arrow', 'con-wreward__arrow', 'con-zoom__flip-arrow',
+    'cm-launch__rule', 'con-vchoice__seal', // the «◆» before a rule, the «✓» of a chosen tile: painted by a pseudo-element
+    'con-parl__vote-stack', // a count sized by its pile (`--parl-stack-fig`)
+    'con-band__chip', 'con-band__state', 'con-band__text', 'con-band__text--dim', // the line with a ladder of its own
   ]);
   /** The benches of the developer: no screen of the game. */
   const BENCH = /^con-(?:rxpg|tdpg)/;
 
-  type Size = {name: string, rem: number, tv: boolean};
-  /** Every `font-size` of a compiled sheet by the class it is given to; a size inside an at-rule or of another profile is not the couch's. */
+  type Size = {name: string, rem: number};
+  /** Every bare `font-size` in rem of a compiled sheet by the class it is given to; a size inside an at-rule or of a profile is stated for that place. */
   function sizesOf(css: string): ReadonlyArray<Size> {
     const out: Array<Size> = [];
     const open: Array<string> = [];
@@ -83,18 +90,16 @@ describe('small print of the console on the couch', () => {
         run = '';
       } else if (ch === '}') {
         const selector = open.pop() ?? '';
-        const size = /(?:^|;)\s*font-size:\s*([^;]+)/.exec(run)?.[1].trim();
+        const rem = /(?:^|;)\s*font-size:\s*(\d*\.?\d+)rem\s*(?:;|$)/.exec(run)?.[1];
         run = '';
-        if (size === undefined || selector.startsWith('@') || open.some((outer) => outer.startsWith('@'))) {
+        if (rem === undefined || selector.startsWith('@') || open.some((outer) => outer.startsWith('@'))) {
           continue;
         }
         for (const one of selector.split(/,(?![^()]*\))/)) {
           const bare = one.trim().replace(/:(?:not|has|is|where)\((?:[^()]|\([^()]*\))*\)/g, '');
           const name = /\.(-?[_a-zA-Z][\w-]*)/.exec(bare.split(/[\s>]+/).pop() ?? '')?.[1];
-          const tv = one.includes('con-profile-tv');
-          const rem = /^(\d*\.?\d+)rem$/.exec(size)?.[1];
-          if (name !== undefined && (tv || (rem !== undefined && !/con-profile-(?:handheld|large)/.test(one)))) {
-            out.push({name, rem: Number(rem ?? NaN), tv});
+          if (name !== undefined && !one.includes('con-profile-')) {
+            out.push({name, rem: Number(rem)});
           }
         }
       } else {
@@ -103,27 +108,36 @@ describe('small print of the console on the couch', () => {
     }
     return out;
   }
-  function unnamed(css: string): ReadonlyArray<string> {
-    const sizes = sizesOf(css);
-    const named = new Set(sizes.filter((s) => s.tv).map((s) => s.name));
-    return [...new Set(sizes.filter((s) => !s.tv && s.rem <= SMALL && /^(?:con-|cm)/.test(s.name) && !named.has(s.name) && !MARKS.has(s.name) && !BENCH.test(s.name))
+  function bareUnderTheFloor(css: string): ReadonlyArray<string> {
+    return [...new Set(sizesOf(css).filter((s) => s.rem < FLOOR && /^(?:con-|cm)/.test(s.name) && !MARKS.has(s.name) && !BENCH.test(s.name))
       .map((s) => `${s.name} (${s.rem}rem)`))].sort();
   }
-
-  it('every size at four fifths of the floor and under is named by the TV profile', async () => {
+  const compiled = async (): Promise<string> => {
     const entry = path.join(__dirname, '..', '..', 'src', 'styles', 'common.less');
-    const {css} = await less.render(fs.readFileSync(entry, 'utf8'), {filename: entry});
-    expect(sizesOf(css).length, 'the sheet is read').to.be.greaterThan(1000);
-    expect(unnamed(css)).to.deep.equal([]);
+    return (await less.render(fs.readFileSync(entry, 'utf8'), {filename: entry})).css;
+  };
+
+  it('a size under the floor goes through `.con-small()` — or is a mark', async () => {
+    const css = await compiled();
+    expect(sizesOf(css).length, 'the sheet is read').to.be.greaterThan(500);
+    expect(bareUnderTheFloor(css)).to.deep.equal([]);
   }).timeout(60_000);
 
-  it('CONTROL — a kicker with no word of the couch is named; one the profile raises, a mark and a desk-only rule are not', () => {
-    expect(unnamed(`
+  it('…and the television\'s profile states what it never goes under: the floor itself, on the page\'s own root', async () => {
+    const css = await compiled();
+    expect([...css.matchAll(/--con-t-least:\s*([^;]+);/g)].map((m) => m[1].trim()), 'one profile alone states it').to.deep.equal(['0.8rem']);
+    expect(css).to.match(/html\.con-profile-tv\s*\{[^}]*--con-t-least:/);
+    expect((css.match(/font-size:\s*max\([\d.]+rem, var\(--con-t-least, 0rem\)\)/g) ?? []).length).to.be.greaterThan(800);
+  }).timeout(60_000);
+
+  it('CONTROL — a bare kicker is named; one that goes through the function, a mark, a profile\'s own size and a desk-only rule are not', () => {
+    expect(bareUnderTheFloor(`
       .con-tgrant__label { font-size: 0.54rem; }
-      .con-band__state { font-size: 0.58rem; } html.con-profile-tv .con-band__state { font-size: var(--con-t-floor); }
+      .con-tgrant__name { color: red; font-size: 0.74rem }
+      .con-src__label { font-size: max(0.68rem, var(--con-t-least, 0rem)); }
       .con-jrail__phase-state { font-size: 0.38rem; }
       html.con-profile-handheld .con-parl__chip { font-size: 0.5rem; }
       @media (max-width: 900px) { .con-parl__chip { font-size: 0.5rem; } }
-    `)).to.deep.equal(['con-tgrant__label (0.54rem)']);
+    `)).to.deep.equal(['con-tgrant__label (0.54rem)', 'con-tgrant__name (0.74rem)']);
   });
 });
