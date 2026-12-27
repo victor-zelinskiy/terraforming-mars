@@ -35,7 +35,7 @@ describe('a word in a glyph\'s slot is not scaled twice', () => {
   it('the premise: the result\'s glyph slot is zoomed by the UI scale (its sprites are px), its word is sized in rem', () => {
     expect(slotRule(sheet), 'the slot\'s rule').to.match(/\n\s*zoom:\s*var\(--con-ui-scale, 1\);/);
     const at = sheet.indexOf('\n    &__rlabel {');
-    expect(sheet.slice(at, sheet.indexOf('\n    }', at))).to.match(/font-size:\s*\.7rem;/);
+    expect(sheet.slice(at, sheet.indexOf('\n    }', at))).to.match(/\.con-small\(\.7rem\);/);
   });
 
   it('the word divides the scale back out, once', () => {

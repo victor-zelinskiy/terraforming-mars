@@ -81,8 +81,8 @@
         background: rgba(255, 255, 255, 0.025);
         box-shadow: inset 0 0 0 .05rem rgba(201, 198, 214, 0.14);
     }
-    &__rule-text { font-size: .76rem; line-height: 1.2; color: #dfe6ef; }
-    &__notowed { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; margin: 0; font-size: .72rem; color: rgba(205, 218, 232, 0.72); }
+    &__rule-text { .con-small(.76rem); line-height: 1.2; color: #dfe6ef; }
+    &__notowed { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .9rem; margin: 0; .con-small(.72rem); color: rgba(205, 218, 232, 0.72); }
     &__notowed-seat { display: inline-flex; align-items: center; gap: .3rem; color: #e3eaf3; }
     &__scroll { flex: 1 1 auto; min-height: 0; }
     &__body { padding: 0 .5rem .4rem 0; }
@@ -110,23 +110,23 @@
     &__head { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
     &__who { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
     &__name { font-size: 1rem; font-weight: 700; letter-spacing: .03em; color: #eef2f7; white-space: nowrap; }
-    &__winner { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: @con-parl-gold; }
+    &__winner { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .1rem .5rem; .con-small(.62rem); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: @con-parl-gold; }
     /* (Two facts, told apart by their weight: side by side in one gold «победитель голосования голосов: 1» read as a sentence.) */
     &__winner > span + span { font-weight: 600; color: rgba(205, 218, 232, 0.72); }
     &__crown { flex: none; width: .9rem; height: .6rem; fill: @con-parl-gold; }
     &__emblem { flex: none; width: 1.2rem; height: 1.2rem; }
     &__block { display: flex; flex-direction: column; gap: .4rem; min-width: 0; padding-top: .5rem; border-top: .05rem solid rgba(201, 198, 214, 0.1); }
-    &__kicker { font-size: .6rem; font-weight: 800; letter-spacing: .14em; line-height: 1.1; text-transform: uppercase; color: rgba(205, 218, 232, 0.62); }
+    &__kicker { .con-small(.6rem); font-weight: 800; letter-spacing: .14em; line-height: 1.1; text-transform: uppercase; color: rgba(205, 218, 232, 0.62); }
     /* INFLUENCE — the number big, its composition as quiet terms, then what it meant. */
     &__influence-total { display: inline-flex; align-items: center; gap: .35rem; font-size: 1.6rem; line-height: 1; b { font-weight: 800; font-variant-numeric: tabular-nums; } }
     &__influence-glyph { display: inline-block; width: 1.1em; height: 1.1em; background: url(./assets/misc/influence.svg) center / contain no-repeat; }
-    &__composition { display: flex; flex-wrap: wrap; gap: .25rem .8rem; font-size: .76rem; color: #dfe6ef; }
+    &__composition { display: flex; flex-wrap: wrap; gap: .25rem .8rem; .con-small(.76rem); color: #dfe6ef; }
     &__term { white-space: nowrap; b { font-weight: 800; font-variant-numeric: tabular-nums; } }
     &__term--giver b { color: @con-parl-mint; }
     &__term-step { opacity: .7; margin-left: .3em; } /* (the markup's line break is no space: «Карьера 1· шаг 2») */
     &__meaning { min-width: 0; }
     &__grant {
-        font-size: .76rem;
+        .con-small(.76rem);
         line-height: 1.2;
         color: #dfe6ef;
         &--winner, &--influence, &--everyone { color: @con-parl-mint; }
@@ -135,7 +135,7 @@
     /* FROM WHAT — a line per source: its label, its reading (where it has one), its records. */
     &__line { display: flex; flex-direction: column; gap: .25rem; min-width: 0; padding: .3rem 0; }
     &__line + &__line { border-top: .05rem dashed rgba(201, 198, 214, 0.1); }
-    &__line-label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem .45rem; font-size: .76rem; font-weight: 600; color: #e3eaf3; }
+    &__line-label { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem .45rem; .con-small(.76rem); font-weight: 600; color: #e3eaf3; }
     &__line-label .con-sit__part-planet { width: 1.1rem; height: 1.1rem; }
     &__times { font-weight: 800; font-variant-numeric: tabular-nums; color: @con-parl-mint; }
     &__cubes { font-weight: 600; opacity: .72; }
