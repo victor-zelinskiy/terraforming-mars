@@ -75,8 +75,8 @@ const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthet
 const IDLE_MS = 25_000;
 
 /** A lie of an instrument in one line: the two figures, where, and who held the figure back (the holds that stood, the story that waited). */
-const lieSaid = (lie: {shown: string, applied: string, where: string, holds?: unknown, story?: unknown, moving?: boolean}): string =>
-  `${lie.shown} / ${lie.applied} — ${lie.where}${lie.holds === undefined ? '' : ` · holds ${JSON.stringify(lie.holds)}`}${lie.story === undefined ? '' : ` · ${String(lie.story)}`}${lie.moving === true ? ' · moving' : ''}`;
+const lieSaid = (lie: {shown: string, applied: string, where: string, holds?: unknown, story?: unknown, moving?: boolean, pressed?: string, by?: string}): string =>
+  `${lie.shown} / ${lie.applied} — ${lie.where}${lie.pressed === undefined ? '' : ` · pressed ${lie.pressed}`}${lie.by === undefined ? '' : ` · by ${lie.by}`}${lie.holds === undefined ? '' : ` · holds ${JSON.stringify(lie.holds)}`}${lie.story === undefined ? '' : ` · ${String(lie.story)}`}${lie.moving === true ? ' · moving' : ''}`;
 
 function seedsOf(spec: string): Array<number> {
   const range = /^(\d+)-(\d+)$/.exec(spec);
@@ -345,11 +345,13 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           afterPress: async () => {
             if (DEBUG || LIFE > 0) {
               // THE READING AID, as it happens (a page that is replaced takes its lines with it): what the page has named since the last press, after which event, and what stood.
-              const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
+              const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[(screen-shadow|invariant)\]/.test(line)), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
               for (const word of named.slice(named.length < namedSoFar ? 0 : namedSoFar)) {
+                const asked = bottleServer().seatStory(viewer);
                 const view = page.view() as {game: {gameAge: number, generation: number}, thisPlayer: {megacredits: number, tableau: ReadonlyArray<{name: string}>}} | undefined;
                 console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
                   `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
+                  `         the question «${asked.title}» · ${asked.answers} answers of the seat · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
                   // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
                   `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
                   ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
