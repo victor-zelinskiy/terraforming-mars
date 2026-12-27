@@ -77,6 +77,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {bandSurfacesHoldTokens} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {registerInterfaceAside} from '@/client/console/resourceTransfer/interfaceAside';
 
 export type TerraformedScenePhase = 'idle' | 'armed' | 'recede' | 'focus' | 'show' | 'return';
 
@@ -223,6 +224,8 @@ export function seedTerraformedScene(prev: PlayerViewModel | undefined, next: Pl
 export function terraformedInterfaceAway(): boolean {
   return terraformedSceneState.receded || terraformedSceneState.returning;
 }
+// (…and so does every token of the shared engine that goes home to the interface.)
+registerInterfaceAside(terraformedInterfaceAway);
 
 /** Is the scene on screen (its surfaces receded, its camera in, its title up)? The pad is the scene's then. */
 export function terraformedSceneUp(): boolean {
@@ -449,8 +452,9 @@ async function play(nonce: number): Promise<void> {
         return;
       }
     }
-    terraformedSceneState.receded = false;
+    // (In this order: between the two the interface stood as if it were back, and whoever waits for it set out into its fade.)
     terraformedSceneState.returning = true;
+    terraformedSceneState.receded = false;
     await waitUnskippable(consoleMotionMs(reduced ? TERRAFORMED_REDUCED_FADE_MS : TERRAFORMED_RETURN_MS) + PLANET_ARCS_RETURN_MS);
     if (!alive()) {
       return;

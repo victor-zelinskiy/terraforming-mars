@@ -59,6 +59,7 @@ import {
   firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict, unpaintedUnder,
 } from '@/client/console/resourceTransfer/transferEndVisible';
 import {createWaveOrigins} from '@/client/console/resourceTransfer/waveOrigin';
+import {interfaceAside, interfaceBack} from '@/client/console/resourceTransfer/interfaceAside';
 
 export type TransferFlight = {
   id: number,
@@ -1091,6 +1092,11 @@ registerAnimationHoldSupplier('resource-transfer-in-surface', isInSurfaceResourc
 export async function runResourceTransfers(run: ResourceTransferRun): Promise<void> {
   const runId = ++runIdSeq;
   trail(runId, 'run:start', {arrival: run.arrival, specs: run.specs.length});
+  // THE INTERFACE STEPPED ASIDE for a scene of the board: a run that goes HOME to it (the rail, a card's own cell) sets out when it is back.
+  if (run.destination === undefined && run.destinationOf === undefined && run.specs.length > 0 && interfaceAside()) {
+    trail(runId, 'run:interface-aside');
+    await interfaceBack(`${run.specs.length} token(s) to the interface`);
+  }
   // The caller hears «every token has left its source» and «every token was absorbed» ONCE, whichever way the run ends.
   let left = false;
   const leftOnce = (): void => {
