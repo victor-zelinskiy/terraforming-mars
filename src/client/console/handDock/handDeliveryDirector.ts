@@ -302,7 +302,7 @@ function expireHandDelivery(): void {
   if (liveRunEnds.size === 0) {
     return;
   }
-  console.warn(`[hand-delivery] ${liveRunEnds.size} intake run(s) in flight ${JSON.stringify(handDeliveryState.inFlight)}: outlived its ceiling — ended`);
+  console.warn(`[hand-delivery] ${liveRunEnds.size} intake run(s) in flight ${JSON.stringify(handDeliveryState.inFlight)}: outlived its ceiling — ended (${String(handDeliveryStanding())})`);
   for (const end of [...liveRunEnds]) {
     end();
   }

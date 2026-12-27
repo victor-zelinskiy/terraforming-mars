@@ -130,7 +130,7 @@ function takeThePast(game: IGame, before: ReadonlyMap<string, number>): void {
 }
 
 /** The live table of `seed` as answer number `step` left it — the same game played again (-1: nobody has answered yet). */
-export function tableAfter(seed: number, step: number): IGame {
+export function tableAfter(seed: number, step: number, untaken = 0): IGame {
   const config = atlasConfig(seed);
   const game = newGame(config);
   // (The last batch each seat had been dealt by the answer before.)
@@ -140,7 +140,12 @@ export function tableAfter(seed: number, step: number): IGame {
       played.players.forEach((player) => before.set(player.id, Math.max(before.get(player.id) ?? 0, ...player.cardDrawReveals.map((reveal) => reveal.id))));
     }
   }});
-  takeThePast(game, before);
+  if (untaken === 0) {
+    takeThePast(game, before);
+  } else {
+    // (A seat that went on elsewhere without its reveals: the last so many batches stand, whichever answers dealt them.)
+    game.players.forEach((player) => player.cardDrawReveals.slice(0, -untaken).forEach((reveal) => player.acknowledgeCardDrawReveals(reveal.id)));
+  }
   return game;
 }
 
