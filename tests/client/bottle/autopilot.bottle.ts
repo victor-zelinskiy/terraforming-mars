@@ -45,7 +45,9 @@ const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
  * (a look and an answer fail as they do with no Wi-Fi: at once), and back. The census plays each on one question; here they fall into whole
  * games.
  */
-const LIFE = Number(env.TM_BOTTLE_AUTOPILOT_LIFE ?? 0);
+/** `14` — in every game; `14/2` — in every second one, by its number (the others count what a page that is replaced takes with it). */
+const [LIFE_PRESSES, LIFE_GAMES] = (env.TM_BOTTLE_AUTOPILOT_LIFE ?? '').split('/').map((part) => Number(part) || 0);
+const lifeOf = (game: number): number => game % (LIFE_GAMES || 1) === 0 ? LIFE_PRESSES : 0;
 const EVERY_LIFE_EVENT = ['lid', 'restart', 'reload', 'away', 'outage'] as const;
 /** (`_LIFE_OF=lid,restart` — these alone, in this order: a game found under one list is played again under it.) */
 const LIFE_EVENTS = env.TM_BOTTLE_AUTOPILOT_LIFE_OF === undefined ? EVERY_LIFE_EVENT : EVERY_LIFE_EVENT.filter((event) => env.TM_BOTTLE_AUTOPILOT_LIFE_OF?.split(',').includes(event));
@@ -119,6 +121,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
 
   for (const n of SEEDS) {
     it(`autopilot · game ${n}`, async () => {
+      const LIFE = lifeOf(n);
       const seed = `${NAME}:${n}`;
       const records: Array<Filed> = [];
       let status = 'passed';
