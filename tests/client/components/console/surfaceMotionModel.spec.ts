@@ -31,6 +31,7 @@ import {
   takeWheelChosenSlot,
   takeWheelOrigin,
 } from '@/client/console/surfaceMotion/surfaceMotionState';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 describe('surfaceMotionModel (the pure transition vocabulary)', () => {
   describe('classifySurfaceTransition', () => {
@@ -227,7 +228,7 @@ describe('surfaceMotionState (the reactive store)', () => {
     it('a stored capture is single-take and phase-gated', () => {
       surfaceMotionState.departure = {
         from: 'action-composer',
-        at: (typeof performance !== 'undefined' ? performance.now() : Date.now()),
+        at: pageNow(),
         panel: {left: 10, top: 10, width: 500, height: 400},
         anchors: new Map([['card:X', {left: 20, top: 20, width: 200, height: 280}]]),
       };
