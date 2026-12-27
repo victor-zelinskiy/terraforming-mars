@@ -311,13 +311,20 @@
         border-radius: 50%;
         box-shadow: 0 0 0 .07rem rgba(0, 0, 0, 0.45);
     }
-    &-name {
+    /* (The NAME yields, never the mark after it: a long one ate «· вы», and the queue did not say which line was the viewer's.) */
+    &-word {
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+    &-name {
+        display: flex;
+        min-width: 0;
         white-space: nowrap;
 
         i {
+            flex: 0 0 auto;
+            margin-left: .3em;
             font-style: normal;
             color: fade(@con-text-dim, 70%);
         }

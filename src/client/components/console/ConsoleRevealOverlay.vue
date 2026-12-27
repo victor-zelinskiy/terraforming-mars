@@ -233,7 +233,9 @@
                   <span class="con-reveal__bonus-zone-label">
                     <template v-if="questionTable">{{ questionName }}</template>
                     <template v-else>
-                      {{ $t(colonyBonusWord()) }}
+                      <!-- (A place of SEVERAL is told by its number — whose bonus it is stands on the stage's source plate; the long word was wider
+                           than the card under it.) -->
+                      {{ $t(zone.total > 1 ? 'Bonus' : colonyBonusWord()) }}
                       <b v-if="zone.total > 1">{{ zone.index }}/{{ zone.total }}</b>
                     </template>
                   </span>

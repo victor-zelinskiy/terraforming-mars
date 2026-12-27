@@ -725,6 +725,8 @@ for (const preset of PARLIAMENT_PRESETS) {
           await expect(page.locator('.con-sit .con-sit__part--skipped'), 'the results name the lost tile').not.toHaveCount(0, {timeout: 20_000});
         } else {
           await expect(page.locator('.con-band__chip--skip'), 'the skip names the lost tile').toHaveCount(1, {timeout: 40_000});
+          // (The tile stands on the line crossed out, with «Пропущено» of its own: the chip after it is the REASON, whole.)
+          await expect(page.locator('.con-band__chip--skip'), 'the reason, and nothing said twice').toHaveText(/^\s*Нет клетки под озеленение\s*$/i);
         }
         // THE TABLE UNDER THE PLATE: a card dealt straight back from the reshuffled discard never left — its face
         // stays (P-28: the fresh-face hold hid both cards of the table for the whole read). C — two equal reads a frame

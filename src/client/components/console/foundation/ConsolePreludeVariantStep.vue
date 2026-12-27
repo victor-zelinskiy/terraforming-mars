@@ -1,7 +1,7 @@
 <template>
   <div class="con-pvariant" :class="{'con-pvariant--embedded': embedded, 'con-pvariant--order': variant.kind === 'placement-order'}"
        data-prelude-variant :data-prelude-variant-card="variant.card" :data-prelude-variant-kind="variant.kind">
-    <ConsoleVariantChoice class="con-pvariant__choices" layout="column" :exclusive="variant.rows.length <= 3 && variant.kind !== 'placement-order'"
+    <ConsoleVariantChoice class="con-pvariant__choices" :layout="variant.kind === 'resource' ? 'list' : 'column'" :exclusive="variant.rows.length <= 3 && variant.kind !== 'placement-order'"
                           :options="options" :label="$t(groupLabel)" @pick="onPick">
       <template #body="{index}">
         <template v-for="row in [variant.rows[index]]" :key="row.key">

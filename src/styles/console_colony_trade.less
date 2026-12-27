@@ -135,6 +135,12 @@
     position: relative;
     flex-shrink: 0;
     white-space: nowrap;
+    /* NO WIDER THAN ITS CARD, like the condition under it (`.con-reveal__sealcond`): «БОНУС ВЛАДЕЛЬЦА 3/3» ran 217 px over a card of 202, the
+       place took its caption's width, and the row of Pluto's five objects broke 4 + 1 under its own head (the census of 2026-12-27). */
+    box-sizing: border-box;
+    max-width: calc(320px * var(--con-cards-zoom, 1)); /* keep-px: the premium face's design box */
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: .14rem .6rem;
     border-radius: .5rem;
     font-size: .55rem;

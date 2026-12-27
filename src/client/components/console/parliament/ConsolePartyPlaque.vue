@@ -78,7 +78,8 @@
       <!-- THE SUPPORT-AREA MODE (TR12 «САНКЦИИ») takes the same reserved row: a candidate reads what the press
            leaves in its area («3 → 0»), a refused one its ONE reason — the server's own row, nothing computed. -->
       <span v-if="pick !== undefined" class="con-pseal__pick" :class="{'con-pseal__pick--refused': !pick.available}"
-            data-pseal-pick :data-pick-available="pick.available ? '' : undefined">
+            data-pseal-pick :data-pick-available="pick.available ? '' : undefined"
+            :data-text-short="pickShort === undefined ? undefined : $t(pickShort)">
         <template v-if="pick.available"><b>{{ pick.current }}</b><span class="con-pseal__pick-arrow" aria-hidden="true">→</span><b>{{ pick.resulting }}</b></template>
         <template v-else>{{ $t(pickRefusal) }}</template>
       </span>
@@ -185,6 +186,7 @@ import PlayerCube from '@/client/components/PlayerCube.vue';
 import {bannerCubeJustLanded, bannerCubesShown, forgetBannerCubeLanding} from '@/client/console/parliament/bannerCubeScene';
 import {partyAccent, partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
 import {PARTY_EFFECT_PLACES, PartyActionStateVm, PartyStateVm} from '@/client/console/parliament/consoleParliamentModel';
+import {RALLY_ZERO_SHORT} from '@/client/console/parliament/neutralRally';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 
 /**
@@ -258,6 +260,10 @@ const EMPTY_AREA = 'The support area is empty';
 const pickRefusal = computed((): string => {
   const why = props.pick?.reason ?? EMPTY_AREA;
   return why === EMPTY_AREA ? 'Empty' : why;
+});
+/** …and the zero of a rally in two words, for the profile whose letters leave the row no third line (`console_tv.less`). */
+const pickShort = computed((): string | undefined => {
+  return props.pick === undefined || props.pick.available ? undefined : RALLY_ZERO_SHORT[pickRefusal.value];
 });
 const shownBannerCubes = computed((): Array<Color> => {
   return bannerCubesShown(props.party, props.bannerCubes);

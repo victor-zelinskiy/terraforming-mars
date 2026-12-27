@@ -2211,6 +2211,9 @@ html.con-profile-tv {
         font-size: 1.05rem;
         line-height: 1.05;
         white-space: normal;
+        /* («ИССЛЕДОВАТЕЛЬСКИЕ СТАРТАПЫ»: its first word is wider than the cell, and an ellipsis stood in the middle of the name.) */
+        hyphens: auto;
+        hyphenate-limit-chars: 8 4 4;
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
@@ -2347,6 +2350,7 @@ html.con-profile-tv {
 
     /* «ЗАПАСЫ»: the count beside the card's name was the one figure of the line with no size of its own — 14 px on 4K. */
     .con-exr__detail-count { font-size: 1.2rem; }
+    .con-exr__detail-name { max-width: 26rem; }
 
     /* THE ALBUM'S SPINE STANDS WHERE IT STOOD: the foot centred its spine and its status as one group, so the sentence of a
        confirmed choice pushed «LB 1/2 RB» to the left edge. The spine keeps the middle, the words stand beside it. */
@@ -2793,9 +2797,40 @@ html.con-profile-tv {
     .con-wreward__label,
     .con-wreward__max,
     .con-wreward__note,
-    .con-zoom__verdict-label {
+    .con-zoom__verdict-label,
+    /* …and the ones that stood ON the bound (.64rem — 25.6 px of 32): the census named them by the luck of a rounding (2026-12-27). */
+    .cminsp__mod-desc,
+    .con-armed__kicker,
+    .con-colfocus__rcards-label,
+    .con-mandatory__fact-kicker,
+    .con-mandatory__fact-tie,
+    .con-pseal__pick,
+    .con-reveal__sealcond-cost,
+    .con-start__firstact-cap,
+    .con-tport__hint,
+    .con-tport__reason {
         font-size: var(--con-t-floor);
     }
+    /* (A refusal takes the row's second line; at the floor its lines stood 1.15 apart and the last one was cut by the row's own edge.) */
+    .con-pseal__pick--refused { line-height: 1.3; }
+    /* (…and a zero of three lines — «+0 · область / заполнена» — takes its short words: only its middle one was seen.) */
+    .con-pseal__pick--refused[data-text-short] {
+        font-size: 0;
+        &::after { content: attr(data-text-short); font-size: var(--con-t-floor); }
+    }
+    /* (Sizes inside a zoomed subtree are px of the desk: the floor is 16 of them.) */
+    .con-hydro__stop-or { font-size: 16px; } /* keep-px: inside the ×ui-scale reward zoom */
+    .mb-face--large .mb-face__fate { font-size: 16px; } /* keep-px: inside the bonus faces' zoom */
+    /* (On a mission's card the tender's name gives up its spacing before a letter: «Субсидия на исследован…».) */
+    .cmres__tender, .ccard__result-tender { letter-spacing: 0; }
+    /* (The bot's card is TEXT: as the source of an attack it stood at 21 … 24 px of the 4K, the smallest print of the one screen that takes from the
+       player. The same box, taller — the window has the height.) keep-px: inside the dock's zoom. */
+    .con-src__bonus .mb-face {
+        .mb-face__name { font-size: 17px; } /* keep-px */
+        .mb-face__line, .mb-face__line--muted, .mb-face__fate, .mb-face__fate-note { font-size: 16px; } /* keep-px */
+    }
+    /* (It had no size of its own: the page's 23 px, which do not grow with the couch.) */
+    .con-start__firstact-answer .con-forecast__label { font-size: var(--con-t-floor); color: @con-text-dim; }
 
     /* …and a caption is no wider than the card it stands on: at the floor, with the desk's spacing, «БОНУС КОЛОНИИ 2/2» was, the zone took its
        width, and the row of Pluto's five objects left its stage by 39 px of the 4K (the payout's own stand, 2026-12-26). */

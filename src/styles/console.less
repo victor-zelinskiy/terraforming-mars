@@ -21650,7 +21650,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         /* A BADGE, not an overlap: the count sits on the token's corner with
            its own plate, clear of the artwork underneath. */
         .benefit-glyph__num { /* keep-px: inside the ui-scale zoom */
-            font-size: 13px;
+            font-size: 16px;
             line-height: 1;
             right: -1px;
             bottom: -1px;
@@ -28639,7 +28639,8 @@ html.console-mode .notifications-layer {
        edges are the ones `useWorkspaceBandGeometry` publishes (a `v-show`n rail measures 0 → the corner moves to the
        screen's edge by itself — that LIVE right edge is written on this layer itself, `--con-stage-r-live`: `<html>`
        no longer hears of a rail that leaves under a workspace); the fallbacks are the pre-mount tokens. */
-    top: calc(var(--con-stage-t, calc(var(--con-hud-h, 2.7rem) + 1.3rem)) + .6rem);
+    /* (…and under the plate that asks, while one stands — `--con-plate-foot`, `notificationPlateFoot`.) */
+    top: ~"max(calc(var(--con-stage-t, calc(var(--con-hud-h, 2.7rem) + 1.3rem)) + .6rem), calc(var(--con-plate-foot, 0rem) + .5rem))"; /* LESS owns max() */
     right: calc(var(--con-stage-r-live, var(--con-stage-r, 11.3rem)) + .6rem);
     /* The desktop layer is a FIXED 340px box; the console card (.con-notif)
        is rem-sized and — on the TV profile — scales past that, so a fixed
@@ -41184,6 +41185,9 @@ dialog.con-zoom {
         align-items: center;
         gap: .4rem;
     }
+    /* ONE OF SIX RESOURCES is a list — a word, its chip, a line each: as rows of two lines the six were taller than the start's zone, and the first
+       and the last lost their edges to it (the census of 2026-12-27). The chip ends before the «A» of the row under the cursor. */
+    .con-vchoice--list .con-vchoice__opt { padding-right: 2.6rem; }
     /* On the row's own middle, where its ✓ stands — it sat in the lower corner of a one-line row. */
     &__a {
         position: absolute;

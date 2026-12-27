@@ -133,6 +133,7 @@ describe('parliamentBand — the reading band says the REASON, in objects', () =
     it('«ДЕЛЕГАТЫ» (TR31) outranks the overview the same way: the neutral cube, the landed votes, the read areas, the count', () => {
       const rally = parliamentBandLine({standing: {votes: 2, player: RED, resolution: {resolution: ARCHITECTURE, party: PartyName.MARS}}, rally: {votes: [{resolution: ARCHITECTURE, party: PartyName.MARS}], support: [{party: PartyName.REDS, gained: 0, limit: 'supply'}], counted: 11}});
       expect(rally.kicker).eq('Neutral delegates');
+      expect(rally.kickerShort, 'the head of a line of five chips has a short word').eq('Delegates');
       expect(rally.committed).is.true;
       expect(rally.chips).deep.eq([
         {kind: 'player', player: 'neutral'},

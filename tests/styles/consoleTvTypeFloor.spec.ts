@@ -66,6 +66,7 @@ describe('small print of the console on the couch', () => {
     'cm-vk__key--done', 'cm-vk__key--lang', // the badge of a pad's button on the corner of a key
     'con-jrail__phase-state', 'con-jrail__terminal-mark', 'con-strat__ownseal-tick', 'con-zoom__swap-mark', 'con-context__next-mark',
     'con-pseal__action-mark', 'con-reveal__closer-lock', 'con-cmpov__seat-crown',
+    'con-band__text--dim', // no mark but a word between two figures of one line, on the bound itself: the line has its own ladder (`data-band-fit`)
   ]);
   /** The benches of the developer: no screen of the game. */
   const BENCH = /^con-(?:rxpg|tdpg)/;
@@ -105,11 +106,11 @@ describe('small print of the console on the couch', () => {
   function unnamed(css: string): ReadonlyArray<string> {
     const sizes = sizesOf(css);
     const named = new Set(sizes.filter((s) => s.tv).map((s) => s.name));
-    return [...new Set(sizes.filter((s) => !s.tv && s.rem < SMALL && /^(?:con-|cm)/.test(s.name) && !named.has(s.name) && !MARKS.has(s.name) && !BENCH.test(s.name))
+    return [...new Set(sizes.filter((s) => !s.tv && s.rem <= SMALL && /^(?:con-|cm)/.test(s.name) && !named.has(s.name) && !MARKS.has(s.name) && !BENCH.test(s.name))
       .map((s) => `${s.name} (${s.rem}rem)`))].sort();
   }
 
-  it('every size under four fifths of the floor is named by the TV profile', async () => {
+  it('every size at four fifths of the floor and under is named by the TV profile', async () => {
     const entry = path.join(__dirname, '..', '..', 'src', 'styles', 'common.less');
     const {css} = await less.render(fs.readFileSync(entry, 'utf8'), {filename: entry});
     expect(sizesOf(css).length, 'the sheet is read').to.be.greaterThan(1000);
