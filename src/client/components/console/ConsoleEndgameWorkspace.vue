@@ -433,6 +433,7 @@ import {biddingRevealKey as biddingRevealKeyOf, tenderBiddingUi} from '@/client/
 import ConsoleTenderBidding from '@/client/components/console/campaign/ConsoleTenderBidding.vue';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
 import {TITLE_LABEL, titleArtUrl} from '@/client/console/campaign/titleArt';
+import {canMeasureText, textInkWidth} from '@/client/console/textInk';
 import {recordLastGameEntered} from '@/client/components/mainMenu/lastGameState';
 import {currentServerEndpoint} from '@/client/utils/runtimeConfig';
 import {pinServerEndpoint} from '@/client/utils/serverEndpoints';
@@ -1107,6 +1108,9 @@ function writeAllTotals(): void {
  * totals are final (a Range over the digits, normalized by the seat's own scale) and handed to the anchor.
  */
 function fitTieTabs(): void {
+  if (!canMeasureText()) {
+    return;
+  }
   const next: Record<string, number> = {};
   for (const tb of vm.value.tieBreaks) {
     for (const color of tb.contenders) {
@@ -1115,9 +1119,7 @@ function fitTieTabs(): void {
       if (el === undefined || text === null || text === undefined || el.offsetWidth <= 0) {
         continue;
       }
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const ink = range.getBoundingClientRect().width;
+      const ink = textInkWidth(el);
       const box = el.getBoundingClientRect().width;
       const scale = box / el.offsetWidth;
       next[color] = scale > 0 ? Math.max(0, Math.round((box - ink) / scale)) : 0;
