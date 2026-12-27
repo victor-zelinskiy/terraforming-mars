@@ -645,9 +645,17 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
   return true;
 }
 
-/** THE PAGE IS ON ITS WAY OUT: asked to be replaced, and standing under its curtain until the next one is served. Nobody judges its screen any more. */
+/**
+ * THE PAGE IS ON ITS WAY OUT: asked to be replaced, and standing under its curtain until the next one is served, or under the curtain that says the
+ * next one never came. Nobody judges its screen any more.
+ */
 export function pageLeaves(): boolean {
-  return navPending;
+  return navPending || curtainAsks();
+}
+
+/** THE CURTAIN HAS FAILED AND ASKS THE PLAYER («Error · Retry»): its button is all there is to press, whatever still stands under it. */
+export function curtainAsks(): boolean {
+  return loadingScreenState.active && loadingScreenState.error !== '';
 }
 
 /** This very page, anew. */

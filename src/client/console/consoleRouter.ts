@@ -18,7 +18,7 @@
 import {reactive} from 'vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
-import {loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
+import {curtainAsks, loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {closeOfferedPress, dropOfferedPress, openOfferedPress, openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
 import {beginPadPress, pressTaker} from '@/client/console/servingOwnerMeasure';
 import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
@@ -377,6 +377,11 @@ function dispatchConsoleIntentInner(intent: GamepadIntent): DispatchOutcome {
   }
   for (const observe of observers) {
     observe(intent);
+  }
+  // …AND A CURTAIN THAT FAILED ASKS: the press goes past whatever still stands under it to the curtain's own button (the demoted DOM focus engine,
+  // scope `loadingScreen`). The shell of the game that was left took every A for itself, and «Retry» was out of a gamepad's reach for good.
+  if (curtainAsks()) {
+    return {taken: false, received: false};
   }
   const handler = handlers[handlers.length - 1];
   // (A B — and an A — is judged by what it does: the picture it finds, read BEFORE its handler — `inputEcho.backUnmoved`,

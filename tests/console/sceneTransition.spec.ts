@@ -15,10 +15,12 @@ import {
   noteCurtainTextPainted,
   noteScreenResolved,
   onSceneRevealed,
+  pageLeaves,
   resetSceneTransitionForTest,
   sceneTransitionInputLocked,
 } from '@/client/console/loadingScreenState';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
+import {dispatchConsoleIntent, registerConsoleIntentHandler} from '@/client/console/consoleRouter';
 import {waitTable} from '@/client/console/kernel/flowScope';
 
 /**
@@ -240,6 +242,32 @@ describe('sceneTransition (the director state machine)', () => {
     sched.advance(60000);
     expect(loadingScreenState.active).to.eq(true);
     expect(loadingScreenState.error).to.eq('Error getting game data');
+  });
+
+  /*
+   * A CURTAIN THAT FAILED ASKS THE PLAYER (2026-12-27, random presses over a finished game). A page on its way out whose next one never came says
+   * «Error · Retry» after half a minute; the game's own shell still stood under it, took every A for itself, and the button was never
+   * reached by a gamepad: no way out of that screen but the power of the console.
+   */
+  it('the failed curtain\'s button is the pad\'s: nothing that still stands under it takes a press, and before the failure nothing gets one at all', () => {
+    const under: Array<string> = [];
+    const off = registerConsoleIntentHandler((intent) => {
+      under.push(intent.kind);
+      return true;
+    });
+    try {
+      beginLoading('sync');
+      expect(dispatchConsoleIntent({kind: 'press', button: 'confirm'}), 'it stands: the press is absorbed').to.eq(true);
+      failLoading('Error getting game data');
+      expect(pageLeaves(), 'the judges have nothing to read under it').to.eq(true);
+      expect(dispatchConsoleIntent({kind: 'press', button: 'confirm'}), 'it asks: the press goes on to its own button (`focusScopes` · loadingScreen)').to.eq(false);
+      expect(dispatchConsoleIntent({kind: 'nav', dir: 'down', repeat: false})).to.eq(false);
+      expect(under).to.deep.eq([]);
+    } finally {
+      off();
+      resetSceneTransitionForTest();
+    }
+    expect(pageLeaves()).to.eq(false);
   });
 
   it('onSceneRevealed fires at the reveal, and immediately when nothing covers', async () => {
