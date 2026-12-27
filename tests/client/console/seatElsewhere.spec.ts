@@ -1,5 +1,8 @@
 import {expect} from 'chai';
-import {answersGivenElsewhere, opensAnewFor, WENT_ON_ANSWERS} from '@/client/console/transport/seatElsewhere';
+import {
+  answersGivenElsewhere, forgetSeatAnswers, noteAnswerSent, noteAnswerTakenBack, noteSeatAnswers, opensAnewFor, seatAnsweredElsewhereSince, WENT_ON_ANSWERS,
+} from '@/client/console/transport/seatElsewhere';
+import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 describe('the seat went on with the game elsewhere', () => {
   const shown = {id: 'p-blue' as const, runId: 'r-1', answersTaken: 20};
@@ -32,5 +35,66 @@ describe('the seat went on with the game elsewhere', () => {
     expect(opensAnewFor(at(120, 0), at(121, 1)), 'the answer\'s own rollback: past the live table').to.eq(undefined);
     expect(opensAnewFor(at(120, 1), at(80, 1)), 'a look that was overtaken is the freshness\'s to judge').to.eq(undefined);
     expect(opensAnewFor(at(120, 0), at(130, 0))).to.eq(undefined);
+  });
+});
+
+/*
+ * A HANDFUL OF ANSWERS IS FOLLOWED, NOT OPENED ANEW FOR (`WENT_ON_ANSWERS`), and the view that brings them carries what they did beside what this
+ * page's own press did: «expected +2, applied -1» of a wave that was told right (the pilot's games 600128 and 600225, 2026-12-27).
+ */
+describe('a handful of the seat\'s answers came from elsewhere', () => {
+  let clock: ManualFlowClock;
+  const view = (answersTaken: number, runId = 'r-1') => ({id: 'p-blue' as const, runId, answersTaken});
+  beforeEach(() => {
+    clock = createManualClock(1_000);
+    setFlowClock(clock);
+    forgetSeatAnswers();
+  });
+  afterEach(() => {
+    forgetSeatAnswers();
+    setFlowClock(undefined);
+  });
+  /** One look at a view, a second after the last. Did it bring an answer of the seat's that is not this page's? */
+  const look = (answersTaken: number, inFlight = false, runId?: string): boolean => {
+    clock.advance(1_000);
+    const at = clock.now();
+    noteSeatAnswers(view(answersTaken, runId), inFlight);
+    return seatAnsweredElsewhereSince(at);
+  };
+
+  it('the page\'s own answers are its own, by whichever road their view comes first', () => {
+    expect(look(20), 'the first view counts from itself').to.eq(false);
+    noteAnswerSent();
+    expect(look(21, true), 'the answer to its press').to.eq(false);
+    noteAnswerSent();
+    expect(look(21, true), 'a poll that overtook the server').to.eq(false);
+    expect(look(22, true), 'a frame that outran the answer').to.eq(false);
+    expect(look(22), 'and the answer behind it').to.eq(false);
+    expect(look(22)).to.eq(false);
+  });
+
+  it('one that is not is heard, beside the page\'s own or alone — and once', () => {
+    look(20);
+    noteAnswerSent();
+    expect(look(22, true), 'its own, and one more').to.eq(true);
+    expect(look(22), 'the same table again').to.eq(false);
+    expect(look(23)).to.eq(true);
+  });
+
+  it('a press that was refused, or lost on its way, is no answer: the next stranger is heard behind it all the same', () => {
+    look(20);
+    noteAnswerSent();
+    noteAnswerTakenBack();
+    expect(look(21), 'refused').to.eq(true);
+    noteAnswerSent();
+    expect(look(21, false), 'lost with the network: nothing came of it').to.eq(false);
+    expect(look(22)).to.eq(true);
+  });
+
+  it('another run, another seat or a server that counts nothing begins the count anew', () => {
+    look(20);
+    expect(look(40, false, 'r-2')).to.eq(false);
+    noteSeatAnswers({id: 'p-blue', runId: 'r-2'}, false);
+    expect(look(45, false, 'r-2')).to.eq(false);
   });
 });

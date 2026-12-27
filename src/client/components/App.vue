@@ -313,7 +313,8 @@ import {consoleModeState, requestConsoleFullscreen} from '@/client/console/conso
 import {showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleLoadingScreen from '@/client/components/console/ConsoleLoadingScreen.vue';
 import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, navigateWithCurtain, noteScreenResolved, reloadWithCurtain} from '@/client/console/loadingScreenState';
-import {opensAnewFor} from '@/client/console/transport/seatElsewhere';
+import {noteSeatAnswers, opensAnewFor} from '@/client/console/transport/seatElsewhere';
+import {submitInFlight} from '@/client/console/session/pressState';
 import TurnHandoffLayer from '@/client/components/overview/TurnHandoffLayer.vue';
 import EffectDetailOverlay from '@/client/components/notifications/EffectDetailOverlay.vue';
 import RealtimeLayer from '@/client/components/realtime/RealtimeLayer.vue';
@@ -672,6 +673,7 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
         // run after every seeder below, tells a reaction row a host of THIS block holds from one nobody holds.
         const railHeldBefore = snapshotRailHolds();
         const railSidesBefore = openRailBlock();
+        noteSeatAnswers(model as PlayerViewModel, submitInFlight());
         openReactionSeedBlock();
         /*
          * Console: fresh tiles from OTHER players (this poll path is how
