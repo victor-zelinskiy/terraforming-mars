@@ -253,6 +253,8 @@ export type PublicPlayerModel = {
 
 /** A player's view of the game, including their secret information. */
 export interface PlayerViewModel extends ViewModel {
+  /** How many answers of this seat this run of the server has taken, from any device (`transport/seatElsewhere.ts`). */
+  answersTaken?: number;
   autopass: boolean;
   cardsInHand: ReadonlyArray<CardModel>;
   dealtCorporationCards: ReadonlyArray<CardModel>;

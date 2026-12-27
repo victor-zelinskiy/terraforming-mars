@@ -273,6 +273,7 @@ export class Server {
       game: this.getGameModel(player.game, player),
       id: player.id,
       runId: runId,
+      answersTaken: player.answersTaken,
       pickedCorporationCard: player.pickedCorporationCard ? cardsToModel(player, [player.pickedCorporationCard]) : [],
       // CAMPAIGN, self-only (this whole model IS the owner's view): the
       // project cards carried from the previous mission — the «Наследие»
