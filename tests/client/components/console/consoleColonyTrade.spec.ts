@@ -27,6 +27,7 @@ import {
 import {gsap} from 'gsap';
 import {flowClock, ManualFlowClock} from '@/client/console/kernel/flowClock';
 import {storyBookSnapshot} from '@/client/console/story/storyBook';
+import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {installMotionClock, MotionClock} from '../../testing/motionClock';
 
 function manifest(over: Partial<ColonyTradeManifestModel> = {}): ColonyTradeManifestModel {
@@ -302,6 +303,31 @@ describe('consoleColonyTrade', () => {
     drawnCardsState.events[0].dismissed = true;
     await nextTick();
     expect(colonyTradeState.phase).eq('glide');
+  });
+
+  /*
+   * THE TRADE AS A WAIT (the pilot's game 600312, 2026-12-27): its own ceiling counts the player's time anew, and the wait graph beside it
+   * called the same minute «overdue» — a card to discard, and no network to send the answer by. One word for both.
+   */
+  it('while the player\'s part of it stands the trade is no motion past its bound: it waits for them, as long as they like', async () => {
+    const node = () => collectWaitNodes(1_000).find((one) => one.owner === 'colonyTrade');
+    armColonyTrade(ColonyName.PLUTO, 'red');
+    detectColonyTrade(view(manifest({
+      colonyName: ColonyName.PLUTO, tradeIncome: {benefit: ColonyBenefit.DRAW_CARDS, quantity: 1}, colonyBonus: undefined, bonusRecipients: [],
+    })));
+    expect(node()?.boundMs, 'the trade plays: a bounded motion').eq(60_000);
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
+    drawnCardsState.events.push({
+      id: 92, cards: [], segments: [], takenIndices: new Set(), acking: false, dismissed: false,
+      source: {type: 'colony', colonyName: ColonyName.PLUTO, trade: {tradeId: 'Triton:g3:a120', role: 'income'}},
+    });
+    await nextTick();
+    expect(colonyTradeState.phase).eq('awaiting');
+    expect({targets: node()?.targets.map((target) => target.kind), boundMs: node()?.boundMs}).deep.eq({targets: ['player'], boundMs: undefined});
+    drawnCardsState.events[0].dismissed = true;
+    notifyColonyTradeTrackCommitted(ColonyName.PLUTO, 1);
+    await nextTick();
+    expect({targets: node()?.targets.map((target) => target.kind), boundMs: node()?.boundMs}, 'their part is over: the marker walks home').deep.eq({targets: ['motion'], boundMs: 60_000});
   });
 
   it('without the committed reset the transaction WAITS (an opponent’s discard still owes it)', async () => {

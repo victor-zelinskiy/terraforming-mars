@@ -2078,7 +2078,9 @@ registerAnimationHoldSupplier('colony-track-wave', () => colonyTrackWaveState.ac
  */
 registerWaitSource('flow:colony-trade', () => (colonyTradeState.active ? [{
   id: `flow:colony-trade#${tradeRun}`, family: 'flow' as const, owner: 'colonyTrade',
-  targets: [{kind: 'motion' as const, what: `the trade (${colonyTradeState.phase})`}], boundMs: 60_000,
+  // (…and by the same word as the ceiling: the player's part of it has no bound.)
+  ...(playersPartStands() ? {targets: [{kind: 'player' as const, what: 'their part of the trade: a card to take, a question of it to answer'}]} :
+    {targets: [{kind: 'motion' as const, what: `the trade (${colonyTradeState.phase})`}], boundMs: 60_000}),
 }] : []));
 
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass
