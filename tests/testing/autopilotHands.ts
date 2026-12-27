@@ -116,7 +116,8 @@ export const LAYOUT_COMMIT_KEYS: ReadonlyArray<string> = ['Pay', 'Collect', 'Sav
  */
 // PILOT-RULE stepped-commit
 export function steppedLayoutPress(commands: ReadonlyArray<PilotCommand>, n: number, commitWords: ReadonlyArray<string>): 'KeyX' | 'Period' | 'KeyE' | 'ArrowDown' | undefined {
-  const steps = commands.some((c) => c.key === 'KeyQ' && /−1/.test(c.label)) && commands.some((c) => c.key === 'KeyE' && /\+1/.test(c.label));
+  // (Either of the two: a bar too narrow for the run drops a hint, never the key — the bill was covered, «Pay» was lit, and nobody pressed it: #530.)
+  const steps = commands.some((c) => (c.key === 'KeyQ' && /−1/.test(c.label)) || (c.key === 'KeyE' && /\+1/.test(c.label)));
   const x = commands.find((c) => c.key === 'KeyX');
   const word = x?.label.trim() ?? '';
   const commits = word !== '' && commitWords.some((w) => w.trim() !== '' && (word === w.trim() || word.startsWith(`${w.trim()} `)));
