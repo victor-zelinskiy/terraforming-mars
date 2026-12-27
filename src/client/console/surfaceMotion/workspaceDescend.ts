@@ -41,6 +41,7 @@ import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {restingRectOf as sharedRestingRectOf} from '@/client/console/cardFlight/landingRect';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 // ── The one-shot registries (armed at the press, consumed by the hooks) ─────
 //
@@ -64,14 +65,14 @@ export function armDescendOrigin(key: string, point: {x: number, y: number} | un
     points.delete(key);
     return;
   }
-  points.set(key, {...point, at: Date.now()});
+  points.set(key, {...point, at: pageNow()});
 }
 
 /** Consume the armed press point (undefined when missing or stale). */
 export function takeDescendOrigin(key: string): {x: number, y: number} | undefined {
   const armed = points.get(key);
   points.delete(key);
-  return armed === undefined || Date.now() - armed.at > FRESH_MS ? undefined : armed;
+  return armed === undefined || pageNow() - armed.at > FRESH_MS ? undefined : armed;
 }
 
 /** Arm an OBJECT's live rect for a named carry (a FLIP source). */
@@ -81,14 +82,14 @@ export function armDescendRect(key: string, rect: {left: number, top: number, wi
     return;
   }
   const {left, top, width, height} = rect;
-  rects.set(key, {left, top, width, height, at: Date.now()});
+  rects.set(key, {left, top, width, height, at: pageNow()});
 }
 
 /** Consume an armed rect (undefined when missing or stale). */
 export function takeDescendRect(key: string): {left: number, top: number, width: number, height: number} | undefined {
   const armed = rects.get(key);
   rects.delete(key);
-  return armed === undefined || Date.now() - armed.at > FRESH_MS ? undefined : armed;
+  return armed === undefined || pageNow() - armed.at > FRESH_MS ? undefined : armed;
 }
 
 /** Flow boundary (game switch / unmount): no armed state may leak across. */

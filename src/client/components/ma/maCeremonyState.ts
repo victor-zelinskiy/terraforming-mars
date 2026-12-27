@@ -36,6 +36,7 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {MaKind} from '@/client/components/ma/maArt';
 import {MaPriceReading} from '@/client/console/maPriceReading';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type MaCeremonyEvent = {
   kind: MaKind,
@@ -139,7 +140,7 @@ export function releaseMaCeremonyEmbed(): void {
  * by anyone — the queue (and the `ma-ceremony-own` hold) would hang until the
  * watchdog ceiling. One exit helper for every claimant teardown path.
  */
-export function abandonMaCeremonyEmbed(now: number = Date.now()): void {
+export function abandonMaCeremonyEmbed(now: number = pageNow()): void {
   const claimedCurrent = maCeremonyEventEmbedded(maCeremonyState.current);
   maCeremonyEmbed.claim = undefined;
   if (claimedCurrent) {
@@ -161,7 +162,7 @@ export function disarmMaCeremony(): void {
 }
 
 /** Called at the viewer's own submit — carries the exact cost/free context. */
-export function armMaCeremony(event: {kind: MaKind, name: string, cost: number, free: boolean, price?: MaPriceReading}, now: number = Date.now()): void {
+export function armMaCeremony(event: {kind: MaKind, name: string, cost: number, free: boolean, price?: MaPriceReading}, now: number = pageNow()): void {
   maCeremonyState.pending = {kind: event.kind, name: event.name, cost: event.cost, free: event.free, armedAt: now,
     ...(event.price !== undefined ? {price: event.price} : {})};
 }
@@ -198,7 +199,7 @@ function actorNameOf(view: MaCeremonyView, color: Color, playerName: string): st
  * one per-commit hook shared by both shells). Diffs the public taken slots;
  * returns true when at least one new beat was enqueued on THIS observation.
  */
-export function observeMaCeremony(view: MaCeremonyView | undefined, now: number = Date.now()): boolean {
+export function observeMaCeremony(view: MaCeremonyView | undefined, now: number = pageNow()): boolean {
   if (view === undefined) {
     return false;
   }
@@ -271,7 +272,7 @@ function enqueueMaCeremony(event: MaCeremonyEvent): void {
  * beat finished, and internally on the first enqueue). Stale queue entries
  * (the shell was away) are dropped, never replayed late.
  */
-export function advanceMaCeremony(now: number = Date.now()): void {
+export function advanceMaCeremony(now: number = pageNow()): void {
   let next = maCeremonyState.queue.shift();
   while (next !== undefined && now - next.at > QUEUE_TTL_MS) {
     next = maCeremonyState.queue.shift();

@@ -47,6 +47,7 @@
  * later refresh behind a waiter that never looks again.
  */
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** How often a parked refresh re-checks the blocking predicate. */
 export const DEFERRED_REFRESH_CHECK_MS = 200;
@@ -116,14 +117,14 @@ export function armDeferredViewRefresh(blocked: () => boolean, refresh: () => vo
     return; // already ticking — the fresh closures above are what it will run
   }
   deferredViewRefreshStats.deferred++;
-  armedAt = Date.now();
+  armedAt = pageNow();
   // The same debt, or a new one? (A park right behind the last one is the overdue re-run parking again.)
   if (debtSince === 0 || armedAt - droppedAt > VIEW_DEBT_CONTINUITY_MS) {
     debtSince = armedAt;
   }
   const owner = consoleSessionScope();
   const stopTick = owner.every(DEFERRED_REFRESH_CHECK_MS, 'the parked view refresh re-checks the screen', () => {
-    const now = Date.now();
+    const now = pageNow();
     const waited = now - armedAt;
     const step = parkStep({now, armedAt, debtSince, blocked: pendingBlocked?.() === true});
     if (step === 'wait') {
@@ -186,7 +187,7 @@ export function scenesHoldingView(live: ReadonlyArray<string>): Array<string> {
  * server's truth as of now — a park still standing owes only what came after.
  */
 export function noteViewCommitted(): void {
-  debtSince = timer === undefined ? 0 : Date.now();
+  debtSince = timer === undefined ? 0 : pageNow();
 }
 
 /** End the park (the tick fired, or it is superseded) — the debt it stood for is NOT forgotten here. */
@@ -194,7 +195,7 @@ function dropPark(): void {
   if (timer !== undefined) {
     timer();
     timer = undefined;
-    droppedAt = Date.now();
+    droppedAt = pageNow();
   }
   pendingBlocked = undefined;
   pendingRefresh = undefined;
@@ -232,7 +233,7 @@ export function deferredViewRefreshArmed(): boolean {
 
 /** The park as a fact for a diagnostic line: how long, and behind which scenes (`undefined` = nothing is parked). */
 export function deferredViewRefreshParked(): {forMs: number, why: string} | undefined {
-  return timer === undefined ? undefined : {forMs: Date.now() - armedAt, why: parkedWhy()};
+  return timer === undefined ? undefined : {forMs: pageNow() - armedAt, why: parkedWhy()};
 }
 
 /** Test seam. */

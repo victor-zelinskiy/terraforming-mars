@@ -358,6 +358,7 @@ import {workspaceFrameScope} from '@/client/console/consoleWorkspaceStack';
 import {span} from '@/client/console/session/sessionWaits';
 import {untilCeiling} from '@/client/console/waitGraph/ceilingWait';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 type CardEntry = {name: CardName, key: string, card: CardModel};
 
@@ -1082,7 +1083,7 @@ function beginPassExit(names: ReadonlyArray<CardName>): void {
   // The read the packet swap defers to: the sequencing base, the last
   // leaver's stagger and ~85% of the 820ms flight (the cards are
   // essentially faded by then — cutting later buys nothing).
-  passUntil.value = Date.now() + consoleMotionMs(260 + 70 * Math.max(0, names.length - 1) + 820 * 0.85);
+  passUntil.value = pageNow() + consoleMotionMs(260 + 70 * Math.max(0, names.length - 1) + 820 * 0.85);
   cancelPass();
   // Base delay + scaled stagger + the 820ms flight (see passingSlotStyle).
   cancelPass = flow.after(consoleMotionMs(260 + 70 * Math.max(0, names.length - 1) + 940), 'the pass exit reads', () => {
@@ -1868,7 +1869,7 @@ watch(() => packetKey.value, (next: string, prev: string) => {
   // are ~faded (bounded by `passUntil`); the server state is already
   // here, only the paint order changes.
   cancelPacketSwap();
-  const wait = passUntil.value - Date.now();
+  const wait = passUntil.value - pageNow();
   const present = () => {
     presentedPacketFrozen.value = undefined; // the swap paints NOW
     resetPickState();

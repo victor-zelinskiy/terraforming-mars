@@ -18,6 +18,7 @@
 import {waitTable} from '@/client/console/kernel/flowScope';
 import {transportState} from '@/client/console/transport/gameTransport';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * The flights' names, ids folded (`#N`), sorted, bounded — `''` when nothing is in flight.
@@ -28,7 +29,7 @@ import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
  * track did exactly that from its first day to 2026-11-23: «not one quiet beat» over the suite, the gate, the bottle
  * and the box was the measure answering its own question.
  */
-export function flightsInTheAir(now: number = Date.now(), under?: string | ReadonlyArray<string>): string {
+export function flightsInTheAir(now: number = pageNow(), under?: string | ReadonlyArray<string>): string {
   const asked = under === undefined ? [] : typeof under === 'string' ? [under] : under;
   const names = collectWaitNodes(now)
     .filter((node) => !asked.includes(node.id) && node.targets.some((target) => target.kind === 'motion' || target.kind === 'server'))

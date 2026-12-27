@@ -255,6 +255,7 @@ import {maMeterPct} from '@/client/components/console/consoleMaModel';
 import {maArtFitStyle, maDisplayName} from '@/client/components/ma/maArt';
 import {consoleReducedMotionActive, consoleMotionMs} from '@/client/console/composables/useConsoleReducedMotion';
 import {$t, translateText} from '@/client/directives/i18n';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** A queued seal older than this applies silently (mirrors the ceremony TTL). */
 const SEAL_TTL_MS = 45_000;
@@ -614,7 +615,7 @@ function observeZone(kind: ZoneKind, zone: MaHudZone): void {
   if (!seeded.value) {
     return;
   }
-  const now = Date.now();
+  const now = pageNow();
   for (const it of zone.items) {
     const key = itemKey(kind, it.name);
     const cur = it.taken?.color ?? '';
@@ -702,7 +703,7 @@ function observeAvailability(key: string, availableNow: boolean): void {
     return;
   }
   if (props.covered) {
-    pendingActivations.value.push({key, at: Date.now(), first});
+    pendingActivations.value.push({key, at: pageNow(), first});
     return;
   }
   playActivation(key, first);
@@ -726,7 +727,7 @@ function flushActivations(): void {
     return;
   }
   pendingActivations.value = [];
-  const now = Date.now();
+  const now = pageNow();
   for (const p of due) {
     // Silently apply when stale OR when the offer has meanwhile gone.
     if (now - p.at > ACTIVATION_TTL_MS || ledgers.nowPrev.get(p.key) !== true) {
@@ -791,7 +792,7 @@ function flushSeals(): void {
   if (flushing.value || pending.value.length === 0) {
     return;
   }
-  const now = Date.now();
+  const now = pageNow();
   // Stale seals (the player was away past the TTL) apply silently.
   const stale = pending.value.filter((p) => now - p.at > SEAL_TTL_MS);
   if (stale.length > 0) {

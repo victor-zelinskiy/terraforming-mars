@@ -86,7 +86,7 @@ import {sittingBaselineOf} from './sittingBaseline';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentEnactOutcomeModel, ParliamentPhaseModel} from '@/common/models/ParliamentModel';
 import {boardBeatParkLive, boardBeatParkState, boardBeatStoryOwed, drainBoardBeatsIfDue} from '@/client/console/boardBeatPark';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {until} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
@@ -541,7 +541,7 @@ function closeColoniesShowStep(): void {
     return;
   }
   leaveWorkspace();
-  consoleParliamentUi.stepFrameLeftAt = Date.now();
+  consoleParliamentUi.stepFrameLeftAt = pageNow();
 }
 
 /**

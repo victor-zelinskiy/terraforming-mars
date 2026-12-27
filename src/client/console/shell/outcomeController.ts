@@ -73,6 +73,7 @@ import {takeUpQuestion} from '@/client/console/setAside';
 import {betweenGenResearchLive} from '@/client/console/draft/consoleDraftFlow';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
 const COMMIT_WAVE_STORY = declareStory('token:action-commit-wave', {
@@ -624,7 +625,7 @@ export function createOutcomeController(shell: OutcomePort) {
     const top = workspaceStackTop();
     const candidate = freeTurnConclusionCandidate(top, freeTurnTable);
     if (!candidate || top === undefined) {
-      noteConcludeSpan('', 'gone', Date.now());
+      noteConcludeSpan('', 'gone', pageNow());
       return undefined;
     }
     const conclusion = workspaceConclusionFor(conclusionFacts(top.kind, true));
@@ -653,11 +654,11 @@ export function createOutcomeController(shell: OutcomePort) {
     // 45201563602: every debt of 1 212 walks read `busy[kernel:task:conclusion owed…]`). What stands under the
     // frame's OWN waits — its claim, its debt — is named.
     const own = [`claim:${top.kind}`, `conclusion:${top.kind}`, OWED_CADENCE_FLIGHT];
-    const underOwn = flight !== '' && flightsInTheAir(Date.now(), own) === '';
+    const underOwn = flight !== '' && flightsInTheAir(pageNow(), own) === '';
     const ownWord = !underOwn ? '' :
       `ONLY-ITS-OWN[${flight}]${mine ? ` claim:${workspaceOutcomeState.stage}${workspaceOutcomeState.answerIn ? '+answered' : ''}` : ''} ` +
       `rows[${rows.join('+')}]${currentRevealEvent() === undefined ? '' : ' reveal'}`;
-    noteConcludeSpan(`${top.kind} · ${verdict}${look} · ${flight === '' ? `QUIET${who}` : underOwn ? ownWord : `busy[${flight}]`}`, 'moved', Date.now());
+    noteConcludeSpan(`${top.kind} · ${verdict}${look} · ${flight === '' ? `QUIET${who}` : underOwn ? ownWord : `busy[${flight}]`}`, 'moved', pageNow());
     return {
       kind: top.kind,
       key: `${top.kind}|${shell.playerView.waitingFor?.promptId ?? ''}`,
@@ -702,15 +703,15 @@ export function createOutcomeController(shell: OutcomePort) {
   function measureOwedConclusion(): void {
     const owed = owedConclusions()[0];
     if (owed === undefined) {
-      noteOwedSpan('', 'gone', Date.now());
+      noteOwedSpan('', 'gone', pageNow());
       return;
     }
     const held = conclusionRefusalOf(owed.kind);
     const asks = shell.playerView.waitingFor === undefined ? 'nobody' : taskFor(shell.playerView)?.kind ?? 'other';
-    const flight = flightsInTheAir(Date.now(), [`conclusion:${owed.kind}`, `claim:${owed.kind}`, `surface:${owed.kind}`, OWED_CADENCE_FLIGHT]);
+    const flight = flightsInTheAir(pageNow(), [`conclusion:${owed.kind}`, `claim:${owed.kind}`, `surface:${owed.kind}`, OWED_CADENCE_FLIGHT]);
     const look = document.querySelector(PLAYER_LOOK_SELECTOR) !== null ? ' · look' : '';
     noteOwedSpan(`${owed.kind} · q:${asks} · held:${held} · ${shell.stuckWorkspaceIsGhost(owed.kind) ? 'ghost' : 'vouched'}${look} · ` +
-      `${flight === '' ? 'QUIET' : `busy[${flight}]`}`, 'moved', Date.now());
+      `${flight === '' ? 'QUIET' : `busy[${flight}]`}`, 'moved', pageNow());
   }
 
   function measureStandingBeat(): void {
@@ -718,11 +719,11 @@ export function createOutcomeController(shell: OutcomePort) {
     const beat = top === undefined || workspaceStackCollapsed() || stackYieldedToBoard() || shell.placementActive ? undefined :
       isTransientBeat(top.phase) ? top.phase : transientSurfaceBeats().find(([kind]) => kind === top.kind)?.[1];
     if (top === undefined || beat === undefined) {
-      noteBeatSpan('', 'gone', Date.now());
+      noteBeatSpan('', 'gone', pageNow());
       return;
     }
     // (UNDER the beat: the frame's own node — «this beat waits for its motion» — is the question, never its answer.)
-    const flight = flightsInTheAir(Date.now(), `surface:${top.kind}`);
+    const flight = flightsInTheAir(pageNow(), `surface:${top.kind}`);
     const reveal = document.querySelector('.con-reveal') !== null ? ' · reveal' : '';
     // (…and a QUIET beat says what the workspace's own ending stands on — the claim, the commit's fold, the composer: a
     // surface beat with nothing in flight is a pause nobody declared, and its row must name the owner's state, not only
@@ -730,7 +731,7 @@ export function createOutcomeController(shell: OutcomePort) {
     const own = flight !== '' ? '' : ` · claim:${workspaceOutcomeClaimed() && workspaceOutcomeState.host === top.kind ? workspaceOutcomeState.stage : '-'}` +
       `${commitFoldOwed.value ? ' fold' : ''}${pendingCommitDismiss.value !== undefined ? ' dismiss' : ''}` +
       `${document.querySelector('[data-motion-surface="action-composer"]') !== null ? ' composer' : ''}`;
-    noteBeatSpan(`${top.kind}:${beat}${reveal} · ${flight === '' ? `QUIET{${flowTreeDigest(6).replace(/[0-9]+/g, 'N').slice(0, 200)}}${own}` : `busy[${flight}]`}`, 'moved', Date.now());
+    noteBeatSpan(`${top.kind}:${beat}${reveal} · ${flight === '' ? `QUIET{${flowTreeDigest(6).replace(/[0-9]+/g, 'N').slice(0, 200)}}${own}` : `busy[${flight}]`}`, 'moved', pageNow());
   }
 
   const conclusionDoor = {state: conclusionDoorInit()};
@@ -739,7 +740,7 @@ export function createOutcomeController(shell: OutcomePort) {
     measureStandingBeat();
     measureOwedConclusion();
     const seen = measureConcludeDoor();
-    const now = Date.now();
+    const now = pageNow();
     const before = conclusionDoor.state;
     const door = observeConclusionDoor(before, {key: seen?.key, quiet: seen?.quiet === true, now});
     conclusionDoor.state = door.state;
@@ -851,8 +852,8 @@ export function createOutcomeController(shell: OutcomePort) {
     const task = taskFor(shell.playerView);
     const conclusion = workspaceConclusionFor(conclusionFacts(kind, servedPromptHolds));
     if (conclusion.verdict === 'hold') {
-      conclusionRefusal.last = {kind, reason: conclusion.reason, at: Date.now()};
-      conclusionRefusal.byKind.set(kind, {reason: conclusion.reason, at: Date.now()});
+      conclusionRefusal.last = {kind, reason: conclusion.reason, at: pageNow()};
+      conclusionRefusal.byKind.set(kind, {reason: conclusion.reason, at: pageNow()});
       if (conclusion.reason === 'owned-prompt') {
         openHeldFrameQuestionDoor(kind);
       }
@@ -1790,7 +1791,7 @@ export function createOutcomeController(shell: OutcomePort) {
       ghost: (kind) => shell.stuckWorkspaceIsGhost(kind),
       // (What the ghost's door waits out — the same reading the OWED track files, `measureOwedConclusion`.)
       quiet: (kind) => document.querySelector(PLAYER_LOOK_SELECTOR) === null &&
-        flightsInTheAir(Date.now(), [`conclusion:${kind}`, `claim:${kind}`, `surface:${kind}`, OWED_CADENCE_FLIGHT]) === '',
+        flightsInTheAir(pageNow(), [`conclusion:${kind}`, `claim:${kind}`, `surface:${kind}`, OWED_CADENCE_FLIGHT]) === '',
       force: (kind, owedForMs) => shell.forceRecoverStuckWorkspace(kind, undefined, owedForMs),
     });
   });
@@ -1800,8 +1801,8 @@ export function createOutcomeController(shell: OutcomePort) {
     flow.everyFrame('the conclusion\'s door, by level', lookAtConclusionDoor);
   });
   onBeforeUnmount(() => {
-    noteConcludeSpan('', 'out', Date.now());
-    noteOwedSpan('', 'out', Date.now());
+    noteConcludeSpan('', 'out', pageNow());
+    noteOwedSpan('', 'out', pageNow());
   });
 
   /**

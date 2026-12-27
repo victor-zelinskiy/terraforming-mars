@@ -64,6 +64,7 @@ import {
   setHandBodyMode, resetHandBodies,
 } from '@/client/console/handDock/handBodies';
 import {dockFaceRotation} from '@/client/console/handDock/handDockPresentation';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 const DEV = typeof process !== 'undefined' && process.env?.NODE_ENV !== 'production';
 
@@ -167,7 +168,7 @@ let runningSince: number | undefined;
 function markEpisodeEdge(): void {
   episodeEdge.value++;
   const running = building || (episode !== undefined && !episode.finished);
-  runningSince = running ? (runningSince ?? Date.now()) : undefined;
+  runningSince = running ? (runningSince ?? pageNow()) : undefined;
 }
 
 /** Since when the hand's episode has been running (`__conReady().handReveal`). */

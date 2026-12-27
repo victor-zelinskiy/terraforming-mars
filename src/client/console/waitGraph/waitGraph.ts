@@ -19,6 +19,7 @@ import {
   confirmWaitFindings, findingKey, initialWaitGraphConfirm, judgeWaitGraph, WaitFinding, WaitFindingKind, WaitGraphConfirm, WaitNode, WaitWorld,
 } from '@/client/console/waitGraph/waitGraphModel';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** A node as a source returns it — `since` optional (the registry stamps the first sighting). */
 export type WaitNodeInput = Omit<WaitNode, 'since'> & {since?: number};
@@ -68,7 +69,7 @@ export function registerWaitSource(name: string, read: () => ReadonlyArray<WaitN
  * node with it — a ceiling wait whose run forgot to end it can no longer stand into the next game as an «overdue»
  * nobody owns.
  */
-export function declareWait(node: WaitNodeInput, now: number = Date.now()): {update: (patch: Partial<WaitNodeInput>) => void, end: () => void} {
+export function declareWait(node: WaitNodeInput, now: number = pageNow()): {update: (patch: Partial<WaitNodeInput>) => void, end: () => void} {
   const full: WaitNode = {...node, since: node.since ?? now};
   declared.set(full.id, full);
   const waitsFor = full.targets.map((target) => (target.kind === 'node' ? target.id : target.what)).join(' + ');

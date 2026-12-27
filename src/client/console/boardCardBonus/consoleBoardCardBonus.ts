@@ -32,6 +32,7 @@ import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {CardSceneEnd, endBatchScene, resetBatchSceneRecord} from '@/client/console/cardScene/batchSceneRecord';
 import {workspaceFrameRenders, workspaceSceneOnStage} from '@/client/console/consoleWorkspaceStack';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * WHERE the lifting cover comes from. `board-cell` carries the placed
@@ -391,7 +392,7 @@ export function abortBoardCardBonus(mode: BoardCardBonusAbortMode = 'instant', w
   if (!boardCardBonusState.active) {
     return;
   }
-  lastAbort = {source: boardCardBonusState.source, mode, why, at: Date.now()};
+  lastAbort = {source: boardCardBonusState.source, mode, why, at: pageNow()};
   // (The outcome is written before the run ends and before the staging that names the batch is cleared.)
   endBatchScene('board-card-bonus', boardCardBonusState.stagedEventId, why === SCREEN_LEFT ? {kind: 'left'} : {kind: 'given-up', why},
     () => run.end({how: 'cancelled', reason: `aborted (${why})`}));

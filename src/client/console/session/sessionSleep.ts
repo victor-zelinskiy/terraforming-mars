@@ -6,8 +6,9 @@
  * expired as leaked, and a healthy game filed three defects.
  *
  * What plays while the player is away by their own act is SKIPPED BY THEIR CHOICE (the owner, 2026-12-26). So the page that wakes with a
- * scene in the air opens anew on the table as it is, before any net has counted the sleep (`flowClock.wakefulClock`). A page that slept
- * AT REST goes on where it stood: the question, the cursor, a choice half laid out.
+ * scene in the air opens anew on the table as it is (`flowClock.wakefulClock`). A page that slept AT REST goes on where it stood: the
+ * question, the cursor, a choice half laid out. Neither counts the sleep: the page's own time stood still with it (`flowClock.pageNow`),
+ * so what this watch does not know of (a turn of the bot between two of its cards, the opening on its way in) goes on from where it was.
  */
 import {navigateWithCurtain} from '@/client/console/loadingScreenState';
 import {whenWoken} from '@/client/console/kernel/flowClock';

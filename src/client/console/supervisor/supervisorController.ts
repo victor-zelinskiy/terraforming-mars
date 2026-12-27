@@ -91,6 +91,7 @@ import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {parkQuestionChain, setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
 import {inputAbsorbSnapshot} from '@/client/console/inputAbsorb';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** How long an owed commit fold counts as «in flight» for the liveness arbiter (its tokens' 9 s fold ceiling + a beat). */
 const COMMIT_FOLD_OWED_GRACE_MS = 12_000;
@@ -401,7 +402,7 @@ export function createSupervisorController(shell: SupervisorPort) {
 
   /** The control stand declares a defect it put in on purpose (`__conScreenControl.declareDefect`): named, bounded; `0` ends it. */
   function declareScreenControlDefect(ms: number): void {
-    screenControlDefectUntil = ms <= 0 ? 0 : Date.now() + Math.min(ms, SCREEN_CONTROL_DEFECT_MAX_MS);
+    screenControlDefectUntil = ms <= 0 ? 0 : pageNow() + Math.min(ms, SCREEN_CONTROL_DEFECT_MAX_MS);
   }
 
   /** The claim as the arbiter's line names it: who holds it, for which card, how far its gates are. */
@@ -450,7 +451,7 @@ export function createSupervisorController(shell: SupervisorPort) {
    * is printed (the interceptor asks), never by the tick.
    */
   function evidenceNow(): DiagEvidence {
-    const now = Date.now();
+    const now = pageNow();
     const age = (since: number): string => `${Math.max(0, (now - since) / 1000).toFixed(1)}s`;
     const wf = shell.playerView.waitingFor;
     const task = taskFor(shell.playerView);
@@ -510,7 +511,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       fetching: owedSince !== 0 && viewFetchOnWire(),
       scenes: owedSince === 0 ? '' : scenesHoldingView(liveViewScenes()).join('+'),
       botRun: owedSince !== 0 && botStagingState.active,
-    }, Date.now());
+    }, pageNow());
   }
 
   function checkLiveness(): void {
@@ -521,21 +522,21 @@ export function createSupervisorController(shell: SupervisorPort) {
     const transport = transportDiagFacts();
     if (transport?.requestInProgress === true) {
       // A request on the wire, or an answer whose gates still play — young; an old one is the transport rung's.
-      const age = Date.now() - transportState.requestSince;
+      const age = pageNow() - transportState.requestSince;
       if (!transportState.responseArrived || age < LIVENESS_TRANSPORT_GRACE_MS) {
         inFlight.push(`transport@${Math.round(age / 1000)}s`);
       }
     }
-    if (surfaceMotionState.awaiting !== undefined && Date.now() - surfaceMotionState.awaiting.startedAt < AWAITING_SAFETY_MS + 500) {
+    if (surfaceMotionState.awaiting !== undefined && pageNow() - surfaceMotionState.awaiting.startedAt < AWAITING_SAFETY_MS + 500) {
       inFlight.push(`awaiting:${surfaceMotionState.awaiting.from}`);
     }
     // An owed fold is in flight only within its bound (wait-graph inventory R10): a fold that never runs must not hide a
     // stall from the arbiter until the next commit.
     if (shell.commitFoldOwed) {
       if (commitFoldOwedSince.value === 0) {
-        commitFoldOwedSince.value = Date.now();
+        commitFoldOwedSince.value = pageNow();
       }
-      if (Date.now() - commitFoldOwedSince.value < COMMIT_FOLD_OWED_GRACE_MS) {
+      if (pageNow() - commitFoldOwedSince.value < COMMIT_FOLD_OWED_GRACE_MS) {
         inFlight.push('commit-fold-owed');
       }
     } else {
@@ -553,7 +554,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     const blocking = blockingAnimationHoldCount() > 0 ? holdsJudgedStill(activeAnimationHoldLabels(), holdWaitsForPlayer) : [];
     const blockingHeld = blocking.length > 0;
     const pageMoving = !blockingHeld || transport?.requestInProgress === true || pageMoves();
-    const page = observeStillHold(pageStill, Date.now(), blockingHeld, pageMoving, pageStarvedNow() !== undefined);
+    const page = observeStillHold(pageStill, pageNow(), blockingHeld, pageMoving, pageStarvedNow() !== undefined);
     pageStill = page.state;
     if (page.cross) {
       // …AND WHAT EACH OF THEM SAYS OF ITSELF (its owner's `diagnose` — the park's step, its members, its age): the line
@@ -567,7 +568,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     if (isResourceTransferActive()) {
       inFlight.push('resource-transfer');
     }
-    if (Date.now() < screenControlDefectUntil) {
+    if (pageNow() < screenControlDefectUntil) {
       inFlight.push('screen-control-defect');
     }
     for (const story of presentationLedgerSnapshot().stories) {
@@ -610,7 +611,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // verb is offered. Counted on the STATUS's own standing (unbroken, and still — the picture's signature), for the
     // arbiter's grace and never before it: a status that stands a second between two beats is a pause, and the
     // heartbeat (which every gate reads) must not call it a stall.
-    const quietMs = Date.now() - livenessStateSnapshot().progressAt;
+    const quietMs = pageNow() - livenessStateSnapshot().progressAt;
     const bar = barVerbs();
     const statusOnly = statusWithoutBeat({
       asked: wf !== undefined && wf.optional !== true,
@@ -627,7 +628,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     });
     // (The grace is the STATUS's own standing, never the picture's stillness before it: a player who thought for a
     //  minute on an enabled bar must not have the first second of a status judged — `observeStatusStanding`.)
-    const statusStood = observeStatusStanding(statusStanding, Date.now(), statusOnly, signature);
+    const statusStood = observeStatusStanding(statusStanding, pageNow(), statusOnly, signature);
     statusStanding = statusStood.state;
     const statusJudged = statusOnly && statusStood.stoodMs >= LIVENESS_GRACE_MS;
     const accepting = beat === undefined && leakDetectorState.stranded === undefined && !isSurfaceAwaitingHandoff() &&
@@ -676,7 +677,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     //    screen). Every ENABLED verb of the bar that carries a promise is held to the applied view's question; a broken
     //    one is said ONCE per spell through the one door for it, with what stood. It names and cures nothing — whether
     //    the screen can still be answered is the arbiter's to judge, above.
-    const promiseLook = observeScreenPromise(promiseSpell, Date.now(), barPromises(), wf, asked === '' ? 'nothing' : asked);
+    const promiseLook = observeScreenPromise(promiseSpell, pageNow(), barPromises(), wf, asked === '' ? 'nothing' : asked);
     promiseSpell = promiseLook.state;
     const promiseSaid = promiseLook.say;
     if (promiseSaid !== undefined) {
@@ -817,7 +818,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // (The graph's last cure before this pass: a newer one after `tickWaitGraph` is a door that acted in it.)
     const cureBefore = waitGraphCures.at(-1);
     tickWaitGraph({
-      now: Date.now(), accepting,
+      now: pageNow(), accepting,
       // (Who holds the pad when nothing accepts — a dead end of a wait for the player names it.)
       // (…with the beat BY NAME: «held by beat» alone sent its reader to replay the whole game — #209.)
       ...(accepting ? {} : {
@@ -848,7 +849,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // arbiter and from the oscillation detector alike.
     const doorActed = waitGraphCures.at(-1) !== cureBefore;
     const verdict = tickLiveness({
-      now: Date.now(),
+      now: pageNow(),
       // …asked by the applied view — or by the server's own word the view has not heard: nothing on the page can
       // accept a question the page was never given.
       promptLive: (wf !== undefined && wf.optional !== true) || viewDebt.undelivered,
@@ -935,7 +936,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // player who had to close the game. An UNSERVED screen (the player CANNOT act — the verdict's fact, whatever its
     // name) is due by time alone; a DEAF one (it says it accepts and takes no A / B) only when the player pressed
     // AGAIN past the spent ladder and that press moved nothing either (`lastLineStep` — the decision and its reasons).
-    const line = lastLineStep(lastLine, {spent, unserved: verdict.unserved, presses: verdict.presses, now: Date.now()});
+    const line = lastLineStep(lastLine, {spent, unserved: verdict.unserved, presses: verdict.presses, now: pageNow()});
     lastLine = line.state;
     if (line.due) {
       rebuildConsoleSession({
@@ -1319,7 +1320,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       const phaseKey = `${top.kind}:${beatPhase ?? top.phase}`;
       if (waitSurfacePhase.key !== phaseKey) {
         waitSurfacePhase.key = phaseKey;
-        waitSurfacePhase.since = Date.now();
+        waitSurfacePhase.since = pageNow();
       }
       out.push({
         id: `surface:${top.kind}`, family: 'surface', owner: `workspace:${top.kind}`, targets, since: waitSurfacePhase.since,

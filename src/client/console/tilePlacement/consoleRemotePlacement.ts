@@ -82,7 +82,7 @@ import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 import {FlowScope, polled, settled, until} from '@/client/console/kernel/flowScope';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {flowAnomaly} from '@/client/console/kernel/flowTrace';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {
@@ -2018,7 +2018,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   // nobody (the board is not on screen), and the tile flies when the board is back — it is never «revealed without
   // its flight» by a clock under a hand the player was reading (fifteen such lines in the thirty-eight whole games of
   // 2026-11-25, each filed «planned»: a net doing on schedule what the flow did not know how to do).
-  const clock = boardWaitClock(Date.now());
+  const clock = boardWaitClock(pageNow());
   let stoodMs = 0;
   const expired = (): boolean => stoodMs > BOARD_WAIT_MAX_MS && (!remoteBoardWaitKept() || stoodMs > BOARD_WAIT_KEPT_MAX_MS);
   // The wait has to wait: a node of the wait graph, its ceiling ending it said (`ceilingWait.ts`).
@@ -2040,12 +2040,12 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   for (;;) {
     const busy = boardBusyForRemote();
     const behind = busy && boardBehindPlayersScreen();
-    stoodMs = clock.look(behind, Date.now());
+    stoodMs = clock.look(behind, pageNow());
     if (!behind) {
       handedOver = false;
     }
     if (busy) {
-      wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], Date.now()));
+      wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], pageNow()));
       // (The node's bound is the wait's own at every look: kept while the keeper's promise stands — `expired`.)
       wait.bound(remoteBoardWaitKept() ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
       wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
@@ -2060,7 +2060,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
       } else if (!busy) {
         wait.met();
       } else {
-        const verdict = cover.verdict(Date.now());
+        const verdict = cover.verdict(pageNow());
         wait.update(verdict.detail);
         wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the tile is revealed without its flight`);
       }
