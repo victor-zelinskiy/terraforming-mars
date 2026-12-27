@@ -114,8 +114,13 @@ describe('ConsoleAdminRollback — the main menu\'s game-rollback tool', () => {
     ];
     (globalThis as {fetch?: unknown}).fetch = async (url: string, init?: {method?: string}) => {
       const u = String(url);
-      requests.push({url: u, method: init?.method ?? 'GET'});
       const answer = (body: unknown) => ({ok: true, status: 200, json: async () => body, text: async () => ''});
+      // (The stand-in hears every `fetch` of the page: a request that is not this tool's is another spec's page on a clock of its own. Taken for a
+      //  rollback to «no save», it deleted the saves under the test.)
+      if (!u.includes('api/admin/rollback')) {
+        return answer({});
+      }
+      requests.push({url: u, method: init?.method ?? 'GET'});
       if (u.includes('api/admin/rollback/games')) {
         return answer(GAMES);
       }

@@ -337,6 +337,7 @@ describe('client/mainMenu/lobbyState', () => {
     // Nothing may fire once the menu is gone.
     await new Promise((resolve) => setTimeout(resolve, 20));
     // (By address: the stub hears every `fetch` of the page, so a request of somebody else's has to name itself.)
-    expect(calls.slice(after), 'asked after the stop').to.deep.eq([]);
+    // (…and one has: the field recorder of a page another spec stood posts on a clock of its own.)
+    expect(calls.slice(after).filter((url) => !url.includes('api/field-log')), 'asked after the stop').to.deep.eq([]);
   });
 });
