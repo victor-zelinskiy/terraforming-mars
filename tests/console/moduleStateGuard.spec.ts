@@ -63,7 +63,6 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
     asideRef: 'filled at import: the scene that takes the interface aside registers how it says so (`registerInterfaceAside`) — a function, never a game\'s fact',
   },
   'src/client/utils/previewFetch.ts': {
-    previewsAskedAgain: 'a count of the page\'s askings: it only grows, and is a term of a version, never a fact of a game',
     lookers: 'the number of the last looker: it only grows, so that one of a game that has left is told from this one\'s',
   },
   'src/client/console/consoleWorkspaceStack.ts': {

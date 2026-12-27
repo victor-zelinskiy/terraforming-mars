@@ -33,7 +33,7 @@ import {ActionPreview} from '@/common/models/ActionPreviewModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {paths} from '@/common/app/paths';
 import {apiUrl} from '@/client/utils/runtimeConfig';
-import {fetchPreview} from '@/client/utils/previewFetch';
+import {fetchPreview, previewLost} from '@/client/utils/previewFetch';
 import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {activePlayPickLaw} from '@/client/console/consolePlayPick';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
@@ -80,6 +80,13 @@ function defaultLoader(view: PlayerViewModel, cardName: string): Promise<ActionP
   return fetchPreview<ActionPreview>(playPreviewUrl(view.id, cardName));
 }
 
+/** Keep what the SERVER said. A preview lost with the network says nothing: kept, it was a hit, and the sheet asked nobody. */
+function keep(key: string, url: string, entry: CacheEntry): void {
+  if (entry.preview !== undefined || !previewLost(url)) {
+    store(key, entry);
+  }
+}
+
 function store(cardName: string, entry: CacheEntry): void {
   cache.delete(cardName);
   cache.set(cardName, entry);
@@ -110,6 +117,7 @@ export function armHandPlayPrewarm(
   cancelHandPlayPrewarm();
   const version = handPlayVersionOf(view);
   const key = keyOf(cardName);
+  const url = playPreviewUrl(view.id, cardName);
   const fresh = cache.get(key);
   if (fresh !== undefined && fresh.version === version) {
     return; // already warm for THIS game state
@@ -122,7 +130,7 @@ export function armHandPlayPrewarm(
     void loader(view, cardName).then((preview) => {
       // Version captured at REQUEST time: if the game state moved while the
       // request flew, the entry simply never matches a read.
-      store(key, {version, preview});
+      keep(key, url, {version, preview});
     });
   });
 }
@@ -159,7 +167,7 @@ export function storeHandPlayPreview(
   cardName: string,
   preview: ActionPreview | undefined,
 ): void {
-  store(keyOf(cardName), {version: handPlayVersionOf(view), preview});
+  keep(keyOf(cardName), playPreviewUrl(view.id, cardName), {version: handPlayVersionOf(view), preview});
 }
 
 /** Game switch / shell unmount / test isolation. */

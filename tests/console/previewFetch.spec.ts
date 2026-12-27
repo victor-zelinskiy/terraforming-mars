@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {fetchPreview, forgetLostPreviews, PREVIEW_AGAIN_MS, PREVIEW_BACK_MS, previewsAskedAgain} from '@/client/utils/previewFetch';
+import {fetchPreview, forgetLostPreviews, PREVIEW_AGAIN_MS, PREVIEW_BACK_MS, previewLost, previewsAskedAgain, previewServerAnswers} from '@/client/utils/previewFetch';
 import {previewStateVersion} from '@/client/console/gameStateVersion';
 import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
@@ -131,6 +131,45 @@ describe('fetchPreview', () => {
       const answered = asked;
       await pass(60_000);
       expect({asked, again: previewsAskedAgain.value}, 'and it looks no more').deep.eq({asked: answered, again: before.again + 1});
+    } finally {
+      setFlowClock(previous);
+    }
+  });
+
+  it('…and AT ONCE when the page\'s own looks found the server first; with nothing lost it moves nothing', async () => {
+    forgetLostPreviews();
+    const clock = createManualClock();
+    const previous = setFlowClock(clock);
+    const pass = async (ms: number): Promise<void> => {
+      for (let left = ms; left > 0; left -= 100) {
+        clock.advance(100);
+        for (let i = 0; i < 12; i++) {
+          await Promise.resolve();
+        }
+      }
+    };
+    try {
+      const url = '/api/play-preview?card=3';
+      let asked = 0;
+      let network = false;
+      (globalThis as {fetch: unknown}).fetch = () => {
+        asked++;
+        return network ? Promise.resolve(answer(204, undefined)) : Promise.reject(new TypeError('Failed to fetch'));
+      };
+      const before = previewsAskedAgain.value;
+      previewServerAnswers();
+      expect(previewsAskedAgain.value, 'nothing was lost').eq(before);
+      void fetchPreview(url);
+      await pass(PREVIEW_AGAIN_MS.reduce((sum, ms) => sum + ms, 0) + 300);
+      expect(previewLost(url), '«undefined» of a lost one is no word of the server\'s').eq(true);
+      network = true;
+      previewServerAnswers();
+      expect({again: previewsAskedAgain.value, lost: previewLost(url)}).deep.eq({again: before + 1, lost: false});
+      const answered = asked;
+      await pass(60_000);
+      expect({asked, again: previewsAskedAgain.value}, 'the looker went with it').deep.eq({asked: answered, again: before + 1});
+      await fetchPreview(url);
+      expect(previewLost(url), 'and «no preview» IS one').eq(false);
     } finally {
       setFlowClock(previous);
     }

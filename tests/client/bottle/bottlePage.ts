@@ -69,6 +69,7 @@ import * as cardReactionStage from '@/client/console/cardReaction/cardReactionSt
 import * as sittingWalkOwed from '@/client/console/parliament/sittingWalkOwed';
 import * as consoleLeakDetector from '@/client/console/consoleLeakDetector';
 import * as consoleResourceTransfer from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import * as previewFetch from '@/client/utils/previewFetch';
 import * as cityDataPayoutBeat from '@/client/console/tilePlacement/cityDataPayoutBeat';
 
 /**
@@ -93,7 +94,7 @@ export const PAGE_MODULES = {
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
-  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat,
+  parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat, previewFetch,
   parliamentRewardBeat, consoleColonyTrade,
 };
 
