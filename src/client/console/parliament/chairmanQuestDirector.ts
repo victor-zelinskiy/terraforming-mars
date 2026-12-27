@@ -260,11 +260,16 @@ function releaseQuestHold(state: Run): void {
  * blocking hold lets go, and the wait graph's node reads «the player» (`chairmanQuestFlow.handedBack`).
  */
 export function noteChairmanQuestHandedBack(): void {
-  const state = run;
-  if (state === undefined || state.killed || chairmanQuestFlow.answered) {
+  if (!chairmanQuestFlow.live || chairmanQuestFlow.answered) {
     return;
   }
+  // (Said before the beats have a run of their own, too: with no network the answer comes back in the very tick the stage opens, and the
+  // flow, silent about it, read as thirty seconds of a motion that never moved — the pilot's lost network, game 600338.)
   chairmanQuestFlow.handedBack = true;
+  const state = run;
+  if (state === undefined || state.killed) {
+    return;
+  }
   releaseQuestHold(state);
 }
 

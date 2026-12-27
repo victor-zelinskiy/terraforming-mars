@@ -36,6 +36,7 @@ import {HeldGlobalParams} from '@/client/console/planetFocus';
 import {causeOf} from '@/common/diagnostics/cause';
 import {scaleStepStageAway, stepWitness} from '@/client/console/scaleStepReward/scaleStepStageAway';
 import {reportSurfaceBeat} from '@/client/console/workspaceBeatStall';
+import {registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {collapseWorkspaceStack, enterWorkspace, pushWorkspaceFrame, resetWorkspaceStack, setWorkspaceFramePhase, workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {registerWaitSource, tickWaitGraph} from '@/client/console/waitGraph/waitGraph';
 import {parkWaitNodes} from '@/client/console/waitGraph/waitGraphSources';
@@ -1011,6 +1012,26 @@ describe('boardBeatPark', () => {
           expect(parkWaitNodes().map((node) => node.id), 'covered: it is parked, and waited for').to.deep.eq(['park:board-beat']);
         } finally {
           unregister();
+        }
+      });
+    });
+
+    it('under a screen of the PLAYER\'s own with its story let go, the park waits for them, as long as they like; under a frame of the game\'s it is bounded', () => {
+      withClock(() => {
+        watchable = false;
+        drawnCardsState.events.push(venusEntry(95));
+        const own = {screen: undefined as string | undefined};
+        registerPlayersScreenProbe(() => own.screen);
+        resetPresentationLedger();
+        enterWorkspace('hand');
+        try {
+          expect(parkWaitNodes()[0]?.boundMs, 'nobody\'s own screen: the park\'s bound').to.be.a('number');
+          own.screen = 'hand';
+          expect(parkWaitNodes()[0]).to.deep.include({id: 'park:board-beat', detail: 'the board waits for the player to come back'});
+          expect(parkWaitNodes()[0]?.boundMs).to.eq(undefined);
+        } finally {
+          registerPlayersScreenProbe(undefined);
+          resetWorkspaceStack();
         }
       });
     });

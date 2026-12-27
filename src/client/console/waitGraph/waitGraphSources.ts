@@ -21,6 +21,7 @@ import {isTransientBeat} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
 import {pageNow} from '@/client/console/kernel/flowClock';
+import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 
 /** The holds standing now — one node each, keyed by label. */
 export function holdWaitNodes(): Array<WaitNodeInput> {
@@ -91,6 +92,11 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
   //  itself, and its reader had the game to replay — #149.)
   if (story !== undefined) {
     return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', since: story.sinceMs, targets, boundMs: story.boundMs, recovery: 'park-release', detail: story.why}];
+  }
+  // (Under a screen of the player's own the park has let its story go, and keeps the board's beats for their return: the wait is theirs, and as
+  // long as they like — thirty seconds of a hand being read were an overdue motion, the pilot's game 600303.)
+  if (targets[0].kind === 'player' && playersOwnScreen() !== undefined) {
+    return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, recovery: 'park-release', detail: 'the board waits for the player to come back'}];
   }
   return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release', detail: 'no story of it in the ledger'}];
 }
