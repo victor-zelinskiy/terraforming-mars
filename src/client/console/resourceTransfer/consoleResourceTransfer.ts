@@ -1100,7 +1100,7 @@ registerAnimationHoldSupplier('resource-transfer-in-surface', isInSurfaceResourc
 async function setOutWhenBack(run: ResourceTransferRun): Promise<void> {
   trail(undefined, 'run:interface-aside', {specs: run.specs.length});
   await interfaceBack(`${run.specs.length} token(s) to the interface`);
-  return runResourceTransfers(run, true); // (once: past the bound it sets out whatever stands)
+  return setOut(run); // (once: past the bound it sets out whatever stands)
 }
 
 /**
@@ -1110,11 +1110,14 @@ async function setOutWhenBack(run: ResourceTransferRun): Promise<void> {
  * a transfer whose geometry can't be measured releases immediately (the
  * reward is announced by its delta chip alone, marginally late, never lost).
  */
-export async function runResourceTransfers(run: ResourceTransferRun, waited = false): Promise<void> {
+export function runResourceTransfers(run: ResourceTransferRun): Promise<void> {
   // THE INTERFACE STEPPED ASIDE for a scene of the board: a run that goes HOME to it (the rail, a card's own cell) sets out when it is back.
-  if (!waited && run.destination === undefined && run.destinationOf === undefined && run.specs.length > 0 && interfaceAside()) {
-    return setOutWhenBack(run);
-  }
+  const goesHome = run.destination === undefined && run.destinationOf === undefined && run.specs.length > 0;
+  return goesHome && interfaceAside() ? setOutWhenBack(run) : setOut(run);
+}
+
+/** The wave itself (its ends are registered before its first wait). */
+async function setOut(run: ResourceTransferRun): Promise<void> {
   const runId = ++runIdSeq;
   trail(runId, 'run:start', {arrival: run.arrival, specs: run.specs.length});
   // The caller hears «every token has left its source» and «every token was absorbed» ONCE, whichever way the run ends.
