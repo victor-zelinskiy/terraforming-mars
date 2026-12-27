@@ -421,9 +421,9 @@ describe('servingOwner — who serves the question: one total function', functio
     // THE OPENING THAT HAS NOT COME BACK YET — a bonus-action window ended on an answer that carries the acting
     // workspace's outcome and the opening's next question («Фора» → «Поиск жизни»: the verdict stands, the second
     // prelude is already asked — game 906 of the third hundred): the start owns it and waits behind that outcome.
-    expect(ownerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']}))
+    expect(ownerOf({...QUIET, task: ALL_SHAPES.find((t) => t.kind === 'startSequence'), startBehind: 'outcome:card-actions', host: 'card-actions', frames: ['card-actions']}))
       .to.deep.include({owner: 'start', hold: {kind: 'scene', by: 'outcome:card-actions'}});
-    expect(ownerOf({...QUIET, task: {kind: 'payment'}, startBehind: 'card-actions', host: 'card-actions', frames: ['card-actions']})).to.not.have.property('hold');
+    expect(ownerOf({...QUIET, task: {kind: 'payment'}, startBehind: 'outcome:card-actions', host: 'card-actions', frames: ['card-actions']})).to.not.have.property('hold');
     // A STEP WHOSE OWN FRAME STANDS WITH NO ZONE YET (game 1013 — the colony step of a law, pushed under a card the
     // player was reading, the sitting's stage still to publish its field): the question is the frame's, and it waits.
     expect(ownerOf({...QUIET, task: {kind: 'colony'}, servingFrame: 'colonies', host: 'colonies', frames: ['parliament', 'colonies'], zoneAwaited: 'colonies'}))
