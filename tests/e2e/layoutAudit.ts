@@ -804,14 +804,14 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   };
   try {
     for (const {el, m, ink} of runs) {
-      if (m.box[2] < 6 || m.box[3] < 6 || (m.tight !== undefined && m.tight[0] <= 1 && m.tight[1] <= 1)) {
+      if (m.tight !== undefined && m.tight[0] <= 1 && m.tight[1] <= 1) {
         continue;
       }
       // (What a clip leaves of the run is what can be covered — asked along ONE LINE of its ink, never along the box
       // of a run that wraps: the journal's «…[a card's chip] чтобы выложить / озеленение» read its own chip as a cover
       // of the words after it, the box of the two lines taking the chip in — the screen census, 2026-12-08.)
       const seen: Box = m.clip === undefined ? ink : meet(ink, m.clip);
-      if (seen[2] < 6 || seen[3] < 6) {
+      if (seen[2] <= 0 || seen[3] <= 0) {
         continue;
       }
       // (UNDER A MODAL'S VEIL. The page a modal dialog stands over is inert, and no point's stack lists it or the veil: «Выбрать» of a command
@@ -819,6 +819,17 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       //  no dialog stands over it.)
       if (modals.some((dialog) => veiledUnderModal(dialog, el))) {
         m.under = [1];
+        continue;
+      }
+      // (A RUN TOO NARROW TO BE ASKED ALONG — the «1» of a scale on a board that stands far. What lies over it is no question of its words, but
+      //  whether it is on the screen AT ALL is, and its middle is asked: left out, it was the one digit of a covered board read as painted.)
+      if (Math.min(m.box[2], m.box[3], seen[2], seen[3]) < 6) {
+        const x = seen[0] + seen[2] / 2;
+        const y = seen[1] + seen[3] / 2;
+        const top = x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight ? undefined : hiderAt(el, x, y);
+        if (top !== undefined) {
+          m.under = [commonOf(top, el).shared];
+        }
         continue;
       }
       const covers = new Map<Element, number>();

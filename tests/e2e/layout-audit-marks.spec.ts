@@ -260,3 +260,18 @@ test('the words of a row that is being taken away are not asked — the same row
   expect(await cut(leaving('rail-leave-active'))).toEqual([]);
   expect(await cut(leaving('')), 'CONTROL — it stands').toEqual(['text/cut/p.row']);
 });
+
+/** A NARROW RUN UNDER ANOTHER LAYER: the «1» of a board's scale behind the start scene is no more on the screen than the «12» beside it. */
+const digits = (scene: string): string => `<!doctype html><html><body style="margin: 0; font: 9px/12px sans-serif; width: 1200px">
+  <span class="one" style="position: absolute; left: 40px; top: 240px">1</span><span class="twelve" style="position: absolute; left: 80px; top: 240px">12</span>
+  ${scene}</body></html>`;
+
+test('a digit too narrow to be asked along is under another layer like its neighbour — with no layer over them neither is', async ({page}) => {
+  const read = async (html: string): Promise<{under: Array<string>, narrow: boolean}> => {
+    await page.setContent(html);
+    const {texts} = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return {under: texts.filter(underAnotherLayer).map((t) => t.sig), narrow: texts.some((t) => t.sig === 'span.one' && t.box[2] < 6)};
+  };
+  expect(await read(digits('<div style="position: fixed; inset: 0; z-index: 50; background: rgb(8, 12, 20)"></div>'))).toEqual({under: ['span.one', 'span.twelve'], narrow: true});
+  expect(await read(digits('')), 'CONTROL — nothing stands over them').toEqual({under: [], narrow: true});
+});
