@@ -233,7 +233,7 @@ test('a plate of the flow that runs out of its frame below is named — one that
  */
 const noticed = (host: string, top: number): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px">
   <div class="${host}" style="position: absolute; left: 400px; top: 60px; width: 420px; height: 60px"><span class="verb" style="position: absolute; left: 330px; top: 18px">Открыть</span></div>
-  <div class="notifications-layer" style="position: fixed; left: 700px; top: ${top}px"><div class="card" style="width: 320px; height: 120px; background: rgb(12, 18, 28); color: #fff"><p style="margin: 70px 20px 0">Ход завершён</p></div></div>
+  <div class="notifications-layer" style="position: fixed; left: 700px; top: ${top}px"><div class="card" style="width: 320px; height: 120px; background: rgb(12, 18, 28); color: #fff"><p style="margin: 0; padding: 70px 20px 0">Ход завершён</p></div></div>
 </body></html>`;
 
 test('a card of the feed over the plate that asks is named by the word it covers — over any other line, or hung under the plate, it is not', async ({page}) => {

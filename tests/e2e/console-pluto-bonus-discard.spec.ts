@@ -172,6 +172,10 @@ test('the merged payout closes with its MANDATORY discard step', async ({page, r
   // 1 · THREE zones — one live, the rest waiting face-down.
   const zones = page.locator('.con-reveal__bonus-zone');
   await expect.poll(() => zones.count(), {message: 'one zone per colony'}).toBe(3);
+  // (…and the line that renders is the line that was solved: a caption wider than its card broke the third place off, under the stage's own head.)
+  const lines = await readSettled(page, () => zones.evaluateAll((els) => new Set(els.map((el) => Math.round(el.getBoundingClientRect().top))).size),
+    {settle: false, message: 'the places of the payout'});
+  expect(lines, 'the three places stand on one line').toBe(1);
   await expect.poll(() => page.locator('.con-reveal__bonus-zone--active').count()).toBe(1);
   await expect.poll(() => page.locator('.con-reveal__bonus-zone--sealed').count()).toBe(2);
   await expect(page.locator('.con-reveal__bonus-zone--active .con-reveal__bonus-zone-label')).toContainText('1/3');
