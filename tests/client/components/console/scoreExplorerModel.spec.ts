@@ -152,6 +152,24 @@ describe('scoreExplorerModel — the victory-points exploration levels', () => {
     }
   });
 
+  it('SOURCE LEDGERS: a category that HOLDS points never says it has none — its one source is named where a breakdown would stand', () => {
+    const all: LiveScoreOptions = {isBot: false, hasMoon: true, hasPathfinders: true, hasDelta: true, hasTitles: true};
+    const one = {
+      cards: breakdown({victoryPoints: 1, detailsCards: [{cardName: CardName.MOHOLE_AREA, victoryPoint: 1, kind: 'fixed'}]}),
+      moon: breakdown({moonHabitats: 3}),
+      tracks: breakdown({planetaryTracks: 2}),
+      penalty: breakdown({escapeVelocity: -2}),
+      delta: breakdown({deltaProject: 2}),
+    };
+    for (const [key, b] of Object.entries(one)) {
+      const tile = buildScoreOverview(buildLiveScoreModel(b, all), b, CTX).tiles.find((t) => t.key === key)!;
+      expect(tile.value, key).to.not.eq(0);
+      expect(tile.ledger.kind, `${key}: «${tile.value}» and «no points yet»`).to.not.eq('empty');
+    }
+    const cards = buildScoreOverview(buildLiveScoreModel(one.cards, all), one.cards, CTX).tiles.find((t) => t.key === 'cards')!;
+    expect(cards.ledger.kind === 'chain' ? cards.ledger.pieces.map((p) => [p.label, p.value]) : []).to.deep.eq([['Fixed VP cards', 1]]);
+  });
+
   it('SOURCE LEDGERS: laurels are REAL medallions, zeros are the quiet empty', () => {
     const b = breakdown({
       milestones: 10, awards: 5,
@@ -372,8 +390,8 @@ describe('scoreExplorerModel — the victory-points exploration levels', () => {
     const banker = coll.entries[0];
     expect(banker.slug).to.eq('banker');
     expect(banker.ties, 'the shared first place is a stated tie').to.eq(1);
-    expect(banker.fact.label, 'the place speaks a LOCALIZED sentence, never a raw 1st').to.eq('First place · tied with ${0}');
-    expect(banker.fact.params).to.deep.eq([1]);
+    expect(banker.fact.label, 'the place speaks a LOCALIZED sentence, never a raw 1st').to.eq('First place · level with ${0}');
+    expect(banker.fact.params, 'WHO stands level, never how many').to.deep.eq(['Бот']);
     const standings = banker.standings ?? [];
     expect(standings.map((s) => [s.place, s.score, s.scoringPlace])).to.deep.eq(
       [[1, 8, true], [1, 8, true], [3, 3, false]]);
