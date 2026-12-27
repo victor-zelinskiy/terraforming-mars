@@ -25,10 +25,12 @@ const expected = (finding: string, fault: Way | undefined): boolean =>
 
 /**
  * WHAT A PLAYER DOES BESIDE A QUESTION, before the answer: puts it aside and takes it back (at leisure, and in a flick), looks at the object, at
- * its source, into the journal, into the information; presses the answer twice — and `elsewhere`: the same seat answers it on another device.
+ * its source, into the journal, into the information; presses the answer twice — and `elsewhere`: the same seat answers it on another device,
+ * `restart`: the server is restarted under it and comes back on its last save, with the page still open; `away`: this page was left open
+ * and asleep, and the seat went on with the game on another device — it wakes `AWAY_MOVES` answers of the table later.
  * Each is made as the question's surface has opened, and once more over the answer half laid out (after the pilot's second press).
  */
-export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere'] as const;
+export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away'] as const;
 export type Aside = typeof ASIDES[number];
 export type Way = WireFault | Aside;
 const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray<string>).includes(way ?? '');
@@ -37,7 +39,7 @@ const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray
  * and the A after it answers the question from where it stands, and the walk has walked nothing. With no name (the journal, the information:
  * open everywhere, on no bar) the bar has to CHANGE, or the way back is not pressed.
  */
-const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
+const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
   fold: {out: 'Escape', pause: 1_600, back: 'Enter', offers: /Minimize/i},
   flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
   look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
@@ -47,6 +49,11 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere'>, {out: BottleKey, pause: nu
   info: {out: 'KeyY', pause: 1_400, back: 'Escape'},
   twice: {out: 'Enter', pause: 40, back: 'Enter', offers: /./},
 };
+
+/** …the answers a table gives while the page sleeps: a couple of generations, by the way the seats play here. */
+const AWAY_MOVES = 30;
+/** …and how long a page that woke may take to stand where the server does (the scenes it owes the player play first). */
+const CATCHES_UP_MS = 90_000;
 
 export type FaultWalk = {n: number, kind: string, seed: number, step: number, fault: Way | undefined, end: string, taken: boolean, findings: Array<string>, presses: number, log: string,
   /** The pilot's own hands could not answer it, fault or no fault. */
@@ -61,13 +68,16 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
   const row: FaultWalk = {n, kind: page.kind, seed: page.seed, step: page.step, fault, end: 'harness', taken: false, findings, presses: 0, log: ''};
   let live: ConsoleBottle | undefined;
   try {
+    if (fault === 'restart') {
+      bottleServer().keepSaves();
+    }
     const table = bottleServer().bootQuestion(page.seed, page.step);
     const seat = table.seats.findIndex((one) => one.id === page.seat);
     live = await bootBottle(table, {seat, query: 'coverage=1', layout: 'synthetic'});
-    const bottle = live;
+    let bottle = live;
     const server = bottleServer();
     await bottle.advance(4_000);
-    const asked = server.seatTruth(page.seat).promptId;
+    let asked = server.seatTruth(page.seat).promptId;
     if (fault !== undefined && !isAside(fault)) {
       bottle.wire.faultNext((method, url) => method === 'POST' && url.startsWith('/player/input'), fault);
     }
@@ -87,6 +97,51 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         gone++;
         await server.seatAnswersRandomly(page.seat, monkeyRng(`elsewhere:${page.seed}:${page.step}`)());
         await bottle.advance(6_000);
+        return;
+      }
+      if (fault === 'restart') {
+        gone++;
+        server.restart(table.gameId);
+        // (One process holds both sides here: the run the page was drawn from is what a new process would no longer be.)
+        const view = bottle.view() as {runId: string} | undefined;
+        if (view !== undefined) {
+          view.runId = 'the-run-before';
+        }
+        asked = server.seatTruth(page.seat).promptId;
+        await bottle.advance(8_000);
+        const truth = server.seatTruth(page.seat);
+        const shown = bottle.view()?.waitingFor;
+        if (shown?.promptId !== truth.promptId || shown?.type !== truth.waitingFor) {
+          findings.push(`restart/not-followed: the server asks ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'}, the page shows ${shown?.type ?? 'nothing'}#${shown?.promptId ?? '-'}`);
+        }
+        return;
+      }
+      if (fault === 'away') {
+        gone++;
+        const rng = monkeyRng(`away:${page.seed}:${page.step}`);
+        for (let moves = 0, seats = true; moves < AWAY_MOVES && seats;) {
+          seats = false;
+          for (const {id} of table.seats) {
+            if (server.seatTruth(id).waitingFor !== undefined && moves < AWAY_MOVES) {
+              await server.seatAnswersRandomly(id, Math.floor(rng() * 2 ** 31));
+              seats = true;
+              moves++;
+            }
+          }
+        }
+        asked = server.seatTruth(page.seat).promptId;
+        for (let ms = 0; ms < CATCHES_UP_MS && bottle.navigationsAsked() === 0 && bottle.view()?.waitingFor?.promptId !== server.seatTruth(page.seat).promptId; ms += 1_000) {
+          await bottle.advance(1_000);
+        }
+        if (bottle.navigationsAsked() > 0) {
+          // (The page opens anew when its seat went on elsewhere: `transport/seatElsewhere.ts`.)
+          bottle = live = await bottle.reload();
+          await bottle.advance(6_000);
+        }
+        const truth = server.seatTruth(page.seat);
+        if (bottle.view()?.waitingFor?.promptId !== truth.promptId) {
+          findings.push(`away/not-followed: the server asks ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'} (${truth.phase}, generation ${truth.generation}), the page shows #${bottle.view()?.waitingFor?.promptId ?? '-'}`);
+        }
         return;
       }
       const {out, pause, back, offers} = ASIDE_KEYS[fault];
@@ -120,7 +175,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       // (An aside nobody could make is no reason to play on: the question answered ends the walk, and it says «not reached».)
       done: () => (struck() || isAside(fault)) && caughtUp(),
       afterPress: async () => {
-        if (++presses === 2 && fault !== 'elsewhere') {
+        if (++presses === 2 && fault !== 'elsewhere' && fault !== 'restart' && fault !== 'away') {
           await goAside();
         }
         if (!waited && (fault === 'silent' || fault === 'lost' || fault === 'late') && bottle.wire.faulted.length > 0) {
