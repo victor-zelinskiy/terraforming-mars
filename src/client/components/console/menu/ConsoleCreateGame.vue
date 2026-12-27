@@ -203,6 +203,7 @@
  * modules, so desktop and console can never drift.
  */
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
+import {handPadTo} from '@/client/console/padHandOver';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
@@ -550,14 +551,14 @@ function onIntent(intent: GamepadIntent): boolean {
   if (overlay?.kind === 'devCards') {
     // The picker owns the pad completely (X = inspect there, not launch).
     const picker = devCards.value ?? undefined;
-    if (picker?.handleIntent?.(intent) !== true && action === 'back') {
+    if (handPadTo(picker, 'createDevCards', intent) !== true && action === 'back') {
       closeOverlay();
     }
     return true;
   }
   if (overlay?.kind === 'editor') {
     const editorNow = editor.value ?? undefined;
-    if (editorNow?.handleIntent?.(intent) === true) {
+    if (handPadTo(editorNow, 'createEditor', intent) === true) {
       return true;
     }
     if (action === 'back') {

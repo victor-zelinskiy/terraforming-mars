@@ -793,6 +793,7 @@
  * payment = `buildPaymentView` (all rules there — the component never re-derives
  * payment math).
  */
+import {handPadTo} from '@/client/console/padHandOver';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -2915,7 +2916,7 @@ function onForecastIntent(intent: GamepadIntent): void {
     }
     return;
   }
-  explorer?.handleIntent(intent);
+  handPadTo(explorer, 'playSheetEffects', intent);
 }
 /**
  * Re-arm the confirm CTA after a REFUSED submit (the played-card hero

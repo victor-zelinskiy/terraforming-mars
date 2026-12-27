@@ -83,6 +83,7 @@
 import {computed, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 import {
@@ -127,7 +128,7 @@ function handleIntent(intent: GamepadIntent): boolean {
   if (entering.value) {
     // The on-screen keyboard owns every intent while name entry is active.
     const vk = vkeyboard.value;
-    return vk?.handleIntent?.(intent) ?? true;
+    return handPadTo(vk, 'profilesKeyboard', intent) ?? true;
   }
   if (intent.kind === 'nav') {
     if (intent.dir === 'up' || intent.dir === 'down') {

@@ -163,6 +163,7 @@
 import {computed, nextTick, onBeforeUnmount, PropType, ref, useTemplateRef} from 'vue';
 import {Color, PLAYER_COLORS} from '@/common/Color';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 import {
@@ -278,7 +279,7 @@ function handleIntent(intent: GamepadIntent): boolean {
   if (entering.value) {
     // The on-screen keyboard owns every intent while name entry is active.
     const vk = vkeyboard.value ?? undefined;
-    return vk?.handleIntent?.(intent) ?? true;
+    return handPadTo(vk, 'participantKeyboard', intent) ?? true;
   }
   if (pickingFriend.value) {
     // The friend quick-pick owns every intent while it is open.

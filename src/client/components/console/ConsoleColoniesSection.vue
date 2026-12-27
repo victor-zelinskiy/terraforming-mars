@@ -459,6 +459,7 @@
 import {colonyTileShortReason} from '@/client/components/colonies/colonyTileReason';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
+import {handPadTo} from '@/client/console/padHandOver';
 import {colonyTrackRaiseLive} from '@/client/console/colonyTrade/colonyTrackRaise';
 /**
  * Console-native COLONY WORKSPACE (iteration 3 — the workspace-family
@@ -2153,16 +2154,14 @@ function onFocusConfirm(payload: ColonyTradeConfirmPayload): void {
  *  stage OR the dossier — is open. */
 function handleFocusIntent(intent: GamepadIntent): void {
   if (focusState.dock !== '') {
-    dockStage.value?.handleIntent(intent);
+    handPadTo(dockStage.value, 'colonyDockStage', intent);
     return;
   }
   if (focusState.intent === 'inspect') {
-    const dossier = inspectStage.value ?? undefined;
-    dossier?.handleIntent(intent);
+    handPadTo(inspectStage.value, 'colonyInspectStage', intent);
     return;
   }
-  const stage = focusStage.value ?? undefined;
-  stage?.handleIntent(intent);
+  handPadTo(focusStage.value, 'colonyFocusStage', intent);
 }
 /**
  * A ON THE DOSSIER — ENTER THE ACT. The same colony, the act intent; the

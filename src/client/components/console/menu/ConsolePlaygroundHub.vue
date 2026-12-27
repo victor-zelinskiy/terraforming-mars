@@ -99,6 +99,7 @@
 import {computed, ref, useTemplateRef} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {stepIndex} from '@/client/console/consoleRouter';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -180,7 +181,7 @@ function handleIntent(intent: GamepadIntent): boolean {
   // A fullscreen stand owns the pad while it is up.
   if (open.value !== undefined) {
     const standNow = stand.value;
-    return standNow?.handleIntent?.(intent) ?? true;
+    return handPadTo(standNow, 'playgroundStand', intent, 'its chunk is on its way') ?? true;
   }
   const action = consoleActionOf(intent);
   if (intent.kind === 'nav' && (intent.dir === 'up' || intent.dir === 'down')) {
