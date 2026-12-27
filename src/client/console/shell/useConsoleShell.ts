@@ -9,7 +9,8 @@
  * Nothing here asks for a component instance: it runs inside whatever effect scope and injection context calls it — a
  * virtual-DOM component's `setup()`, a `<script setup>` / Vapor one, a bare `effectScope()` in a spec.
  */
-import {onBeforeUnmount, onMounted} from 'vue';
+import {onBeforeUnmount, onMounted, watch} from 'vue';
+import {workspaceStackState} from '@/client/console/consoleWorkspaceStack';
 import {useConsoleNativeSurface} from '@/client/console/composables/consoleNativeSurface';
 import {useConsoleSession} from '@/client/console/session/consoleSession';
 import {createShellPort} from '@/client/console/shell/shellPort';
