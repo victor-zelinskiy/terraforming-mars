@@ -330,6 +330,22 @@ describe('consoleColonyTrade', () => {
     expect({targets: node()?.targets.map((target) => target.kind), boundMs: node()?.boundMs}, 'their part is over: the marker walks home').deep.eq({targets: ['motion'], boundMs: 60_000});
   });
 
+  // (The pilot's game 600225: the marker was on its way home over the viewer's next turn, the trade said it waited for them, and with nothing in
+  //  flight by its own word the level door let the claim of its workspace go under it.)
+  it('…and the free turn beside it is no part of the trade: the marker still to walk home is a motion, and in flight', async () => {
+    const node = () => collectWaitNodes(1_000).find((one) => one.owner === 'colonyTrade');
+    const asked = (waitingFor: object) => ({...view(manifest()), waitingFor}) as unknown as PlayerViewModel;
+    armColonyTrade(ColonyName.TRITON, 'red');
+    detectColonyTrade(view(manifest()));
+    await motion.drive(runColonyTradeRewards(), 'the reward run');
+    await nextTick();
+    expect(colonyTradeState.phase).eq('awaiting');
+    noticeColonyTradeCommit(asked({type: 'or', title: 'Take your next action', options: []}));
+    expect({targets: node()?.targets.map((target) => target.kind), boundMs: node()?.boundMs}).deep.eq({targets: ['motion'], boundMs: 60_000});
+    noticeColonyTradeCommit(asked({type: 'card', title: 'Select a card to discard', cards: []}));
+    expect({targets: node()?.targets.map((target) => target.kind), boundMs: node()?.boundMs}, 'a question of its answer').deep.eq({targets: ['player'], boundMs: undefined});
+  });
+
   it('without the committed reset the transaction WAITS (an opponent’s discard still owes it)', async () => {
     armColonyTrade(ColonyName.TRITON, 'red');
     detectColonyTrade(view(manifest()));

@@ -45,6 +45,8 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {ColonyModel} from '@/common/models/ColonyModel';
 import {CardDrawRevealSource, intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {ColonyTradeManifestModel} from '@/common/models/ColonyTradeManifestModel';
+import {isActionMenuTitle} from '@/common/inputs/actionMenuTitles';
+import {inputTitleText} from '@/client/console/turnIntents';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -275,6 +277,8 @@ type TradeCtx = {
   stageYielded: boolean;
   /** The committed view asks the VIEWER something (`waitingFor`) — while the trade is not over, that time is theirs. */
   viewerOwes: boolean;
+  /** …and what it asks is a QUESTION, not their next turn (the action menu): only that can be a part of the trade. */
+  viewerAsked: boolean;
   /**
    * THE CARDS' ANSWER to this trade (P90 Venus Trade Hub — `colonyTradeAnswerSpecs`): the apply block the rows were
    * DECLARED in (`reactionDeclarationBlock`), handed back to `cardReactionAnswerFlight({block})` — 0 when none.
@@ -298,6 +302,7 @@ const ctx: TradeCtx = {
   revealSeen: false,
   stageYielded: false,
   viewerOwes: false,
+  viewerAsked: false,
   answerBlock: 0,
 };
 
@@ -903,6 +908,7 @@ export function armColonyTrade(
   ctx.revealSeen = false;
   ctx.stageYielded = false;
   ctx.viewerOwes = false;
+  ctx.viewerAsked = false;
   ctx.answerBlock = 0;
   colonyTradeState.phase = 'armed';
   colonyTradeState.cardScene = 'idle';
@@ -1028,6 +1034,14 @@ function playersPartStands(): boolean {
     return false;
   }
   return tradeCardsOutstanding() || ctx.viewerOwes && (!ctx.resetSeen || ctx.stageYielded);
+}
+
+/**
+ * …AND WHAT IS ASKED OF THEM IS A PART OF THE TRADE (the wait graph's reading): a free turn beside a marker still to walk home is not. Said to wait
+ * for the player then, the trade was in flight by nobody's word, and the level door let the claim of its own workspace go.
+ */
+function tradeAsksThePlayer(): boolean {
+  return playersPartStands() && (tradeCardsOutstanding() || ctx.viewerAsked);
 }
 
 /**
@@ -1375,6 +1389,7 @@ export function noticeColonyTradeCommit(view: PlayerViewModel): void {
     return;
   }
   ctx.viewerOwes = view.waitingFor !== undefined;
+  ctx.viewerAsked = view.waitingFor !== undefined && !(view.waitingFor.type === 'or' && isActionMenuTitle(inputTitleText(view.waitingFor.title) ?? ''));
   const manifest = view.colonyTradeManifest;
   if (!ctx.claimed) {
     if (manifest === undefined ||
@@ -1750,6 +1765,7 @@ export function abortColonyTrade(): void {
   ctx.revealSeen = false;
   ctx.stageYielded = false;
   ctx.viewerOwes = false;
+  ctx.viewerAsked = false;
   ctx.answerBlock = 0;
 }
 
@@ -2079,7 +2095,7 @@ registerAnimationHoldSupplier('colony-track-wave', () => colonyTrackWaveState.ac
 registerWaitSource('flow:colony-trade', () => (colonyTradeState.active ? [{
   id: `flow:colony-trade#${tradeRun}`, family: 'flow' as const, owner: 'colonyTrade',
   // (…and by the same word as the ceiling: the player's part of it has no bound.)
-  ...(playersPartStands() ? {targets: [{kind: 'player' as const, what: 'their part of the trade: a card to take, a question of it to answer'}]} :
+  ...(tradeAsksThePlayer() ? {targets: [{kind: 'player' as const, what: 'their part of the trade: a card to take, a question of it to answer'}]} :
     {targets: [{kind: 'motion' as const, what: `the trade (${colonyTradeState.phase})`}], boundMs: 60_000}),
 }] : []));
 
