@@ -517,7 +517,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
   for (const t of read.touched ?? []) {
     findings.push({
       cls: `cursor/over/${t.sig}`, kind: 'cursor-over', sig: t.sig, label: t.label, px: t.px,
-      detail: `the cursor of ${t.by} lies over ${t.px} px of «${t.text}»`,
+      detail: t.px > 0 ? `the cursor of ${t.by} lies over ${t.px} px of «${t.text}»` : `the cursor of ${t.by} stands against the letters of «${t.text}»`,
     });
   }
   for (const e of read.empties ?? []) {
