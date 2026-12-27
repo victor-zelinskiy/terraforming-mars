@@ -150,6 +150,7 @@ export function resourceTransferDiagnostics(): unknown {
     stageBound: stage !== undefined,
     liveEnds: [...liveEnds.values()].map((e) => ({id: e.id, from: e.from === undefined ? null : describeEl(e.from), to: e.to === undefined ? null : describeEl(e.to), left: e.left})),
     trail: transferTrail.slice(-40),
+    held: heldRowsSaid(),
   };
 }
 
@@ -675,6 +676,16 @@ function keeperFloor(spec: ResourceTransferSpec, byCard = false): number {
  * judge, closed everywhere else; a hold's place is its caller's frame, read off the stack while it stands.
  */
 let blockHolds: Array<{row: string, amount: number, by: string}> | undefined;
+/** The holds of the last block that held anything — «the row still reads the old figure» asks who seeded it (the pilot's log). */
+let lastBlockHolds: ReadonlyArray<{row: string, amount: number, by: string}> = [];
+
+/** What stands held on the rail, and who seeded the last block's holds: the line of a row that will not let go. */
+export function heldRowsSaid(): string {
+  const rows = (['stock', 'production', 'cardRes', 'stockLoss', 'productionLoss', 'cardResLoss'] as const)
+    .flatMap((map) => Object.entries(panelRewardHold[map]).map(([key, amount]) => `${map}:${key} ${amount}`));
+  const held = [...rows, ...(panelRewardHold.vp > 0 ? [`vp ${panelRewardHold.vp}`] : []), ...(panelRewardHold.vpLoss > 0 ? [`vpLoss ${panelRewardHold.vpLoss}`] : [])];
+  return held.length === 0 ? '' : `${held.join(', ')} · last seeded ${lastBlockHolds.map((h) => `${h.row} ${h.amount} by ${h.by}`).join('; ') || 'by nobody'}`;
+}
 
 export function openHoldWitness(): void {
   blockHolds = [];
@@ -683,6 +694,9 @@ export function openHoldWitness(): void {
 export function takeHoldWitness(): ReadonlyArray<{row: string, amount: number, by: string}> {
   const out = blockHolds ?? [];
   blockHolds = undefined;
+  if (out.length > 0) {
+    lastBlockHolds = out;
+  }
   return out;
 }
 
@@ -1984,6 +1998,7 @@ export function abortResourceTransfers(): void {
   debtChains.clear();
   frameHoldWaitedOut.clear();
   frameHoldBounded.clear();
+  lastBlockHolds = [];
   wakeClearWaiters();
 }
 
