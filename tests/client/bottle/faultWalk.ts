@@ -3,7 +3,7 @@
  * hands on it, and the answer's request broken once on the wire — or the player gone aside from it and back (`ASIDES`), with nothing broken.
  */
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
-import {bottleServer} from './bottleNode';
+import {bottleServer, nodeProcess} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult} from './autopilot';
 import {INJECTED, LATE_MS, WireFault} from './bottleNet';
@@ -203,6 +203,9 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       afterPress: async () => {
         if (fault === 'lid' && !sleptInTheScene && server.seatTruth(page.seat).promptId !== asked) {
           sleptInTheScene = true;
+          if (nodeProcess().env.TM_BOTTLE_FAULTS_LINES === '1') {
+            console.log(`        #${n} THE LID over ${bottle.ready().holds.join(' ') || 'no hold'} · frames ${bottle.frames().join('>') || 'none'} · screen «${bottle.bar().slice(0, 80)}» · ${JSON.stringify(server.seatTruth(page.seat))}`);
+          }
           await sleepAndWake();
         }
         if (++presses === 2 && fault !== 'elsewhere' && fault !== 'restart' && fault !== 'away') {
@@ -219,6 +222,9 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     }
     // (The pilot calls a page that left a walk cut short; here it was to leave, and the new one is judged below.)
     const leftToOpenAnew = (what: string): boolean => anotherPage && what.startsWith('bottle/page-left');
+    if (nodeProcess().env.TM_BOTTLE_FAULTS_LINES === '1') {
+      bottle.lines().forEach((line) => console.log(`        #${n} ${line.slice(0, 400)}`));
+    }
     row.end = anotherPage && played.end === 'left' ? 'done' : played.end;
     row.taken = fault !== undefined && struck();
     row.presses = played.presses;

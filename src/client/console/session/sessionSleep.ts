@@ -9,20 +9,31 @@
  * scene in the air opens anew on the table as it is, before any net has counted the sleep (`flowClock.wakefulClock`). A page that slept
  * AT REST goes on where it stood: the question, the cursor, a choice half laid out.
  */
-import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
 import {navigateWithCurtain} from '@/client/console/loadingScreenState';
 import {whenWoken} from '@/client/console/kernel/flowClock';
+import {sessionState} from '@/client/console/session/consoleSession';
 import {submitInFlight} from '@/client/console/session/pressState';
+import {screenHandoffHeldByPlayer, screenHandoffReasons} from '@/client/console/screenHandoff';
 
-/** What of the game was in the air: an answer on its way or on stage, a blocking scene. */
+/**
+ * What of the game was in the air: an answer on its way or on stage, and whatever the screen still OWES the player by the word of the one
+ * director that knows it (`screenHandoff.ts`) — a scene, tokens, a card flying to the dock, a foreign tile not landed yet. The holds alone
+ * do not say it: a page that slept in the beat BETWEEN two scenes had none (question 123 of the atlas: a tile owed to the board, its due
+ * gone by while the machine slept). What waits for the player themselves, cards they read, is theirs, and nobody takes it from them.
+ */
 function sceneInTheAir(): Array<string> {
-  return [...(submitInFlight() ? ['the answer'] : []),
-    ...activeAnimationHoldLabels().filter((label) => label.endsWith('[blocking]')).map((label) => label.replace('[blocking]', ''))];
+  return [...(submitInFlight() ? ['the answer'] : []), ...(screenHandoffHeldByPlayer() === undefined ? screenHandoffReasons() : [])];
 }
 
-/** The game screen's own watch, for as long as its transport lives. Returns the end of it. */
-export function watchSleep(): () => void {
-  return whenWoken((sleptMs) => {
+let unwatch: (() => void) | undefined;
+
+/**
+ * The game screen's own watch, from its mount to its leaving. (Never the transport's: at the game's end the poll stops, and the scene of
+ * the last answer still plays — question 28 of the atlas, the final greenery.)
+ */
+export function watchSleep(): void {
+  unwatch?.();
+  unwatch = whenWoken((sleptMs) => {
     const cut = sceneInTheAir();
     if (cut.length === 0) {
       return false;
@@ -33,3 +44,10 @@ export function watchSleep(): () => void {
     return true;
   });
 }
+
+export function unwatchSleep(): void {
+  unwatch?.();
+  unwatch = undefined;
+}
+
+sessionState('sleep-watch', unwatchSleep, 451);

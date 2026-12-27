@@ -45,7 +45,6 @@ import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/d
 import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire} from '@/client/console/transport/viewDelivery';
-import {watchSleep} from '@/client/console/session/sessionSleep';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
 import {PlayerViewModel, PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
@@ -422,7 +421,6 @@ let withdrawOutage: (() => void) | undefined;
  */
 let askedBeyondView: {since: number, view: unknown} | undefined;
 let onVisibilityChange: (() => void) | undefined;
-let sleepWatchOff: () => void = () => {};
 let realtimeWakeOff: (() => void) | undefined;
 let freshnessWitnessOff: (() => void) | undefined;
 
@@ -565,7 +563,6 @@ export function startGameTransport(transportRoot: TransportRoot): void {
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('focus', onVisibilityChange);
-  sleepWatchOff = watchSleep();
   // Realtime: a WS invalidation, once coalesced by the sync coordinator,
   // wakes the SAME guarded refresh as a visibility/focus wake. The poll
   // handler still decides GO/REFRESH/WAIT and skips full refreshes while the
@@ -637,8 +634,6 @@ export function stopGameTransport(): void {
     window.removeEventListener('focus', onVisibilityChange);
     onVisibilityChange = undefined;
   }
-  sleepWatchOff();
-  sleepWatchOff = () => {};
   if (realtimeWakeOff !== undefined) {
     realtimeWakeOff();
     realtimeWakeOff = undefined;
