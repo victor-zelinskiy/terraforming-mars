@@ -176,7 +176,7 @@
             <span v-else-if="chip.kind === 'asking'" class="con-band__chip con-band__chip--await" :class="{'con-band__chip--lead': chip.lead}"
                   data-parl-band-chip="asking" data-sit-asking>
               <!-- A chip that IS the line's subject (the kicker already says «Ожидание») does not say it twice. -->
-              <span v-if="chip.lead !== true" class="con-band__text con-band__text--dim">{{ $t('Waiting for the other seats') }}</span>
+              <span v-if="chip.lead !== true" class="con-band__text con-band__text--dim" data-sit-asking-word>{{ $t('Waiting for the other seats') }}</span>
               <span v-for="c in chip.seats" :key="c" class="con-band__seat">
                 <PlayerDelegate :color="c" :size="figurePx(18)" :glow="false" /><span class="con-band__text">{{ nameOfColor(c) }}</span>
               </span>
@@ -759,7 +759,7 @@ function skipUnitClass(outcome: ParliamentEnactOutcomeModel): string {
  *
  * (Here, under every `const` the line reads: a watcher evaluates its source when it is created.)
  */
-// (Rung 3 — what a wait means for the viewer: the bar's own verb says it. Rung 4 — the caption before a seat, whose figure and name say it.
+// (Rung 3 — what a wait means for the viewer: the bar's own verb says it. Rung 4 — the caption before a seat, whose figure and name say it; so does a wait's.
 // Rungs 5 and 6 — a party's name, then a seat's — for a line whose COUNT stood past the band: the rally's recount on 720.
 // Rung 7 — the kicker beside a word of state: the crumb over the line says it, and «ВА…» says nothing.)
 const BAND_FIT_MAX = 7;
