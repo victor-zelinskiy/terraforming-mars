@@ -81,6 +81,35 @@ describe('replay · the network lost for a minute', function() {
     expect(defects()).to.deep.equal([]);
   });
 
+  it('a preview it cost is asked for again with the first word of the server, not with the looker\'s next turn', async () => {
+    restoreRandom = bottleServer().seedProcessRandom(0.42);
+    const table = bottleServer().bootNewGame(1, {}, '-net-previews');
+    seat = table.seats[0].id;
+    live = await bootBottle(table);
+    live.wire.storm = () => lost ? 'network' : undefined;
+    await live.advance(4_000);
+    const {previewsAskedAgain, previewLost, fetchPreview} = live.pageModules.previewFetch;
+    lost = true;
+    const url = `/api/card/play-preview?id=${seat}&card=Asteroid`;
+    let told = false;
+    void fetchPreview(url).then(() => {
+      told = true;
+    });
+    // (Past the looker's quick turns: its next one is half a minute away.)
+    await live.advance(40_000);
+    expect({told, lost: previewLost(url)}, 'the premise').to.deep.equal({told: true, lost: true});
+    const before = previewsAskedAgain.value;
+    lost = false;
+    const looks = live.wire.log.length;
+    for (let i = 0; i < 60 && previewsAskedAgain.value === before; i++) {
+      await live.advance(250);
+    }
+    expect({moved: previewsAskedAgain.value - before, lost: previewLost(url)}).to.deep.equal({moved: 1, lost: false});
+    const first = live.wire.log.slice(looks).find((row) => row.status === 200 && /\/api\/waitingfor/.test(row.url));
+    expect(first, 'the page\'s own look found the server').to.not.equal(undefined);
+    expect(live.wire.log.slice(looks).some((row) => row.url.includes('play-preview')), 'before the looker\'s next turn').to.equal(false);
+  });
+
   it('a page that must go waits for a page to come: whoever sends it away, there is nobody to meet it yet', async () => {
     restoreRandom = bottleServer().seedProcessRandom(0.42);
     const table = bottleServer().bootNewGame(1, {}, '-net-leaves');
