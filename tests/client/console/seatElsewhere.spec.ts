@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {answersGivenElsewhere, WENT_ON_ANSWERS} from '@/client/console/transport/seatElsewhere';
+import {answersGivenElsewhere, opensAnewFor, WENT_ON_ANSWERS} from '@/client/console/transport/seatElsewhere';
 
 describe('the seat went on with the game elsewhere', () => {
   const shown = {id: 'p-blue' as const, runId: 'r-1', answersTaken: 20};
@@ -17,5 +17,12 @@ describe('the seat went on with the game elsewhere', () => {
     expect(answersGivenElsewhere({...shown, id: 'p-red' as const}, far)).to.eq(undefined);
     expect(answersGivenElsewhere({...shown, answersTaken: undefined}, far), 'an older server counts nothing').to.eq(undefined);
     expect(answersGivenElsewhere(far, shown), 'a game read back from its save counts from zero').to.eq(undefined);
+  });
+
+  it('another run of the server is another table, however like this one it looks — and only a run both of them name', () => {
+    expect(opensAnewFor(shown, {...shown, runId: 'r-2'})).to.contain('the server was restarted');
+    expect(opensAnewFor(shown, {...shown, answersTaken: 20 + WENT_ON_ANSWERS})).to.contain(`elsewhere: ${WENT_ON_ANSWERS} answers`);
+    expect([opensAnewFor(shown, shown), opensAnewFor(undefined, shown), opensAnewFor({...shown, runId: undefined}, shown), opensAnewFor(shown, {...shown, runId: undefined}),
+      opensAnewFor({...shown, id: 'p-red' as const}, {...shown, runId: 'r-2'})]).to.deep.eq([undefined, undefined, undefined, undefined, undefined]);
   });
 });

@@ -124,7 +124,12 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
           view.runId = 'the-run-before';
         }
         asked = server.seatTruth(page.seat).promptId;
-        await bottle.advance(8_000);
+        await bottle.advance(4_000);
+        if (bottle.navigationsAsked() > 0) {
+          // (The page opens anew on another run of the server: `transport/seatElsewhere.ts`.)
+          bottle = live = await bottle.reload();
+          await bottle.advance(6_000);
+        }
         const truth = server.seatTruth(page.seat);
         const shown = bottle.view()?.waitingFor;
         if (shown?.promptId !== truth.promptId || shown?.type !== truth.waitingFor) {

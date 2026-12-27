@@ -6,12 +6,17 @@
  * refresh this page».
  *
  * Walked with the real thing: the game goes on by the server's doors, the page follows, and then the server's game is replaced by
- * the one read back from the save. The page must stand on the server's table again by itself, take the player's next press, and say
- * nothing of it.
+ * the one read back from the save. The page must stand on the server's table again by itself, and nobody presses for it.
+ *
+ * AND IT OPENS ANEW (2026-12-27, the pilot with an evening beside its games): what the page lived since the save never happened, and
+ * everything it remembers is of that future. Restarted before the opening's answer was saved, the server asked for the opening cards
+ * again, and the page, which had closed its opening for good, had nobody to show them: a dead screen until a reload by hand. Following
+ * the table back module by module is not a thing any of them is built for.
  */
 import {expect} from 'chai';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeRequire} from './bottleNode';
+import {autopilotGame} from './autopilot';
 
 type ServerGame = {serialize(): unknown, gameAge: number, id: string};
 type Loader = {getGame(id: string): Promise<ServerGame | undefined>, add(game: ServerGame): Promise<void>};
@@ -52,7 +57,7 @@ describe('replay · the server came back on its last save while the page stayed 
         }
       }
       expect(inTurn(), 'the turn the save is made on').to.equal(true);
-      const live: ConsoleBottle = await bootBottle(table);
+      let live: ConsoleBottle = await bootBottle(table);
       await live.advance(8_000);
       const game = await loader().getGame(table.gameId) as ServerGame;
       const save = JSON.stringify(game.serialize());
@@ -79,6 +84,11 @@ describe('replay · the server came back on its last save while the page stayed 
       shown().runId = 'r-before';
       expect(back.gameAge, 'the premise: the server is behind the page').to.be.lessThan(shown().game.gameAge);
       await live.advance(8_000);
+      expect({rebuilds: live.rebuildsAsked(), left: live.navigationsAsked()}, 'it opens anew by itself, once').to.deep.equal({rebuilds: 0, left: 1});
+      expect(live.lines().filter((line) => line.includes('[transport] reload — the server was restarted')).length).to.equal(1);
+      expect(live.liveness().defects.map((defect) => defect.cls)).to.deep.equal([]);
+      live = await live.reload();
+      await live.advance(8_000);
       const now = await loader().getGame(table.gameId) as ServerGame;
       expect(shown().game.gameAge, 'the page shows the table the server has').to.equal(now.gameAge);
       expect(shown().thisPlayer.tableau.map((card) => card.name).sort()).to.deep.equal([...bottleServer().seatPlayed(viewer)].sort());
@@ -92,8 +102,37 @@ describe('replay · the server came back on its last save while the page stayed 
         await live.advance(8_000);
         expect(shown().game.gameAge, `move ${i + 1} after the restart`).to.equal((await loader().getGame(table.gameId) as ServerGame).gameAge);
       }
-      expect({rebuilds: live.rebuildsAsked(), left: live.navigationsAsked()}, 'and the page was never replaced').to.deep.equal({rebuilds: 0, left: 0});
+      expect({rebuilds: live.rebuildsAsked(), left: live.navigationsAsked()}, 'and this page is not replaced').to.deep.equal({rebuilds: 0, left: 0});
       expect(live.liveness().defects.map((defect) => defect.cls)).to.deep.equal([]);
     });
   }
+
+  it('before the opening was saved: the opening cards are asked again, and there is a screen to choose them on', async () => {
+    bottleServer().keepSaves();
+    const table = bottleServer().bootNewGame(2, {}, '-restart-start');
+    const [viewer] = table.seats.map((seat) => seat.id);
+    let live: ConsoleBottle = await bootBottle(table);
+    await live.advance(8_000);
+    const game = await loader().getGame(table.gameId) as ServerGame;
+    const save = JSON.stringify(game.serialize());
+    expect(bottleServer().seatTruth(viewer).waitingFor, 'the premise: the opening is asked').to.equal('initialCards');
+    // The player walks the whole opening on this very page, and the game begins.
+    const begun = (): boolean => live.view()?.game.phase === 'action' && document.querySelector('.con-start') === null && live.frames().length === 0;
+    await autopilotGame(live, table.seats, 'restart:opening', {maxPresses: 200, done: begun});
+    await live.advance(8_000);
+    expect(begun(), `the premise: the opening is closed, the game has begun (${live.view()?.game.phase} · ${live.frames().join('>')})`).to.equal(true);
+
+    await loader().add(readBack(save));
+    (live.view() as unknown as {runId: string}).runId = 'r-before';
+    await live.advance(8_000);
+    if (live.navigationsAsked() > 0) {
+      live = await live.reload();
+      await live.advance(8_000);
+    }
+    expect(live.view()?.waitingFor?.type, 'asked again').to.equal('initialCards');
+    expect(live.offered().map((verb) => verb.key), `a screen that takes the choice (bar «${live.bar().replace(/\s+/g, ' ')}»)`).to.include('Enter');
+    expect(document.querySelector('.con-start'), 'the opening stands').to.not.equal(null);
+    await live.advance(30_000);
+    expect(live.liveness().defects.map((defect) => defect.cls)).to.deep.equal([]);
+  });
 });

@@ -9,6 +9,11 @@
  * The player SAW all of it, on the other device. Whoever comes back to this one wants the table as it is: the page opens anew, by the
  * road of every entry into a game. Judged by the server's own count of the seat's answers, never by a clock: a live page meets each of
  * them within a look or two, a slow one is behind by its own.
+ *
+ * …AND A SERVER THAT WAS RESTARTED. It comes back on its last save, and what this page lived since then never happened: its opening is
+ * closed for good while the server asks for the opening cards again; a reward is held for a move that was taken back. Every module
+ * remembers what it has told, and none is built to unlearn it. The page used to say so through a refused press («The server has restarted.
+ * Click OK to refresh this page»); now its own look tells it first (`&runId=` of the poll), and it opens anew by itself.
  */
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
@@ -17,6 +22,11 @@ export const WENT_ON_ANSWERS = 8;
 
 type Counted = Pick<PlayerViewModel, 'id' | 'runId' | 'answersTaken'>;
 
+/** Is the fetched view another run's of the server than the one this page was drawn from? PURE. */
+export function anotherRunOfTheServer(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): boolean {
+  return shown?.runId !== undefined && fetched.runId !== undefined && shown.id === fetched.id && shown.runId !== fetched.runId;
+}
+
 /** How many answers the seat gave since `shown` — when they are too many to be this page's; `undefined` otherwise. PURE. */
 export function answersGivenElsewhere(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): number | undefined {
   if (shown?.answersTaken === undefined || fetched.answersTaken === undefined || shown.id !== fetched.id || shown.runId !== fetched.runId) {
@@ -24,4 +34,13 @@ export function answersGivenElsewhere(shown: Partial<Counted> | undefined, fetch
   }
   const since = fetched.answersTaken - shown.answersTaken;
   return since >= WENT_ON_ANSWERS ? since : undefined;
+}
+
+/** WHY this page may not go on from what it shows to what the server says now: it opens anew. `undefined`: it follows. PURE. */
+export function opensAnewFor(shown: Partial<Counted> | undefined, fetched: Partial<Counted>): string | undefined {
+  if (anotherRunOfTheServer(shown, fetched)) {
+    return 'the server was restarted: the table is what its last save says';
+  }
+  const elsewhere = answersGivenElsewhere(shown, fetched);
+  return elsewhere === undefined ? undefined : `the seat went on with the game elsewhere: ${elsewhere} answers of its own since this page last showed the table`;
 }
