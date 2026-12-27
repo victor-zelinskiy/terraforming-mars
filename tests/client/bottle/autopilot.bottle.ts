@@ -78,6 +78,15 @@ const IDLE_MS = 25_000;
 const lieSaid = (lie: {shown: string, applied: string, where: string, holds?: unknown, story?: unknown, moving?: boolean, pressed?: string, by?: string}): string =>
   `${lie.shown} / ${lie.applied} — ${lie.where}${lie.pressed === undefined ? '' : ` · pressed ${lie.pressed}`}${lie.by === undefined ? '' : ` · by ${lie.by}`}${lie.holds === undefined ? '' : ` · holds ${JSON.stringify(lie.holds)}`}${lie.story === undefined ? '' : ` · ${String(lie.story)}`}${lie.moving === true ? ' · moving' : ''}`;
 
+/** WHICH SECTIONS STAND, and how: chips of a screen that leaves, or waits for its tokens to, promise nothing of the next press. */
+const sectionsSaid = (): string => {
+  type El = {className: unknown, getAttribute(name: string): string | null, hasAttribute(name: string): boolean, style: {display: string}};
+  const doc = (globalThis as unknown as {window: {document: {querySelectorAll(q: string): Iterable<El>}}}).window.document;
+  return [...doc.querySelectorAll('[data-motion-surface="section"], .con-colfocus')].map((el) => `${String(el.className).split(' ').slice(0, 2).join('.')}{${
+    ['data-leave-waits-tokens', 'data-motion-leaving', 'data-chip-receipt'].filter((name) => el.hasAttribute(name)).map((name) => `${name}=${el.getAttribute(name)}`).join(' ')
+  }${el.style.display === '' ? '' : ` display:${el.style.display}`}}`).join(' · ') || 'none';
+};
+
 function seedsOf(spec: string): Array<number> {
   const range = /^(\d+)-(\d+)$/.exec(spec);
   if (range !== null) {
@@ -352,6 +361,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
                 console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
                   `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
                   `         the question «${asked.title}» · ${asked.answers} answers of the seat · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
+                  ...(word.startsWith('truth/promise/') ? [`         the sections: ${sectionsSaid()}`] : []),
                   // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
                   `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
                   ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
