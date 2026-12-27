@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {ASLEEP_MS, createManualClock, FlowClock, wakefulClock, whenWoken} from '../../../src/client/console/kernel/flowClock';
+import {ASLEEP_MS, createManualClock, FlowClock, forgetSleepForTest, pageNow, wakefulClock, whenWoken} from '../../../src/client/console/kernel/flowClock';
 
 /*
  * THE MACHINE SLEPT (FREEZE ZERO, 2026-12-27 — the census's way `lid`): three hours in one step, every bound of every wait over at once.
@@ -38,7 +38,13 @@ describe('a clock that knows it stood still', () => {
     }};
   }
   let undo: () => void = () => {};
-  afterEach(() => undo());
+  afterEach(() => {
+    undo();
+    forgetSleepForTest();
+  });
+  after(() => {
+    expect(Math.abs(pageNow() - Date.now()), 'the hours slept here are given back: the specs after this one share its process').to.be.lessThan(1_000);
+  });
 
   it('says how long it slept, once, before the first thing that came due — and a page that leaves runs nothing of it', () => {
     const {base, leap, run} = machine();

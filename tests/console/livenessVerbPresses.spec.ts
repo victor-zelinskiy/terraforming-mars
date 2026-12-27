@@ -4,6 +4,7 @@ import {inputEchoSnapshot, inputTrailLine, noteUnreceivedPress, recordInputTrail
 import {notePadRung} from '../../src/client/console/servingOwnerMeasure';
 import {nextTick} from 'vue';
 import {noteInputAbsorbed} from '@/client/console/inputAbsorb';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * THE PRESSES THE LIVENESS ARBITER COUNTS (2026-10-31): A and B — the two verbs every live surface must answer — from
@@ -116,7 +117,7 @@ describe('liveness · the presses it counts', () => {
     } finally {
       off();
     }
-    expect(inputTrailLine(Date.now()).replace(/−\d+\.\ds/g, '−Ns'))
+    expect(inputTrailLine(pageNow()).replace(/−\d+\.\ds/g, '−Ns'))
       .to.equal('confirm −Ns · nav:down −Ns (dropped) · secondary −Ns (absorbed by decision-settle) · confirm −Ns (dropped)');
   });
 
@@ -148,7 +149,7 @@ describe('liveness · the presses it counts', () => {
     } finally {
       off();
     }
-    expect(inputTrailLine(Date.now()).replace(/−\d+\.\ds/g, '−Ns')).to.equal('confirm −Ns → section:colonies · back −Ns');
+    expect(inputTrailLine(pageNow()).replace(/−\d+\.\ds/g, '−Ns')).to.equal('confirm −Ns → section:colonies · back −Ns');
   });
 
   it('counts the B presses a handler TOOK apart (the arbiter judges them on a frame past its commit)', () => {
