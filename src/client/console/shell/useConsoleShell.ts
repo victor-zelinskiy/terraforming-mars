@@ -29,6 +29,12 @@ export function useConsoleShell(props: ShellProps): ShellMembers {
   const port = createShellPort(props);
   const members = composeShellMembers(port);
   const shell = port.bind(members);
+  watch(() => [shell.hostTask?.kind ?? '-', shell.taskHostRendered, shell.taskHostHeldBy, shell.taskEmbedTarget ?? 'no-embed', shell.seriesHeldVisit !== undefined ? 'series' : '',
+    workspaceStackState.frames.map((f) => `${f.kind}:${f.phase}`).join('>')].join(' '), (now, was) => {
+    if (/cardSelect/.test(`${now} ${was}`)) {
+      console.warn(`[probe-512] host «${was}» → «${now}»`);
+    }
+  }, {flush: 'sync'});
   // THE REACTIONS — the ordered table, created after every controller's own watchers.
   installShellReactions(shell);
   // THE WIRING — the shell's own two hooks, registered after every controller's (they run last, as the Options

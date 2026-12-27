@@ -225,7 +225,7 @@ export async function runResolutionPayout(event: ResolutionPayoutEvent): Promise
       }
       return `${el.getAttribute('data-zoom-slot') ?? el.className.toString().split(' ').slice(0, 3).join('.')} ${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} ${hides.join(' < ')}`;
     };
-    console.warn(`[probe-512] ${when} · slots ${[...document.querySelectorAll('[data-zoom-slot]')].map(look).join(' ¦ ') || 'none'} · tasks ${[...document.querySelectorAll('.con-task-host, .con-task')].map(look).join(' ¦ ') || 'none'} · stage ${[...document.querySelectorAll('[data-embed-slot]')].map((el) => `${el.getAttribute('data-embed-slot')}[${[...el.children].map((ch) => ch.className.toString().slice(0, 40)).join(',')}]`).join(' ')}`);
+    console.warn(`[probe-512] ${when} · hosts ${[...document.querySelectorAll('.con-task-host')].map(look).join(' ¦ ') || 'none'} · cards ${[...document.querySelectorAll('.con-cards__slot')].map(look).join(' ¦ ') || 'none'} · stage ${[...document.querySelectorAll('[data-embed-slot="parliament-stage"]')].map((el) => String(el.children.length)).join(',') || 'none'}`);
   };
   probe('at the payout');
   for (const ms of [50, 150, 300, 600]) {
