@@ -111,7 +111,13 @@ describe('the cursor of a standing screen', () => {
       tween.kill();
       list.style.opacity = '';
       at(row, 10, 5_000, 100, 40);
-      expect(readCursors(root).unseen?.why).to.eq('off-screen');
+      expect(readCursors(root).unseen).to.deep.include({why: 'off-screen'});
+      expect(readCursors(root).unseen?.moving, 'it stands there').to.eq(undefined);
+      // (The hand's album: a page still sliding in, its slot past the edge — E2E 52018594808.)
+      const slide = gsap.to(list, {x: 100, duration: 5});
+      expect(readCursors(root).unseen?.moving, 'its strip is on the way').to.eq(true);
+      slide.kill();
+      gsap.set(list, {clearProps: 'all'});
       setStoryWorld({layout: false});
       expect(readCursors(root), 'a page whose boxes are made up measures none').to.deep.eq({marked: 1, painted: 1});
       setStoryWorld({layout: true});

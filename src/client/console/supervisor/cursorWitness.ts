@@ -13,8 +13,9 @@
  * Said ONCE per screen, after `CURSOR_LOST_LOOKS` looks in a row. It names and cures nothing.
  *
  * A LAW of the screen since 2026-12-26 (`[invariant] cursor-lost:…`), measured as a shadow first: over 9 156 looks at rest of a
- * whole E2E it spoke twice, and both times of a panel still FADING IN on a page whose frames took seconds. What is being moved is
- * no loss yet: it has the looks of the longest motion before it is called stuck (`CURSOR_MOVING_LOOKS`).
+ * whole E2E it spoke twice, and both times of a panel still FADING IN on a page whose frames took seconds; as a law it spoke once, of a
+ * page of the hand's album still SLIDING IN on another such page. What is being moved, by itself or with its place, is no loss yet: it
+ * has the looks of the longest motion before it is called stuck (`CURSOR_MOVING_LOOKS`).
  *
  * The rule is pure (`observeCursor`); `readCursors` reads one surface's DOM, `supervisorController` asks once a second.
  */
@@ -95,6 +96,16 @@ function beingMoved(el: Element): boolean {
     (el.getAnimations?.() ?? []).some((animation) => animation.playState === 'running');
 }
 
+/** …or anything it stands in: a strip that slides carries its slots, a panel that opens carries its rows. */
+function movedWithItsPlace(el: Element): {moving?: true} {
+  for (let n: Element | null = el; n !== null; n = n.parentElement) {
+    if (beingMoved(n)) {
+      return {moving: true};
+    }
+  }
+  return {};
+}
+
 const nameOf = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').trim().split(/\s+/)[0]}`;
 
 /**
@@ -108,7 +119,7 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
   if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) {
-    return {why: 'off-screen', by: `${Math.round(x)},${Math.round(y)}`};
+    return {why: 'off-screen', by: `${Math.round(x)},${Math.round(y)}`, ...movedWithItsPlace(el)};
   }
   let opacity = 1;
   /** The position of the box whose containing block is being looked for: only that block and what is above it clip. */
@@ -116,7 +127,7 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     const style = getComputedStyle(n);
     if (style.visibility === 'hidden' || (opacity *= Number(style.opacity)) < SEEN_OPACITY) {
-      return {why: 'faded', by: `${nameOf(n)} ${style.visibility === 'hidden' ? 'hidden' : opacity.toFixed(2)}`, ...(beingMoved(n) ? {moving: true as const} : {})};
+      return {why: 'faded', by: `${nameOf(n)} ${style.visibility === 'hidden' ? 'hidden' : opacity.toFixed(2)}`, ...movedWithItsPlace(el)};
     }
     const holds = [style.transform, style.filter, style.perspective].some((value) => (value ?? '') !== '' && value !== 'none') ||
       (left === 'absolute' && style.position !== 'static') || left === 'static';
@@ -125,7 +136,7 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
       if (style.overflow !== '' && style.overflow !== 'visible' && style.display !== 'contents' && n !== document.body && n !== document.documentElement) {
         const view = n.getBoundingClientRect();
         if (x < view.left || x > view.right || y < view.top || y > view.bottom) {
-          return {why: 'clipped', by: `${nameOf(n)} ${Math.round(view.left)},${Math.round(view.top)}–${Math.round(view.right)},${Math.round(view.bottom)} over ${Math.round(x)},${Math.round(y)}`};
+          return {why: 'clipped', by: `${nameOf(n)} ${Math.round(view.left)},${Math.round(view.top)}–${Math.round(view.right)},${Math.round(view.bottom)} over ${Math.round(x)},${Math.round(y)}`, ...movedWithItsPlace(el)};
         }
       }
     }
