@@ -58,6 +58,9 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
   it('RUNGS 3 TO 7: what the bar says already, then the caption of a seat, go before any name; a party chip keeps its emblem, then a seat chip its figure; the kicker goes last, whole, and only beside a word of state — and no count, no number is on any rung', () => {
     expect(sheet).to.contain('&__line:is([data-band-fit="3"], [data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-sit-asking-viewer] { display: none; }');
     expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-caption="player"] { display: none; }');
+    // (…the word of a wait beside the seat it waits for: «ОЖИДАН… playe… · ВЫБОР КА…» on 4K, three cuts for a word the other two say.)
+    expect(sheet).to.contain('&__line:is([data-band-fit="4"], [data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-sit-asking-word] { display: none; }');
+    expect(band).to.contain('class="con-band__text con-band__text--dim" data-sit-asking-word>{{ $t(\'Waiting for the other seats\') }}');
     expect(sheet).to.contain('&__line:is([data-band-fit="5"], [data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-chip="party"] .con-band__text { display: none; }');
     expect(sheet).to.contain('&__line:is([data-band-fit="6"], [data-band-fit="7"]) [data-parl-band-chip="player"] .con-band__text { display: none; }');
     expect(sheet).to.contain('&__line[data-band-fit="7"] &__kicker:has(+ .con-band__state) { display: none; }');

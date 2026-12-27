@@ -2822,6 +2822,9 @@ html.con-profile-tv {
     /* (Sizes inside a zoomed subtree are px of the desk: the floor is 16 of them.) */
     .con-hydro__stop-or { font-size: 16px; } /* keep-px: inside the ×ui-scale reward zoom */
     .mb-face--large .mb-face__fate { font-size: 16px; } /* keep-px: inside the bonus faces' zoom */
+    /* (The cards a payout went to stand one under the other where a line does not hold them — as the total under them does: «Поедатели реголита…»
+       had lost its «+3».) */
+    .con-sit__part-cards:not(.con-sit__part-cards--kinds) { flex-wrap: wrap; row-gap: 0; line-height: 1.15; }
     /* (On a mission's card the tender's name gives up its spacing before a letter: «Субсидия на исследован…».) */
     .cmres__tender, .ccard__result-tender { letter-spacing: 0; }
     /* (The bot's card is TEXT: as the source of an attack it stood at 21 … 24 px of the 4K, the smallest print of the one screen that takes from the
