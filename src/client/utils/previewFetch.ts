@@ -25,7 +25,12 @@
  *     It was asked once, for good: one lost request, and a card's composer had
  *     no variants to choose, the Hydronetwork no plan to confirm, and a prelude
  *     no price anybody could check (the storm over everything the page asks,
- *     2026-12-26). Failed to the end → `undefined`.
+ *     2026-12-26). Failed to the end → `undefined`, and the asking is remembered: when a server
+ *     answers again, `previewsAskedAgain` moves, and with it the version every preview is kept
+ *     under (`gameStateVersion.previewStateVersion`), so a sheet that stood open through a lost
+ *     network is asked for once more. It had no preview for as long as nothing else moved: a card
+ *     was played with «−22» over the eighteen it cost, and its choice came after the commit (the
+ *     pilot whose network is lost for a minute, 2026-12-27).
  *   - the caller's own abort → `undefined`, at once. Never throws, never
  *     rejects: a preview is an enrichment, and no consumer may be blocked by one.
  *
@@ -34,12 +39,48 @@
  * the reason, and that is exactly what the server's status now carries.
  */
 /* global RequestInit */
-import {consoleAppScope} from '@/client/console/session/consoleSession';
+import {ref} from 'vue';
+import {consoleAppScope, consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 
 /** The pauses before a failed preview is asked again; after the last one it has failed. */
 export const PREVIEW_AGAIN_MS: ReadonlyArray<number> = [400, 1_500];
 /** A request that neither answers nor fails is a failed one past this. (The server prices a card in a few milliseconds.) */
 export const PREVIEW_SILENCE_MS = 6_000;
+
+/** How long after a preview was lost its server is looked for, again and again; the last pause stands for all after it. */
+export const PREVIEW_BACK_MS: ReadonlyArray<number> = [3_000, 3_000, 5_000, 10_000, 30_000];
+
+/** Moves when a server that lost a preview answers again. */
+export const previewsAskedAgain = ref(0);
+/** The one looker that stands, by its number (0 — none). */
+let looking = 0;
+let lookers = 0;
+
+/** One looker for all the previews that were lost: the first of them is asked, until anybody answers. */
+async function lookForTheServer(url: string): Promise<void> {
+  if (looking !== 0) {
+    return;
+  }
+  const mine = looking = ++lookers;
+  try {
+    // (Of the game on screen: with it the looker goes, and the previews it was for.)
+    for (let i = 0; await consoleSessionScope().sleep(PREVIEW_BACK_MS[Math.min(i, PREVIEW_BACK_MS.length - 1)]) && looking === mine; i++) {
+      if ((await ask(url, undefined)).is === 'answer') {
+        if (looking === mine) {
+          previewsAskedAgain.value++;
+        }
+        return;
+      }
+    }
+  } finally {
+    looking = looking === mine ? 0 : looking;
+  }
+}
+/** THE GAME SCREEN LEAVES: nobody looks for its previews any more. */
+export function forgetLostPreviews(): void {
+  looking = 0;
+}
+sessionState('lost-previews', forgetLostPreviews, 452);
 
 type Asked<T> = {is: 'answer', preview: T | undefined} | {is: 'failed'};
 
@@ -108,6 +149,9 @@ export async function fetchPreview<T>(url: string, init?: RequestInit): Promise<
     if (asked.is === 'answer') {
       return asked.preview;
     }
+  }
+  if (given?.aborted !== true) {
+    void lookForTheServer(url);
   }
   return undefined;
 }
