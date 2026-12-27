@@ -148,7 +148,7 @@
             <span class="con-iyield__arrow" aria-hidden="true">→</span>
             <b data-yield-in="total-after">{{ y.total.after }}</b>
           </span>
-          <span v-else-if="(y.influence !== undefined || y.count !== undefined) && !isFlat(group.effect)" class="con-iyield__in">
+          <span v-else-if="readsInputs(group.effect, y)" class="con-iyield__in">
             <!-- A count over SEVERAL tags reads TAG BY TAG («[Venus] 1 + [Jovian] 2 + [influence] 1»):
                  the breakdown the server recorded, each tag with its own medallion — never one
                  number the player has to take apart. A single-tag count keeps the one glyph. -->
@@ -189,7 +189,7 @@
               <span class="con-iyield__eq" aria-hidden="true">=</span><b>{{ y.uncapped }}</b>
             </span>
           </span>
-          <span v-if="(y.total !== undefined || y.influence !== undefined || y.count !== undefined) && !isFlat(group.effect)" class="con-iyield__arrow" aria-hidden="true">→</span>
+          <span v-if="(y.total !== undefined && !isFlat(group.effect)) || readsInputs(group.effect, y)" class="con-iyield__arrow" aria-hidden="true">→</span>
           <!-- A forfeited payout keeps its SIZE and says it did not land (✕ + struck amount); the caption names why.
                A capped sum says MAX beside the amount — the limit is part of the number, never a footnote. -->
           <span class="con-iyield__result">
@@ -433,6 +433,14 @@ function isFlat(effect: InfluenceScaledEffect): boolean {
 function horizonOn(group: Group): boolean {
   return productionHorizonOn(groups.value.map((g) => g.effect), group.effect, props.levy !== undefined) && group.readings.length > 0 &&
     (props.oneNumber || props.captions || props.formula);
+}
+/**
+ * The reading has an input to PRINT — a count with its glyph or its breakdown, or an influence that is a term of the part. The record alone is not
+ * enough: the bot has no production to count, and its cards of Climate Research read «→ +2» with nothing before the arrow.
+ */
+function readsInputs(effect: InfluenceScaledEffect, y: InfluenceYield): boolean {
+  const counted = y.count !== undefined && ((y.countedByTag?.length ?? 0) > 1 || y.countedByResource !== undefined || countGlyphOf(effect) !== undefined);
+  return !isFlat(effect) && (counted || (y.influence !== undefined && influenceEnters(effect)));
 }
 /** Influence is a TERM of this part (a rate above 0 per influence) — else the formula and the reading print no influence. */
 function influenceEnters(effect: InfluenceScaledEffect): boolean {
