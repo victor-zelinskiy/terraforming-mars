@@ -4,6 +4,7 @@ import {globalConfig} from '../getLocalVue';
 import ConsolePartyPlaque from '@/client/components/console/parliament/ConsolePartyPlaque.vue';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {PartyStateVm} from '@/client/console/parliament/consoleParliamentModel';
+import {$t} from '@/client/directives/i18n';
 
 /*
  * THE SUPPORT SOCKETS OF A PARTY TILE — the ruler's EMPTY places are void only when it rules BY AN ENACTED
@@ -39,6 +40,26 @@ function sockets(wrapper: ReturnType<typeof make>) {
     voidPlaces: places.filter((p) => p.classes().includes('con-pseal__support-place--void')).map((p) => Number(p.attributes('data-support-place'))),
   };
 }
+
+/**
+ * A ZERO OF THE RALLY ON ITS TILE. «+0 · область заполнена» is three lines beside three figures, and the row holds two: the couch saw «ОБЛАСТЬ» alone
+ * (the census of the 4K, 2026-12-27). The tile keeps the glossary's phrase and carries two short words for the profile that has no room for it.
+ */
+describe('ConsolePartyPlaque — the refusal of its support area', () => {
+  const refusal = (reason?: string) => {
+    const w = make({support: 3, pick: {current: 3, resulting: 3, available: false, reason}});
+    return {text: w.find('[data-pseal-pick]').text(), short: w.find('[data-pseal-pick]').attributes('data-text-short')};
+  };
+  it('the two zeros of a rally carry their short words beside the phrase', () => {
+    expect(refusal('+0 · the area is full')).deep.eq({text: $t('+0 · the area is full'), short: $t('No places left')});
+    expect(refusal('+0 · no neutral delegates left')).deep.eq({text: $t('+0 · no neutral delegates left'), short: $t('The supply is empty')});
+  });
+  it('one word needs no shorter one, and a reading that can be taken has no refusal at all', () => {
+    expect(refusal()).deep.eq({text: $t('Empty'), short: undefined});
+    const taken = make({support: 1, pick: {current: 1, resulting: 2, available: true}});
+    expect(taken.find('[data-pseal-pick]').attributes('data-text-short')).eq(undefined);
+  });
+});
 
 describe('ConsolePartyPlaque — the support sockets and the ruler', () => {
   it('an opposition tile draws its three places and its stock', () => {

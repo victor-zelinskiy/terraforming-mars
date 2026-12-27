@@ -94,7 +94,7 @@ describe('ConsolePreludeVariantStep — the choice made before the press', () =>
 
     const choice = w.findComponent(ChoiceStub);
     expect(choice.classes()).to.include('con-pvariant__choices');
-    expect(choice.props('layout')).to.eq('column');
+    expect(choice.props('layout'), 'six resources are a list: a line each').to.eq('list');
     expect(choice.props('exclusive'), 'four lanes are a palette of rows, not an «or» of three').to.eq(false);
     expect(choice.props('label')).to.eq($t('Resource'));
     const options = choice.props('options');

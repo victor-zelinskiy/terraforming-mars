@@ -156,7 +156,8 @@ describe('ConsoleMandatoryAnnounce — the pending decision\'s plate', () => {
     expect(winner().attributes('data-winner')).to.eq('red');
     expect(winner().find('.con-mandatory__fact-kicker').text()).to.eq($t('Winner of the vote'));
     expect(winner().find('.con-mandatory__fact-name').text()).to.eq('Alice');
-    expect(winner().find('.con-mandatory__fact-tie').text()).to.eq($t('Tie broken by the slot order'));
+    expect(winner().find('.con-mandatory__fact-tie').text(), 'one word — the rule is said inside').to.eq($t('Tie'));
+    expect(winner().find('.con-mandatory__fact-tie').attributes('data-tie')).to.eq('Tie broken by the slot order');
     const seat = () => w.findComponent(DelegateStub);
     expect([seat().props('color'), seat().props('size'), seat().props('glow'), seat().props('steel')]).to.deep.eq(['red', delegateFigurePx(16), false, false]);
     expect(seat().classes()).to.include('con-mandatory__fact-seat');

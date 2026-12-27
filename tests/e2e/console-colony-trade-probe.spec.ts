@@ -374,7 +374,7 @@ test('visual: a merged trade batch renders the labelled colony-bonus zone', asyn
   const zone = page.locator('.con-reveal__bonus-zone');
   await expect.poll(() => zone.count(), {message: 'one zone per colony of the sequence'}).toBe(2);
   await expect.poll(() => page.locator('.con-reveal__bonus-zone--active').count(), {message: 'exactly one ACTIVE zone'}).toBe(1);
-  await expect(page.locator('.con-reveal__bonus-zone-label').first()).toHaveText(/Бонус владельца/i);
+  await expect(page.locator('.con-reveal__bonus-zone-label').first()).toHaveText(/Бонус\s*1\/2/i);
   // The income cards stay OUTSIDE the zones, on the ordinary strip.
   const strip = page.locator('.con-reveal__strip');
   await expect.poll(() => strip.locator('.con-cards__slot').count()).toBeGreaterThanOrEqual(2);

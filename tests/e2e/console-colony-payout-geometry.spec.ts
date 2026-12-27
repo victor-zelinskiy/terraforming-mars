@@ -29,6 +29,7 @@ const PRESETS = [
 const FIXTURES: ReadonlyArray<{fixture: FixtureName, objects: number}> = [
   {fixture: 'pluto-settlements-2', objects: 4},
   {fixture: 'pluto-settlements-2-wide', objects: 5},
+  {fixture: 'pluto-settlements-3', objects: 5}, // 2 income + 3 places: the captions are most of the row
   {fixture: 'pluto-settlements-3-wide', objects: 7},
 ];
 const ONLY = (process.env.PAYOUT_FIXTURES ?? '').split(',').map((s) => s.trim()).filter((s) => s !== '');

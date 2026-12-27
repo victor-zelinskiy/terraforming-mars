@@ -1453,5 +1453,7 @@
   "×${0} a generation": "×${0} за поколение",
   "in hand: ${0}": "в руке: ${0}",
   "when taking actions": "при действиях",
-  "your stock +${0} M€": "ваш запас +${0} M€"
+  "your stock +${0} M€": "ваш запас +${0} M€",
+  "No places left": "мест нет",
+  "The supply is empty": "запас пуст"
 }

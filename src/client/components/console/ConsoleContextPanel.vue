@@ -152,7 +152,7 @@
                 class="con-context__finale-seat" :class="{['con-context__finale-seat--' + seat.state]: true, 'con-context__finale-seat--you': seat.viewer}"
                 :data-finale-seat="seat.state">
               <span class="con-context__finale-seat-dot" :class="'player_bg_color_' + seat.color" aria-hidden="true"></span>
-              <span class="con-context__finale-seat-name">{{ seat.name }}<i v-if="seat.viewer"> · {{ $t(SEAT_YOU) }}</i></span>
+              <span class="con-context__finale-seat-name"><span class="con-context__finale-seat-word">{{ seat.name }}</span><i v-if="seat.viewer"> · {{ $t(SEAT_YOU) }}</i></span>
               <span class="con-context__finale-seat-state">{{ $t(finaleSeatKey(seat.state, finaleExchanges)) }}</span>
             </li>
           </ul>

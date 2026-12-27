@@ -63,6 +63,7 @@ describe('the Parliament band\'s line concedes by measure, on any frame', () => 
     expect(sheet).to.contain('&__line[data-band-fit="7"] &__kicker:has(+ .con-band__state) { display: none; }');
     expect(sheet, 'a track at its end takes its short word with the first rung').to.match(/&__line\[data-band-fit\]:not\(\[data-band-fit="0"\]\) &__text\[data-text-short\] \{/);
     expect(band).to.contain(`:data-text-short="$t('Max.')">{{ $t('track at its maximum') }}`);
+    expect(band, 'a walk of five steps: the word, not the phrase').to.contain(`:data-text-short="$t('Step')">{{ $t('Agenda step') }}`);
     const hides = sheet.match(/&__line[^{\n]*\{ display: none; \}/g) ?? [];
     expect(hides.filter((r) => /con-band__num|data-parl-band-chip="count"|con-parl__tick|con-iyield__result/.test(r)), 'a count stands on every rung').to.deep.equal([]);
   });

@@ -59,7 +59,8 @@
             </span>
             <span v-else-if="chip.kind === 'agenda'" class="con-band__chip con-band__chip--agenda" data-parl-band-chip="agenda"
                   :data-parl-band-step="chip.to" :data-parl-band-level="chip.level">
-              <span class="con-band__text con-band__text--dim">{{ $t('Agenda step') }}</span>
+              <!-- (A long walk stands here step by step under the kicker «КАРЬЕРА»: at the fifth «ШАГ КАРЬЕРЫ» the line lost its head and its last figure.) -->
+              <span class="con-band__text con-band__text--dim" :data-text-short="$t('Step')">{{ $t('Agenda step') }}</span>
               <b class="con-band__num">{{ chip.to }}</b>
               <!-- A rating the law REFUSED (RX42 — the step's `vetoed`): the marker moved, the «+1» reads struck. -->
               <span v-if="chip.bonus !== undefined" class="con-band__bonus" :class="{'con-band__bonus--vetoed': chip.vetoed === true}"
@@ -156,7 +157,8 @@
             </span>
             <span v-else-if="chip.kind === 'skip'" class="con-band__chip con-band__chip--skip"
                   data-parl-band-chip="skip" data-sit-skip :data-sit-skip-amount="chip.amount">
-              <span class="con-band__text con-band__text--dim">{{ $t('Skipped') }} · {{ $t(chip.title) }}</span>
+              <!-- (The winner's part stands on this line already, crossed out and «Пропущено»: said twice, it left the REASON seven letters.) -->
+              <span v-if="!skipNamed(chip.title)" class="con-band__text con-band__text--dim">{{ $t('Skipped') }} · {{ $t(chip.title) }}</span>
               <span v-if="chip.amount !== undefined" class="con-band__lost con-iyield__out con-iyield__out--lost">
                 <b>✕ +{{ chip.amount }}</b><ConsoleYieldUnit :classes="chip.units ?? [chip.unit ?? '']" />
               </span>
@@ -607,6 +609,11 @@ const trackMoves = computed((): {steps: number, tiles: ReadonlyArray<ColonyTrack
  * by its address's title. A scaled effect's skip is already read in the
  * yields block, so it is not repeated.
  */
+const WINNER_PART = 'Reward for the winner of the vote';
+/** The line's own `tile` chip names this skip: the winner's part, struck through, with «Пропущено» of its own. */
+function skipNamed(title: string): boolean {
+  return title === WINNER_PART && winnerReading.value?.skipped !== undefined;
+}
 const skips = computed((): Array<{id: string, title: string, reason: string, amount?: number, unit?: string, units?: Array<string>}> => {
   const scaledIds = new Set((resolution.value?.scaled ?? []).map((e) => e.id));
   const out: Array<{id: string, title: string, reason: string, amount?: number, unit?: string, units?: Array<string>}> = [];
@@ -616,7 +623,7 @@ const skips = computed((): Array<{id: string, title: string, reason: string, amo
       continue;
     }
     const title = outcome.kind === 'skipped' ?
-      (outcome.part === 'winner' ? 'Reward for the winner of the vote' : 'Resolution effect') :
+      (outcome.part === 'winner' ? WINNER_PART : 'Resolution effect') :
       REWARD_ADDRESS[outcome.kind].skipTitle;
     const amount = delivery.payload.amount;
     // A card-resource skip over SEVERAL kinds («data or microbe») names its unit by both icons, joined by «or».

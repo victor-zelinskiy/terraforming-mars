@@ -529,7 +529,7 @@ function rallyLine(rally: BandRally): BandLine {
     chips.push({kind: 'count', key: 'in use', amount: rally.counted, id: RALLY_COUNT_CHIP_ID});
   }
   const key = `rally:${rally.votes.map((v) => v.resolution).join(',')}:${rally.support.map((s) => s.party).join(',')}:${rally.counted === undefined ? '' : 'count'}`;
-  return {kicker: 'Neutral delegates', key, chips, committed: true};
+  return {kicker: 'Neutral delegates', kickerShort: 'Delegates', key, chips, committed: true};
 }
 
 /**

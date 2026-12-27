@@ -402,6 +402,11 @@ export function rallySupportReading(party: ReduxParty): {current: number, result
 /** The plaque's named zero of an area the rally reached and could not pay — the forecast's tail, in the quiet register. */
 export const RALLY_ZERO_AREA_KEY = '+0 · the area is full';
 export const RALLY_ZERO_SUPPLY_KEY = '+0 · no neutral delegates left';
+/** The same two in the words a tile's own row has room for: three figures (or none) stand beside them, and the panel says the sentence. */
+export const RALLY_ZERO_SHORT: Readonly<Record<string, string>> = {
+  [RALLY_ZERO_AREA_KEY]: 'No places left',
+  [RALLY_ZERO_SUPPLY_KEY]: 'The supply is empty',
+};
 
 /** The recount has marked this cube / place (the voting area's and the plaques' `--counted` mark). */
 export function rallyMarked(key: string): boolean {

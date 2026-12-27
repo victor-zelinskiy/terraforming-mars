@@ -1,5 +1,5 @@
 <template>
-  <div class="con-mandatory"
+  <div ref="root" class="con-mandatory"
        :class="{'con-mandatory--sitting': invitation !== undefined}"
        role="status"
        :aria-label="kicker + ': ' + ask"
@@ -39,7 +39,9 @@
           <PlayerDelegate v-if="invitation.winner !== 'neutral'" class="con-mandatory__fact-seat" :color="invitation.winner" :size="seatFigurePx" :glow="false" />
           <PlayerDelegate v-else class="con-mandatory__fact-seat" color="neutral" steel :size="seatFigurePx" :glow="false" />
           <span class="con-mandatory__fact-name">{{ invitationWinnerName }}</span>
-          <span v-if="invitation.tieKey !== undefined" class="con-mandatory__fact-tie">{{ $t(invitation.tieKey) }}</span>
+          <!-- (THAT it was a tie, in one word: the rule that settled it is said whole inside, on the sitting's band — here «Ничья: решает порядок …»
+               was cut by the plate's edge on every tie.) -->
+          <span v-if="invitation.tieKey !== undefined" class="con-mandatory__fact-tie" :data-tie="invitation.tieKey">{{ $t('Tie') }}</span>
         </span>
       </div>
       <div v-if="resolutionSource !== undefined && !sourceIsTheFact"
@@ -84,7 +86,9 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {computed, onMounted, onUnmounted, PropType} from 'vue';
+import {computed, onMounted, onUnmounted, PropType, useTemplateRef} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
+import {noteNotificationPlateFoot} from '@/client/components/notifications/notificationState';
 import {noteMandatoryPlate} from '@/client/console/consoleMandatoryGate';
 import {CardName} from '@/common/cards/CardName';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
@@ -104,6 +108,12 @@ defineOptions({name: 'ConsoleMandatoryAnnounce'});
 // the screen shadow's «is the announce blind» reads how long the plate has been gone, never how many of its looks missed it.
 onMounted(() => noteMandatoryPlate(true));
 onUnmounted(() => noteMandatoryPlate(false));
+// …and WHERE IT ENDS, for the cards of the feed that hang under it (the root is fixed on the screen's corner: the layout's own px are the screen's).
+const root = useTemplateRef<HTMLElement>('root');
+const noteFoot = (): void => noteNotificationPlateFoot(root.value === null ? 0 : root.value.offsetTop + root.value.offsetHeight);
+onMounted(noteFoot);
+useResizeObserver(root, noteFoot);
+onUnmounted(() => noteNotificationPlateFoot(0));
 const props = defineProps({
   /** The decision TYPE, pre-translated by the shell (consoleTaskSummary). */
   kicker: {type: String, required: true},
