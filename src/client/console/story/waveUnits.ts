@@ -12,6 +12,7 @@ import {foldedSince, liveFrameIdentities} from '@/client/console/consoleWorkspac
 import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
+import {PLACE_NOT_MOUNTED} from '@/client/console/resourceTransfer/transferEndVisible';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {Story} from '@/client/console/story/storyBook';
 import type {PlayerCut} from '@/common/diagnostics/stories';
@@ -28,7 +29,7 @@ function hiddenByPlayer(detail: string | undefined): boolean {
   if (typeof document !== 'undefined' && document.querySelector(PLAYER_SCREEN_SELECTOR) !== null) {
     return true;
   }
-  return playersOwnScreen() !== undefined && (detail === undefined || detail.includes('covered by'));
+  return playersOwnScreen() !== undefined && (detail === undefined || detail === PLACE_NOT_MOUNTED || detail.includes('covered by') || detail.includes('(empty'));
 }
 
 /**

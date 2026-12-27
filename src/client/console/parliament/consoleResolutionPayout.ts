@@ -213,6 +213,24 @@ const PAYOUT_READ_MS = 260;
  */
 export async function runResolutionPayout(event: ResolutionPayoutEvent): Promise<void> {
   pressArm.raiseForAnswer(); // (the answer being presented — pressUnwind.ts)
+  const probe = (when: string): void => {
+    const look = (el: Element): string => {
+      const r = el.getBoundingClientRect();
+      const hides: Array<string> = [];
+      for (let n: Element | null = el; n !== null; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (Number(cs.opacity) < 0.99 || cs.visibility !== 'visible' || cs.display === 'none' || n.hasAttribute('data-motion-leaving')) {
+          hides.push(`${n.className.toString().split(' ').slice(0, 2).join('.')}:${cs.opacity}/${cs.visibility}/${cs.display}${n.hasAttribute('data-motion-leaving') ? '/leaving' : ''}`);
+        }
+      }
+      return `${el.getAttribute('data-zoom-slot') ?? el.className.toString().split(' ').slice(0, 3).join('.')} ${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)} ${hides.join(' < ')}`;
+    };
+    console.warn(`[probe-512] ${when} · slots ${[...document.querySelectorAll('[data-zoom-slot]')].map(look).join(' ¦ ') || 'none'} · tasks ${[...document.querySelectorAll('.con-task-host, .con-task')].map(look).join(' ¦ ') || 'none'} · stage ${[...document.querySelectorAll('[data-embed-slot]')].map((el) => `${el.getAttribute('data-embed-slot')}[${[...el.children].map((ch) => ch.className.toString().slice(0, 40)).join(',')}]`).join(' ')}`);
+  };
+  probe('at the payout');
+  for (const ms of [50, 150, 300, 600]) {
+    window.setTimeout(() => probe(`+${ms}`), ms);
+  }
   resetCardResourceLandings();
   pickPayoutLanding.landed = {};
   // `runResourceTransfers` never rejects (its own wave safety releases every
