@@ -8,11 +8,13 @@
  */
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
+import {foldedSince, liveFrameIdentities} from '@/client/console/consoleWorkspaceStack';
 import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {Story} from '@/client/console/story/storyBook';
+import type {PlayerCut} from '@/common/diagnostics/stories';
 import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
 
 const PLACE_LOST: ReadonlySet<TransferDegradeReason> = new Set(['no-source', 'no-destination', 'source-gone', 'destination-gone']);
@@ -67,16 +69,22 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
       story.unit(subject === '' || isTold(verdict) ? verdict : {...verdict, what: `${subject} — ${verdict.what ?? verdict.untold}`});
     }
   };
+  /** The pages on the stage as the wave sets out: one of them folded by the player takes its tokens' places with it. */
+  const stood = liveFrameIdentities();
+  /** Is it the PLAYER who took the place away — by a screen of theirs over it, or by folding the page it was on? */
+  const takenByPlayer = (detail: string | undefined): PlayerCut | undefined =>
+    foldedSince(stood) ? 'collapse' : hiddenByPlayer(detail) ? 'look' : undefined;
   /** The player's cut ends the whole story: what the rest of the wave says after it is nobody's. */
-  const cutByPlayer = (spec: ResourceTransferSpec): void => {
+  const cutByPlayer = (spec: ResourceTransferSpec, by: PlayerCut): void => {
     ended.add(spec);
     pending.delete(spec);
-    story.cut('look');
+    story.cut(by);
   };
   return {
     degraded: (spec, why, detail) => {
-      if (PLACE_LOST.has(why) && !over && !ended.has(spec) && hiddenByPlayer(detail)) {
-        cutByPlayer(spec);
+      const by = PLACE_LOST.has(why) && !over && !ended.has(spec) ? takenByPlayer(detail) : undefined;
+      if (by !== undefined) {
+        cutByPlayer(spec, by);
         return;
       }
       if (why === 'source-gone' || why === 'destination-gone') {
@@ -88,8 +96,9 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
     },
     touchedDown: (spec, report, safetyFired) => {
       const under = report.paintedUnder?.[0]?.under;
-      if ((report.end === 'lost' || under !== undefined) && !safetyFired && !over && !ended.has(spec) && hiddenByPlayer(under && `covered by ${under}`)) {
-        cutByPlayer(spec);
+      const by = (report.end === 'lost' || under !== undefined) && !safetyFired && !over && !ended.has(spec) ? takenByPlayer(under && `covered by ${under}`) : undefined;
+      if (by !== undefined) {
+        cutByPlayer(spec, by);
         return;
       }
       end(spec, transferTouchdown(report, safetyFired));
