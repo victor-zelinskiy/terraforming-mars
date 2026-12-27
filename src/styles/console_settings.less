@@ -176,13 +176,13 @@
         display: inline-flex;
         align-items: baseline;
         gap: .35rem;
-        font-size: .6rem;
+        .con-small(.6rem);
         letter-spacing: .1rem;
         text-transform: uppercase;
         color: fade(@con-text-dim, 80%);
 
         b {
-            font-size: .7rem;
+            .con-small(.7rem);
             letter-spacing: .04rem;
             text-transform: none;
             color: @con-text-dim;
@@ -230,7 +230,7 @@
         display: inline-flex;
         align-items: center;
         gap: .4rem;
-        font-size: .75rem;
+        .con-small(.75rem);
         color: @con-text-dim;
 
         &--go { color: @con-mint; font-weight: 700; }
@@ -312,7 +312,7 @@
         letter-spacing: .03rem;
     }
     &__sub {
-        font-size: .7rem;
+        .con-small(.7rem);
         color: @con-text-dim;
     }
     &__go {
@@ -385,7 +385,7 @@
     line-height: 1;
     color: fade(@con-cyan, 78%);
 }
-.con-set__tab--minor .con-set__tab-glyph { font-size: .72rem; }
+.con-set__tab--minor .con-set__tab-glyph { .con-small(.72rem); }
 .con-set__tab-name {
     font-size: .8rem;
     font-weight: 700;
@@ -393,7 +393,7 @@
     text-transform: uppercase;
 }
 .con-set__tab--minor .con-set__tab-name {
-    font-size: .65rem;
+    .con-small(.65rem);
     font-weight: 600;
     letter-spacing: .1rem;
 }
@@ -574,13 +574,13 @@
     }
     &__detail-desc {
         min-height: 2.1rem;
-        font-size: .75rem;
+        .con-small(.75rem);
         line-height: 1.35;
         color: @con-text-dim;
     }
     &__detail-note {
         min-height: 1rem;
-        font-size: .7rem;
+        .con-small(.7rem);
         line-height: 1.3;
         color: fade(@con-text-dim, 78%);
 
@@ -604,7 +604,7 @@
         min-width: 0;
     }
     &__group {
-        font-size: .6rem;
+        .con-small(.6rem);
         letter-spacing: .16rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 72%);
@@ -621,7 +621,7 @@
         box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 12%);
     }
     &__ro-key {
-        font-size: .78rem;
+        .con-small(.78rem);
         color: @con-text-dim;
     }
     &__ro-val {
@@ -633,11 +633,11 @@
         &--ok { color: @con-mint; }
         &--warn { color: @con-amber; }
         &--bad { color: @con-red; }
-        &--mono { font-family: monospace; font-size: .75rem; }
+        &--mono { font-family: monospace; .con-small(.75rem); }
     }
     &__ro-note {
         margin: .1rem .2rem 0;
-        font-size: .65rem;
+        .con-small(.65rem);
         line-height: 1.35;
         color: fade(@con-text-dim, 75%);
 

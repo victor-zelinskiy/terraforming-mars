@@ -538,7 +538,7 @@
     font-family: @con-font;
   }
   &__order-cap {
-    font-size: 0.62rem;
+    .con-small(0.62rem);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: rgba(214, 223, 233, 0.6);
@@ -553,7 +553,7 @@
     background: rgba(255, 255, 255, 0.03);
     box-shadow: inset 0 0 0 0.05rem rgba(214, 223, 233, 0.22);
     color: #d6dfe9;
-    font-size: 0.78rem;
+    .con-small(0.78rem);
     letter-spacing: 0.04em;
     transition: box-shadow var(--con-cursor-ms, 160ms) ease, opacity 200ms ease;
   }
@@ -564,7 +564,7 @@
   &__seat--done { opacity: 0.72; }
   &__seat--none { opacity: 0.6; }
   &__seat-place {
-    font-size: 0.72rem;
+    .con-small(0.72rem);
     font-variant-numeric: tabular-nums;
     color: rgba(214, 223, 233, 0.75);
   }
@@ -575,7 +575,7 @@
     box-shadow: inset 0 0 0 0.05rem rgba(0, 0, 0, 0.4);
   }
   &__seat-tag {
-    font-size: 0.58rem;
+    .con-small(0.58rem);
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: rgba(214, 223, 233, 0.6);
@@ -621,7 +621,7 @@
   }
   &__register-cap {
     font-family: @con-font;
-    font-size: 0.6rem;
+    .con-small(0.6rem);
     letter-spacing: 0.18em;
     text-transform: uppercase;
     color: rgba(214, 223, 233, 0.6);
@@ -832,7 +832,7 @@ html.con-profile-tv .con-bidding {
   }
   &__here {
     font-family: @con-font;
-    font-size: .68rem;
+    .con-small(.68rem);
     font-weight: 700;
     letter-spacing: .1em;
     text-transform: uppercase;
@@ -842,7 +842,7 @@ html.con-profile-tv .con-bidding {
   &__reason,
   &__hint {
     font-family: @con-font;
-    font-size: .64rem;
+    .con-small(.64rem);
     letter-spacing: .08em;
     text-transform: uppercase;
     text-align: center;
@@ -882,7 +882,7 @@ html.con-profile-tv .con-bidding {
   }
   &__reading-busy {
     font-family: @con-font;
-    font-size: .6rem;
+    .con-small(.6rem);
     letter-spacing: .12em;
     text-transform: uppercase;
     color: rgba(214, 223, 233, 0.7);
@@ -940,7 +940,7 @@ html.con-profile-tv .con-bidding {
   }
   &__cap {
     font-family: @con-font;
-    font-size: .72rem;
+    .con-small(.72rem);
     font-weight: 700;
     letter-spacing: .2em;
     text-transform: uppercase;
@@ -1004,7 +1004,7 @@ html.con-profile-tv .con-bidding {
   &-pile > .con-start__tdeck-c--2 { transform: translate(-.1rem, .1rem) rotate(-1.6deg); opacity: .88; }
   &-cap {
     font-family: @con-font;
-    font-size: .52rem;
+    .con-small(.52rem);
     font-weight: 700;
     letter-spacing: .16em;
     text-transform: uppercase;
@@ -1028,7 +1028,7 @@ html.con-profile-tv .con-bidding {
   &-line { display: inline-flex; align-items: center; gap: .3rem; }
   &-ready {
     font-family: @con-font;
-    font-size: .56rem;
+    .con-small(.56rem);
     font-weight: 700;
     letter-spacing: .1em;
     text-transform: uppercase;
@@ -1037,7 +1037,7 @@ html.con-profile-tv .con-bidding {
   }
   &-tally {
     font-family: @con-font;
-    font-size: .6rem;
+    .con-small(.6rem);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: .08em;
@@ -1102,7 +1102,7 @@ html.con-profile-tv .con-bidding {
   flex: 1;
   &__cap {
     font-family: @con-font;
-    font-size: .6rem;
+    .con-small(.6rem);
     font-weight: 700;
     letter-spacing: .14em;
     text-transform: uppercase;
@@ -1161,14 +1161,14 @@ html.con-profile-tv .con-bidding {
 }
 /* (…its name in words: on a face of this size the printed one is a thumbnail's.) */
 .cleg__tname {
-  font-size: .66rem;
+  .con-small(.66rem);
   font-weight: 700;
   color: #eef4fb;
   text-align: center;
   line-height: 1.15;
 }
 .cleg__tline {
-  font-size: .62rem;
+  .con-small(.62rem);
   color: #c2cfdd;
   text-align: center;
   line-height: 1.25;
@@ -1195,7 +1195,7 @@ html.con-profile-tv .con-bidding {
 .con-start__bonusplate--tenders {
   .con-start__bonusplate-sub {
     display: block;
-    font-size: .62rem;
+    .con-small(.62rem);
     letter-spacing: .06em;
     color: rgba(214, 223, 233, 0.7);
     max-width: 22rem;
@@ -1224,7 +1224,7 @@ html.con-profile-tv .con-bidding {
   background: rgba(14, 22, 33, 0.6);
   box-shadow: inset 0 0 0 .05rem rgba(174, 185, 198, 0.3);
   font-family: @con-font;
-  font-size: .62rem;
+  .con-small(.62rem);
   letter-spacing: .06em;
   color: #e6edf4;
   white-space: nowrap;
@@ -1249,7 +1249,7 @@ html.con-profile-tv .con-bidding {
     flex: 0 0 auto;
     padding-left: .4rem;
     border-left: .05rem solid rgba(174, 185, 198, 0.3);
-    font-size: .54rem;
+    .con-small(.54rem);
     letter-spacing: .12em;
     text-transform: uppercase;
     color: rgba(214, 223, 233, 0.7);
@@ -1521,7 +1521,7 @@ html.con-profile-tv .con-bidding {
   font-family: @con-font;
   white-space: nowrap;
   &-cap {
-    font-size: .58rem;
+    .con-small(.58rem);
     font-weight: 700;
     letter-spacing: .14em;
     text-transform: uppercase;

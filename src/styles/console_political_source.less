@@ -12,9 +12,9 @@
        and the name takes its place beside the emblem (`.con-kind-and-name()`). */
     &__plate-title { .con-kind-and-name(1.3rem, .45rem); }
     &__plate-kicker {
-        font-size: .56rem; letter-spacing: .12em; text-transform: uppercase; opacity: .6;
+        .con-small(.56rem); letter-spacing: .12em; text-transform: uppercase; opacity: .6;
     }
-    &__plate-chip--uses { b { font-size: .66rem; } }
+    &__plate-chip--uses { b { .con-small(.66rem); } }
     /* THE ROAD of a party held BY THE ALLIANCE (TR62): the partner's emblem + the one link shape — «ВАШИ ЭФФЕКТЫ»'s why-mark */
     &__plate-ally { display: inline-flex; align-items: center; gap: .14rem; flex-shrink: 0; }
     &__plate-ally-seal { width: 1rem; height: 1rem; border-radius: 50%; background: center / contain no-repeat; box-shadow: 0 0 0 .05rem rgba(4, 4, 8, 0.9); }
@@ -43,7 +43,7 @@
         .pcard-effect { padding: 0; border: none; background: none; box-shadow: none; }
     }
     &__tile--party .con-cardactions__canvas { justify-content: center; }
-    &__detail-uses { font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+    &__detail-uses { .con-small(.66rem); letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
 }
 
 /* ── The effects explorer: a PARTY-sourced forecast fact draws the party's
