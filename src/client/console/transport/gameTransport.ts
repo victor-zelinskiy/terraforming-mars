@@ -44,7 +44,7 @@ import {midPromptRefreshEnabled, serverAheadOfView, viewLagIsALie, viewLagOf} fr
 import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/deferredViewRefresh';
 import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
-import {viewFetchOnWire} from '@/client/console/transport/viewDelivery';
+import {viewFetchOnWire, whenViewFetchLost} from '@/client/console/transport/viewDelivery';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
 import {PlayerViewModel, PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
@@ -181,6 +181,7 @@ import {
   runHazardCleanup,
 } from '@/client/components/feedback/hazardCleanupTransition';
 import {span} from '@/client/console/session/sessionWaits';
+import {reloadWithCurtain} from '@/client/console/loadingScreenState';
 
 /*
  * After a World Government Terraforming choice that bumps a global
@@ -563,6 +564,13 @@ export function startGameTransport(transportRoot: TransportRoot): void {
   };
   document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('focus', onVisibilityChange);
+  // A VIEW'S FETCH THAT FOUND NOBODY IS A LOOK THAT FAILED: the chain asks again in half a second, and counts the outage from here (beside a
+  // healthy socket its own next look was twenty seconds away).
+  whenViewFetchLost(() => {
+    if (!pollOnWire) {
+      lookFailed(CANNOT_CONTACT_SERVER);
+    }
+  });
   // Realtime: a WS invalidation, once coalesced by the sync coordinator,
   // wakes the SAME guarded refresh as a visibility/focus wake. The poll
   // handler still decides GO/REFRESH/WAIT and skips full refreshes while the
@@ -624,6 +632,7 @@ export function undeliveredQuestionSince(): number {
 /** Stop the transport (leaving the game screen / END). Detaches everything. */
 export function stopGameTransport(): void {
   pressesCanBeMade(undefined);
+  whenViewFetchLost(undefined);
   askedBeyondView = undefined;
   if (freshnessWitnessOff !== undefined) {
     freshnessWitnessOff();
@@ -1863,7 +1872,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
           // product made on its own: every page-side witness of the run went with the old document).
           cb = () => {
             console.warn('[transport] reload — INVALID_RUN_ID: the server game is a different run than this page\'s');
-            consoleAppScope().guarantee(100, 'the reload after INVALID_RUN_ID', () => window.location.reload());
+            consoleAppScope().guarantee(100, 'the reload after INVALID_RUN_ID', () => void reloadWithCurtain());
           };
         }
         if (resp.id === STALE_PROMPT) {
@@ -2065,6 +2074,11 @@ function lookFailed(message: string): void {
     }) ?? undefined;
   }
   waitForUpdate(false, step.askInMs);
+}
+
+/** Do the looks fail right now? (Said to the player past `OUTAGE_SAID_AFTER_MS`; a judge of the screen asks from the first.) */
+export function serverUnreachable(): boolean {
+  return newsOutage !== undefined;
 }
 
 /** The server answered (or the game is left): no outage, and no alert of one. */

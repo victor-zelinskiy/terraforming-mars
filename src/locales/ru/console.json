@@ -498,6 +498,7 @@
     "Error getting game data": "Не удалось загрузить данные партии",
     "Preparing the expedition…": "Подготовка экспедиции…",
     "Synchronizing the game state…": "Синхронизация состояния партии…",
+    "No connection to the server. Everything goes on as soon as it is back.": "Нет связи с сервером. Всё продолжится, как только она вернётся.",
     "New expedition": "Новая экспедиция",
     "Returning to the game": "Возвращение в партию",
     "Returning to the main menu…": "Возвращение в главное меню…",
