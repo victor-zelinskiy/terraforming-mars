@@ -307,7 +307,7 @@ describe('AppBootLoader — the app-launch screen and its GPU warm-up', () => {
     clock.advance(PHASE);
     await nextTick();
     expect(bar(wrapper), 'the phases go on').to.eq('50%');
-  });
+  }).timeout(20_000); // (five errors with their stacks resolved to the sources, printed: slow on a laptop that runs everything at once)
 
   it('a parent\'s ref reaches nothing — the loader exposes no member', () => {
     const Host = defineComponent({

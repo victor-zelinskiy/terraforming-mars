@@ -23,6 +23,9 @@ import {expect, Page, APIRequestContext} from '@playwright/test';
 import {cinematicBeat, openConsole, soloGameConfig, CORP_WITH_FIRST_ACTION} from './consoleStart';
 import {recordTransient, stopTransient} from './transientRecorder';
 import {SPENDABLE_RESOURCES} from '../../src/common/inputs/Spendable';
+import {PlayerInputModel} from '../../src/common/models/PlayerInputModel';
+import {SeededRandom} from '../../src/common/utils/Random';
+import {DEFAULT_KNOBS, randomAnswer, SeatFacts} from '../fuzz/randomAnswer';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {getGlobalParameterMaximums, GlobalParameterMaximums} from '../../src/common/boards/GlobalParameterMaximums';
 
@@ -137,18 +140,27 @@ export function genericAnswer(prompt: WirePrompt, pickCards?: ReadonlyArray<stri
   case 'or':
     return {type: 'or', index: 0, response: genericAnswer((prompt.options ?? [])[0])};
   default:
-    // ⚠️ THIS IS A WORKLIST, and it fires for a reason that is not the
-    // harness's fault: WHICH prompt kinds the journey meets depends on the
-    // random deal, so a kind nobody has seen yet surfaces months later as
-    // «the endgame walk died before it began». `colony` cost one round of
-    // this, `resources` the next. Name what IS answerable so the next gap
-    // is a one-line addition rather than an investigation.
-    expect(false, `no generic answer for a nested «${prompt.type}» (${titleOf(prompt)}) — ` +
-      'answerable kinds: option, space, card, payment, projectCard, amount, colony, ' +
-      'resources, resource, and, or').toBeTruthy();
-    return {type: 'option'};
+    // EVERY OTHER KIND IS THE FUZZ'S TO ANSWER (`tests/fuzz/randomAnswer.ts` — the whole list of the wire's questions, a missing one fails its
+    // type check). This was a worklist: which kinds the journey meets depends on the random deal, so a kind nobody had seen
+    // surfaced months later as a walk that died before it began («colony», then «resources», then «player» — #81, 2026-12-27: a mission's
+    // deal played a card that takes somebody's production). Seeded: one question, one answer.
+    return randomAnswer(prompt as unknown as PlayerInputModel, {facts: NO_FACTS, top: false, knobs: {...DEFAULT_KNOBS, minimal: 1, cancel: 0}, visited: []},
+      new SeededRandom(1)) as unknown as Record<string, unknown>;
   }
 }
+
+/** (A bill is answered above, by its own case: none of the other kinds asks what the seat holds.) */
+const NO_FACTS: SeatFacts = {
+  holdings: () => {
+    throw new Error('the endgame harness answers a bill by itself');
+  },
+  worth: () => 0,
+  waysToPay: () => ({}),
+  // (testMode deals five hundred of everything: a step of the Hydronetwork is paid in energy.)
+  hydroPools: () => ({energy: 500, steel: 0, cardSteel: 0}),
+  openingLimit: () => undefined,
+  at: () => NO_FACTS,
+};
 
 /** The terraformer strategy for ONE live prompt (undefined = nothing owed). */
 export function terraformAnswer(m: WireModel): Record<string, unknown> | undefined {
