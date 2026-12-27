@@ -59,6 +59,10 @@ on:
         type: choice
         options: [both, bottle, browser, player, all]
         default: both
+      life:
+        description: 'The bottle only: what happens beside the game — 14 (every 14th press) · 14/2 (in every second game) · empty (nothing)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -81,6 +85,7 @@ jobs:
       deal: ${{ steps.m.outputs.deal }}
       worlds: ${{ steps.m.outputs.worlds }}
       parallel: ${{ steps.m.outputs.parallel }}
+      life: ${{ steps.m.outputs.life }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -97,6 +102,7 @@ jobs:
           NAME: ${{ inputs.name }}
           DEAL: ${{ inputs.deal }}
           WHERE: ${{ inputs.where }}
+          LIFE: ${{ inputs.life }}
         run: node scripts/ci/autopilot-plan.mjs
 
   play:
@@ -126,6 +132,8 @@ jobs:
           TM_BOTTLE_AUTOPILOT_SEEDS: ${{ matrix.seeds }}
           TM_BOTTLE_AUTOPILOT_NAME: ${{ needs.plan.outputs.name }}
           TM_BOTTLE_AUTOPILOT_DEAL: ${{ needs.plan.outputs.deal }}
+          # The evening beside the game: the lid, the server's restart, a reload, another device, the network (every second game of a night).
+          TM_BOTTLE_AUTOPILOT_LIFE: ${{ needs.plan.outputs.life }}
           # What the games drew, for the states' map of the screen census (statesDrawn.ts · censusCoverage.mjs --played).
           TM_BOTTLE_STATES: .e2e-remote/bottle-autopilot/states
           NODE_ENV: development
@@ -432,7 +440,7 @@ jobs:
             if [ "$world" = browser ] && { [ "${{ steps.browser.outcome }}" != "success" ] || shards_red browser-results; }; then RED="--gate-red"; fi
             if [ "$world" = player ] && { [ "${{ steps.player.outcome }}" != "success" ] || shards_red player-results; }; then RED="--gate-red"; fi
             node scripts/ci/findings.mjs from-monkey "autopilot-$world.json" --source autopilot --context "$world · $CONTEXT" $RED \
-              --repro "gh workflow run Autopilot -f from=<game> -f games=1 -f name=${{ needs.plan.outputs.name }} -f where=$world   # the bottle on a laptop: TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_SEEDS=<game> TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
+              --repro "gh workflow run Autopilot -f from=<game> -f games=1 -f name=${{ needs.plan.outputs.name }} -f where=$world -f life=${{ needs.plan.outputs.life }}   # the bottle on a laptop: TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_SEEDS=<game> TM_BOTTLE_AUTOPILOT_LIFE=${{ needs.plan.outputs.life }} TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
               --out "ci-findings-$world.json"
             node scripts/ci/findings.mjs file "ci-findings-$world.json"
           done
