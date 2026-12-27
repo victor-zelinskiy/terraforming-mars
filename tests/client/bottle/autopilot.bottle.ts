@@ -195,16 +195,37 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           for (const lie of current.truth().lies) {
             records.push(filed(`truth/${lie.instrument}`, 'defect', 1, lieSaid(lie)));
           }
+          if (DEBUG || LIFE > 0) {
+            sayWhatIsNew();
+          }
+          namedSoFar.clear();
           current = await current.reload();
           current.wire.storm = weather;
           await current.advance(3_000);
         };
         let sinceLife = 0;
-        let namedSoFar = 0;
+        const namedSoFar = new Set<string>();
         const lifeRng = monkeyRng(`${seed}:life`);
         let networkLost = false;
         /** What breaks on the wire, and how. Each page has a wire of its own: whoever opens one gives it the same weather. */
         let weather: ((answer: string) => WireFault | undefined) | undefined;
+        /** (Asked after every press, and of a page about to be replaced: it takes its lines with it.) */
+        const sayWhatIsNew = (): void => {
+          // THE READING AID, as it happens (a page that is replaced takes its lines with it): what the page has named since the last press, after which event, and what stood.
+          const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[(screen-shadow|invariant)\]/.test(line)), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
+          for (const word of named.filter((one) => !namedSoFar.has(one))) {
+            namedSoFar.add(word);
+            const asked = bottleServer().seatStory(viewer);
+            const view = page.view() as {game: {gameAge: number, generation: number}, thisPlayer: {megacredits: number, tableau: ReadonlyArray<{name: string}>}} | undefined;
+            console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
+              `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
+              `         the question «${asked.title}» · ${asked.answers} answers of the seat · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
+              ...(word.startsWith('truth/promise/') ? [`         the sections: ${sectionsSaid()}`] : []),
+              // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
+              `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
+              ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
+          }
+        };
         /** A gamepad takes part for a moment, presses, and is gone with the button still down: nothing of it may go on pressing. */
         const aGamepadDies = async (): Promise<void> => {
           type Pad = {id: string, index: number, connected: boolean, mapping: string, axes: Array<number>, buttons: Array<{pressed: boolean, touched: boolean, value: number}>, timestamp: number};
@@ -353,20 +374,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
             if (DEBUG || LIFE > 0) {
-              // THE READING AID, as it happens (a page that is replaced takes its lines with it): what the page has named since the last press, after which event, and what stood.
-              const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[(screen-shadow|invariant)\]/.test(line)), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
-              for (const word of named.slice(named.length < namedSoFar ? 0 : namedSoFar)) {
-                const asked = bottleServer().seatStory(viewer);
-                const view = page.view() as {game: {gameAge: number, generation: number}, thisPlayer: {megacredits: number, tableau: ReadonlyArray<{name: string}>}} | undefined;
-                console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
-                  `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
-                  `         the question «${asked.title}» · ${asked.answers} answers of the seat · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
-                  ...(word.startsWith('truth/promise/') ? [`         the sections: ${sectionsSaid()}`] : []),
-                  // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
-                  `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
-                  ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
-              }
-              namedSoFar = named.length;
+              sayWhatIsNew();
             }
             await lifeGoesOn((table as BottleTable).gameId, (table as BottleTable).seats);
             // (Only an ANSWER that vanished is waited out: a preview nobody brings is no wait of the player's.)
