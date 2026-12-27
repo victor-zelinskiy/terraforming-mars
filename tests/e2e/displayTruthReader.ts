@@ -217,8 +217,8 @@ export function plantViewWitness(): void {
     const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
     // (A ROW OF THE PAYMENT that takes nothing — «heat 8 → 8» — says what the bill takes, never what the thing paid for brings: a trade paid in M€
     //  as a question of its own then gave six heat, told on the stage before it.)
-    // (A RECEIPT ALREADY ANSWERED — its «now» is no more what the viewer has — is of the press before, and so is a screen on its way out: a trade
-    //  with Callisto had brought its seven energy, its tokens still held the colonies on the page, and the next press paid one on the Hydronetwork.)
+    // (A RECEIPT ALREADY ANSWERED — its «now» is no more what the viewer has — is of the press before, and so is a screen on its way out: a section
+    //  keeps the page until its last tokens have flown, and the next press may already go from another.)
     const over = (c: ChipRead): boolean => c.leaving === true ||
       (c.receipt === true && c.now !== undefined && c.pool.startsWith('stock/') && c.now !== w.__tmTruthPool!(before, c.pool));
     const chips = looked.filter((c) => !over(c));

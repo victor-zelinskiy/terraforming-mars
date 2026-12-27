@@ -327,8 +327,7 @@ describe('the display-truth reader — a figure on the screen against the server
     };
 
     it('a stage that is over promises nothing to the next press: its screen on the way out, its receipt already answered — standing, it does', async () => {
-      // (Game 600308: a trade with Callisto was answered, its tokens still flew and held the colonies on the page; the next press was a step of the
-      //  Hydronetwork, one energy paid — and «+7» was held to −1.)
+      // (A trade is answered, its tokens still hold the colonies on the page, and the next press pays one energy elsewhere.)
       const stage = (mark: string, now: number): void => {
         document.body.innerHTML = `<section data-motion-surface="section" ${mark}><em data-chip-pool="stock/energy" data-chip-now="${now}" data-chip-then="${now + 7}"></em></section>`;
       };
