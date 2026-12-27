@@ -214,10 +214,6 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             await page.advance(8_000);
           } else if (event === 'restart') {
             server.restart(gameId);
-            const view = page.view() as {runId: string} | undefined;
-            if (view !== undefined) {
-              view.runId = 'the-run-before';
-            }
           } else {
             for (let moves = 0, wanted = 2 + Math.floor(lifeRng() * 14), asked = true; moves < wanted && asked;) {
               asked = false;

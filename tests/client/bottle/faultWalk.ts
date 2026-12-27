@@ -118,11 +118,6 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
       if (fault === 'restart') {
         gone++;
         server.restart(table.gameId);
-        // (One process holds both sides here: the run the page was drawn from is what a new process would no longer be.)
-        const view = bottle.view() as {runId: string} | undefined;
-        if (view !== undefined) {
-          view.runId = 'the-run-before';
-        }
         asked = server.seatTruth(page.seat).promptId;
         await bottle.advance(4_000);
         if (bottle.navigationsAsked() > 0) {
