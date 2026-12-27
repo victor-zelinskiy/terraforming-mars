@@ -370,6 +370,16 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
   of a future that never happened — nobody follows a table back); and THE MACHINE SLEPT IN A SCENE (`session/sessionSleep.ts` over the
   kernel's `wakefulClock`: nothing armed before the sleep runs in the page that leaves). What is «in the air» is `screenHandoffReasons`' word
   (never a hold's alone: between two scenes none stands). A page that slept AT REST goes on where it stood.
+- **A PAGE LEAVES BY ONE ROAD, AND ONLY FOR SOMEWHERE.** `navigateWithCurtain` / `reloadWithCurtain` (`loadingScreenState.ts`) wait under the
+  curtain until the next page is served (`session/pageServed.ts`), and the curtain says why it stands. Never `location.reload()` beside it (guard
+  `pageLeavesByOneRoad.spec`): with no network the browser's own error page takes the game's place, and a gamepad has no way back from it. The
+  lost network is nobody's stall: `view:network` has no bound (`transport/viewDelivery.ts`), the alert tells the player. A view that waited behind
+  a scene is shown when asking anew finds nobody; a preview lost with the network is asked again when a server answers (key what a preview is
+  kept under by `previewStateVersion`, everything else by `gameStateVersion`).
+- **AN EDGE IS NOT SPENT WHERE ITS STEP CANNOT STAND.** A door open from the page's first frame has no edge left when its host arrives: a question
+  behind its plate is not stranded, and the plate's going is the edge (`colonyPromptStranded`, `replaySittingOwesAColony`).
+- **NO FIGURE OF THE RAIL WAITS WITH A CHAIN THAT WAITS FOR THE PLAYER.** Past a glance beside a screen of their own (2.5 s) the rows go and the story is
+  skipped; before a door they stand at, past a breath (10 s): `boardStoryStage`, `parliamentController`, `cardReactionDirector.keepPlayersTime`.
 - **THE PAGE HAS ONE TIME, AND A SLEEP IS NOT ON IT.** «How long has this stood» is `pageNow()` / `flowClock().now()` (`kernel/flowClock.ts`),
   never `Date.now()`: the wall names a moment of the world (a record's date, a note the next page reads), and the guard `pageTime.spec` keeps the
   list of who reads it. A bound armed before the sleep has as much left after it as it had. Walked over every kind of question: the census's
