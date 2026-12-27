@@ -254,6 +254,10 @@ export type ConsoleBottle = {
    * BEHIND ANOTHER, which no event announces. Nothing is pressed meanwhile.
    */
   away(ms: number, hidden: boolean): Promise<void>,
+  /**
+   * THE MACHINE IS PUT TO SLEEP for `ms` and wakes: the clock leaps, nothing ran meanwhile (`BottleClock.leap`), the document is told of both ends.
+   */
+  sleep(ms: number): Promise<void>,
   /** Advance until `done()` holds (checked after every `stepMs`), at most `maxMs`. Returns whether it held. */
   until(done: () => boolean, maxMs?: number, stepMs?: number): Promise<boolean>,
   /** The view the page applied (the root's `playerView`). */
@@ -403,6 +407,14 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       return {why: `the page's book threw when it was read: ${error instanceof Error ? error.message : String(error)}`};
     }
   };
+  /** The browser's word on the tab: the document says it, and tells whoever listens. */
+  const sayVisibility = (state: 'hidden' | 'visible'): void => {
+    Object.defineProperty(document, 'visibilityState', {value: state, configurable: true});
+    Object.defineProperty(document, 'hidden', {value: state === 'hidden', configurable: true});
+    // (The PAGE's own `Event` - the process has one of its own, and jsdom refuses it.)
+    const PageEvent = (window as unknown as {Event: new (type: string) => Event}).Event;
+    document.dispatchEvent(new PageEvent('visibilitychange'));
+  };
   const bar = (): string => (document.querySelector('.con-cmdbar, .con-bar, [data-command-bar]')?.textContent ?? '').replace(/\s+/g, ' ').trim();
   /** The Xbox glyph set's labels (`gamepad/glyphSets.ts`) → the key of the same control (`CONSOLE_KEY_BUTTON`). */
   const GLYPH_KEY: Readonly<Record<string, BottleKey>> = {
@@ -449,20 +461,20 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       return down.seq === before || seen === undefined ? 'unseen' : `${seen.outcome}${seen.absorbedBy !== undefined && seen.absorbedBy.length > 0 ? ':' + seen.absorbedBy.join('+') : ''}`;
     },
     advance: (ms) => clock.advance(ms),
+    sleep: async (ms) => {
+      sayVisibility('hidden');
+      await clock.drain();
+      clock.leap(ms);
+      sayVisibility('visible');
+      await clock.drain();
+    },
     away: async (ms, hidden) => {
-      const say = (state: 'hidden' | 'visible'): void => {
-        Object.defineProperty(document, 'visibilityState', {value: state, configurable: true});
-        Object.defineProperty(document, 'hidden', {value: state === 'hidden', configurable: true});
-        // (The PAGE's own `Event` - the process has one of its own, and jsdom refuses it.)
-        const PageEvent = (window as unknown as {Event: new (type: string) => Event}).Event;
-        document.dispatchEvent(new PageEvent('visibilitychange'));
-      };
       if (hidden) {
-        say('hidden');
+        sayVisibility('hidden');
       }
       await clock.advanceUnpainted(ms);
       if (hidden) {
-        say('visible');
+        sayVisibility('visible');
       }
       await clock.drain();
     },
