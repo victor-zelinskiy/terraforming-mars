@@ -144,7 +144,7 @@ import {ViewModel} from '@/common/models/PlayerModel';
 import {NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {endgamePlayerHex} from '@/client/components/endgame/endgameColors';
 import {$t} from '@/client/directives/i18n';
-import type {ConsoleOverviewVm, OvCardRow, OvBotCardSource} from '@/client/console/endgame/consoleOverviewModel';
+import {ConsoleOverviewVm, OvCardRow, OvBotCardSource, overviewCardRows} from '@/client/console/endgame/consoleOverviewModel';
 import {BotDividendReading, botDividendReading} from '@/client/components/marsbot/botDividendReading';
 import ConsoleBotDividendLedger from '@/client/components/console/ConsoleBotDividendLedger.vue';
 import {consoleOverviewUi} from '@/client/console/endgame/consoleOverviewState';
@@ -175,14 +175,7 @@ const ui = consoleOverviewUi;
 const pageSize = computed((): number => {
   return isHandheld.value ? 6 : 9;
 });
-const filteredRows = computed((): Array<OvCardRow> => {
-  const f = ui.cardsFilter;
-  if (f < 0 || f >= props.vm.cards.byPlayer.length) {
-    return [...props.vm.cards.rows];
-  }
-  const color = props.vm.cards.byPlayer[f].color;
-  return props.vm.cards.rows.filter((r) => r.owner === color);
-});
+const filteredRows = computed((): ReadonlyArray<OvCardRow> => overviewCardRows(props.vm.cards, ui.cardsFilter));
 const focusIdx = computed((): number => {
   return Math.min(Math.max(ui.cardsIdx, 0), Math.max(0, filteredRows.value.length - 1));
 });
@@ -192,7 +185,7 @@ const page = computed((): number => {
 const pageCount = computed((): number => {
   return Math.max(1, Math.ceil(filteredRows.value.length / pageSize.value));
 });
-const pageRows = computed((): Array<OvCardRow> => {
+const pageRows = computed((): ReadonlyArray<OvCardRow> => {
   return filteredRows.value.slice(page.value * pageSize.value, (page.value + 1) * pageSize.value);
 });
 const focusedRow = computed((): OvCardRow | undefined => {
