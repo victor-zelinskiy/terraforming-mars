@@ -936,6 +936,15 @@
     },
     "text/ellipsis/span.con-context__finale-seat-word": {
       "accepted": "a name a player wrote, longer than the queue of the finale has room for: it yields by its own ellipsis, the viewer's mark after it does not"
+    },
+    "frame/out/span.con-start__wait-scan/div.con-start__wait": {
+      "accepted": "a sweep of light across the plate that waits: the plate itself clips it, and it carries no word"
+    },
+    "frame/out/div.con-start__slot-a/div.con-start__body.con-start__ceremony": {
+      "accepted": "the verb hung under the first card of the queue is wider than the card and centred on it: past the line of the row, whole on the screen"
+    },
+    "text/ellipsis/span.cm-game__pname": {
+      "accepted": "a name a PLAYER wrote — long as they like; the seat's colour and every other screen name it"
     }
   }
 }
