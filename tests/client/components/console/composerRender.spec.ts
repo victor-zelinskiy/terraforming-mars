@@ -804,12 +804,14 @@ describe('ConsoleActionComposer — premium render', () => {
     expect(w.findAll('.con-ptsel__ownerwarn').length, 'only the viewer block is marked').to.eq(1);
     expect(w.find('.con-ptsel__owner--self .con-ptsel__ownerwarn').exists(), '…on the viewer\'s own group').to.eq(true);
     expect(w.find('.con-ptsel__railwarn').exists(), 'the rail reads the opponent\'s card — no warning').to.eq(false);
+    expect(w.find('.con-ptsel__railowner').exists(), 'whose card it is stands beside its name').to.eq(true);
 
     // Move to the viewer's own block — the case the whole marker exists for.
     (w.vm as any).sub.focus = {ownerId: 'blue', index: 0};
     await w.vm.$nextTick();
     expect(w.findAll('.con-ptsel__ownerwarn').length, 'the viewer block is marked, once').to.eq(1);
     expect(w.find('.con-ptsel__railwarn').exists(), 'and the rail warns at the moment of decision').to.eq(true);
+    expect(w.find('.con-ptsel__railowner').exists(), '«this is your own card» says whose: the name of the seat gives its room to the card\'s').to.eq(false);
     w.unmount();
   });
 

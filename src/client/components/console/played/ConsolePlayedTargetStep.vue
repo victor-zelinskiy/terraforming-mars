@@ -316,14 +316,15 @@
           </span>
         </template>
         <!-- The owner marker is dropped when there is only one group: it would
-             repeat the header two lines above it. -->
-        <template v-if="showsOwnerTargets && focused.stand === undefined">
+             repeat the header two lines above it. And beside «This is your own
+             card», which says whose it is: on 4K the seat's name stood there while
+             the CARD's was cut («ХИЩН… · PLAYER1 ⚠ Это ваша карта»). -->
+        <template v-if="showsOwnerTargets && focused.stand === undefined && !focusedSelfHarm">
           <span class="con-ptsel__railsep" aria-hidden="true">·</span>
           <span class="con-ptsel__railowner" :class="'player_color_' + focusedOwnerColor">{{ focusedOwnerName }}</span>
         </template>
-        <!-- …and at the moment of decision, on the focused candidate. The rail
-             already names WHOSE card this is one segment to the left, so this
-             adds the judgement, not the fact. -->
+        <!-- …and at the moment of decision, on the focused candidate: whose card
+             it is, and what taking from it means. -->
         <span v-if="focusedSelfHarm" class="con-ptsel__railwarn">⚠ {{ $t('This is your own card') }}</span>
         <!-- …and a near miss reads WHY it cannot be taken (the server's own reason) — the whole payload of the line. -->
         <span v-if="focused.blocked !== undefined" class="con-ptsel__railblock" data-ptsel-rail-blocked>✕ {{ focused.stand !== undefined ? standRefusal(focused.stand) : focused.blocked.reason }}</span>
