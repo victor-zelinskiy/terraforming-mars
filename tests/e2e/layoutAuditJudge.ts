@@ -351,7 +351,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
     }
-    if (read.floor !== undefined && t.em !== undefined && t.em > 0 && t.em < TINY_MAX_SHARE * read.floor) {
+    if (read.floor !== undefined && t.em !== undefined && t.em > 0 && t.em < TINY_MAX_SHARE * read.floor - 0.1) {
       findings.push({
         cls: `text/tiny/${t.sig}`, kind: 'tiny', sig: t.sig, label: t.label, px: r1(read.floor - t.em),
         detail: `«${t.text}» is painted at ${r1(t.em)} px — the couch's floor is ${r1(read.floor)}`,

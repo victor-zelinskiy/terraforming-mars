@@ -314,7 +314,7 @@ export function plantViewWitness(): void {
 
 /** The page's look — self-contained. `null`: nothing new to say. */
 export function displayTruthReader(args: TruthConfig): TruthLie | null {
-  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string, run?: number};
+  type State = {at: number, apart: Record<string, {shown: string, applied: string, n: number, stood: number, said: boolean}>, said: number, beat?: string, run?: number, told?: number};
   const w = window as unknown as TruthWindow & {__tmTruthState?: State, __tmMotion?: {live?: {size: number}}};
   const now = performance.now();
   const s = (w.__tmTruthState ??= {at: -Infinity, apart: {}, said: 0});
@@ -540,6 +540,18 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     }
   }
   s.run = run;
+  // A STORY THAT MOVES ON IS BEING TOLD: a chain of answers — the raise, the camera, the card that pays for it — on frames of a third of a second kept
+  // «+2» back for 12.2 s, its last beat half a second old (Plasma Fans on the 4K of a runner, 2026-12-27). The rail's own trail says each beat, and the
+  // clock of what the rail HOLDS is the last one's; a wave that never ends says nothing more, and stays the lie it was.
+  const told = ready().transfer?.trail?.at(-1)?.t;
+  if (told !== undefined && told !== s.told) {
+    for (const [instrument, at] of Object.entries(s.apart)) {
+      if (instrument.startsWith('held/')) {
+        at.stood = 0;
+      }
+    }
+  }
+  s.told = told;
   const holds = (): Array<string> => (ready().holds ?? []).slice(0, 5);
   /** Read only when a held figure is said: the scenes of the moment, in the page's own words. */
   const story = (): string => {
@@ -559,7 +571,8 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const moving = (w.__tmMotion?.live?.size ?? 0) > 0;
   // THE PLAYER'S TIME IS NOT A STORY'S: a payout queued behind a drawn reveal waits for the player to take the card — the
   // row it holds is told when they do (the party's steel under a drawn card, 12.1 s of a test reading the screen).
-  const theirTake = document.querySelector('.con-reveal[data-take="ready"]') !== null;
+  // (…and behind a PICK of cards: the Hydronetwork's «+2» waited 12 s for a card to be chosen, 2026-12-27.)
+  const theirTake = document.querySelector('.con-reveal[data-take="ready"], .con-deckpick[data-flow="choosing"]') !== null;
   for (const r of reads) {
     if (r.shown === r.applied) {
       continue;

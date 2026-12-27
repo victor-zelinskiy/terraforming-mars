@@ -469,6 +469,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         }
       }
     }
+    // (A ROW ON ITS WAY OUT is read by nobody: the length of a `<Transition>`'s leave — the unsponsored awards folding away under the third
+    //  sponsorship were «cut by the list», 2026-12-27.)
+    if (el.closest('[class*="-leave-active"]') !== null) {
+      continue;
+    }
     const em = emOf(el);
     // (…and a key of the code's own: «#legacy», the focus of a row that is no card, stood on the start's bottom line.)
     const template = raw.match(/\$\{\d*\}|\{[^{}]*\|[^{}]*\}|^\s*#[a-z][\w-]*\s*$/);
@@ -581,9 +586,13 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     const [x, y, blur, spread] = (shadow.replace(/rgba?\([^)]*\)/, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
     return shadow.includes('inset') && x === 0 && y === 0 && blur === 0 && spread >= 0.8 && alphaOf(shadow.match(/rgba?\([^)]*\)/)![0]) >= 0.15;
   });
+  // (A radial gradient that fades to NOTHING is a light, not a ground: it has no edge to run past a column's — the halo of a milestone's ceremony,
+  //  1523 px round a medal, was «a plate 178 px past the edge of the surface», 2026-12-27.)
+  const light = (cs: CSSStyleDeclaration): boolean => /^radial-gradient\(/.test(cs.backgroundImage) && !/\),\s*[a-z-]*(?:gradient|url)\(/.test(cs.backgroundImage) &&
+    (cs.backgroundImage.match(/rgba?\([^)]*\)|transparent/g) ?? []).some((stop) => alphaOf(stop) === 0);
   const framed = (cs: CSSStyleDeclaration): boolean =>
     (parseFloat(cs.borderTopWidth) >= 1 && alphaOf(cs.borderTopColor) >= 0.15 && cs.borderTopStyle !== 'none') || alphaOf(cs.backgroundColor) >= 0.05 ||
-    /gradient\(/.test(cs.backgroundImage) || kant(cs);
+    (/gradient\(/.test(cs.backgroundImage) && !light(cs)) || kant(cs);
   /** A box HIDES what is under it: a picture, words of its own, or a ground one cannot read through. */
   const hides = (el: Element): boolean => {
     if (/^(img|svg|canvas|video|picture)$/i.test(el.tagName) || el.closest('svg') !== null) {
@@ -896,8 +905,9 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         }
       }
       // (A NOTICE hangs over whatever stands below by its nature — it comes by itself and goes by itself, and its own corner
-      //  yields to a head line. The plate this class asks about was LEFT there by a stage.)
-      if (plate !== undefined && plate.closest('.notifications-layer, .con-notice') === null) {
+      //  yields to a head line. The plate this class asks about was LEFT there by a stage.
+      //  …But over the plate that ASKS it hangs under it (`notificationPlateFoot`): the word «Открыть» is what the player has to press.)
+      if (plate !== undefined && (plate.closest('.notifications-layer, .con-notice') === null || el.closest('.con-mandatory') !== null)) {
         m.cover.plate = sigOf(plate);
       }
       // (THE EDGE OF A LIST THAT STILL SCROLLS — `passingUnder`: the measure says so, the judge decides.)
