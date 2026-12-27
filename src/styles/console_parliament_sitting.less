@@ -64,7 +64,7 @@
         background: rgb(22, 18, 8);
         box-shadow: inset 0 0 0 .06rem @con-parl-gold;
         color: @con-parl-gold;
-        font-size: .62rem;
+        .con-small(.62rem);
         font-weight: 800;
         letter-spacing: .14em;
         text-transform: uppercase;
@@ -134,12 +134,12 @@
         padding: .3rem .55rem;
         border-radius: .45rem;
         background: rgba(0, 0, 0, 0.32);
-        font-size: .78rem;
+        .con-small(.78rem);
         min-width: 0;
         b { font-size: .86rem; }
     }
     &__chips { display: inline-flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
-    &__chip { display: inline-flex; align-items: center; gap: .2rem; font-size: .74rem; }
+    &__chip { display: inline-flex; align-items: center; gap: .2rem; .con-small(.74rem); }
     /* Names in a row: the next seat's dot stands by ITS name, not by the one before it. */
     &__in-sitting &__chips { gap: .7rem; }
 
@@ -288,7 +288,7 @@
         font-size: .84rem;
         b { font-weight: 800; font-variant-numeric: tabular-nums; }
         /* A skip names itself with its reason (law 4) — the amber seam, as on the reward beat. */
-        &--skipped { padding-left: .4rem; box-shadow: inset .16rem 0 0 rgba(230, 195, 74, 0.7); font-size: .74rem; }
+        &--skipped { padding-left: .4rem; box-shadow: inset .16rem 0 0 rgba(230, 195, 74, 0.7); .con-small(.74rem); }
     }
     &__part-unit { width: 1.1rem; height: 1.1rem; background-size: contain; background-repeat: no-repeat; background-position: center; flex-shrink: 0; }
     /* A PRODUCTION part wears the printed brown plate, the sprite seated at 70 % inside it — the readings' own unit
@@ -297,9 +297,9 @@
     &__part-unit.con-iyield__unit--prod { background-size: 70% 70%; }
     /* A payout SPREAD over several cards: each recipient with its share, quiet beside the sum — the
        record's own list (never a recount), cut only by its own ellipsis. */
-    &__part-cards { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; font-family: @con-font-read; font-size: .72rem; opacity: .82; }
+    &__part-cards { display: inline-flex; align-items: center; gap: .35rem; min-width: 0; font-family: @con-font-read; .con-small(.72rem); opacity: .82; }
     &__part-card { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    &__part-reason { font-family: @con-font-read; font-size: .74rem; opacity: .85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &__part-reason { font-family: @con-font-read; .con-small(.74rem); opacity: .85; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     // «на 4 карты» is the part's whole statement — it never yields; the kinds strip beside it does.
     &__part-each { flex: none; }
     &__part-cards--kinds { gap: .12rem; opacity: 1; overflow: hidden; }
@@ -331,7 +331,7 @@
         background-position: center !important;
         box-shadow: inset 0 0 0 .05rem rgba(255, 255, 255, 0.28), 0 .05rem .2rem rgba(0, 0, 0, 0.5) !important;
     }
-    &__part-colony-name { font-family: @con-font-read; font-size: .7rem; font-weight: 700; opacity: .86; white-space: nowrap; }
+    &__part-colony-name { font-family: @con-font-read; .con-small(.7rem); font-weight: 700; opacity: .86; white-space: nowrap; }
     &__part-discard { font-size: .9rem; font-weight: 700; color: rgba(242, 193, 78, 0.92); line-height: 1; }
     /* (2) СТОЛ — what changed and is already out of sight. */
     &__table {
@@ -373,7 +373,7 @@
            distinction survives desaturation by the rim's weight, never by colour alone. */
         &--fresh { --pd-foot-rim: fade(@con-parl-gold, 90%); --pd-foot-fill: radial-gradient(closest-side, fade(@con-parl-gold, 22%), fade(@con-parl-gold, 6%)); }
     }
-    &__seat-name { font-size: .78rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &__seat-name { .con-small(.78rem); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* THE EXCEPTION READS AS ONE: the amber seam the whole surface uses for «this cost you something»
        (the same as a skipped payout's), never a colour the row has to be decoded by. */
     &__row--warn { box-shadow: inset .16rem 0 0 rgba(230, 195, 74, 0.7); }
@@ -450,13 +450,13 @@
     /* THE HANDOVER: [old seal] › [new seal] NAME, and the rule on its own line under it. */
     &__enacted-ruler {
         display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; justify-content: center;
-        font-size: .78rem; text-align: center;
+        .con-small(.78rem); text-align: center;
         b { font-size: .9rem; letter-spacing: .05em; text-transform: uppercase; }
         .con-sit__emblem { width: 1.6rem; height: 1.6rem; }
     }
     &__emblem--lost { opacity: .42; }
     &__handover { width: .5rem; height: .7rem; fill: none; stroke: fade(@con-parl-silver, 70%); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-    &__enacted-rule { flex-basis: 100%; font-size: .66rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: fade(@con-parl-gold, 88%); }
+    &__enacted-rule { flex-basis: 100%; .con-small(.66rem); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: fade(@con-parl-gold, 88%); }
 
     /* ── ВЫПЛАТЫ — the card's body: the ledger, then the world's lines under it, in ONE column. ── */
     &__paycol {
@@ -537,7 +537,7 @@
     &__fresh-card { zoom: calc(var(--sit-fresh-zoom, .44) * var(--con-ui-scale, 1)); }
     /* `nowrap`: the base row WRAPS, and a column-direction wrapping flexbox sizes itself by the space it is offered. */
     &__support-row { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; gap: .55rem; }
-    &__support-row > .con-parl__chip-dim { text-align: center; font-size: .66rem; letter-spacing: .14em; text-transform: uppercase; }
+    &__support-row > .con-parl__chip-dim { text-align: center; .con-small(.66rem); letter-spacing: .14em; text-transform: uppercase; }
     /* ONE ROW of seals, always (the five parties out of power). */
     &__support-row .con-sit__chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .5rem; }
     &__support { flex-direction: column; justify-content: center; gap: .35rem; }
@@ -612,11 +612,11 @@
 .con-sit__mark { display: inline-flex; align-items: center; gap: .22rem; }
 .con-sit__mark .con-sit__part-planet { width: 1.1rem; height: 1.1rem; }
 .con-sit__mark .con-sit__emblem { width: 1.15rem; height: 1.15rem; }
-.con-sit__mark-times { font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.con-sit__mark-times { .con-small(.76rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .con-sit__payout-winner {
     display: inline-flex; align-items: center; gap: .3rem; margin-left: 0; white-space: nowrap;
-    font-size: .62rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: @con-parl-gold;
+    .con-small(.62rem); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: @con-parl-gold;
 }
 .con-sit__payout-crown { width: .9rem; height: .6rem; fill: @con-parl-gold; flex-shrink: 0; }
 /* A winner's row carries the gold kant (the crown says why); the viewer's own row the cyan one at its leading edge. */
@@ -720,9 +720,9 @@ html.con-fx-lite .con-parl__vote-cube--place::before { animation: none; opacity:
 
 /* THE QUIET REWARD (final polish D): the passive that stands / the action to take — a kicker, the declaration, the address. */
 .con-sit__quiet { display: flex; flex-direction: column; gap: .2rem; max-width: 28rem; min-width: 0; }
-.con-sit__quiet-kicker { font-size: .58rem; letter-spacing: .12em; text-transform: uppercase; color: fade(@con-parl-gold, 90%); font-weight: 700; }
+.con-sit__quiet-kicker { .con-small(.58rem); letter-spacing: .12em; text-transform: uppercase; color: fade(@con-parl-gold, 90%); font-weight: 700; }
 .con-sit__quiet-text { font-family: @con-font-read; font-size: .82rem; line-height: 1.3; color: fade(@con-text, 94%); }
-.con-sit__quiet-where { font-size: .6rem; letter-spacing: .1em; text-transform: uppercase; color: @con-parl-mint; font-weight: 700; }
+.con-sit__quiet-where { .con-small(.6rem); letter-spacing: .1em; text-transform: uppercase; color: @con-parl-mint; font-weight: 700; }
 html.con-profile-handheld .con-sit__quiet-text { font-size: .7rem; }
 html.con-profile-tv .con-sit__quiet-kicker, html.con-profile-tv .con-sit__quiet-where { font-size: .8rem; }
 html.con-profile-tv .con-sit__quiet-text { font-size: 1rem; }
@@ -783,7 +783,7 @@ html.con-profile-tv .con-sit__quiet-text { font-size: 1rem; }
     &__card--landed &__to { opacity: 1; color: @con-parl-mint; }
     &__vp { display: inline-flex; align-items: center; gap: .25rem; height: 1.15rem; font-size: .82rem; line-height: 1; color: fade(@con-parl-gold, 95%); }
     &__vp--none { visibility: hidden; }
-    &__vp-word { font-size: .62rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+    &__vp-word { .con-small(.62rem); letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
     &__card--landed .pcard__res { animation: con-receipt-tick calc(320ms * var(--motion-scale, 1)) ease-out 1; }
 }
 @keyframes con-receipt-tick {
@@ -809,7 +809,7 @@ html.con-profile-tv .con-receipt {
     color: #ffd0c8;
     font-size: .8rem;
 }
-.con-sit__veto-kicker { letter-spacing: .08em; text-transform: uppercase; font-size: .66rem; opacity: .85; }
+.con-sit__veto-kicker { letter-spacing: .08em; text-transform: uppercase; .con-small(.66rem); opacity: .85; }
 .con-sit__veto-seat { display: inline-flex; align-items: center; gap: .3rem; }
 .con-sit__veto-tr { font-weight: 800; }
 html.con-profile-tv .con-sit__veto { font-size: .92rem; }
@@ -912,7 +912,7 @@ html.con-profile-tv .con-parl--sitting-field .con-parl__mid-band > .con-band .co
         display: inline-flex;
         align-items: center;
         gap: .45rem;
-        font-size: .72rem;
+        .con-small(.72rem);
         letter-spacing: .1em;
         text-transform: uppercase;
         color: fade(@con-text, 82%);
@@ -1026,7 +1026,7 @@ html.con-profile-handheld .con-tans__why { font-size: .62rem; }
         display: inline-flex;
         align-items: center;
         gap: .4rem;
-        font-size: .72rem;
+        .con-small(.72rem);
         letter-spacing: .1em;
         text-transform: uppercase;
         color: fade(@con-text, 82%);

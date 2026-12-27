@@ -58,7 +58,7 @@ dialog.con-zoom {
         grid-area: note;
         align-self: start;
         .con-read-text(470);
-        font-size: .72rem;
+        .con-small(.72rem);
         line-height: 1.25;
         color: fade(@con-text, 78%);
         min-width: 0;
@@ -183,7 +183,7 @@ html.con-profile-tv dialog.con-zoom.con-zoom--plates .card-zoom-actions { height
         gap: .3rem;
         height: .95rem;
         line-height: 1;
-        font-size: .7rem;
+        .con-small(.7rem);
         font-weight: 700;
         letter-spacing: .03rem;
         text-transform: none;
@@ -299,7 +299,7 @@ html.con-reduced-motion .con-zoom__vote-detail--nudge { animation: none; }
         flex-shrink: 0;
     }
     &__life-tail {
-        font-size: .68rem;
+        .con-small(.68rem);
         font-weight: 700;
         letter-spacing: .06rem;
         color: @con-parl-gold;
@@ -308,7 +308,7 @@ html.con-reduced-motion .con-zoom__vote-detail--nudge { animation: none; }
         display: inline-flex;
         align-items: center;
         gap: .45rem;
-        font-size: .78rem;
+        .con-small(.78rem);
         font-weight: 700;
         letter-spacing: .04rem;
         color: fade(@con-text, 82%);
@@ -316,14 +316,14 @@ html.con-reduced-motion .con-zoom__vote-detail--nudge { animation: none; }
         &--everyone { color: @con-parl-gold; }
     }
     &__access-key {
-        font-size: .62rem;
+        .con-small(.62rem);
         font-weight: 800;
         letter-spacing: .12rem;
         text-transform: uppercase;
         color: fade(@con-cyan, 85%);
     }
     &__access-val { text-transform: uppercase; letter-spacing: .06rem; }
-    &__access-basis { font-size: .68rem; font-weight: 600; letter-spacing: .02rem; color: fade(@con-text, 70%); text-transform: none; }
+    &__access-basis { .con-small(.68rem); font-weight: 600; letter-spacing: .02rem; color: fade(@con-text, 70%); text-transform: none; }
     /* THE THRESHOLD INDICATOR — the two places (footprints), the viewer's own
        figures standing in the filled ones, and the count beside them. */
     &__places { display: inline-flex; align-items: center; gap: .16rem; }
@@ -336,7 +336,7 @@ html.con-reduced-motion .con-zoom__vote-detail--nudge { animation: none; }
     &__access--held &__place { --pd-foot-rim: fade(@con-parl-mint, 60%); }
     &__count {
         margin-left: .2rem;
-        font-size: .7rem;
+        .con-small(.7rem);
         font-weight: 800;
         letter-spacing: .04rem;
         font-variant-numeric: tabular-nums;

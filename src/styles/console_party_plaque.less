@@ -118,7 +118,7 @@
     &__name {
         flex: 1 1 auto;
         min-width: 0;
-        font-size: .78rem;
+        .con-small(.78rem);
         font-weight: 700;
         line-height: 1.15;
         letter-spacing: .03em;
@@ -141,7 +141,7 @@
         width: 1.2rem;
         height: 1.2rem;
         border-radius: .3rem;
-        font-size: .74rem;
+        .con-small(.74rem);
         line-height: 1;
         background: rgba(0, 0, 0, 0.35);
         box-shadow: inset 0 0 0 .06rem rgba(255, 255, 255, 0.14);
@@ -237,7 +237,7 @@
            the TV). The profile ladders restate the height with their own type sizes. */
         height: 1.4rem;
         overflow: hidden;
-        font-size: .6rem;
+        .con-small(.6rem);
         line-height: 1.2;
         &--gold { color: @con-parl-gold; }
         &--mint { color: @con-parl-mint; }
@@ -245,7 +245,7 @@
         &--dim { opacity: .65; }
     }
     /* The state may take a second line on a tile — a cut state is worse than a taller line. */
-    &__state-text { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.15; overflow: hidden; letter-spacing: .04em; text-transform: uppercase; font-size: .56rem; }
+    &__state-text { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.15; overflow: hidden; letter-spacing: .04em; text-transform: uppercase; .con-small(.56rem); }
     /* THE HELD WORD («ЭФФЕКТ ВАШ») surfaces as a phrase when it arrives — a one-shot entry on mount (the template keys the
        node on its text), opacity + a short travel, never a cut (PL-109, TR36 walk). Reduced motion zeroes it with the scale. */
     &__state-text--held { animation: con-pseal-held-in calc(260ms * var(--motion-scale, 1)) @con-ease-standard backwards; }
@@ -310,7 +310,7 @@
         display: inline-flex;
         align-items: baseline;
         gap: .18rem;
-        font-size: .64rem;
+        .con-small(.64rem);
         font-weight: 800;
         letter-spacing: .06em;
         font-variant-numeric: tabular-nums;
@@ -321,7 +321,7 @@
         /* A REFUSAL is plain text, not a formula: it takes the row's second line like the state text does (the row is
            reserved for two lines — a cut reading is worse than a taller line), and never an ellipsis the flex box above
            cannot paint anyway. «+0 · область заполнена» (TR31's named zero) was clipped by the sockets at «…ЗАПОЛНЕН». */
-        &--refused { display: block; white-space: normal; line-height: 1.15; font-size: .56rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: fade(@con-text, 62%); }
+        &--refused { display: block; white-space: normal; line-height: 1.15; .con-small(.56rem); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: fade(@con-text, 62%); }
     }
     &__pick-arrow { opacity: .55; font-weight: 600; }
     /* THE ROLL CALL's MARK (v3 В3 → Парламент v8 Р2 «объект вместо подписи»): while the support scene names the parties,
@@ -366,7 +366,7 @@
         .con-pseal__seal { width: 4.4rem; height: 4.4rem; }
         .con-pseal__head { justify-content: center; }
         .con-pseal__name { flex: 0 1 auto; font-size: .95rem; white-space: normal; }
-        .con-pseal__state { font-size: .64rem; justify-content: center; }
+        .con-pseal__state { .con-small(.64rem); justify-content: center; }
         .con-pseal__formula { --con-pformula-zoom: var(--con-parl-hero-formula-zoom, calc(0.78 * var(--con-ui-scale, 1))); justify-self: center; }
     }
 
