@@ -27,7 +27,7 @@
 import {reactive} from 'vue';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {CardName} from '@/common/cards/CardName';
-import {popWorkspaceFrame, pushWorkspaceFrame, workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
+import {endOwnStep, OwnStep, pushOwnStep} from '@/client/console/consoleWorkspaceStack';
 import {Message} from '@/common/logs/Message';
 import {RepeatComposed} from '@/client/console/consoleActionComposer';
 import {resetConsoleRepeatPickFilter} from '@/client/console/consoleRepeatPickUi';
@@ -103,6 +103,8 @@ export const consoleRepeatPickState = reactive({
 
 const resolveCb = owedAnswer<[result: ConsoleRepeatPickResult]>('repeat-pick');
 let cancelCb: (() => void) | undefined;
+/** The pick's frame on the stack — its own, by identity. */
+let ownStep: OwnStep | undefined;
 
 export function isConsoleRepeatPickActive(): boolean {
   return consoleRepeatPickState.active;
@@ -132,7 +134,7 @@ export function enterConsoleRepeatPick(
   // zone to wait for, so it must not be held off screen. Everything else — the
   // continuous crumb, «B pops one level», «a host may not fold under a live
   // step» — then follows from the stack instead of from per-case wiring.
-  pushWorkspaceFrame({
+  ownStep = pushOwnStep({
     kind: 'repeat-pick',
     subject: '',
     // The stage segment the crumb's tail advances to. The root and the carried
@@ -145,18 +147,10 @@ export function enterConsoleRepeatPick(
   });
 }
 
-/**
- * Pop the pick's own frame — and ONLY when it is the frame on top.
- *
- * Every exit routes through here (resolve · cancel · a hard teardown), so the
- * flag and the frame can never disagree. The guard is what makes a hard reset
- * safe: a game switch clears the whole stack on its own, and popping blindly
- * would then take a frame belonging to somebody else.
- */
+/** Take the pick's own frame, wherever it stands and whatever stands on it (`endOwnStep`). */
 function popRepeatPickFrame(): void {
-  if (workspaceStackTop()?.kind === 'repeat-pick') {
-    popWorkspaceFrame();
-  }
+  endOwnStep(ownStep, 'the repeat pick');
+  ownStep = undefined;
 }
 
 /** Deliver the composed repeat to the waiting source surface. */
