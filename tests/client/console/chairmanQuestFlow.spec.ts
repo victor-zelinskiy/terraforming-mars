@@ -19,7 +19,7 @@ import {
 import {clearPanelRewardHold, heldStock, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {parliamentCrumbStage, parliamentCrumbSubject, parliamentFlow, resetParliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
 import {parliamentCommandsOf} from '@/client/console/parliament/parliamentCommands';
-import {chairmanQuestRunLive, chairmanQuestStalled, killChairmanQuestBeats, settleChairmanQuestBeats} from '@/client/console/parliament/chairmanQuestDirector';
+import {chairmanQuestRunLive, chairmanQuestStalled, killChairmanQuestBeats, noteChairmanQuestHandedBack, settleChairmanQuestBeats} from '@/client/console/parliament/chairmanQuestDirector';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 
 /*
@@ -287,6 +287,20 @@ describe('«ПРЕДСЕДАТЕЛЬСТВО» — the chairman-quest flow', () 
     chairmanQuestFlow.awaitsPlayer = true;
     expect(quest()?.targets).to.deep.eq([{kind: 'player', what: 'the player\'s decision (reaction)'}]);
     expect(quest()?.boundMs, 'a decision has no bound').to.eq(undefined);
+    // …AND THE ANSWER THAT CAME BACK BEFORE THE BEATS HAD A RUN (a lost network answers in the very tick the stage opens): the player sends it again.
+    resetChairmanQuestFlow();
+    chairmanQuestFlow.live = true;
+    chairmanQuestFlow.beat = 'task';
+    expect(chairmanQuestRunLive(), 'the premise: no run of the beats yet').to.eq(false);
+    noteChairmanQuestHandedBack();
+    expect(quest()?.targets).to.deep.eq([{kind: 'player', what: 'A sends the answer again (it was handed back)'}]);
+    expect(quest()?.boundMs).to.eq(undefined);
+    resetChairmanQuestFlow();
+    noteChairmanQuestHandedBack();
+    expect(chairmanQuestFlow.handedBack, 'with no flow there is nothing to hand back').to.eq(false);
+    chairmanQuestFlow.live = true;
+    chairmanQuestFlow.beat = 'reaction';
+    chairmanQuestFlow.awaitsPlayer = true;
     // The receipt of the same stage playing (no question) is the flow's own motion again.
     chairmanQuestFlow.awaitsPlayer = false;
     expect(quest()).to.deep.include({boundMs: 30_000, detail: 'reaction'});
