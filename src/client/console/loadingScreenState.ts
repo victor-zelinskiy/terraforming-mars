@@ -52,6 +52,7 @@ import {FlowScope} from '@/client/console/kernel/flowScope';
 import {consoleAppScope, sessionState} from '@/client/console/session/consoleSession';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {untilPageServed} from '@/client/console/session/pageServed';
 import {supportsNativeFullscreen} from '@/client/console/runtimeMode';
 import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {curtainOverlayAvailable, showCurtainOverlay, hideCurtainOverlay, CurtainOverlayPayload} from '@/client/console/curtainOverlayBridge';
@@ -163,7 +164,10 @@ export function curtainTitleParts(ctx: TransitionContext | undefined): {key: str
   return {key: 'Mission ${0}', params: [String(ctx.mission)]};
 }
 
-export function curtainStatusKey(ctx: TransitionContext | undefined, longWait: boolean): string {
+export function curtainStatusKey(ctx: TransitionContext | undefined, longWait: boolean, unserved = false): string {
+  if (unserved) {
+    return 'No connection to the server. Everything goes on as soon as it is back.';
+  }
   if (longWait) {
     return 'Still preparing the scene…';
   }
@@ -200,6 +204,8 @@ export const loadingScreenState = reactive({
   textShown: false,
   /** The wait is genuinely long — the status line changes phrasing. */
   longWait: false,
+  /** The page is leaving and the next one is not served (no network, a server that went down): the curtain says so and waits. */
+  unserved: false,
 });
 
 /**
@@ -302,6 +308,7 @@ export function beginLoading(stage: LoadingStage = 'sync', context?: TransitionC
   loadingScreenState.context = context ?? contextForStage(stage);
   loadingScreenState.textShown = false;
   loadingScreenState.longWait = false;
+  loadingScreenState.unserved = false;
   coverT0 = t0 ?? now();
   const elapsed = Math.max(0, now() - coverT0);
   // The status block appears only if the wait is real; once shown it is held
@@ -321,7 +328,8 @@ export function beginLoading(stage: LoadingStage = 'sync', context?: TransitionC
   // A boot whose route never resolves is a hung fetch — become the error
   // state instead of an infinite atmosphere loop.
   schedule(BOOT_STALL_MS, 'a boot whose route never resolves', () => {
-    if (loadingScreenState.phase === 'covering' && screenState === 'none') {
+    // (A page that waits for its server says so by itself, and leaves as soon as it answers: `navigateWithCurtain`.)
+    if (loadingScreenState.phase === 'covering' && screenState === 'none' && !loadingScreenState.unserved) {
       failLoading('Error getting game data');
     }
   });
@@ -576,6 +584,10 @@ export function dismissStaticBootCurtain(): void {
  * hard navigate (the deliberate reload). The double-rAF guarantees the
  * curtain actually PAINTS before the browser tears the page down. A repeat
  * command while one navigation is departing is ignored deterministically: `false`.
+ *
+ * AND ONLY FOR SOMEWHERE (`session/pageServed.ts`): with no network the browser's own error page would stand in the game's place, and a
+ * gamepad has no way back from it. The curtain stands, and says why, until the server answers. EVERY replacing of the page goes by this road
+ * (`pageLeavesByOneRoad.spec`).
  */
 export function navigateWithCurtain(url: string, stage: LoadingStage = 'expedition', context?: TransitionContext): boolean {
   if (navPending) {
@@ -599,7 +611,19 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
   }
   // One painted frame under the curtain, then go — BOUNDED: a window that does not paint still navigates (the bare
   // double frame never came there, and the curtain stood over a page that never left).
-  const navigate = () => void whenPainted(2, 400, consoleAppScope()).then(() => {
+  const mine = epoch;
+  const served = () => untilPageServed(url, () => epoch === mine, (on) => {
+    loadingScreenState.unserved = on;
+    if (on) {
+      // (The words stand in THIS page's curtain: the overlay of the app, above it, lets go.)
+      hideCurtainOverlay();
+      loadingScreenState.textShown = true;
+    }
+  });
+  const navigate = () => void whenPainted(2, 400, consoleAppScope()).then(served).then((go) => {
+    if (!go) {
+      return;
+    }
     // (The page's own address again is a RELOAD, said as one: assigned, an address that carries a `#` only scrolls.)
     if (url === window.location.href) {
       window.location.reload();
@@ -619,6 +643,11 @@ export function navigateWithCurtain(url: string, stage: LoadingStage = 'expediti
     navigate();
   }
   return true;
+}
+
+/** This very page, anew. */
+export function reloadWithCurtain(stage: LoadingStage = 'sync'): boolean {
+  return navigateWithCurtain(window.location.href, stage);
 }
 
 /** The full render recipe of the overlay curtain — everything it needs to be

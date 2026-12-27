@@ -14,10 +14,13 @@
  *
  *   · THE DEBT — the poll says GO while the applied view asks nothing (`gameTransport.undeliveredQuestionSince`);
  *   · ITS HOLDER — who keeps the view from being committed, by ONE precedence: the fetch on the wire, the scenes the
- *     root parks a commit behind (`deferredViewRefresh.ts`), the bot's run being walked onto the board;
+ *     root parks a commit behind (`deferredViewRefresh.ts`), the bot's run being walked onto the board, THE NETWORK that is not there
+ *     (the looks of the poll fail: the player is told so by an alert of its own, and no net has anything to cure — it rebuilt the page
+ *     into the browser's «this site can't be reached»);
  *   · ITS BOUND — a holder is «in flight» only within `VIEW_DELIVERY_BOUND_MS` of the server's word: past it no
  *     holder excuses the debt (every one of them is bounded below that by its own law — a fetch by its timeout, a
- *     scene by the hold registry's ceiling, a run by its steps), and with NO holder it is never in flight at all.
+ *     scene by the hold registry's ceiling, a run by its steps), and with NO holder it is never in flight at all. The network
+ *     alone has no bound: it is back when it is back.
  *
  * The arbiter then judges it like any unserved question (`supervisorController.checkLiveness`): nothing accepts the
  * server's question, the ordinary grace, the ladder — and past it THE LAST LINE, which is this class's whole cure: a
@@ -39,6 +42,8 @@ export type ViewDebt = {
   scenes: string;
   /** The bot's run is being walked onto the board — the staged commit of the view. */
   botRun: boolean;
+  /** The server does not answer (`newsOutage.ts`). */
+  unreachable: boolean;
 };
 
 /** WHO HOLDS the view the server already speaks of — one word, by one precedence ('' = nobody). */
@@ -52,7 +57,7 @@ export function viewDebtHolder(debt: ViewDebt): string {
   if (debt.scenes !== '') {
     return `scene:${debt.scenes}`;
   }
-  return debt.botRun ? 'bot-run' : '';
+  return debt.botRun ? 'bot-run' : debt.unreachable ? 'network' : '';
 }
 
 export type ViewDebtLook = {
@@ -70,7 +75,7 @@ export function lookAtViewDebt(debt: ViewDebt, now: number): ViewDebtLook {
     return {undelivered: false, inFlight: '', holder: ''};
   }
   const holder = viewDebtHolder(debt);
-  const within = now - debt.since < VIEW_DELIVERY_BOUND_MS;
+  const within = holder === 'network' || now - debt.since < VIEW_DELIVERY_BOUND_MS;
   return {
     undelivered: true,
     inFlight: holder !== '' && within ? `view:${holder}` : '',
@@ -93,6 +98,26 @@ export function viewFetchOnWire(): boolean {
 
 export function resetViewDelivery(): void {
   fetches = 0;
+}
+
+let onFetchLost: (() => void) | undefined;
+
+/** The transport hears that a view's fetch found no server: its own next look is twenty seconds away beside a healthy socket. */
+export function whenViewFetchLost(listener: (() => void) | undefined): void {
+  onFetchLost = listener;
+}
+
+/** The root's fetch of the view ended with no answer from anybody. */
+export function viewFetchLost(): void {
+  onFetchLost?.();
+}
+
+type Stand = {runId?: string, game?: {gameAge: number, undoCount: number}};
+
+/** Is a view that waited behind a scene still ahead of the one on screen? (Another road may have shown a newer one meanwhile.) PURE. */
+export function parkedViewIsAhead(parked: Stand, shown: Stand | undefined): boolean {
+  return parked.game !== undefined && shown?.game !== undefined && parked.runId === shown.runId && parked.game.undoCount === shown.game.undoCount &&
+    parked.game.gameAge > shown.game.gameAge;
 }
 
 sessionState('view-delivery', resetViewDelivery, 665);

@@ -5,8 +5,10 @@
  * (`languageSwitcherReload.reload = stub`): inside `<script setup>` a component reaches its own functions directly,
  * so replacing one through `wrapper.vm` intercepts nothing (docs/claude/vapor/RECIPES.md § 3).
  */
+import {reloadWithCurtain} from '@/client/console/loadingScreenState';
+
 export const languageSwitcherReload = {
   reload(): void {
-    window.location.reload();
+    reloadWithCurtain('interface');
   },
 };
