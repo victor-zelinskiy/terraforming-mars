@@ -191,6 +191,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           await current.advance(3_000);
         };
         let sinceLife = 0;
+        let namedSoFar = 0;
         const lifeRng = monkeyRng(`${seed}:life`);
         let networkLost = false;
         /** What breaks on the wire, and how. Each page has a wire of its own: whoever opens one gives it the same weather. */
@@ -258,7 +259,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
           const turn = LIFE_EVENTS[(n + life.length) % LIFE_EVENTS.length];
           const event = turn === 'restart' && !server.hasSave(gameId) ? 'lid' : turn;
           life.push(event);
-          if (DEBUG) {
+          if (DEBUG || env.CI === 'true') {
             console.log(`      ── LIFE: ${event} at ${page.frames().join('>') || 'the board'} · ${page.ready().holds.join(' ') || 'no hold'} · asked ${server.seatTruth(seats[0].id).waitingFor ?? 'nothing'}`);
           }
           if (event === 'reload') {
@@ -342,6 +343,17 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         }
         played = await autopilotGame(bottle, table.seats, seed, {
           afterPress: async () => {
+            if (DEBUG || LIFE > 0) {
+              // THE READING AID, as it happens (a page that is replaced takes its lines with it): what the page has named since the last press, after which event, and what stood.
+              const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
+              for (const word of named.slice(named.length < namedSoFar ? 0 : namedSoFar)) {
+                const view = page.view() as {game: {gameAge: number, generation: number}, thisPlayer: {megacredits: number, tableau: ReadonlyArray<{name: string}>}} | undefined;
+                console.log([`      ── NAMED ${sinceLife} press(es) after «${life[life.length - 1] ?? 'the start'}» (${life.length}) — ${word.replace(/\s+/g, ' ').slice(0, 1_500)}`,
+                  `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
+                  ...page.lines().slice(-8).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
+              }
+              namedSoFar = named.length;
+            }
             await lifeGoesOn((table as BottleTable).gameId, (table as BottleTable).seats);
             // (Only an ANSWER that vanished is waited out: a preview nobody brings is no wait of the player's.)
             const silent = page.wire.faulted.filter((row) => (row.fault === 'silent' || row.fault === 'lost') && row.answer !== undefined).length;
