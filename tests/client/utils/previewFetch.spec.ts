@@ -101,7 +101,18 @@ describe('the one preview fetch', () => {
     await settle();
     mine.abort();
     expect(asked[0]?.aborted, 'the abort reaches the request').to.equal(true);
-    const {got, done} = await run(promise);
-    expect({got, done, times: asked.length}).to.deep.equal({got: undefined, done: true, times: 1});
+    // AT ONCE (CI 52026565318): it sat out the pause of an «ask again», and kept its place among the four the action store allows itself.
+    const {got, done, ms} = await run(promise);
+    expect({got, done, ms, times: asked.length}).to.deep.equal({got: undefined, done: true, ms: 0, times: 1});
+  });
+
+  it('…and between two askings: the pause is over with it', async () => {
+    const mine = new AbortController();
+    answers = [{status: 500, body: '{}'}];
+    const promise = fetchPreview('/p', {signal: mine.signal});
+    await settle();
+    mine.abort();
+    const {got, done, ms} = await run(promise);
+    expect({got, done, ms, times: asked.length}).to.deep.equal({got: undefined, done: true, ms: 0, times: 1});
   });
 });

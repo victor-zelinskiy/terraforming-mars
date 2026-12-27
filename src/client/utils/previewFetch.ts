@@ -47,15 +47,16 @@ type Asked<T> = {is: 'answer', preview: T | undefined} | {is: 'failed'};
 async function ask<T>(url: string, init: RequestInit | undefined): Promise<Asked<T>> {
   const cut = typeof AbortController === 'function' ? new AbortController() : undefined;
   const given = init?.signal ?? undefined;
-  const follow = (): void => cut?.abort();
-  given?.addEventListener('abort', follow, {once: true});
   let disarm: (() => void) | undefined;
-  // (Raced, not only aborted: a silence is ended by our own clock whether or not the request hears it.)
-  const silence = new Promise<Asked<T>>((resolve) => {
-    disarm = consoleAppScope().after(PREVIEW_SILENCE_MS, 'a preview\'s answer', () => {
+  let giveUp: () => void = () => {};
+  // (Raced, not only aborted: a silence and the caller's own abort end the asking whether or not the request hears of it.)
+  const over = new Promise<Asked<T>>((resolve) => {
+    giveUp = () => {
       resolve({is: 'failed'});
       cut?.abort();
-    });
+    };
+    disarm = consoleAppScope().after(PREVIEW_SILENCE_MS, 'a preview\'s answer', giveUp);
+    given?.addEventListener('abort', giveUp, {once: true});
   });
   const answer = (async (): Promise<Asked<T>> => {
     try {
@@ -70,21 +71,37 @@ async function ask<T>(url: string, init: RequestInit | undefined): Promise<Asked
       return {is: 'failed'};
     }
   })();
-  const asked = await Promise.race([answer, silence]);
+  const asked = await Promise.race([answer, over]);
   disarm?.();
-  given?.removeEventListener('abort', follow);
+  given?.removeEventListener('abort', giveUp);
   return asked;
+}
+
+/** The pause before a failed preview is asked again: `false` — nobody waits for it any more (the page leaves, the caller's abort). */
+async function pausedFor(ms: number, given: AbortSignal | undefined): Promise<boolean> {
+  const slept = consoleAppScope().sleep(ms);
+  if (given === undefined) {
+    return slept;
+  }
+  let heard: () => void = () => {};
+  const abandoned = new Promise<boolean>((resolve) => {
+    heard = () => resolve(false);
+    given.addEventListener('abort', heard, {once: true});
+  });
+  const goOn = await Promise.race([slept, abandoned]);
+  given.removeEventListener('abort', heard);
+  return goOn;
 }
 
 export async function fetchPreview<T>(url: string, init?: RequestInit): Promise<T | undefined> {
   if (typeof fetch !== 'function') {
     return undefined;
   }
+  const given = init?.signal ?? undefined;
   for (const pause of [0, ...PREVIEW_AGAIN_MS]) {
-    if (pause > 0 && !await consoleAppScope().sleep(pause)) {
-      return undefined; // (the page is leaving)
-    }
-    if (init?.signal?.aborted === true) {
+    // (An abandoned preview ends AT ONCE, on the wire or between two askings: the action store asks four at a time, and one that sat out
+    // its pause kept a place the fresh ones were waiting for.)
+    if (given?.aborted === true || (pause > 0 && !await pausedFor(pause, given))) {
       return undefined;
     }
     const asked = await ask<T>(url, init);
