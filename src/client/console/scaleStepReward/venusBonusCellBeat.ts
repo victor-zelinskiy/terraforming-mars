@@ -50,6 +50,7 @@ import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {terraformedInterfaceAway} from '@/client/console/terraformedScene/terraformedScene';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const VENUS_BONUS_CELL_KEY = 'venus-bonus-cell';
@@ -161,7 +162,7 @@ let quietPromise: Promise<void> = Promise.resolve();
 /** ARM — the bonus surface, at the answer it sends (never on the server's clock). */
 export function armVenusBonusCell(arm: VenusBonusCellArm): void {
   armed = arm;
-  armedAt = Date.now();
+  armedAt = pageNow();
 }
 
 /** The server still holds the pre-selected bonus PARKED behind another question (`preselectParkedRoles`). */
@@ -260,9 +261,9 @@ export function seedVenusBonusCellHold(before: PlayerViewModel | undefined, afte
   const arm = armed;
   if (arm?.preselected === true && bonusAnswerParked(after)) {
     // THE SERVER HOLDS IT: the promise stands for as long as the question in front of it does — the player's time.
-    armedAt = Date.now();
+    armedAt = pageNow();
   }
-  if (arm?.preselected === true && Date.now() - armedAt > PRESELECT_ARM_MAX_MS) {
+  if (arm?.preselected === true && pageNow() - armedAt > PRESELECT_ARM_MAX_MS) {
     armed = undefined;
     return;
   }

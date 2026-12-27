@@ -41,6 +41,7 @@
  * predicates are cheap boolean reads by contract, the same reads every consumer already makes.
  */
 import {effectScope, shallowRef, ShallowRef, watch} from 'vue';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type ReactivePredicateOptions<T> = {
   /**
@@ -188,7 +189,7 @@ export function auditReactivity(): ReadonlyArray<ReactivityLatch> {
     if (entry.polled !== undefined) {
       continue;
     }
-    const latch: ReactivityLatch = {label: entry.label, cached, now: fresh, at: Date.now()};
+    const latch: ReactivityLatch = {label: entry.label, cached, now: fresh, at: pageNow()};
     found.push(latch);
     recent.push(latch);
     if (recent.length > RECENT_MAX) {

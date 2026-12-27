@@ -655,6 +655,7 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import type {ConsoleHandEntry, ConsoleHandSelectMode, ConsoleHandStage, HandTransitionTargets} from '@/client/components/console/consoleHandSectionTypes';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {vEmbedZone, vI18n} from '@/client/directives/vDirectives';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type {ConsoleHandEntry, ConsoleHandSelectMode, ConsoleHandStage, HandTransitionTargets};
 
@@ -1489,7 +1490,7 @@ function stickScroll(dy: number, dx = 0): void {
   if (Math.abs(v) < FLICK_THRESHOLD) {
     return;
   }
-  const now = Date.now();
+  const now = pageNow();
   if (now - lastFlickAt.value < FLICK_REPEAT_MS) {
     return;
   }
@@ -1508,7 +1509,7 @@ function pinScroll(): void {
 /** Mouse wheel: accumulate into one page turn per firm notch group. */
 function onWheel(e: WheelEvent): void {
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  const now = Date.now();
+  const now = pageNow();
   if (now - wheelAt.value > WHEEL_DECAY_MS) {
     wheelAcc.value = 0;
   }

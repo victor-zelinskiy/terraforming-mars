@@ -48,6 +48,7 @@ import {
   descendRadiusOf,
   descendPx,
 } from '@/client/console/surfaceMotion/workspaceDescend';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 // ── timings (value-mirror of the effects / action focus phrase) ─────────────
 
@@ -80,13 +81,13 @@ let armedDoor: {row: HTMLElement | undefined, browse: ReadonlyArray<HTMLElement>
 const DOOR_ARM_TTL_MS = 1000;
 
 export function armForecastDoor(door: {row: HTMLElement | undefined, browse: ReadonlyArray<HTMLElement>}): void {
-  armedDoor = {...door, at: Date.now()};
+  armedDoor = {...door, at: pageNow()};
 }
 
 function takeArmedDoor(): {row: HTMLElement | undefined, browse: ReadonlyArray<HTMLElement>} | undefined {
   const door = armedDoor;
   armedDoor = undefined;
-  return door !== undefined && Date.now() - door.at <= DOOR_ARM_TTL_MS ? door : undefined;
+  return door !== undefined && pageNow() - door.at <= DOOR_ARM_TTL_MS ? door : undefined;
 }
 
 /** What the last enter released and parked — the leave restores exactly those (an armed host's layers are not

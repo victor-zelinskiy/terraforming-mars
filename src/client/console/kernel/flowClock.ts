@@ -60,6 +60,8 @@ let onWake: WakeListener | undefined;
 /** Who is told when the machine wakes — one listener, the game screen's (`session/sessionSleep.ts`). Returns the undo. */
 export function whenWoken(listener: WakeListener): () => void {
   onWake = listener;
+  // (Watched from this moment: how long nobody looked before it is no sleep of this page's.)
+  seenAt = undefined;
   return () => {
     if (onWake === listener) {
       onWake = undefined;
@@ -68,45 +70,87 @@ export function whenWoken(listener: WakeListener): () => void {
 }
 
 /**
- * A CLOCK THAT KNOWS IT STOOD STILL. On waking, every bound the sleep has outlived comes due in one instant, each net certain that its
- * scene never ended: the kernel looks first, once, and says so. What was armed BEFORE the sleep does not run in a page that leaves; what
- * is armed after it (the curtain, the navigation) does. The bottle wraps its own clock in it (`BottleClock.leap`), a spec's manual one is
- * left as it is: there an `advance` of a minute is a minute lived.
+ * THE PAGE'S OWN TIME — the wall's, less what the page slept through. Every bound, every age («how long has this stood») is counted in it:
+ * on waking, a scene that had played a second of its four has played a second, whoever asks. Read off the wall, each net on its own found
+ * the scene three hours old: the arbiter called the bot's turn a stall, the watchdog expired the holds of a live start (the pilot whose
+ * lid is closed, 2026-12-27).
+ *
+ * One count for every reader, and one witness: whoever looks first after the sleep finds the gap. Only a page that is watched sleeps
+ * (`whenWoken`): in a spec, and on the screens before the game, a minute is a minute.
  */
-export function wakefulClock(base: FlowClock): FlowClock {
-  let seen = base.now();
-  let armed = 0;
-  let droppedUpTo = 0;
-  const look = (): number => {
-    const now = base.now();
-    const gap = now - seen;
-    seen = now;
-    if (gap >= ASLEEP_MS) {
-      // (Counted BEFORE the listener speaks: what it arms itself is the page's way out.)
-      const beforeWaking = armed;
-      if (onWake?.(gap) === true) {
-        droppedUpTo = beforeWaking;
-      }
+let sleptMs = 0;
+/** The wall's time at the last look, whoever made it. */
+let seenAt: number | undefined;
+/** The bounds armed so far, and up to which of them a page that is leaving has dropped. */
+let armed = 0;
+let droppedUpTo = 0;
+
+function look(wall: number): number {
+  const gap = seenAt === undefined ? 0 : wall - seenAt;
+  seenAt = wall;
+  if (gap >= ASLEEP_MS && onWake !== undefined) {
+    sleptMs += gap;
+    // (Counted BEFORE the listener speaks: what it arms itself is the page's way out.)
+    const beforeWaking = armed;
+    if (onWake(gap)) {
+      droppedUpTo = beforeWaking;
     }
-    return now;
-  };
-  const guarded = (fn: () => void): (() => void) => {
-    const id = ++armed;
-    return () => {
-      look();
-      if (id > droppedUpTo) {
-        fn();
-      }
-    };
-  };
-  return {
-    now: look,
-    setTimeout: (fn, ms) => base.setTimeout(guarded(fn), ms),
-    clearTimeout: (handle) => base.clearTimeout(handle),
-    nextFrame: (fn) => base.nextFrame(guarded(fn)),
-  };
+  }
+  return wall - sleptMs;
 }
 
+/**
+ * «NOW» for whatever measures how long a thing has stood, beside the kernel's own clock. `Date.now()` stays for what names a moment of the
+ * world: a record's date, a note another page reads (`tests/console/pageTime.spec.ts` keeps the list).
+ */
+export function pageNow(): number {
+  return look(Date.now());
+}
+
+/**
+ * A CLOCK THAT KNOWS IT STOOD STILL. On waking, every bound the sleep has outlived comes due in one instant, each net certain that its
+ * scene never ended: the kernel looks first, once, and says so. In a page that leaves, what was armed BEFORE the sleep does not run; what is
+ * armed after it (the curtain, the navigation) does. In a page that stays, a bound has as much left as it had when the lid was closed.
+ * The bottle wraps its own clock in it (`BottleClock.leap`), a spec's manual one is left as it is: there an `advance` of a minute is a
+ * minute lived.
+ */
+export function wakefulClock(base: FlowClock): FlowClock {
+  const now = (): number => look(base.now());
+  return {
+    now,
+    setTimeout: (fn, ms) => {
+      // (Looked at BEFORE it is counted: a bound armed by the first task after a sleep is no bound of the sleep's.)
+      const due = now() + ms;
+      const order = ++armed;
+      let sleptBefore = sleptMs;
+      const row: {handle: unknown} = {handle: undefined};
+      const fire = (): void => {
+        const left = Math.min(ms, due - now());
+        if (order <= droppedUpTo) {
+          return;
+        }
+        if (sleptMs !== sleptBefore && left > 0) {
+          sleptBefore = sleptMs;
+          row.handle = base.setTimeout(fire, left);
+          return;
+        }
+        fn();
+      };
+      row.handle = base.setTimeout(fire, ms);
+      return row;
+    },
+    clearTimeout: (row) => base.clearTimeout((row as {handle: unknown} | undefined)?.handle),
+    nextFrame: (fn) => {
+      const order = ++armed;
+      return base.nextFrame(() => {
+        now();
+        if (order > droppedUpTo) {
+          fn();
+        }
+      });
+    },
+  };
+}
 const PAGE_CLOCK: FlowClock = wakefulClock(REAL_CLOCK);
 let current: FlowClock = PAGE_CLOCK;
 

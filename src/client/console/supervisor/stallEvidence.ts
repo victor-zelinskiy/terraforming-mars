@@ -19,6 +19,7 @@ import {dumpFlowTree, waitTable} from '@/client/console/kernel/flowScope';
 import {flowTraceLines} from '@/client/console/kernel/flowTrace';
 import {inputEchoSnapshot, inputTrailLine} from '@/client/console/inputEcho';
 import {waitGraphSnapshot} from '@/client/console/waitGraph/waitGraph';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** What the supervisor knows of the screen that a holder is named from — every term a fact it already samples. */
 export type StallHolderFacts = {
@@ -114,7 +115,7 @@ export type StallEvidenceFacts = {
 };
 
 /** One snapshot of what stands. */
-export function buildStallEvidence(facts: StallEvidenceFacts, now: number = Date.now()): DiagEvidence {
+export function buildStallEvidence(facts: StallEvidenceFacts, now: number = pageNow()): DiagEvidence {
   const seconds = (since: number): string => `${Math.max(0, (now - since) / 1000).toFixed(1)}s`;
   const waits = waitTable()
     .filter((row) => row.family !== 'timer')

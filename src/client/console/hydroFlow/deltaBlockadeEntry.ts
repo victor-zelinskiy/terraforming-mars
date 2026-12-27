@@ -36,6 +36,7 @@ import {popWorkspaceFrame, pushWorkspaceFrame, workspaceFrameKnown, workspaceSta
 import {suspendHydroInstance} from '@/client/console/hydroFlow/hydroInstanceSuspension';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The pick's one result: WHO to block (a legal candidate's color). Unlike
  *  the espionage draft it is never empty — the deploy variant does not exist
@@ -211,14 +212,14 @@ const PENDING_EXECUTION_MAX_MS = 30_000;
 
 /** The submit carried a deploy — remember whom, for the flow's completion. */
 export function armBlockadeExecution(target: Color, source: CardName): void {
-  pendingExecution = {target, source, at: Date.now()};
+  pendingExecution = {target, source, at: pageNow()};
 }
 
 /** The flow completed — was a deploy part of it? One-shot, bounded. */
 export function consumeBlockadeExecution(): {target: Color, source: CardName} | undefined {
   const p = pendingExecution;
   pendingExecution = undefined;
-  if (p === undefined || Date.now() - p.at > PENDING_EXECUTION_MAX_MS) {
+  if (p === undefined || pageNow() - p.at > PENDING_EXECUTION_MAX_MS) {
     return undefined;
   }
   return {target: p.target, source: p.source};

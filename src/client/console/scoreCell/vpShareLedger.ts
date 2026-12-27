@@ -59,6 +59,7 @@ import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook'
 import {endReleased, UntoldRelease} from '@/client/console/story/storyRelease';
 import {ownersWord} from '@/client/console/story/storyWitness';
 import {waveUnits} from '@/client/console/story/waveUnits';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 const VP_SHARE_STORY = declareStory('token:vp-share', {
   says: 'a point of the score leaves the thing that earned it and lands on the score cell',
@@ -319,7 +320,7 @@ export function seedVpShares(before: PlayerViewModel | undefined, after: PlayerV
     // THE PROMISE of its token — not for a share a resource's own token brings (that story is the resource's).
     const stage = stageOf(claim);
     const held: HeldVpShare = {
-      id: ++heldSeq, owner: claim.owner, share: residual, spec, since: Date.now(), flying: false, releaseOnLanding: claim.releaseOnLanding,
+      id: ++heldSeq, owner: claim.owner, share: residual, spec, since: pageNow(), flying: false, releaseOnLanding: claim.releaseOnLanding,
     };
     if (!claim.releaseOnLanding) {
       const story = markRaw(VP_SHARE_STORY.open(stage !== undefined ? {stage} : {}));
@@ -524,7 +525,7 @@ function armCeiling(): void {
   // is never left standing over a timer that was taken back (it re-arms itself while anything is still held).
   disarmCeiling = consoleSessionScope().guarantee(VP_SHARE_CEILING_MS, 'the VP shares\' ceiling — a share its host never flew', () => {
     disarmCeiling = undefined;
-    const now = Date.now();
+    const now = pageNow();
     const stale = vpShareState.held.filter((h) => !h.flying && now - h.since >= VP_SHARE_CEILING_MS);
     const owners = new Set(stale.map((h) => h.owner));
     for (const owner of owners) {

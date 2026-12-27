@@ -37,8 +37,11 @@ import {
   departureUsable,
   wheelOriginUsable,
 } from '@/client/console/surfaceMotion/surfaceMotionModel';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
-const now = (): number => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/** (The page's own time, as every judge of an age reads it: the arbiter takes `startedAt` from its own «now» — off another clock an awaited
+ *  hand-over was fifty years old at its first look, and never counted as in flight.) */
+const now = pageNow;
 
 export const surfaceMotionState = reactive({
   /** Live shade owners (Set semantics — enter adds, leave removes). */

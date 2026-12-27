@@ -12,8 +12,17 @@ describe('a clock that knows it stood still', () => {
     const queue: Array<{at: number, fn: () => void}> = [];
     const base: FlowClock = {
       now: () => now,
-      setTimeout: (fn, ms) => queue.push({at: now + ms, fn}),
-      clearTimeout: () => {},
+      setTimeout: (fn, ms) => {
+        const task = {at: now + ms, fn};
+        queue.push(task);
+        return task;
+      },
+      clearTimeout: (handle) => {
+        const at = queue.findIndex((task) => task === handle);
+        if (at >= 0) {
+          queue.splice(at, 1);
+        }
+      },
       nextFrame: (fn) => {
         queue.push({at: now + 16, fn});
         return () => {};
@@ -48,15 +57,47 @@ describe('a clock that knows it stood still', () => {
     expect(said, 'what is armed after the wake still runs').to.deep.equal([`slept ${3 * 3_600_000}`, 'the curtain']);
   });
 
-  it('a page that stays runs everything that came due', () => {
+  it('a page that stays has slept through nothing: a bound has as much left as it had, and an age is as old', () => {
     const {base, leap, run} = machine();
     const clock = wakefulClock(base);
     const ran: Array<string> = [];
     undo = whenWoken(() => false);
-    clock.setTimeout(() => ran.push('a bound'), 4_000);
+    const since = clock.now();
+    clock.setTimeout(() => ran.push(`a bound, ${clock.now() - since} ms on`), 4_000);
+    clock.nextFrame(() => ran.push('a frame'));
+    leap(1_000);
+    run();
     leap(3 * 3_600_000);
     run();
-    expect(ran).to.deep.equal(['a bound']);
+    expect({ran, age: clock.now() - since}, 'the frame is painted, the bound has its three seconds yet').to.deep.equal({ran: ['a frame'], age: 1_000});
+    // …and a bound cut by a second sleep is no nearer its end.
+    leap(1_000);
+    leap(2 * 3_600_000);
+    run();
+    leap(2_999);
+    run();
+    expect(ran).to.deep.equal(['a frame']);
+    leap(1);
+    run();
+    expect(ran).to.deep.equal(['a frame', 'a bound, 4000 ms on']);
+  });
+
+  it('a bound withdrawn after the sleep never comes, and one armed as the first thing after it is a new one', () => {
+    const {base, leap, run} = machine();
+    const clock = wakefulClock(base);
+    const ran: Array<string> = [];
+    undo = whenWoken(() => false);
+    const early = clock.setTimeout(() => ran.push('withdrawn'), 4_000);
+    clock.now();
+    leap(3 * 3_600_000);
+    clock.setTimeout(() => ran.push('armed on waking'), 500);
+    run();
+    clock.clearTimeout(early);
+    leap(500);
+    run();
+    leap(10_000);
+    run();
+    expect(ran).to.deep.equal(['armed on waking']);
   });
 
   it('a slow page is no sleeping one; with nobody to tell, nothing changes', () => {

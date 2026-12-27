@@ -18,6 +18,7 @@ import {declareWait} from '@/client/console/waitGraph/waitGraph';
 import {WaitNode} from '@/client/console/waitGraph/waitGraphModel';
 import type {Story, StoryWaitedOn} from '@/client/console/story/storyBook';
 import type {StoryInstead} from '@/common/diagnostics/stories';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * THE STORY A WAIT STANDS FOR (FREEZE ZERO stage 8, slice 2 — `story/storyBook.ts`; the ledger's own form is
@@ -131,7 +132,7 @@ export const ceilingStats = {
 
 let seq = 0;
 
-export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()): CeilingWait {
+export function beginCeilingWait(spec: CeilingWaitSpec, now: number = pageNow()): CeilingWait {
   const run = ++seq;
   const node = declareWait({
     id: `ceiling:${spec.id}#${run}`, family: spec.family ?? 'flow', owner: spec.owner,
@@ -167,7 +168,7 @@ export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()
       open = false;
       node.end();
       ceilingStats.hits++;
-      ceilingStats.recent.push({at: Date.now(), id: spec.id, owner: spec.owner, what: spec.what, maxMs: boundMs});
+      ceilingStats.recent.push({at: pageNow(), id: spec.id, owner: spec.owner, what: spec.what, maxMs: boundMs});
       if (ceilingStats.recent.length > 40) {
         ceilingStats.recent.shift();
       }
@@ -204,7 +205,7 @@ export function beginCeilingWait(spec: CeilingWaitSpec, now: number = Date.now()
         }
       }
     },
-    heldByPlayer: (why, at = Date.now()) => {
+    heldByPlayer: (why, at = pageNow()) => {
       if (!open || (why !== undefined) === (playersSince !== undefined)) {
         return;
       }

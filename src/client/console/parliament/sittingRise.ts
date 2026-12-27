@@ -28,7 +28,7 @@ import {reactive} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {sittingBaselineOf} from './sittingBaseline';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {supersedeYieldedFrame} from '@/client/console/consoleWorkspaceStack';
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 
@@ -131,7 +131,7 @@ export function noteSittingRise(before: PlayerViewModel | undefined, after: Play
   sittingRiseState.owed = true;
   clearNet();
   endRefusedDoor('end');
-  seededAt = Date.now();
+  seededAt = pageNow();
   seededOnClock = flowClock().now();
   if (typeof window !== 'undefined') {
     net = consoleSessionScope().guarantee(SITTING_RISE_NET_MS, 'a sitting on its way up (the board\'s cover)', giveUpRise);

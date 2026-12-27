@@ -56,6 +56,7 @@ import type {SeatController} from '@/client/console/shell/seatController';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {takeUpQuestion} from '@/client/console/setAside';
 import {viewerHasPassed} from '@/client/console/offTurnReason';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -1064,14 +1065,14 @@ export function createStartController(shell: StartPort) {
     strandCure.yieldToShell = () => {};
     strandCure.healed = () => false;
     // THE OPENING's MEASURE (stage 2b): a strand is a SPAN from its rise. Stats only.
-    noteOpeningSpan('strand', now ? strandKey() : '', 'cleared', Date.now());
+    noteOpeningSpan('strand', now ? strandKey() : '', 'cleared', pageNow());
     if (!now) {
-      noteOpeningSpan('strand-door', '', 'cleared', Date.now());
+      noteOpeningSpan('strand-door', '', 'cleared', pageNow());
       // …AND HOW MANY PAINTED FRAMES IN A ROW IT STOOD QUIET — the door's own unit (a door counts frames: a machine
       // four times slower makes a mount's 200 ms into 800, and the same three frames). One count per strand.
       if (strandQuiet.key !== '') {
-        noteOpeningSpan('strand-frames', `STRAND-FRAMES ${strandQuiet.key} · quiet ${Math.min(strandQuiet.max, 60)} frame(s) in a row`, 'cleared', Date.now());
-        noteOpeningSpan('strand-frames', '', 'counted', Date.now());
+        noteOpeningSpan('strand-frames', `STRAND-FRAMES ${strandQuiet.key} · quiet ${Math.min(strandQuiet.max, 60)} frame(s) in a row`, 'cleared', pageNow());
+        noteOpeningSpan('strand-frames', '', 'counted', pageNow());
         strandQuiet.key = '';
       }
       return;
@@ -1099,7 +1100,7 @@ export function createStartController(shell: StartPort) {
       // `step` there and «nothing» here. (Until 2026-11-23 the two were kept apart by their bars alone — eight frames
       // against twelve — and on one bar both healed one strand in one frame.)
       const mine = !directorDoorOwnsNow();
-      const seen = observeLevelDoor(door, {key: !mine ? undefined : strandCure.healed() ? `${stood} · healed` : stood, quiet: flight === '', now: Date.now()},
+      const seen = observeLevelDoor(door, {key: !mine ? undefined : strandCure.healed() ? `${stood} · healed` : stood, quiet: flight === '', now: pageNow()},
         {frames: START_STRAND_DOOR_QUIET_FRAMES, ms: START_STRAND_DOOR_QUIET_MS});
       door = seen.state;
       if (seen.open) {
@@ -1112,7 +1113,7 @@ export function createStartController(shell: StartPort) {
       // (A QUIET strand says WHY the scene serves nothing, in the scene's own words — its probe: the stage machines and
       // the first of the entry's blockers that holds. «Quiet for 184 ms under the first action's question, in nine
       // tests» named a wait nobody declared and nothing to find it by.)
-      noteOpeningSpan('strand-door', `${stood.replace(/^STRAND/, 'STRAND-DOOR')} · ${flight === '' ? `QUIET{${strandWhy()} · ${standingDigest()}}` : `busy[${flight}]`}`, 'moved', Date.now());
+      noteOpeningSpan('strand-door', `${stood.replace(/^STRAND/, 'STRAND-DOOR')} · ${flight === '' ? `QUIET{${strandWhy()} · ${standingDigest()}}` : `busy[${flight}]`}`, 'moved', pageNow());
     };
     look();
     cancelStrandLook = flow.everyFrame('the strand, measured by frame', look);
@@ -1146,7 +1147,7 @@ export function createStartController(shell: StartPort) {
         transfers: `${isResourceTransferActive() ? 'wave' : ''}${isInSurfaceResourceTransferActive() ? ' in-surface' : ''}`.trim() || 'none',
         holds: [...activeAnimationHoldLabels()],
         refused: conclusionRefusal.last === undefined ? null :
-          `${conclusionRefusal.last.kind}:${conclusionRefusal.last.reason} ${Math.round((Date.now() - conclusionRefusal.last.at) / 100) / 10}s ago`,
+          `${conclusionRefusal.last.kind}:${conclusionRefusal.last.reason} ${Math.round((pageNow() - conclusionRefusal.last.at) / 100) / 10}s ago`,
         diag: diag ?? null,
       }));
     };
@@ -1167,7 +1168,7 @@ export function createStartController(shell: StartPort) {
       const sceneHeal = scene?.healStrand?.() ?? 'no-scene';
       healed = sceneHeal === 'nothing-to-heal' || sceneHeal === 'no-scene' ? shell.reopenStartStep() || sceneHeal : sceneHeal;
       report('confirmed', {heal: healed, by});
-      noteOpeningSpan('strand', `${stood} · HEALED ${healed}`, 'confirmed', Date.now());
+      noteOpeningSpan('strand', `${stood} · HEALED ${healed}`, 'confirmed', pageNow());
     };
     const yieldToShell = (by: 'level'): void => {
       if (yielded || healedBy === undefined || !startStrandedNow.value) {
@@ -1175,7 +1176,7 @@ export function createStartController(shell: StartPort) {
       }
       yielded = true;
       report('yielded to the shell (the heal did not end it)', {heal: healed, by});
-      noteOpeningSpan('strand', `${stood} · YIELDED`, 'the heal did not end it', Date.now());
+      noteOpeningSpan('strand', `${stood} · YIELDED`, 'the heal did not end it', pageNow());
       startStrandPrompt.value = shell.playerView.waitingFor?.promptId;
       startStrandYield.value = true;
     };
@@ -1224,7 +1225,7 @@ export function createStartController(shell: StartPort) {
     cancelDoorLook();
     cancelDoorLook = () => {};
     if (cure === '' || cure === 'none') {
-      noteOpeningSpan('door', '', ended, Date.now());
+      noteOpeningSpan('door', '', ended, pageNow());
       return;
     }
     // THE LEVEL DOOR (`startDirector.START_LEVEL_DOOR_QUIET_FRAMES` ∧ `…_MS` — the family's bar, `levelDoor.ts`): the
@@ -1240,8 +1241,8 @@ export function createStartController(shell: StartPort) {
       // result being read, a dwell nobody declared to the wait graph, a strand — is read off this, over the suite,
       // before `release` becomes a level there too.
       const quietWord = flight !== '' ? '' : door === undefined ? `QUIET{${standingDigest()}}` : 'QUIET';
-      noteOpeningSpan('door', `DOOR ${question} · ${state} · ${cure} · ${flight === '' ? quietWord : `busy[${flight}]`}`, 'moved', Date.now());
-      const seen = observeLevelDoor(level, {key: standing, quiet: flight === '', now: Date.now()},
+      noteOpeningSpan('door', `DOOR ${question} · ${state} · ${cure} · ${flight === '' ? quietWord : `busy[${flight}]`}`, 'moved', pageNow());
+      const seen = observeLevelDoor(level, {key: standing, quiet: flight === '', now: pageNow()},
         {frames: START_LEVEL_DOOR_QUIET_FRAMES, ms: START_LEVEL_DOOR_QUIET_MS});
       level = seen.state;
       if (seen.open && door !== undefined) {
@@ -1258,7 +1259,7 @@ export function createStartController(shell: StartPort) {
     // the page loaded, 2026-10-31 22:14).
     const question = s.prompt.replace(/#.*$/, '');
     if (!startShadowInScope(s.expected, s.actual) || sceneTransitionInputLocked()) {
-      noteOpeningLook({question, expected: s.expected, actual: s.actual, verdict: 'out', cure: ''}, Date.now());
+      noteOpeningLook({question, expected: s.expected, actual: s.actual, verdict: 'out', cure: ''}, pageNow());
       measureDoor(question, '', '', 'out');
       return;
     }
@@ -1269,7 +1270,7 @@ export function createStartController(shell: StartPort) {
     noteOpeningLook({
       question, expected: s.expected, actual: s.actual, verdict,
       cure: verdict === 'held' ? s.held ?? '' : verdict === 'disagree' ? startDirectorCure({kind: 'disagree', expected: s.expected, actual: s.actual}) : '',
-    }, Date.now());
+    }, pageNow());
     const disagreement = {kind: 'disagree' as const, expected: s.expected, actual: s.actual};
     measureDoor(question, `${s.expected}>${s.actual}`, verdict === 'disagree' ? startDirectorCure(disagreement) : '', `${verdict}:${s.expected}>${s.actual}`,
       verdict === 'disagree' && startLevelDoorMay(disagreement) ? disagreement : undefined);

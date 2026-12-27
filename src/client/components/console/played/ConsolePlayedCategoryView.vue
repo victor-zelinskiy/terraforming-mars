@@ -235,6 +235,7 @@ import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAb
 import {FlowScope, settled} from '@/client/console/kernel/flowScope';
 import {span, whenPainted} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** Rows kept mounted above/below the viewport (hand-section discipline). */
 const OVERSCAN = 2;
@@ -987,7 +988,7 @@ function stickFlick(dy: number, dx = 0): void {
   if (Math.abs(v) < FLICK_THRESHOLD) {
     return;
   }
-  const now = Date.now();
+  const now = pageNow();
   if (now - lastFlickAt.value < FLICK_REPEAT_MS) {
     return;
   }
@@ -996,7 +997,7 @@ function stickFlick(dy: number, dx = 0): void {
 }
 function onWheel(e: WheelEvent): void {
   const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-  const now = Date.now();
+  const now = pageNow();
   if (now - wheelAt.value > WHEEL_DECAY_MS) {
     wheelAcc.value = 0;
   }

@@ -28,6 +28,7 @@ import {
   closeWorkspaceSheet, workspaceStackSection, workspaceStackSheet, registerBoardWheel,
 } from '@/client/console/consoleWorkspaceStack';
 import {questionSetAside} from '@/client/console/setAside';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type ConsoleSection = 'board' | 'hand' | 'colonies' | 'hydro' | 'parliament';
 export type ConsoleSheetId = 'milestones' | 'awards' | 'cardActions' | 'standardProjects';
@@ -340,7 +341,7 @@ export function dispatchConsoleIntent(intent: GamepadIntent): boolean {
     if (intent.kind === 'press' || (intent.kind === 'nav' && !intent.repeat)) {
       recordInputTrail(
         intent.kind === 'press' ? intent.button : `nav:${intent.dir}`,
-        absorbedBy.length > 0 ? `absorbed by ${absorbedBy.join(',')}` : outcome.received ? 'taken' : 'dropped', Date.now(), pressTaker());
+        absorbedBy.length > 0 ? `absorbed by ${absorbedBy.join(',')}` : outcome.received ? 'taken' : 'dropped', pageNow(), pressTaker());
     }
   }
 }

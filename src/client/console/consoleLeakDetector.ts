@@ -54,6 +54,7 @@ import {noteOwnerEdgeLook, notePromptFlagsLook, noteServingOwnerLook} from '@/cl
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {advanceHeldByNobody, HeldStreak, holdHasAMover, NO_HELD_STREAK} from '@/client/console/heldByNobody';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** Any of these rendered = SOME surface is serving the prompt. */
 const SERVING_SURFACES: ReadonlyArray<string> = [
@@ -922,7 +923,7 @@ function runScreenShadow(view: PlayerViewModel | undefined, task: ConsoleTask | 
     blind,
   });
   const finding: ScreenShadowFinding = {
-    kind: verdict.kind, expected: verdict.expected, present, prompt, at: Date.now(), cure: `plan:${screenCurePlanText(plan)}`,
+    kind: verdict.kind, expected: verdict.expected, present, prompt, at: pageNow(), cure: `plan:${screenCurePlanText(plan)}`,
     ...(blind !== '' ? {blind} : {}),
   };
   if (recordScreenShadowFinding(finding)) {

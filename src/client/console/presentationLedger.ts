@@ -35,6 +35,7 @@ import {FrameWatch, SpellWatch, watchFrames, watchSpells} from '@/client/console
 import type {Story, StoryWaitedOn} from '@/client/console/story/storyBook';
 import type {StoryInstead} from '@/common/diagnostics/stories';
 import {captureDiagEvidence, withDiagEvidence} from '@/client/diagnostics/diagnosticsCapture';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The heartbeat cadence. A missed release edge costs at most one beat. */
 export const LEDGER_TICK_MS = 250;
@@ -290,7 +291,7 @@ export type OwedStoryHandle = {
 };
 
 function now(): number {
-  return Date.now();
+  return pageNow();
 }
 
 /** Run a story's (or a witness's) diagnose hook safely — a throwing/absent hook degrades to ''. */
