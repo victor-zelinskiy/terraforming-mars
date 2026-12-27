@@ -901,7 +901,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     // owns the pad ABOVE the journal — B/X closes it back to the journal.
     if (shell.journalColonyInspect !== undefined) {
       notePadRung('journal');
-      shell.handleColonyInspectIntent(intent);
+      shell.handleColonyInspectIntent(intent, (dossier) => handedTo(dossier, 'journalInspect', intent));
       return true;
     }
     if (shell.journalPanelVisible) {
