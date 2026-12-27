@@ -418,7 +418,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     lastKey = key === 'KeyX' && committing ? undefined : key;
     result.presses++;
     await bottle.advance(pauseMs);
+    // (What the run does beside the game — a lid closed for three hours, an answer waited out — is no quiet of the game's.)
+    const beside = bottle.clock.now();
     await options.afterPress?.();
+    quietSince += bottle.clock.now() - beside;
     result.log.push(`${key}:${echo}${options.trace === undefined ? '' : `{+${pauseMs} ${options.trace()}}`}`);
   };
   /** A player's rhythm, a little brisker than the monkey's: the pilot is playing, not poking. */
