@@ -90,6 +90,7 @@
  * `gamepad_enabled` preference — invariant 2.
  */
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
+import {handPadTo} from '@/client/console/padHandOver';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {gamepadCoreState, installGamepadCore, onGamepadIntent, uninstallGamepadCore} from '@/client/gamepad/gamepadCore';
@@ -431,8 +432,7 @@ function handleSystemMenuIntent(intent: GamepadIntent): void {
   // category ring / primary / back — delegate the whole intent to it (it
   // emits close on B, which returns to the system list).
   if (systemMenuSettings.value !== undefined) {
-    const options = systemOptions.value ?? undefined;
-    options?.handleIntent?.(intent);
+    handPadTo(systemOptions.value, 'systemSettings', intent);
     return;
   }
   if (intent.kind === 'nav') {

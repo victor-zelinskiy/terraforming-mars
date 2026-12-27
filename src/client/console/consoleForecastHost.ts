@@ -14,6 +14,7 @@ import {Color} from '@/common/Color';
 import {EffectForecast, forecastSourceIsCardless} from '@/common/models/EffectForecastModel';
 import {EffectOverlayStat} from '@/common/events/aggregate';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {
@@ -127,5 +128,5 @@ export function forecastHostIntent(host: EffectForecastHost, intent: GamepadInte
     }
     return;
   }
-  layer?.handleIntent(intent);
+  handPadTo(layer, `forecastLayer:${host}`, intent);
 }

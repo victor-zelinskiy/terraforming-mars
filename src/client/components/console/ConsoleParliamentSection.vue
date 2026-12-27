@@ -253,6 +253,7 @@
 import {vEmbedZone} from '@/client/directives/vDirectives';
 import {computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
+import {handPadTo} from '@/client/console/padHandOver';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {Color} from '@/common/Color';
@@ -2207,19 +2208,19 @@ function handleStageIntent(intent: GamepadIntent): void {
   }
   switch (f.stage) {
   case 'vote':
-    voteModeNow()?.handleIntent(intent);
+    handPadTo(voteModeNow(), 'parliamentVote', intent);
     return;
   case 'support':
-    supportMode.value?.handleIntent(intent);
+    handPadTo(supportMode.value, 'parliamentSupport', intent);
     return;
   case 'delegate':
-    delegateMode.value?.handleIntent(intent);
+    handPadTo(delegateMode.value, 'parliamentDelegate', intent);
     return;
   case 'banner':
-    bannerMode.value?.handleIntent(intent);
+    handPadTo(bannerMode.value, 'parliamentBanner', intent);
     return;
   case 'seat':
-    seatPick.value?.handleIntent(intent);
+    handPadTo(seatPick.value, 'parliamentSeat', intent);
     return;
   case 'walk':
     // A beat in flight: nothing to confirm, nothing to go back to — the flow leaves by its own hand. A = «дожать»
@@ -2850,7 +2851,7 @@ function handleEffectsIntent(intent: GamepadIntent): void {
       return;
     }
     const before = parliamentEffectsExplorerUi.focusKey;
-    explorer?.handleIntent(intent);
+    handPadTo(explorer, 'parliamentEffects', intent);
     if (intent.kind === 'nav' && intent.dir === 'left' && groups.length > 0 && parliamentEffectsExplorerUi.detail === undefined &&
         parliamentEffectsExplorerUi.focusKey === before) {
       host.zone = 'actions';

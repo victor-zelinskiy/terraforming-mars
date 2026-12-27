@@ -132,7 +132,7 @@ function handleIntent(intent: GamepadIntent): boolean {
   // An interactive showcase answers first; B always stays the stand's.
   if (action !== 'back') {
     const target = props.padTarget?.();
-    if (target?.handleIntent?.(intent) === true) {
+    if (target !== undefined && target !== null && target.handleIntent?.(intent) === true) { // (a showcase need not take the pad)
       return true;
     }
   }

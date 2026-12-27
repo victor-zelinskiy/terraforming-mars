@@ -143,7 +143,7 @@ import type {WiringController} from '@/client/console/shell/wiringController';
 import type {NoticeController} from '@/client/console/shell/noticeController';
 import type {StartController} from '@/client/console/shell/startController';
 import type {OutcomeController} from '@/client/console/shell/outcomeController';
-import {noteUnreceivedPress} from '@/client/console/inputEcho';
+import {handPadTo} from '@/client/console/padHandOver';
 import {layerRung, measurePadPress, noteBandFallback, notePadRung} from '@/client/console/servingOwnerMeasure';
 import {promptBandOf} from '@/client/console/promptBand';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
@@ -382,16 +382,6 @@ export function createPadRouterController(shell: PadRouterPort) {
 
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   /**
-   * THE PAD GOES TO A SURFACE'S OWN HANDLER — and the router says when nobody was there to receive it.
-   *
-   * Who owns the pad is decided from the game's state (the ladder below); the surface itself is a mounted component
-   * reached through a ref. The two can disagree — a surface the state says stands while its node is not mounted (a
-   * `v-if` one term apart, a leave that outlived its frame) — and a bare `ref?.handleIntent(intent); return true`
-   * then reported a press NOBODY received as taken: the deaf screen, invisible to the liveness arbiter because the
-   * router vouched for it. The intent is still consumed (nothing may act under an owned pad); the verb is counted
-   * DROPPED (`inputEcho.noteUnreceivedPress`), and the surface is named once while it stays away.
-   */
-  /**
    * THE PROMPT BAND's CONDITIONS — each surface's own «I stand and take the pad» (what its rung read alone until
    * stage 2 ②; step ③ derives them from the function, and this table goes with the fallback). WHICH of the standing
    * ones takes a press is `promptBand.promptBandOf` — the ONE function's word.
@@ -430,35 +420,6 @@ export function createPadRouterController(shell: PadRouterPort) {
     effectDecision: () => shell.effectDecisionActive,
     taskHost: () => shell.taskHostOwnsInput,
   };
-
-  const deafSurfaces = new Map<string, number>();
-  function handedTo(surface: {handleIntent(intent: GamepadIntent): unknown} | undefined | null, name: string, intent: GamepadIntent, heldBy = ''): void {
-    if (surface === undefined || surface === null) {
-      noteUnreceivedPress(name);
-      if (intent.kind === 'press') {
-        const presses = (deafSurfaces.get(name) ?? 0) + 1;
-        deafSurfaces.set(name, presses);
-        if (heldBy !== '') {
-          // THE OWNER IS HELD, BY NAME (its own `v-if` says why it does not stand): the press is that hold's to absorb —
-          // counted as dropped all the same (the arbiter reads the count), said once, and never «not mounted»: the
-          // hold has its own owner and its own bound.
-          if (presses === 1) {
-            console.warn(`[pad] «${name}» owns the pad and is held (${heldBy}) — the press went to nobody (counted as dropped)`);
-          }
-        } else if (presses === 1) {
-          console.warn(`[pad] «${name}» owns the pad and is not mounted — the press went to nobody (counted as dropped)`);
-        } else if (presses === 2) {
-          // ONE press into a mount's gap is a hand-off of a frame; a SECOND one in a row is a surface the state says
-          // stands and the tree does not hold — a deaf screen. That was a note of `[pad]`, never sent (the tier audit
-          // of 2026-11-18, row 9): the one door for «this cannot happen».
-          invariantBroken(`pad:owner-not-mounted:${name}`, `«${name}» owns the pad and is not mounted — two presses in a row went to nobody`);
-        }
-      }
-      return;
-    }
-    deafSurfaces.delete(name);
-    surface.handleIntent(intent);
-  }
 
   // ── input ────────────────────────────────────────────────────────────
   /**
@@ -847,7 +808,7 @@ export function createPadRouterController(shell: PadRouterPort) {
       // the player cannot see instead of the content in front of them.
       if (consoleState.sheet === 'cardActions' && !shell.handPickActive &&
           !shell.workspaceOutcomeEmbedded) {
-        handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleCardActions>>('cardActions'), 'cardActions', intent);
+        handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleCardActions>>('cardActions'), 'cardActions', intent);
         return true;
       }
       scrollActiveConsole(intent.dy, intent.dx);
@@ -879,10 +840,10 @@ export function createPadRouterController(shell: PadRouterPort) {
       if (shell.consoleRevealMode !== undefined) {
         notePadRung('reveal');
         const overlay = shell.surfaces.at<ExposedOf<typeof ConsoleRevealOverlay>>('revealOverlay');
-        handedTo(overlay, 'revealOverlay', intent);
+        handPadTo(overlay, 'revealOverlay', intent);
         return true;
       }
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleEndgameWorkspace>>('endgameWs'), 'endgameWs', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleEndgameWorkspace>>('endgameWs'), 'endgameWs', intent);
       return true;
     }
     // Information Mode owns everything while open (read-only).
@@ -901,7 +862,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     // owns the pad ABOVE the journal — B/X closes it back to the journal.
     if (shell.journalColonyInspect !== undefined) {
       notePadRung('journal');
-      shell.handleColonyInspectIntent(intent, (dossier) => handedTo(dossier, 'journalInspect', intent));
+      shell.handleColonyInspectIntent(intent, (dossier) => handPadTo(dossier, 'journalInspect', intent));
       return true;
     }
     if (shell.journalPanelVisible) {
@@ -921,7 +882,7 @@ export function createPadRouterController(shell: PadRouterPort) {
         return true;
       }
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleJournalPanel>>('journalPanel');
-      handedTo(panel, 'journalPanel', intent);
+      handPadTo(panel, 'journalPanel', intent);
       return true;
     }
     // The MANDATORY corp first-action modal owns the pad while open
@@ -934,7 +895,7 @@ export function createPadRouterController(shell: PadRouterPort) {
         return true;
       }
       const confirm = shell.surfaces.at<ExposedOf<typeof ConsoleCorpFirstActionConfirm>>('corpFirstConfirm');
-      handedTo(confirm, 'corpFirstConfirm', intent);
+      handPadTo(confirm, 'corpFirstConfirm', intent);
       return true;
     }
     // «Разыграно» (X from the board home) owns the pad while open — a
@@ -949,7 +910,7 @@ export function createPadRouterController(shell: PadRouterPort) {
         return true;
       }
       const overlay = shell.surfaces.at<ExposedOf<typeof ConsolePlayedOverlay>>('playedOverlay');
-      handedTo(overlay, 'playedOverlay', intent);
+      handPadTo(overlay, 'playedOverlay', intent);
       return true;
     }
     // P27b: Y = INFORMATION MODE — ALWAYS (every surface's former local
@@ -1001,7 +962,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (shell.consoleRevealMode !== undefined) {
       notePadRung('reveal');
       const overlay = shell.surfaces.at<ExposedOf<typeof ConsoleRevealOverlay>>('revealOverlay');
-      handedTo(overlay, 'revealOverlay', intent);
+      handPadTo(overlay, 'revealOverlay', intent);
       return true;
     }
     // CTS T5: the start scene owns input while it serves (B inside =
@@ -1037,7 +998,7 @@ export function createPadRouterController(shell: PadRouterPort) {
       // on `7752ea0189`, bottle game 566 — a press under the opening's next question, read as «the deck pick took the
       // start's press» (`pad-MISS:deckPick`, #111), while the start stood behind the pick's last flight.
       notePadRung(shell.deckPickOutgoing ? 'cinematic' : 'deckPick');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleDeckPick>>('deckPick'), 'deckPick', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleDeckPick>>('deckPick'), 'deckPick', intent);
       return true;
     }
     // THE DRAFT WORKSPACE owns the pad while it is the serving surface.
@@ -1045,7 +1006,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     // embedded payment / the Underworld research choice (host-served).
     if (band.takes('draft')) {
       notePadRung('draft');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleDraftWorkspace>>('draftWs'), 'draftWs', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleDraftWorkspace>>('draftWs'), 'draftWs', intent);
       return true;
     }
     // THE EXTERNAL-DRAW WORKSPACE owns the pad outright while it stands —
@@ -1054,13 +1015,13 @@ export function createPadRouterController(shell: PadRouterPort) {
     // the deal and the take flights.
     if (band.takes('externalDraw')) {
       notePadRung('externalDraw');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleExternalDrawWorkspace>>('extDrawWs'), 'extDrawWs', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleExternalDrawWorkspace>>('extDrawWs'), 'extDrawWs', intent);
       return true;
     }
     if (band.takes('start')) {
       notePadRung('start');
       const scene = shell.surfaces.at<ExposedOf<typeof ConsoleStartScene>>('startScene');
-      handedTo(scene, 'startScene', intent);
+      handPadTo(scene, 'startScene', intent);
       return true;
     }
     // THE DECISION SETTLE (`promptSequence.ts`): a decision modal that has just
@@ -1079,7 +1040,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (band.takes('govSupport')) {
       notePadRung('govSupport');
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleGovernmentSupport>>('govSupport');
-      handedTo(panel, 'govSupport', intent);
+      handPadTo(panel, 'govSupport', intent);
       return true;
     }
     // Production loss (Ares hazard) — the dedicated surface owns input while
@@ -1087,28 +1048,28 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (band.takes('prodLoss')) {
       notePadRung('prodLoss');
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleProductionLoss>>('prodLoss');
-      handedTo(panel, 'prodLoss', intent);
+      handPadTo(panel, 'prodLoss', intent);
       return true;
     }
     // The three dedicated COMPOSITE surfaces own the pad on the same terms.
     if (band.takes('spendHeat')) {
       notePadRung('spendHeat');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleSpendHeat>>('spendHeat'), 'spendHeat', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleSpendHeat>>('spendHeat'), 'spendHeat', intent);
       return true;
     }
     if (band.takes('venusBonus')) {
       notePadRung('venusBonus');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleVenusBonus>>('venusBonus'), 'venusBonus', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleVenusBonus>>('venusBonus'), 'venusBonus', intent);
       return true;
     }
     if (band.takes('ares')) {
       notePadRung('ares');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleAresGlobals>>('aresGlobals'), 'aresGlobals', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleAresGlobals>>('aresGlobals'), 'aresGlobals', intent);
       return true;
     }
     if (band.takes('botAttack')) {
       notePadRung('botAttack');
-      handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleBotAttack>>('botAttack'), 'botAttack', intent);
+      handPadTo(shell.surfaces.at<ExposedOf<typeof ConsoleBotAttack>>('botAttack'), 'botAttack', intent);
       return true;
     }
     // The EFFECT DECISION screen owns input while it stands in for the host
@@ -1117,7 +1078,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (band.takes('effectDecision')) {
       notePadRung('effectDecision');
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleEffectDecision>>('effectDecision');
-      handedTo(panel, 'effectDecision', intent);
+      handPadTo(panel, 'effectDecision', intent);
       return true;
     }
     // THE FINALE between «open» and the board pick (one flush): A hands the pick over now, B minimizes, RT holds.
@@ -1180,7 +1141,7 @@ export function createPadRouterController(shell: PadRouterPort) {
       notePadRung('taskHost');
       const host = shell.surfaces.at<ExposedOf<typeof ConsoleTaskHost>>('taskHost');
       // (The rung's terms are fewer than the host's own `v-if`: when the host is held, it is held BY NAME.)
-      handedTo(host, 'taskHost', intent, shell.taskHostHeldBy);
+      handPadTo(host, 'taskHost', intent, shell.taskHostHeldBy);
       return true;
     }
     // …and while it stands between two questions of ONE series (PC04 · GS), the answered question is a picture: every
@@ -1218,7 +1179,7 @@ export function createPadRouterController(shell: PadRouterPort) {
             isDeltaRewardPickActive() ? 'deltaReward' :
               shell.handCoveredByHydro ? 'handCovered' : 'section:hydro');
         const section = shell.surfaces.at<ExposedOf<typeof ConsoleHydroSection>>('hydroSection');
-        handedTo(section, 'hydroSection', intent);
+        handPadTo(section, 'hydroSection', intent);
         return true;
       }
     }
@@ -1228,7 +1189,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (shell.repeatPickActive) {
       notePadRung('repeatPick');
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleCardActions>>('repeatPick');
-      handedTo(panel, 'repeatPick', intent);
+      handPadTo(panel, 'repeatPick', intent);
       return true;
     }
     // CLIENT HAND PICK (composer → hand bridge): the hand section owns the
@@ -1251,7 +1212,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (playComposerServes(shell.pendingPlayCard)) {
       notePadRung('pendingPlay');
       const confirm = shell.surfaces.at<ExposedOf<typeof ConsolePlayCardConfirm>>('playConfirm');
-      handedTo(confirm, 'playConfirm', intent);
+      handPadTo(confirm, 'playConfirm', intent);
       return true;
     }
     // T8: the COLONY FOCUS STAGE owns input while open (the section routes
@@ -1331,7 +1292,7 @@ export function createPadRouterController(shell: PadRouterPort) {
     if (consoleState.sheet === 'cardActions' && workspaceStackTopAxis() !== 'section') {
       notePadRung('sheet:cardActions');
       const panel = shell.surfaces.at<ExposedOf<typeof ConsoleCardActions>>('cardActions');
-      handedTo(panel, 'cardActions', intent);
+      handPadTo(panel, 'cardActions', intent);
       return true;
     }
     if (consoleState.sheet !== undefined && workspaceStackTopAxis() !== 'section') {
@@ -2017,13 +1978,13 @@ export function createPadRouterController(shell: PadRouterPort) {
     // global (handled before this point); the journal is board-home only.
     if (shell.padSection === 'hydro') {
       const hydro = shell.surfaces.at<ExposedOf<typeof ConsoleHydroSection>>('hydroSection');
-      handedTo(hydro, 'hydroSection', intent);
+      handPadTo(hydro, 'hydroSection', intent);
       return true;
     }
     // The Parliament owns its whole grammar too (zones / stages / submits).
     if (shell.padSection === 'parliament') {
       const parliament = shell.surfaces.at<ExposedOf<typeof ConsoleParliamentSection>>('parliamentSection');
-      handedTo(parliament, 'parliamentSection', intent);
+      handPadTo(parliament, 'parliamentSection', intent);
       return true;
     }
     if (intent.kind === 'nav') {
