@@ -211,8 +211,10 @@ export const DECK_DRAW_STAGE_CEILING_MS = 15_000;
  * dropped by a foreign verdict. A batch neither answers within this long
  * (a door the player has not opened yet) lets the counter fall to the
  * server's number — the pre-seed behaviour, honest and never stuck.
+ * (A breath, as every figure kept for the player's time has: `parliamentController.SITTING_BREATH_MS`,
+ * `cardReactionDirector.REACTION_ROWS_BREATH_MS`.)
  */
-const SEED_SAFETY_MS = 15_000;
+const SEED_SAFETY_MS = 10_000;
 /** Which seed's net stands (a newer seed, or a reset, supersedes it). The seed precedes every scene, so its span is the
  *  SESSION's — and letting the counter fall is a RELEASE: it happens when the span has passed or the game screen has left. */
 let seedSeq = 0;

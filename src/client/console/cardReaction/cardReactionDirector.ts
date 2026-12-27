@@ -73,7 +73,7 @@ import {
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
   beginPanelRewardHold, heldCardResource, heldProduction, heldStock, noteTransferTrail, oweSurfaceTokens, registerRewardHoldKeeper, releasePanelRewardHold,
-  settleSurfaceDebt, takeDeclaredAnswers, transferHomePainted,
+  playersOwnScreen, settleSurfaceDebt, takeDeclaredAnswers, transferHomePainted,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RailAnswerFlight} from '@/client/console/resourceTransfer/railReward';
 import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
@@ -1331,6 +1331,7 @@ function runStandalone(): void {
   if (chainStands()) {
     return;
   }
+  playersTime = undefined;
   const run = chainRuns.begin('chain');
   let batch: Array<Standalone> | undefined;
   // THE RUN SERVES ONE KIND (#260): a run whose queue holds any record the sitting did NOT cause serves those — no wait for
@@ -1614,6 +1615,47 @@ function closeReactionWait(wait: CeilingWait | undefined, run: ReactionRun): voi
   }
 }
 
+/** The rail's rows wait for a chain that waits for the PLAYER so long: before a door they stand at… */
+export const REACTION_ROWS_BREATH_MS = 10_000;
+/** …and beside a screen of their own (the board's tellers keep the same: `boardStoryStage.ASKED_DUE_MS`). */
+export const REACTION_ROWS_ELSEWHERE_MS = 2_500;
+let playersTime: {since: number, elsewhere: boolean} | undefined;
+
+/**
+ * THE PLAYER'S TIME HAS NO END, AND THE RAIL TELLS THE TRUTH (CLAUDE.md, invariant 16). A chain waits for the sitting, the sitting waits for
+ * the player, and the player reads their hand: the rows a reaction is to pay stood behind the game for as long as they liked, the money,
+ * the rating and the points of a sitting that had already paid (six games of sixty with an evening beside them, 2026-12-27). The sitting's own
+ * rewards keep this law (`parliamentController`: `sittingRewardsLeftBehind`, `SITTING_BREATH_MS`), and so does the chain of its answers:
+ *  · a player who left for a screen of their own has skipped it (the owner, 2026-12-26): the rows go, and the reaction with them;
+ *  · one who stays where they are sees the truth after a breath, and the card rises when its turn comes, with nothing left to pay.
+ * Asked by every wait of the chain at every look, with the reason the player holds it (`undefined`: the game's own time).
+ */
+function keepPlayersTime(at: number, players: string | undefined): void {
+  if (players === undefined) {
+    playersTime = undefined;
+    return;
+  }
+  const elsewhere = playersOwnScreen() !== undefined;
+  if (playersTime === undefined || playersTime.elsewhere !== elsewhere) {
+    playersTime = {since: at, elsewhere};
+  }
+  if (at - playersTime.since < (elsewhere ? REACTION_ROWS_ELSEWHERE_MS : REACTION_ROWS_BREATH_MS)) {
+    return;
+  }
+  // (A reaction paid onto a CARD keeps its count: no number of the rail waits with it, and it waits for the card to be seen.)
+  const paying = standaloneQueue.filter((entry) => entry.held.some((spec) => spec.channel !== 'card-resource'));
+  if (paying.length === 0) {
+    return;
+  }
+  noteTransferTrail('reaction:let-go', {cards: paying.map((entry) => entry.group.card), elsewhere, players});
+  for (const entry of paying) {
+    entry.held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
+    if (elsewhere) {
+      standaloneQueue.splice(standaloneQueue.indexOf(entry), 1);
+    }
+  }
+}
+
 /**
  * THE BOARD'S OWN SCENES FIRST — OWED ONES INCLUDED (CI 2026-11-04, `console-red-museum` · Nuclear Zone): a scene the
  * response decided but that still WAITS for the field (the tile's payout to its card waits for the scales' story first)
@@ -1634,6 +1676,7 @@ function* waitBoardScenesOwedQuiet(run: ReactionRun): RunBody<void> {
     while (boardSceneOwedBusy() || boardSceneMemberBusy()) {
       const players = boardSceneMemberBusy() ? undefined : boardStoryHeldByPlayer();
       const at = now();
+      keepPlayersTime(at, players);
       if (players === undefined) {
         ownMs += at - last;
       }
@@ -1691,6 +1734,7 @@ function* waitBlockingQuiet(run: ReactionRun): RunBody<void> {
       const set = [...holds].sort().join('+');
       // (Every hold that stands is the player's — their reading, never a scene that does not end.)
       const players = !playerCanAnswerNow() ? undefined : playersOwnAll(holds);
+      keepPlayersTime(at, players);
       if (players === undefined) {
         ownMs += at - last;
       }
@@ -1777,6 +1821,7 @@ function* waitSittingQuiet(run: ReactionRun, yieldToOthers = true): RunBody<void
       // (Nothing of the sitting plays but what waits for the player — a hold that owns the player's time is no motion.)
       const moving = labels.length > 0 || blockingHoldsPlaying().some((label) => holdHeldForPlayerNow(label) === undefined);
       const players = moving || !playerCanAnswerNow() ? undefined : sittingAwaitsPlayer();
+      keepPlayersTime(at, players);
       if (players === undefined) {
         ownMs += at - last;
       }
@@ -1860,6 +1905,7 @@ function* waitHydroStoryQuiet(run: ReactionRun): RunBody<void> {
       }
       cardReactionState.waitingOnOther = true;
       cardReactionState.waitingOnPlayer = players ? 'the Hydronetwork\'s traversal is parked on a stop the player resolves' : '';
+      keepPlayersTime(clock(), players ? 'a stop of the traversal' : undefined);
       if (players) {
         wait?.end();
         wait = undefined;
@@ -1935,6 +1981,7 @@ function* waitRatingStoryLoop(run: ReactionRun): RunBody<void> {
       }
       cardReactionState.waitingOnOther = true;
       cardReactionState.waitingOnPlayer = covered ? 'the rating\'s stage is covered — its story keeps its own due' : '';
+      keepPlayersTime(clock(), covered ? 'the rating\'s stage is covered' : undefined);
       if (covered) {
         wait?.end();
         wait = undefined;
@@ -2160,6 +2207,7 @@ function* waitPlaceToLand(run: ReactionRun, forSitting: boolean): RunBody<void> 
       // (The player's time stops the count, it does not begin it again: the wait's own node counts the same.)
       ownMs += players === undefined ? now - last : 0;
       last = now;
+      keepPlayersTime(last, players);
       if (ownMs > motionCeilingMs(BLOCKING_QUIET_MAX_MS)) {
         // The place never came. The chain plays, and each token says itself that it had nowhere to land (`token:card-reaction`):
         // the loss has its teller, the wait adds no second line.
@@ -2372,6 +2420,7 @@ export function cutCardReactions(reason = 'cut'): void {
   cardReactionState.waitingOnPlayer = '';
   cardReactionState.waitsOut = '';
   phaseOfRun.clear();
+  playersTime = undefined;
   cardReactionState.phase = 'idle';
 }
 
