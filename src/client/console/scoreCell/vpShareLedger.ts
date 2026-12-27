@@ -59,6 +59,7 @@ import {declareStory, Story, StoryStage} from '@/client/console/story/storyBook'
 import {endReleased, UntoldRelease} from '@/client/console/story/storyRelease';
 import {ownersWord} from '@/client/console/story/storyWitness';
 import {waveUnits} from '@/client/console/story/waveUnits';
+import {interfaceAside, interfaceBack} from '@/client/console/resourceTransfer/interfaceAside';
 import {pageNow} from '@/client/console/kernel/flowClock';
 
 const VP_SHARE_STORY = declareStory('token:vp-share', {
@@ -457,6 +458,10 @@ export async function flyVpShares(
   originOf: (share: VpShare) => TransferEndLike | undefined,
   opts: {filter?: (share: VpShare) => boolean, fromBoard?: boolean, pace?: number, inSurface?: boolean} = {},
 ): Promise<'landed' | 'degraded' | 'none'> {
+  // (Before anything is measured: the scene the interface has stepped aside for holds the camera too.)
+  if (interfaceAside() && holdsVpShares(owner, opts.filter)) {
+    await interfaceBack(`the points of ${owner}`);
+  }
   const mine = vpSharesHeldBy(owner, opts.filter);
   if (mine.length === 0) {
     return 'none';
@@ -501,9 +506,9 @@ export async function flyVpShares(
         vpShareState.flown = [...vpShareState.flown.slice(-15), `${owner} · ${describe(entry.share)}`];
       }
     },
-    onDegrade: (spec, why) => {
+    onDegrade: (spec, why, detail) => {
       degraded = true;
-      units.get(spec)?.degraded(spec, why);
+      units.get(spec)?.degraded(spec, why, detail);
     },
     onTouchdown: (spec, report, safetyFired) => units.get(spec)?.touchedDown(spec, report, safetyFired),
   });
