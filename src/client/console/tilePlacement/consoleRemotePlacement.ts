@@ -97,6 +97,7 @@ import {TilePlacementRecordModel} from '@/common/models/TilePlacementRecordModel
 import {claimCityPayout, cityPayoutVpSteps, cityPayoutsFor} from '@/client/console/tilePlacement/cityDataPayoutModel';
 import {accumulatedVp} from '@/client/components/additionalResources/additionalResources';
 import {boardStoryHeldByPlayer} from '@/client/console/boardBeatPark';
+import {ASKED_DUE_MS} from '@/client/console/boardStoryStage';
 import {claimVpShares, dropVpClaim, flyVpShares, holdsVpShares, isBoardVpShare, noteVpHeldElsewhere, releaseVpShares} from '@/client/console/scoreCell/vpShareLedger';
 import {VpShare} from '@/common/game/vpAttribution';
 import {cityPayoutReactionSpecs, runCityPayoutBeat, runCityPayoutSequence, runRemoteCityPayoutBeat, seatChipEnd, seatChipPoint} from '@/client/console/tilePlacement/cityDataPayoutBeat';
@@ -2031,6 +2032,20 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   // game's own scenes alone keeping another seat's tile off the board is a defect, and the line names them.
   const cover = watchBoardCover();
   /** What one look reads — the stage still this one, the hand-over, what keeps the board, the keeper's promise. */
+  // THE TILE WAITS FOR ITS STAGE, ITS POINTS DO NOT: the rail stands beside the very screen that keeps the board out of view, so what it holds
+  // for this story goes after a glance, as every story of the board lets its rows go (`boardStoryStage`, law 3) — and what is seeded later
+  // under the same screen waits no longer. (Fourteen seconds of «26» over an applied 27: the pilot's game 600304, 2026-12-27.)
+  let takeGlanceBack: (() => void) | undefined;
+  const pointsBehindScreen = (behind: boolean): void => {
+    if (!behind) {
+      takeGlanceBack?.();
+      takeGlanceBack = undefined;
+      return;
+    }
+    takeGlanceBack ??= landing.every(ASKED_DUE_MS, 'a glance: the points of a tile behind the player\'s own screen', () => {
+      releaseVpShares(REMOTE_TILE_VP_OWNER, {untold: {reason: 'host-gone', what: 'the viewer left the board for a screen of their own'}});
+    });
+  };
   const boardKey = (): string => `${epoch === myEpoch ? 'stage' : 'over'}|${handedOver ? 'handed' : ''}|${boardBusyForRemote() ? 'busy' : 'free'}|` +
     `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${remoteBoardWaitKept() ? 'kept' : ''}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
@@ -2041,6 +2056,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
     const busy = boardBusyForRemote();
     const behind = busy && boardBehindPlayersScreen();
     stoodMs = clock.look(behind, pageNow());
+    pointsBehindScreen(behind);
     if (!behind) {
       handedOver = false;
     }
@@ -2055,6 +2071,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
     // without its flight, as it did at the ceiling — at once, and with nobody made to wait for it.
     const handed = behind && handedOver;
     if (epoch !== myEpoch || !busy || expired() || handed) {
+      pointsBehindScreen(false);
       if (epoch !== myEpoch || handed) {
         wait.end();
       } else if (!busy) {
