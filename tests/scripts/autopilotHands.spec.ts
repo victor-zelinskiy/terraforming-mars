@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {
+  commandKey,
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotStepSlot, refusedFirstFocus, refusedPickPress,
   startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
 } from '../testing/autopilotHands';
@@ -123,6 +124,12 @@ describe('autopilotHands — the rules of a layout both pilots share', () => {
       expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('KeyX', 'Карта-источник')], 0, ruWords('Pay'))).to.eq(undefined);
       expect(steppedLayoutPress([cmd('Enter', 'Открыть'), cmd('KeyX', 'Разыграно'), cmd('Period', 'Действия')], 0, ruWords('Pay'))).to.eq(undefined);
     });
+  });
+
+  it('games 600408 and 600409: the key of a command is what it does — A and B swapped, a DualSense\'s glyphs, a pair\'s second button', () => {
+    expect(['confirm', 'back', 'secondary', 'triggerR'].map((control) => commandKey(control))).to.deep.eq(['Enter', 'Escape', 'KeyX', 'Period']);
+    expect([commandKey('bumperL', 0), commandKey('bumperL', 1), commandKey('triggerL', 1)], '«LB RB −1 / +1»').to.deep.eq(['KeyQ', 'KeyE', 'Period']);
+    expect([commandKey('dpad'), commandKey('confirm', 1), commandKey(null)], 'no button of the pad').to.deep.eq([undefined, undefined, undefined]);
   });
 
   describe('the turn ends on the wheel only where it is open', () => {
