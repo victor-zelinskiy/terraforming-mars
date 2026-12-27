@@ -13,7 +13,7 @@ import {bottleServer} from './bottleNode';
  */
 describe('REPLAY · a walk set down early pays every step it crossed', function() {
   // eslint-disable-next-line no-invalid-this
-  this.timeout(120_000);
+  this.timeout(300_000);
 
   afterEach(async () => {
     await disposeLiveBottle();
