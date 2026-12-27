@@ -43,7 +43,7 @@ import {realtimePollIntervalMs} from '@/client/components/realtime/realtimeServi
 import {midPromptRefreshEnabled, serverAheadOfView, viewLagIsALie, viewLagOf} from '@/client/components/realtime/viewFreshness';
 import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/deferredViewRefresh';
 import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire} from '@/client/console/transport/viewDelivery';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
@@ -346,7 +346,7 @@ export function releaseTransportFunnel(): string {
   if (root === undefined || submit === undefined) {
     return '';
   }
-  const ageS = Math.round((Date.now() - transportState.requestSince) / 1000);
+  const ageS = Math.round((pageNow() - transportState.requestSince) / 1000);
   if (submit.flow.snapshot.value.value !== 'presenting') {
     return `request on the wire for ${ageS}s — left to the network`;
   }
@@ -603,7 +603,7 @@ function noteServerWord(go: boolean): void {
     return;
   }
   if (askedBeyondView === undefined || askedBeyondView.view !== view) {
-    askedBeyondView = {since: Date.now(), view};
+    askedBeyondView = {since: pageNow(), view};
   }
 }
 
@@ -1720,7 +1720,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
     // console line and nothing else, with whatever the caller had armed for the press left standing).
     transportState.refusedWhileBusy++;
     console.warn(`[transport] submit refused — ${standing.scope.id} is ${String(standing.flow.snapshot.value.value)} for ` +
-      `${Math.round((Date.now() - transportState.requestSince) / 1000)}s (server request in progress)`);
+      `${Math.round((pageNow() - transportState.requestSince) / 1000)}s (server request in progress)`);
     const refused: SubmitTicket = {accepted: false, id: '', reason: 'busy', settled: Promise.resolve({id: '', status: 'rejected'})};
     announceSubmitTicket(refused);
     return refused;
@@ -1739,7 +1739,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
   askedBeyondView = undefined;
   r.isServerSideRequestInProgress = true;
   transportState.requestInProgress = true;
-  transportState.requestSince = Date.now();
+  transportState.requestSince = pageNow();
   transportState.responseArrived = false;
   transportState.phase = 'sending';
   let settle: (result: SubmitSettle) => void = () => {};
@@ -1796,7 +1796,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
     } else if (snapshot.value === 'silent') {
       // THE SERVER'S SILENCE (the `sending` state's bound): only the silence before the server's answer — the request
       // is cancelled, its `catch` says so in so many words and re-fetches.
-      console.warn(`[transport] the server did not answer the submit for ${Math.round((Date.now() - transportState.requestSince) / 1000)}s — the request is cancelled, the state re-fetched`);
+      console.warn(`[transport] the server did not answer the submit for ${Math.round((pageNow() - transportState.requestSince) / 1000)}s — the request is cancelled, the state re-fetched`);
       request?.abort();
     } else if (snapshot.value === 'abandoned' && scope.ended === undefined) {
       // The presentation never ended and no gate was standing to release: the submit is over. Whatever hangs can no

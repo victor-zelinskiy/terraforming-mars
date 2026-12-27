@@ -45,6 +45,7 @@ import {registerAnimationHoldSupplier} from '@/client/components/presentation/an
 import {sessionState} from '@/client/console/session/consoleSession';
 import {pressState, submitInFlight} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** An embedded pre-select step standing INSIDE the workspace scene.
  *  `payment` is the Delta Works COMPOSITION step — entered from the plan's
@@ -460,7 +461,7 @@ export function setHydroCeremonyActive(on: boolean): void {
   // The choreography's own age — the one witness term that can tell «the
   // culmination is playing» from «its finish call died with a killed
   // timeline» (see hydroCeremonyWitnessLying).
-  ceremonyRunSince = on ? Date.now() : 0;
+  ceremonyRunSince = on ? pageNow() : 0;
 }
 export function isHydroCeremonyActive(): boolean {
   return hydroFlowState.ceremonyActive;
@@ -621,7 +622,7 @@ const FLOW_TRAIL_CAP = 80;
 const flowTrail: Array<{t: number, ev: string}> = [];
 
 export function recordHydroFlowEvent(ev: string): void {
-  flowTrail.push({t: Date.now(), ev});
+  flowTrail.push({t: pageNow(), ev});
   if (flowTrail.length > FLOW_TRAIL_CAP) {
     flowTrail.splice(0, flowTrail.length - FLOW_TRAIL_CAP);
   }
@@ -629,7 +630,7 @@ export function recordHydroFlowEvent(ev: string): void {
 
 /** The trail, newest last — ages relative to now, so the dump reads at a glance. */
 export function hydroFlowTrail(): Array<string> {
-  const now = Date.now();
+  const now = pageNow();
   return flowTrail.map((e) => `${((now - e.t) / 1000).toFixed(1)}s ago: ${e.ev}`);
 }
 
@@ -639,7 +640,7 @@ export function hydroFlowTrail(): Array<string> {
 const CEREMONY_RUN_MAX_MS = 8_000;
 let ceremonyRunSince = 0;
 
-export function hydroCeremonyRunningTooLong(now: number = Date.now()): boolean {
+export function hydroCeremonyRunningTooLong(now: number = pageNow()): boolean {
   return hydroFlowState.ceremonyActive && ceremonyRunSince !== 0 &&
     now - ceremonyRunSince > CEREMONY_RUN_MAX_MS;
 }
@@ -661,7 +662,7 @@ export function registerHydroCeremonyStarter(starter: (() => void) | undefined):
  * pauses included), a park, a running choreography — except one that has
  * outlived any possible run (the killed-timeline case).
  */
-export function hydroCeremonyWitnessLying(now: number = Date.now()): boolean {
+export function hydroCeremonyWitnessLying(now: number = pageNow()): boolean {
   const c = hydroFlowState.commit;
   if (c === undefined || c.kind !== 'ceremony' || c.phase !== 'resolving' ||
       hydroFlowState.ceremonyPlayed || hydroFlowSetAside()) {

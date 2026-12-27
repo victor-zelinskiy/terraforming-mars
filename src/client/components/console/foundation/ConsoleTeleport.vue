@@ -58,6 +58,7 @@ import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnos
 import type {Component} from 'vue';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {embedZoneEpoch} from '@/client/console/embedZoneRegistry';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 defineOptions({name: 'ConsoleTeleport'});
 
@@ -119,7 +120,7 @@ function awaitTarget(quiet: boolean): void {
     return;
   }
   wait.active = true;
-  wait.since = Date.now();
+  wait.since = pageNow();
   wait.stranded = false;
   let frames = 0;
   const check = (): boolean => {
@@ -137,7 +138,7 @@ function awaitTarget(quiet: boolean): void {
     if (check()) {
       return;
     }
-    if (!wait.stranded && Date.now() - wait.since >= STRANDED_MS) {
+    if (!wait.stranded && pageNow() - wait.since >= STRANDED_MS) {
       wait.stranded = true;
       console.warn(`[teleport] stranded — ${typeof props.to === 'string' ? `«${props.to}»` : 'an element target'} absent for ${STRANDED_MS / 1000} s; the content stands nowhere`);
     }

@@ -90,6 +90,7 @@ import {whenPainted} from '@/client/console/session/sessionWaits';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
 import {takeUpQuestion} from '@/client/console/setAside';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The roster's LANDING: the stage's fold home into the slot (the focus motion's own fold + the grid breathing back), base ms. */
 const COLONY_ROSTER_LANDING_MS = 420;
@@ -1124,7 +1125,7 @@ export function createColonyController(shell: ColonyPort) {
       // continues its own walk from the reward page («получено» → the
       // renewal → the results); the sitting ends only through its own gate
       // («Закрыть заседание»), never through a pop.
-      consoleParliamentUi.stepFrameLeftAt = Date.now();
+      consoleParliamentUi.stepFrameLeftAt = pageNow();
     }
   }
 

@@ -91,6 +91,7 @@ import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
 const NOMAD_BONUS_STORY = declareStory('token:nomad-bonus', {
@@ -869,7 +870,7 @@ async function awaitWatchableBoard(myEpoch: number, hop: FlowScope): Promise<voi
   // THE WAIT's CLOCK RUNS ONLY WHILE THE BOARD COULD SHOW THE HOP (the landing law — `boardCoverWitness.boardWaitClock`,
   // the tiles' twin in `consoleRemotePlacement`): behind the viewer's own workspace the camp waits for its stage,
   // however long, and is carried when the board is back — never «landed without its flight» under a hand being read.
-  const clock = boardWaitClock(Date.now());
+  const clock = boardWaitClock(pageNow());
   let stoodMs = 0;
   // The wait has to wait: a node of the wait graph, its ceiling ending it said (`ceilingWait.ts`).
   const wait = beginCeilingWait({
@@ -889,9 +890,9 @@ async function awaitWatchableBoard(myEpoch: number, hop: FlowScope): Promise<voi
     const covered = boardCovered();
     const terms = covered ? boardCoverTerms() : [];
     const behind = terms.includes(BOARD_OFF_SCREEN_TERM);
-    stoodMs = clock.look(behind, Date.now());
+    stoodMs = clock.look(behind, pageNow());
     if (covered) {
-      wait.update(cover.look(terms, Date.now()));
+      wait.update(cover.look(terms, pageNow()));
       wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
     }
     if (remoteEpoch !== myEpoch || !covered || stoodMs > NOMAD_BOARD_WAIT_MAX_MS) {
@@ -900,7 +901,7 @@ async function awaitWatchableBoard(myEpoch: number, hop: FlowScope): Promise<voi
       } else if (!covered) {
         wait.met();
       } else {
-        const verdict = cover.verdict(Date.now());
+        const verdict = cover.verdict(pageNow());
         wait.update(verdict.detail);
         wait.ceiling(verdict.planned === undefined ? undefined : `${verdict.planned} — the move lands without its flight`);
       }

@@ -47,6 +47,7 @@
 import {reactive} from 'vue';
 import {desktopBridge} from '@/client/components/desktop/desktopUpdateState';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type ConsoleLayoutProfile = 'handheld' | 'standard' | 'large' | 'tv';
 
@@ -292,7 +293,7 @@ let seedGuardUntil = 0;
 const UI_SCALE_DEADBAND = 0.015;
 
 function recompute(force = false): void {
-  if (!force && Date.now() < seedGuardUntil) {
+  if (!force && pageNow() < seedGuardUntil) {
     return;
   }
   const w = window.innerWidth;
@@ -437,7 +438,7 @@ export function installConsoleLayoutProfile(): void {
     }
     consoleLayoutState.uiScale = seed.uiScale;
     syncDisplayCssVars();
-    seedGuardUntil = Date.now() + 1400;
+    seedGuardUntil = pageNow() + 1400;
     consoleAppScope().after(1500, 'the settled window\'s recompute', () => {
       recompute(true);
       logDecision();

@@ -54,6 +54,7 @@ import {scaleStepRatingState} from '@/client/console/scaleStepReward/scaleStepRa
 import {presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {planetFocusState} from '@/client/console/planetFocus';
 import {ColonyFirstFocus, colonyFirstFocus} from '@/client/console/colonyFirstFocus';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type ConsoleReadinessSnapshot = {
   input: InputEchoSnapshot;
@@ -178,7 +179,7 @@ export function consoleReadinessSnapshot(): ConsoleReadinessSnapshot {
     },
     handReveal: {
       phase: handRevealState.phase, running: isHandRevealEpisodeRunning(), kind: runningHandRevealKind() ?? '',
-      sinceMs: handRevealRunningSince() === undefined ? 0 : Date.now() - (handRevealRunningSince() as number),
+      sinceMs: handRevealRunningSince() === undefined ? 0 : pageNow() - (handRevealRunningSince() as number),
     },
     remoteLanding: {
       queued: remotePlacementState.queued, active: remotePlacementState.active, waiting: remotePlacementState.waitingForBoard,

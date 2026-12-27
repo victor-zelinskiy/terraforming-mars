@@ -93,6 +93,7 @@ import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
 import {frameMachine, frameMoveOnProtocol, isBeatPhase} from '@/client/console/consoleWorkspaceFrame';
 import {surfacePhaseOf} from '@/client/console/workspaceBeatStall';
 import {onSubmitTicket, submitDidNotLand, SubmitTicket} from '@/client/console/transport/submitTicket';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * The screens that can be a frame. A CLOSED union on purpose: a frame has to
@@ -1586,7 +1587,7 @@ const verbTrail: Array<{verb: string, at: number, depth: number, callers: string
  * frames (`[main.js:1:2208616<…]` — a release build's positions, read back by the build's own frame symbols,
  * `src/client/diagnostics/frameSymbols.ts`): «which road popped the step» is a fact of the line, never a second replay.
  */
-export function workspaceVerbTrail(now = Date.now()): string {
+export function workspaceVerbTrail(now = pageNow()): string {
   return verbTrail.map((row) => `−${((now - row.at) / 1000).toFixed(2)}s ${row.verb}@${row.depth}${row.callers === '' ? '' : `[${row.callers}]`}`).join(' › ');
 }
 
@@ -1608,7 +1609,7 @@ function verbCallers(): string {
 
 /** A line of the trail. (`traceVerb` for a verb that MOVES frames — it also names itself the last verb.) */
 function noteTrail(verb: string, callers = ''): void {
-  verbTrail.push({verb, at: Date.now(), depth: workspaceStackState.frames.length, callers});
+  verbTrail.push({verb, at: pageNow(), depth: workspaceStackState.frames.length, callers});
   if (verbTrail.length > VERB_TRAIL_LENGTH) {
     verbTrail.shift();
   }

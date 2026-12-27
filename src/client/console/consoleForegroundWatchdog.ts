@@ -69,6 +69,7 @@ import {
   promoteFromQueue,
 } from '@/client/components/notifications/notificationState';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The admission signals the watchdog may expire (never `announceGate`). */
 export type GuardableAdmissionSignal = Exclude<keyof AdmissionSignals, 'announceGate'>;
@@ -181,7 +182,7 @@ let lastPassAt: number | undefined;
 let unpaintedHeldMs = 0;
 
 function noteUnpaintedPass(starved: boolean): void {
-  const now = Date.now();
+  const now = pageNow();
   const span = lastPassAt === undefined ? 0 : Math.max(0, now - lastPassAt);
   lastPassAt = now;
   if (activeAnimationHoldLabels().length === 0) {

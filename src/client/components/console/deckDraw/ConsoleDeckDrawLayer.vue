@@ -106,7 +106,7 @@ import {colonyResolutionUi, remoteColonyBonusHold} from '@/client/console/colony
 import {adoptSettlementDeck, settlementClaimsBatch} from '@/client/console/colonyTrade/settlementTable';
 import {stableRect} from '@/client/console/stableRect';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {FlowScope, settled, until} from '@/client/console/kernel/flowScope';
 import {hydroStepQueuedFor} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {markWorkspaceOutcomeArrivalDone, workspaceClaimOwnsArrival, workspaceClaimsColonyRevealBatch, workspaceClaimsRevealBatch} from '@/client/console/consoleWorkspaceOutcome';
@@ -1313,10 +1313,10 @@ function endDiscardStream(eventId: number, lease: string): void {
   }
   // Every toss has LANDED (the caller's `done`) — only now may a reveal read the server's count onto the pile.
   markDiscardStreaming(false);
-  const started = Date.now();
+  const started = pageNow();
   const handOver = () => {
     const owed = pendingRevealEvents().some((e) => e.id === eventId);
-    if (discardPileHeldBy(`reveal:${eventId}`) || !owed || Date.now() - started > 4_000) {
+    if (discardPileHeldBy(`reveal:${eventId}`) || !owed || pageNow() - started > 4_000) {
       settleDiscardPile(lease);
       releaseDiscardPile(lease);
       if (ctx.stream?.lease === lease) {

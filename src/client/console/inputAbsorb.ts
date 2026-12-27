@@ -27,6 +27,7 @@
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import type {FlowScope} from '@/client/console/kernel/flowScope';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The semantic buttons a press can carry (`SemanticButton` — repeated here to stay dependency-free) plus `nav`. */
 export type AbsorbButton = string;
@@ -204,7 +205,7 @@ function nameOpenGate(name: string): void {
 export function noteInputAbsorbed(name: string): void {
   nameOpenGate(name);
   absorbedCount++;
-  recent.push({name, at: Date.now()});
+  recent.push({name, at: pageNow()});
   if (recent.length > RECENT_MAX) {
     recent.shift();
   }

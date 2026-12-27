@@ -32,6 +32,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {descendCascade, descendUnfold} from '@/client/console/surfaceMotion/workspaceDescend';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {whenPainted} from '@/client/console/session/sessionWaits';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 const FRESH_MS = 900;
 
@@ -120,13 +121,13 @@ export function armScoreHandoff(leavingHost: HTMLElement): boolean {
     total: totalEl !== null && totalRect !== undefined ? makeProxy(totalEl, totalRect) : undefined,
     bar: barEl !== null && barRect !== undefined ? makeProxy(barEl, barRect) : undefined,
     blockRect: rectOf(leavingHost.querySelector<HTMLElement>('[data-vpx-block]')),
-    at: Date.now(),
+    at: pageNow(),
   };
   return true;
 }
 
 export function scoreHandoffArmed(): boolean {
-  return armed !== undefined && Date.now() - armed.at <= FRESH_MS;
+  return armed !== undefined && pageNow() - armed.at <= FRESH_MS;
 }
 
 /**

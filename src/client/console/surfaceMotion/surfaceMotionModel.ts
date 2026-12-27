@@ -139,7 +139,7 @@ export type CapturedRect = {left: number, top: number, width: number, height: nu
 
 export type SurfaceDeparture = {
   from: SurfaceMotionId;
-  /** ms timestamp of the capture (performance.now() domain). */
+  /** ms timestamp of the capture (the page's own time: `pageNow`). */
   at: number;
   /** The outgoing panel's box — the incoming enter aims FROM it. */
   panel: CapturedRect | undefined;
@@ -191,7 +191,7 @@ export function wheelOriginUsable(origin: WheelHandoffOrigin | undefined, now: n
  */
 export type AwaitingHandoff = {
   from: SurfaceMotionId;
-  /** ms timestamp (performance.now() domain). */
+  /** ms timestamp (the page's own time: `pageNow`). */
   startedAt: number;
   /** The game-age fingerprint at submit — a poll replay of the SAME state
    *  must not resolve the handoff (only a real server step may). */

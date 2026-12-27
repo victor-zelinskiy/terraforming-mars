@@ -80,6 +80,7 @@ import {FlowScope, ScopeEnd} from '@/client/console/kernel/flowScope';
 import {traceFlow} from '@/client/console/kernel/flowTrace';
 import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type AnimationHoldScope = 'blocking' | 'notification-only';
 
@@ -367,7 +368,7 @@ function noteHoldStep(entry: SupplierEntry): void {
     return;
   }
   if (entry.stepSaid !== undefined) {
-    entry.stepSince = Date.now();
+    entry.stepSince = pageNow();
   }
   entry.stepSaid = said;
 }
@@ -495,7 +496,7 @@ function armCeiling(label: string, entry: SupplierEntry): void {
   if (entry.run !== undefined || store.expired.has(label) || store.quarantined.has(label)) {
     return;
   }
-  entry.heldSince = entry.heldSince ?? Date.now();
+  entry.heldSince = entry.heldSince ?? pageNow();
   noteHoldStep(entry);
   const run = openHoldRun(label);
   entry.run = run;
@@ -524,7 +525,7 @@ function armCeiling(label: string, entry: SupplierEntry): void {
     entry.run = undefined;
     if (suppliers.get(label) === entry && !store.expired.has(label) && !store.quarantined.has(label) && safeRead(label, entry.supplier)) {
       store.expired.add(label);
-      traceFlow(Date.now(), 'cancel', run.id, 'still held when its session ended — ended through its owner\'s recovery');
+      traceFlow(pageNow(), 'cancel', run.id, 'still held when its session ended — ended through its owner\'s recovery');
       safeExpireRecovery(label, entry.expire);
     }
   });
@@ -579,7 +580,7 @@ function dropManualHold(id: number, end: ScopeEnd): {label: string, diagnose: ((
 export function beginAnimationHold(label: string, options?: AnimationHoldOptions): AnimationHold {
   const id = nextHoldId++;
   const maxHoldMs = options?.maxHoldMs ?? DEFAULT_MAX_HOLD_MS;
-  store.manual.set(id, {label, scope: options?.scope ?? 'blocking', since: Date.now(), maxHoldMs, waitsFor: options?.waitsFor});
+  store.manual.set(id, {label, scope: options?.scope ?? 'blocking', since: pageNow(), maxHoldMs, waitsFor: options?.waitsFor});
   if (options?.diagnose !== undefined || options?.expire !== undefined) {
     manualRecovery.set(id, {diagnose: options.diagnose, expire: options.expire});
   }
@@ -602,7 +603,7 @@ export function beginAnimationHold(label: string, options?: AnimationHoldOptions
     // it — a director's run awaiting a beat nobody will finish — ends too).
     const dropped = dropManualHold(id, end);
     if (dropped !== undefined) {
-      traceFlow(Date.now(), 'cancel', run.id, 'still held when its session ended — released with it');
+      traceFlow(pageNow(), 'cancel', run.id, 'still held when its session ended — released with it');
       safeExpireRecovery(label, dropped.expire);
     }
   });
@@ -768,7 +769,7 @@ export function expireActiveAnimationHolds(permanent = false): ReadonlyArray<str
  * a leak; before it, it is just slow.
  */
 export function oldestAnimationHoldAgeMs(): number {
-  const now = Date.now();
+  const now = pageNow();
   let oldest = 0;
   for (const [label, entry] of suppliers) {
     if (store.expired.has(label) || store.quarantined.has(label) || entry.heldSince === undefined) {

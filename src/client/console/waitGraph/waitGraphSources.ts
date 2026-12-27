@@ -20,10 +20,11 @@ import {workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
 import {isTransientBeat} from '@/client/console/workspaceBeatStall';
 import {registerWaitRecovery, registerWaitSource, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** The holds standing now — one node each, keyed by label. */
 export function holdWaitNodes(): Array<WaitNodeInput> {
-  const now = Date.now();
+  const now = pageNow();
   return activeAnimationHoldWaits().map((h) => ({
     id: `hold:${h.label}`, family: 'hold' as const, owner: `hold:${h.label}`,
     since: Math.min(h.since, now),

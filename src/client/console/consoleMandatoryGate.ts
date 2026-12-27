@@ -82,7 +82,7 @@ import {reactive, shallowRef} from 'vue';
 import {FlowScope} from '@/client/console/kernel/flowScope';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {ANNOUNCE_HARD_CEILING_MS, ANNOUNCE_LOOK_MS, ANNOUNCE_PENDING_MAX_MS, announceMachine} from '@/client/console/consoleMandatoryAnnounce';
 import {BoardWaitClock, boardWaitClock} from '@/client/console/boardCoverWitness';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
@@ -780,7 +780,7 @@ export function isMandatoryBeatPresented(beat: MandatoryBeat | undefined): boole
 export function markMandatoryBeatPresented(key: string): void {
   // (A decision presented where no plate can stand begins its life in the beacon's form: its clock starts here.)
   if (mandatoryGateState.presentedKey !== key && !plateStands) {
-    plateGoneSince = Date.now();
+    plateGoneSince = pageNow();
   }
   mandatoryGateState.presentedKey = key;
   if (liveAnnounce?.key === key) {
@@ -838,7 +838,7 @@ let plateStands = false;
 let plateGoneSince = 0;
 
 /** The plate's own component: it is on screen / it has gone. */
-export function noteMandatoryPlate(stands: boolean, now: number = Date.now()): void {
+export function noteMandatoryPlate(stands: boolean, now: number = pageNow()): void {
   plateStands = stands;
   plateGoneSince = stands ? 0 : now;
 }
@@ -847,7 +847,7 @@ export function noteMandatoryPlate(stands: boolean, now: number = Date.now()): v
  * How long the presented announce has had no plate (ms): 0 while the plate stands; `undefined` when no edge was ever
  * seen (nothing presented yet — the shadow then judges by its looks, as before).
  */
-export function mandatoryAnnounceCoveredMs(now: number = Date.now()): number | undefined {
+export function mandatoryAnnounceCoveredMs(now: number = pageNow()): number | undefined {
   if (plateStands) {
     return 0;
   }

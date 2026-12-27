@@ -14,6 +14,7 @@
 import {reactive} from 'vue';
 import {Color} from '@/common/Color';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 export type QuestCeremonyEvent = {
   /** The completer — the new (or kept) chairman. */
@@ -50,7 +51,7 @@ function questKey(quest: {generation: number, source: string}): string {
  * Observe a fresh playerView (NotificationLayer's per-commit hook, beside the milestone ceremony). Returns true when
  * a beat was enqueued on THIS observation.
  */
-export function observeQuestCeremony(view: QuestCeremonyView | undefined, now: number = Date.now()): boolean {
+export function observeQuestCeremony(view: QuestCeremonyView | undefined, now: number = pageNow()): boolean {
   const quest = view?.game.parliament?.quest;
   if (view === undefined) {
     return false;
@@ -88,7 +89,7 @@ export function observeQuestCeremony(view: QuestCeremonyView | undefined, now: n
 }
 
 /** Show the next queued beat (the shell calls it when its beat has gone). Stale entries are dropped, never replayed. */
-export function advanceQuestCeremony(now: number = Date.now()): void {
+export function advanceQuestCeremony(now: number = pageNow()): void {
   let next = questCeremonyState.queue.shift();
   while (next !== undefined && now - next.at > QUEUE_TTL_MS) {
     next = questCeremonyState.queue.shift();

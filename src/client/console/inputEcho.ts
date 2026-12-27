@@ -24,7 +24,7 @@
  * `e2eReadiness.ts`) folds this snapshot in.
  */
 import {nextTick} from 'vue';
-import {flowClock} from '@/client/console/kernel/flowClock';
+import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {pageStarvedNow, watchFrames} from '@/client/console/kernel/frameWitness';
 
 /**
@@ -147,7 +147,7 @@ export function recordInputEcho(code: string, kind: string, outcome: InputEchoOu
   case 'update-gate': state.updateGate++; break;
   case 'absorbed': state.absorbed++; break;
   }
-  state.last = {code, kind, outcome, at: Date.now(), ...(absorbedBy !== undefined && absorbedBy.length > 0 ? {absorbedBy: [...absorbedBy]} : {})};
+  state.last = {code, kind, outcome, at: pageNow(), ...(absorbedBy !== undefined && absorbedBy.length > 0 ? {absorbedBy: [...absorbedBy]} : {})};
   if (kind === 'press') {
     state.lastPress = state.last;
   }
@@ -390,7 +390,7 @@ export function inputTrailCount(): number {
   return trailCount;
 }
 
-export function recordInputTrail(what: string, how: InputTrailHow, at: number = Date.now(), by?: string): void {
+export function recordInputTrail(what: string, how: InputTrailHow, at: number = pageNow(), by?: string): void {
   trailCount++;
   trail.push({at, what, how, ...(by === undefined ? {} : {by})});
   if (trail.length > TRAIL_MAX) {
@@ -404,7 +404,7 @@ export function recordInputTrail(what: string, how: InputTrailHow, at: number = 
  * pad's ladder named one.
  * Presses older than `maxAgeMs` are another story's and are left out.
  */
-export function inputTrailLine(now: number = Date.now(), maxAgeMs = 120_000): string {
+export function inputTrailLine(now: number = pageNow(), maxAgeMs = 120_000): string {
   return trail
     .filter((press) => now - press.at <= maxAgeMs)
     .map((press) => `${press.what} −${(Math.max(0, now - press.at) / 1000).toFixed(1)}s${press.how !== 'taken' ? ` (${press.how})` : press.by === undefined ? '' : ` → ${press.by}`}`)

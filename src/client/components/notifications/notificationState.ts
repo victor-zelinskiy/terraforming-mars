@@ -23,6 +23,7 @@ import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
 import {PendingQueueSummary, pendingQueueSummary} from '@/client/components/presentation/presentationPolicy';
 import {ackBotTurn} from '@/client/components/marsbot/botTurnAck';
 import {invariantBroken} from '@/client/diagnostics/invariant';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /**
  * notificationState — the module-level reactive NotificationCenter store.
@@ -303,7 +304,7 @@ export function promoteFromQueue(): void {
       clearQueueBlocked();
       return;
     }
-    const now = Date.now();
+    const now = pageNow();
     if (queueBlocked === undefined) {
       queueBlocked = {since: now, painted: watchFrames()};
       return;
@@ -376,7 +377,7 @@ export function promoteFromQueue(): void {
       }
     });
     const next = notificationState.queue.splice(bestIdx, 1)[0];
-    notificationState.transient.push({...presentable(next), expanded: false, presentedAt: Date.now()});
+    notificationState.transient.push({...presentable(next), expanded: false, presentedAt: pageNow()});
     armDecisionReadBeat();
   }
 }
@@ -587,7 +588,7 @@ export function pushTransient(model: NotificationModel): void {
     notificationState.queue.push(model);
     return;
   }
-  notificationState.transient.push({...presentable(model), expanded: false, presentedAt: Date.now()});
+  notificationState.transient.push({...presentable(model), expanded: false, presentedAt: pageNow()});
   armDecisionReadBeat();
 }
 
@@ -781,7 +782,7 @@ function armDecisionReadBeat(): void {
  * none is EXPANDED (the player is reading one in detail). The queue is NOT a term — it presents beside the plate.
  * Vacuously true over an empty screen.
  */
-export function notificationFeedReadForDecision(now: number = Date.now()): boolean {
+export function notificationFeedReadForDecision(now: number = pageNow()): boolean {
   void decisionReadBeatClock.tick;
   return notificationState.transient.every((n) => !n.expanded && now - (n.presentedAt ?? 0) >= DECISION_READ_BEAT_MS);
 }

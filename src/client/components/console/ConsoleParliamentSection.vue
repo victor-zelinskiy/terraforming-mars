@@ -420,6 +420,7 @@ import {
   serveStandingQuestion as serveStandingQuestionOf, standingDoorOwed as standingDoorOwedOf, standingQuestionServed as standingQuestionServedOf,
   walkRunAlive as walkRunAliveOf, questDoorStands as questDoorStandsOf, seatDoorStands as seatDoorStandsOf, owedToTheNextFrame,
 } from '@/client/components/console/consoleParliamentSectionLogic';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** How long a submit may stay unanswered before the stage gives the player back their hands (a net over a silent server — the tree's one wall-clock timer). */
 const SUBMIT_SAFETY_MS = 6000;
@@ -3489,7 +3490,7 @@ function send(response: InputResponse | undefined, from: ParliamentStage): void 
     // commit — the press is not lost, it is late by one presentation).
     parkedSubmit.value = response;
     // …and the parked answer is bounded from HERE (P4 — a funnel that never frees would hold it with no timer at all).
-    submitSafetySince.value = Date.now();
+    submitSafetySince.value = pageNow();
     armSubmitSafety();
     return;
   }
@@ -3498,7 +3499,7 @@ function send(response: InputResponse | undefined, from: ParliamentStage): void 
 /** The ONE place a Parliament answer leaves for the wire — the key and the safety are taken HERE, at the real send. */
 function emitSubmit(response: InputResponse): void {
   parkedSubmit.value = undefined;
-  submitSafetySince.value = Date.now();
+  submitSafetySince.value = pageNow();
   // The key the answer is told apart from is the one standing NOW: a previous answer applied while this one was
   // parked must never read as this one's.
   submittedKey.value = answerKey.value;
@@ -3526,9 +3527,9 @@ function onSubmitSafety(): void {
     // the stage back at 30 s, half a minute before the transport said «the server did not answer».)
     const onTheWire = parkedSubmit.value === undefined && transportState.phase === 'sending';
     if (onTheWire) {
-      submitSafetySince.value = Date.now();
+      submitSafetySince.value = pageNow();
     }
-    if (onTheWire || Date.now() - submitSafetySince.value < SUBMIT_SAFETY_MAX_MS) {
+    if (onTheWire || pageNow() - submitSafetySince.value < SUBMIT_SAFETY_MAX_MS) {
       armSubmitSafety();
       return;
     }

@@ -66,6 +66,7 @@ import {owedAnswer} from '@/client/console/session/owedAnswer';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
 import {railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {pageNow} from '@/client/console/kernel/flowClock';
 
 /** What of this module is promised as a flight of tokens (FREEZE ZERO, stage 8): not flown, it is said — by whose it was. */
 const SALE_ANSWER_STORY = declareStory('token:sale-answer', {
@@ -499,7 +500,7 @@ function enterProcessing(): void {
     return; // an abort mid-await must never resurrect the phase ladder
   }
   patentSaleState.phase = 'processing';
-  processingStartedAt = Date.now();
+  processingStartedAt = pageNow();
 }
 
 /** The PAYOUT LEG (runs under the WaitingFor hold, after server proof). */
@@ -538,7 +539,7 @@ async function executePayout(): Promise<void> {
     return;
   }
   // The mechanism is SEEN working even when the server answers instantly.
-  const minBeat = motionMs(SALE_PROCESS_MIN_MS) - (Date.now() - processingStartedAt);
+  const minBeat = motionMs(SALE_PROCESS_MIN_MS) - (pageNow() - processingStartedAt);
   if (minBeat > 0) {
     await run.sleep(minBeat);
   }
@@ -632,11 +633,11 @@ function raiseReceivers(): void {
 
 /** The receivers' rise has landed: every receiver card painted at full opacity (bounded — a lost frame never wedges the payout). */
 async function receiversStanding(): Promise<void> {
-  const deadline = Date.now() + motionCeilingMs(SALE_RECEIVERS_RISE_MS) + 400;
+  const deadline = pageNow() + motionCeilingMs(SALE_RECEIVERS_RISE_MS) + 400;
   const receivers = `${patentSaleState.receivers.map((r) => r.card).join(', ')} · phase ${patentSaleState.phase} · ${patentSaleState.receiversUp ? 'raised' : 'not raised'}`;
   const node = beginCeilingWait({id: 'patent-sale:receivers-standing', owner: 'patentSale', what: 'the receivers strip risen and opaque', maxMs: motionCeilingMs(SALE_RECEIVERS_RISE_MS) + 400,
     detail: receivers});
-  while (patentSaleState.active && Date.now() < deadline) {
+  while (patentSaleState.active && pageNow() < deadline) {
     const strip = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.con-sale-hero__recvs--up');
     if (strip !== null && Number(getComputedStyle(strip).opacity) >= 0.98) {
       node.met();
