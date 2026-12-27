@@ -1415,6 +1415,20 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   const r2 = (n: number) => Math.round(n * 2) / 2;
   const rings: Array<RingMeasure> = [];
   const touched: NonNullable<LayoutRead['touched']> = [];
+  /** The box of a run's LETTERS: a line's box has the font's room over and under them, and a ring is seen against the letters. */
+  const pen = document.createElement('canvas').getContext('2d');
+  const lettersOf = (el: Element, text: string, line: Box): Box => {
+    if (pen === null) {
+      return line;
+    }
+    const cs = getComputedStyle(el);
+    pen.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const by = pen.measureText(cs.textTransform === 'uppercase' ? text.toUpperCase() : text);
+    const em = by.fontBoundingBoxAscent + by.fontBoundingBoxDescent;
+    const k = em > 0 ? line[3] / em : 0;
+    return k === 0 ? line :
+      [line[0], line[1] + (by.fontBoundingBoxAscent - by.actualBoundingBoxAscent) * k, line[2], (by.actualBoundingBoxAscent + by.actualBoundingBoxDescent) * k];
+  };
   // (Every host the cursor stands on, whatever ring it draws — a colony's tile wears an inset one, and is lifted all the same.)
   const grownHosts: Array<Box> = [];
   for (const el of Array.from(document.body.querySelectorAll('*'))) {
@@ -1468,24 +1482,31 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       const over = meet(seen, grown);
       const deep = over[2] > Math.max(2, 0.3 * seen[3]) && over[3] > 0.28 * seen[3];
       const whole = over[2] >= 0.95 * seen[2] && over[3] >= 0.95 * seen[3];
-      if (!deep || whole) {
+      // (…AND CLEAR OF THEIR LETTERS: over or under a caption the ring keeps a tenth of the letters' height. The start's summary on 4K — the ring
+      //  shaved the feet of «КОРПОРАЦИЯ» and lay over less of its line than the share asked above, 2026-12-27.)
+      const letters = lettersOf(worded, m.text, ink);
+      const air = 0.1 * letters[3];
+      const close = meet(m.clip === undefined ? letters : meet(letters, m.clip), [grown[0], grown[1] - air, grown[2], grown[3] + 2 * air]);
+      const against = !deep && close[2] > Math.max(2, 0.3 * seen[3]) && close[3] > 0;
+      if ((!deep && !against) || whole) {
         continue;
       }
+      const at = deep ? over : close;
       // (The point past the cursor: below it, above it, or to its side — wherever the run goes on.)
-      const y = over[3] < 0.95 * seen[3] ? (over[1] > seen[1] + 0.5 ? seen[1] + 0.15 * seen[3] : seen[1] + 0.85 * seen[3]) : seen[1] + seen[3] / 2;
-      const x = over[3] < 0.95 * seen[3] ? over[0] + over[2] / 2 : (over[0] > seen[0] + 0.5 ? (seen[0] + over[0]) / 2 : (over[0] + over[2] + seen[0] + seen[2]) / 2);
+      const y = at[3] < 0.95 * seen[3] ? (at[1] > seen[1] + 0.5 ? seen[1] + 0.15 * seen[3] : seen[1] + 0.85 * seen[3]) : seen[1] + seen[3] / 2;
+      const x = at[3] < 0.95 * seen[3] ? at[0] + at[2] / 2 : (at[0] > seen[0] + 0.5 ? (seen[0] + at[0]) / 2 : (at[0] + at[2] + seen[0] + seen[2]) / 2);
       const there = document.elementFromPoint(x, y);
       if (there === null || !(there.contains(worded) || worded.contains(there))) {
         continue;
       }
       // (A CURSOR UNDER ANOTHER SURFACE LIES OVER NOTHING: the bot's turn read over the Parliament, the card viewer over the
       // tableau, a warning's plate on the very card — the host's edge nearest the words is hidden there, veiled or inert.)
-      const edge = document.elementsFromPoint(Math.min(r.right - 1, Math.max(r.left + 1, over[0] + over[2] / 2)), Math.min(r.bottom - 1, Math.max(r.top + 1, over[1] + over[3] / 2)));
+      const edge = document.elementsFromPoint(Math.min(r.right - 1, Math.max(r.left + 1, at[0] + at[2] / 2)), Math.min(r.bottom - 1, Math.max(r.top + 1, at[1] + at[3] / 2)));
       const own = edge.findIndex((hit) => hit === el || el.contains(hit));
       const shown = own >= 0 && !edge.slice(0, own).some((hit) => visible(hit) && through(hit) >= 0.5 && !hit.contains(el) && hides(hit)) &&
         !veilBetween(edge, 0, worded, el);
       if (shown) {
-        touched.push({sig: sigOf(worded), label: labelOf(worded), text: m.text, by: sigOf(el), px: r2(Math.min(over[2], over[3]))});
+        touched.push({sig: sigOf(worded), label: labelOf(worded), text: m.text, by: sigOf(el), px: deep ? r2(Math.min(over[2], over[3])) : r2(Math.max(0, meet(letters, grown)[3]))});
       }
     }
     rings.push({
