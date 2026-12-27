@@ -451,6 +451,74 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
   });
 
   /*
+   * THE FACE SAYS WHAT IS STORED ON THE CARD (the census of the lost network, question 110, 2026-12-27: Hospitals rose with
+   * a «0» over four diseases). A rise took its model from the view its CALLER handed it, and of a dozen callers one did: the
+   * face warmed with the live model was taken over by a face without one. The model is read off the view on screen, always.
+   */
+  describe('the risen face carries the card\'s live model', () => {
+    const holding = (reactions: ReadonlyArray<CardReactionRecord>, resources: number): PlayerViewModel => {
+      const model = view(reactions) as unknown as {thisPlayer: {tableau: Array<unknown>}};
+      model.thisPlayer.tableau = [{name: CardName.HOSPITALS, resources}];
+      return model as unknown as PlayerViewModel;
+    };
+    const gained = (seq: number) => record(seq, {kind: 'card', card: CardName.HOSPITALS, channel: 'tile-placed',
+      impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: 1, to: BLUE}]});
+    /** What the capsule of every face that ROSE was given to print (`none` = no model: it prints 0). */
+    const risenWith = (seen: Set<string>): void => cardReactionState.faces.filter((face) => face.warm !== true)
+      .forEach((face) => seen.add(String(face.card?.resources ?? 'none')));
+    const onStage = async (body: (motion: MotionClock) => Promise<void>): Promise<void> => {
+      const motion = installMotionClock({pageNow: true});
+      const stageFace = document.createElement('div');
+      stageFace.getBoundingClientRect = () => ({left: 300, top: 100, width: 300, height: 420, right: 600, bottom: 520, x: 300, y: 100}) as DOMRect;
+      document.body.appendChild(stageFace);
+      const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+      try {
+        await body(motion);
+      } finally {
+        cutCardReactions();
+        unstage();
+        stageFace.remove();
+        motion.uninstall();
+      }
+    };
+
+    it('in a chain of its own — and it is the view on screen NOW, not the one the reaction came with', async () => {
+      await onStage(async (motion) => {
+        seedCardReactionHolds(holding([], 3), holding([gained(95)], 4), snapshotRailHolds());
+        // Another answer arrived before the chain rose, with no reaction in it: a disease was spent.
+        seedCardReactionHolds(holding([gained(95)], 4), holding([gained(95)], 3), snapshotRailHolds());
+        const seen = new Set<string>();
+        await motion.until(() => {
+          risenWith(seen);
+          return !cardReactionPending();
+        }, 'the chain played out', 30_000);
+        expect([...seen]).to.deep.eq(['3']);
+      });
+    });
+
+    it('in the flight of a host that names no view', async () => {
+      await onStage(async (motion) => {
+        const answer: Array<ResourceTransferSpec> = [{channel: 'stock', resource: 'megacredits', amount: 1}];
+        beginPanelRewardHold(answer);
+        declareHeldAnswers(answer);
+        seedCardReactionHolds(holding([], 3), holding([gained(96)], 4), snapshotRailHolds());
+        const flight = cardReactionAnswerFlight({rows: ['stock:megacredits']});
+        let prepared = false;
+        void flight?.prepare?.()?.then(() => {
+          prepared = true;
+        });
+        const seen = new Set<string>();
+        await motion.until(() => {
+          risenWith(seen);
+          return prepared;
+        }, 'the reactor rose', 30_000);
+        flight?.onDone?.();
+        expect([...seen]).to.deep.eq(['4']);
+      });
+    });
+  });
+
+  /*
    * A RISE BELONGS TO THE CHAIN IT STARTED IN (FREEZE ZERO, stage 1 — CI's CPU x4 pass on `field-start-sbp-triton`,
    * 8 runs of 8, 2026-11-17). The start promised the corporation's face and waited for it — eight seconds on a machine
    * four times slower; the chain was cut meanwhile (every face unseated, every declaration cleared); the wait came

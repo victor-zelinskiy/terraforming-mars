@@ -10503,7 +10503,7 @@ async function runFirstActionRail(): Promise<void> {
     const taken = new Map<string, number>();
     const plates = (resource: string): Array<HTMLElement> => seat === undefined ? [] :
       Array.from(seat.querySelectorAll<HTMLElement>('.pcard-ic')).filter((el) => el.closest('.pcard-effect') === null && iconMatches(el, resource));
-    const reaction = cardReactionAnswerFlight({rows, emergence: firstActionEmergence(), view: props.playerView});
+    const reaction = cardReactionAnswerFlight({rows, emergence: firstActionEmergence()});
     return {
       originOf: (spec: ResourceTransferSpec): TransferEnd | undefined => {
         const k = taken.get(spec.resource) ?? 0;
