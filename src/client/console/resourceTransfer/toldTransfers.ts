@@ -10,7 +10,7 @@
  */
 import {playersOwnScreen, ResourceTransferRun, runResourceTransfers, transferHomeState} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {FULLSCREEN_OVERLAYS} from '@/client/console/resourceTransfer/transferEndVisible';
-import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
+import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StoryClass, StoryStage} from '@/client/console/story/storyBook';
@@ -45,7 +45,7 @@ const VEIL_LOOK_MS = 40;
 /** A full-screen look stands over a place these tokens are to land on — a rival's chip in the strip as much as the player's rail. */
 function veiled(run: ResourceTransferRun): boolean {
   return typeof document !== 'undefined' &&
-    document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_LOOK_SELECTOR}`) !== null &&
+    document.querySelector(`${FULLSCREEN_OVERLAYS}, ${PLAYER_SCREEN_SELECTOR}`) !== null &&
     run.specs.some((spec, i) => transferHomeState(run, spec, i) !== 'painted');
 }
 
@@ -60,12 +60,7 @@ function fading(run: ResourceTransferRun): boolean {
 
 /** …and the player is about to take it down with a press: a view they opened, or the wire's alert, which A dismisses. */
 function liftedByPress(run: ResourceTransferRun): boolean {
-  return veiled(run) && document.querySelector(`${PLAYER_LOOK_SELECTOR}, .con-alert`) !== null;
-}
-
-/** …and it is the PLAYER's own: a view they opened to read (`PLAYER_LOOK_SELECTOR`), never a plate of the game. */
-function underPlayersLook(run: ResourceTransferRun): boolean {
-  return veiled(run) && document.querySelector(PLAYER_LOOK_SELECTOR) !== null;
+  return veiled(run) && document.querySelector(`${PLAYER_SCREEN_SELECTOR}, .con-alert`) !== null;
 }
 
 /**
@@ -129,8 +124,8 @@ export async function runToldTransfers(cls: StoryClass, subject: string, run: Re
       run.onDetach?.(spec);
     },
     onDegrade: (spec, why, detail) => {
-      // (Folded between the ask and the birth: the same press, the same word — and a look opened over the homes is one too.)
-      const folded = stage.takenDown?.() ?? (underPlayersLook(run) ? 'look' : undefined);
+      // (Folded between the ask and the birth: the same press, the same word. A screen of theirs over the homes is the units' own — `waveUnits`.)
+      const folded = stage.takenDown?.();
       if (folded !== undefined && story.ended === undefined) {
         story.cut(folded);
       }
