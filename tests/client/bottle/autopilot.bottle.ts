@@ -42,17 +42,22 @@ const WEATHER = Number(env.TM_BOTTLE_AUTOPILOT_WEATHER ?? 0);
  * AN EVENING AS IT IS (`TM_BOTTLE_AUTOPILOT_LIFE=<n>`): every n-th press one of the things that happen to a player beside the game, in turn —
  * the lid closed for three hours wherever the press left the screen; the server restarted, back on its last save; the page opened anew by the
  * player's own hand; the game gone on with from another device; the network lost for a minute and more, with the player pressing on through it
- * (a look and an answer fail as they do with no Wi-Fi: at once), and back. The census plays each on one question; here they fall into whole
- * games.
+ * (a look and an answer fail as they do with no Wi-Fi: at once), and back; a second gamepad that dies with its button down; the settings gone
+ * through and changed, wherever the game stands (what they were set to stays, for this page and for the next). The census plays the first four on
+ * one question; here they fall into whole games.
  */
 /** `14` — in every game; `14/2` — in every second one, by its number (the others count what a page that is replaced takes with it). */
 const [LIFE_PRESSES, LIFE_GAMES] = (env.TM_BOTTLE_AUTOPILOT_LIFE ?? '').split('/').map((part) => Number(part) || 0);
 const lifeOf = (game: number): number => game % (LIFE_GAMES || 1) === 0 ? LIFE_PRESSES : 0;
-const EVERY_LIFE_EVENT = ['lid', 'restart', 'reload', 'away', 'outage'] as const;
+const EVERY_LIFE_EVENT = ['lid', 'restart', 'reload', 'away', 'outage', 'pad', 'settings'] as const;
 /** (`_LIFE_OF=lid,restart` — these alone, in this order: a game found under one list is played again under it.) */
 const LIFE_EVENTS = env.TM_BOTTLE_AUTOPILOT_LIFE_OF === undefined ? EVERY_LIFE_EVENT : EVERY_LIFE_EVENT.filter((event) => env.TM_BOTTLE_AUTOPILOT_LIFE_OF?.split(',').includes(event));
 /** What a player presses at a screen that no longer answers. */
 const AT_A_DEAD_SCREEN = ['Enter', 'Enter', 'ArrowRight', 'ArrowDown', 'Escape', 'Enter', 'KeyX', 'Period'] as const;
+/** The settings' own keys: down a row, another category, a value turned one way and the other. */
+const THROUGH_THE_SETTINGS = ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'Enter', 'KeyE', 'KeyE', 'ArrowUp'] as const;
+/** The buttons a dying gamepad is left holding: A, B, the d-pad's four. */
+const HELD_DOWN: ReadonlyArray<number> = [0, 1, 12, 13, 14, 15];
 /** What the page says of a network that is not there, because it is not. */
 const OF_THE_OUTAGE = /Failed to fetch|Unable to reach the server/;
 /** A server gone silent is given up after a minute (`SUBMIT_NO_RESPONSE_MS`); nobody presses through it. */
@@ -68,6 +73,10 @@ const OF_THE_WEATHER = /transport\/server-silent|caught by [^:]*: SyntaxError|no
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /** The untouched spell after a game: past the arbiter's grace and the loop's twenty looks — the page's last word. */
 const IDLE_MS = 25_000;
+
+/** A lie of an instrument in one line: the two figures, where, and who held the figure back (the holds that stood, the story that waited). */
+const lieSaid = (lie: {shown: string, applied: string, where: string, holds?: unknown, story?: unknown, moving?: boolean}): string =>
+  `${lie.shown} / ${lie.applied} — ${lie.where}${lie.holds === undefined ? '' : ` · holds ${JSON.stringify(lie.holds)}`}${lie.story === undefined ? '' : ` · ${String(lie.story)}`}${lie.moving === true ? ' · moving' : ''}`;
 
 function seedsOf(spec: string): Array<number> {
   const range = /^(\d+)-(\d+)$/.exec(spec);
@@ -175,7 +184,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             records.push(filed(defect.cls, 'defect', defect.count, defect.text, defect.dims));
           }
           for (const lie of current.truth().lies) {
-            records.push(filed(`truth/${lie.instrument}`, 'defect', 1, `${lie.shown} / ${lie.applied} — ${lie.where}`));
+            records.push(filed(`truth/${lie.instrument}`, 'defect', 1, lieSaid(lie)));
           }
           current = await current.reload();
           current.wire.storm = weather;
@@ -186,6 +195,60 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         let networkLost = false;
         /** What breaks on the wire, and how. Each page has a wire of its own: whoever opens one gives it the same weather. */
         let weather: ((answer: string) => WireFault | undefined) | undefined;
+        /** A gamepad takes part for a moment, presses, and is gone with the button still down: nothing of it may go on pressing. */
+        const aGamepadDies = async (): Promise<void> => {
+          type Pad = {id: string, index: number, connected: boolean, mapping: string, axes: Array<number>, buttons: Array<{pressed: boolean, touched: boolean, value: number}>, timestamp: number};
+          const win = (globalThis as unknown as {window: {navigator: {getGamepads?: () => Array<Pad | null>}, dispatchEvent(e: object): boolean, Event: new (type: string) => object}}).window;
+          const own = Object.getOwnPropertyDescriptor(win.navigator, 'getGamepads');
+          const pad: Pad = {
+            id: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0],
+            buttons: Array.from({length: 17}, () => ({pressed: false, touched: false, value: 0})), timestamp: 1,
+          };
+          let there = true;
+          Object.defineProperty(win.navigator, 'getGamepads', {configurable: true, value: () => [there ? pad : null, null, null, null]});
+          const says = (type: string): void => {
+            win.dispatchEvent(Object.assign(new win.Event(type), {gamepad: pad}));
+          };
+          try {
+            says('gamepadconnected');
+            await page.advance(400);
+            pad.buttons[HELD_DOWN[Math.floor(lifeRng() * HELD_DOWN.length)]] = {pressed: true, touched: true, value: 1};
+            pad.timestamp++;
+            await page.advance(150 + lifeRng() * 900);
+            there = false;
+            pad.connected = false;
+            says('gamepaddisconnected');
+            await page.advance(2_000);
+          } finally {
+            if (own === undefined) {
+              delete win.navigator.getGamepads;
+            } else {
+              Object.defineProperty(win.navigator, 'getGamepads', own);
+            }
+          }
+        };
+        /** Menu, its first plate, some rows changed, and back out by B alone. */
+        const throughTheSettings = async (): Promise<void> => {
+          const card = (): unknown => (globalThis as unknown as {window: {document: {querySelector(q: string): unknown}}}).window.document.querySelector('.con-sys');
+          await page.press('KeyM');
+          await page.advance(600);
+          if (card() === null) {
+            return;
+          }
+          await page.press('Enter');
+          await page.advance(600);
+          for (let i = 0; i < 8; i++) {
+            await page.press(THROUGH_THE_SETTINGS[Math.floor(lifeRng() * THROUGH_THE_SETTINGS.length)]);
+            await page.advance(250 + lifeRng() * 500);
+          }
+          for (let i = 0; i < 8 && card() !== null; i++) {
+            await page.press('Escape');
+            await page.advance(500);
+          }
+          if (card() !== null) {
+            records.push(filed('autopilot/settings-stay', 'defect', 1, `B eight times, and the system's card stands over the game (${page.frames().join('>') || 'the board'})`));
+          }
+        };
         const lifeGoesOn = async (gameId: string, seats: ReadonlyArray<{id: string}>): Promise<void> => {
           if (LIFE === 0 || ++sinceLife < LIFE) {
             return;
@@ -212,6 +275,10 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             }
             networkLost = false;
             await page.advance(8_000);
+          } else if (event === 'pad') {
+            await aGamepadDies();
+          } else if (event === 'settings') {
+            await throughTheSettings();
           } else if (event === 'restart') {
             server.restart(gameId);
           } else {
