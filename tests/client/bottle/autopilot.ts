@@ -282,6 +282,16 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
       await press(modeExit ?? (offers('Escape') || !offers('KeyY') ? 'Escape' : 'KeyY'), 600);
     }
   };
+  /**
+   * A SLOT OF THE WHEEL, whichever way the settings open it: the direction activates it at once, or only puts the cursor there and A opens it. The
+   * pilot turned the second on in the middle of its game and could not pass from then on (game 600415, four generations by the door).
+   */
+  const takeSlot = async (dir: 'ArrowDown' | 'ArrowUp', pauseMs: number): Promise<void> => {
+    await press(dir, pauseMs);
+    if (!await bottle.until(() => !pageSees('.con-quick'), 1_500, 100) && bottle.offered().some((o) => o.key === 'Enter')) {
+      await press('Enter', 400);
+    }
+  };
   const passByWheel = async (promptId: number | undefined): Promise<boolean | 'resumed'> => {
     for (let attempt = 0; attempt < 3; attempt++) {
       await walkHome(true);
@@ -295,7 +305,7 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
       // ends the turn at once — no confirm.
       if (pageSees('.con-quick [data-quick-id="pass"].con-quick__slot--disabled') &&
           pageSees('.con-quick [data-quick-id="skipTurn"]:not(.con-quick__slot--disabled)')) {
-        await press('ArrowUp', 800);
+        await takeSlot('ArrowUp', 800);
         if (await bottle.until(() => server.seatTruth(viewer).promptId !== promptId, 6_000, 250)) {
           return true;
         }
@@ -326,7 +336,7 @@ export function createPassGesture(bottle: ConsoleBottle, viewer: string, press: 
         }
         continue;
       }
-      await press('ArrowDown', 400);
+      await takeSlot('ArrowDown', 400);
       await bottle.until(() => pageSees('.con-confirm'), 1_500, 100);
       await press('Enter', 800);
       if (await bottle.until(() => server.seatTruth(viewer).promptId !== promptId, 6_000, 250)) {
