@@ -11,7 +11,8 @@
  * play in progress (the hand says so itself, `data-on-loan`: composed, on its way back, on its way to the table), to the start's seat, to
  * the draft's big row, it leaves its own slot hidden by design. Said ONCE per screen and kind.
  *
- * A SHADOW for now (`shadowBook.ts`). The rule is pure; `readHiddenCards` reads one surface, the supervisor asks once a second.
+ * A LAW of the screen since 2026-12-26 (`[invariant] card-hidden:…`), measured as a shadow first: 10 783 looks at rest of a whole E2E
+ * and not one word. The rule is pure; `readHiddenCards` reads one surface, the supervisor asks once a second.
  */
 import {HIDDEN_SOURCE_CLASS} from '@/client/console/cardFlight/hiddenSources';
 import {painted} from '@/client/console/supervisor/crumbWitness';
