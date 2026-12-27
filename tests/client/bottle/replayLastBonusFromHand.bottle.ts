@@ -60,46 +60,56 @@ describe('replay · the last bonus action of the opening is a card from the hand
     return states;
   }
 
-  it('the card lands and pays on its own stage; the start comes back after it', async () => {
-    const server = bottleServer();
-    const table = server.bootNewGame(1, {
-      preludeExtension: true, promoCardsOption: true, corporateEra: true,
-      customCorporationsList: [CardName.CREDICOR], customPreludes: [CardName.ALLIED_BANK, CardName.HEAD_START],
-    }, '-bonus-long-stay');
-    const seat = table.seats[0].id;
-    const live = await bootBottle(table, {layout: 'synthetic'});
-    await live.advance(3_000);
-    live.pageModules.consoleStartState.holdStartScene(); // (the launch's own press does it: from there the start stands to its end)
-    const opened = await server.answerAs(seat, {type: 'initialCards', responses: [
-      {type: 'card', cards: [CardName.CREDICOR]}, {type: 'card', cards: [CardName.ALLIED_BANK, CardName.HEAD_START]},
-      {type: 'card', cards: [CardName.MEDIA_GROUP, CardName.ENERGY_TAPPING]},
-    ]} as never);
-    expect(opened.status, opened.body.slice(0, 200)).to.equal(200);
-    for (let i = 0; i < 40 && start(live).bonusAct.stage !== 'standing'; i++) {
-      await live.advance(1_000);
-      if (start(live).bonusAct.stage === 'idle' && live.offered().some((o) => o.key === 'Enter')) {
-        await live.press('Enter');
+  /*
+   * …AND ON A PAGE OPENED IN THE MIDDLE OF THE OPENING (the pilot's game 600418: the seat had answered on another device). Nothing holds the start
+   * there past its questions: it never came back, and the gain «Head Start» owes at the window's end was held on the rail for six seconds
+   * with nowhere to be told.
+   */
+  for (const launchedHere of [true, false]) {
+    it(`the card lands and pays on its own stage; the start comes back after it — ${launchedHere ? 'the page that launched the game' : 'a page opened in the middle'}`, async () => {
+      const server = bottleServer();
+      const table = server.bootNewGame(1, {
+        preludeExtension: true, promoCardsOption: true, corporateEra: true,
+        customCorporationsList: [CardName.CREDICOR], customPreludes: [CardName.ALLIED_BANK, CardName.HEAD_START],
+      }, '-bonus-long-stay');
+      const seat = table.seats[0].id;
+      const live = await bootBottle(table, {layout: 'synthetic'});
+      await live.advance(3_000);
+      if (launchedHere) {
+        live.pageModules.consoleStartState.holdStartScene(); // (the launch's own press does it: from there the start stands to its end)
       }
-    }
-    expect(start(live).bonusAct.stage, `the premise: the bonus window stands — bar «${live.bar()}»`).to.equal('standing');
-    await live.advance(1_500);
-    await pressUntil(live, 'Enter', () => !has('.con-start'), 6, 1_500);
-    await live.advance(2_000);
+      const opened = await server.answerAs(seat, {type: 'initialCards', responses: [
+        {type: 'card', cards: [CardName.CREDICOR]}, {type: 'card', cards: [CardName.ALLIED_BANK, CardName.HEAD_START]},
+        {type: 'card', cards: [CardName.MEDIA_GROUP, CardName.ENERGY_TAPPING]},
+      ]} as never);
+      expect(opened.status, opened.body.slice(0, 200)).to.equal(200);
+      for (let i = 0; i < 40 && start(live).bonusAct.stage !== 'standing'; i++) {
+        await live.advance(1_000);
+        if (start(live).bonusAct.stage === 'idle' && live.offered().some((o) => o.key === 'Enter')) {
+          await live.press('Enter');
+        }
+      }
+      expect(start(live).bonusAct.stage, `the premise: the bonus window stands — bar «${live.bar()}»`).to.equal('standing');
+      await live.advance(1_500);
+      await pressUntil(live, 'Enter', () => !has('.con-start'), 6, 1_500);
+      await live.advance(2_000);
 
-    await playFromHand(live, seat);
-    expect(server.seatTruth(seat).phase, 'the premise: one action of the two is left').to.equal('preludes');
-    const energy = live.view()?.thisPlayer.energyProduction ?? 0;
-    const states = await playFromHand(live, seat);
-    expect(server.seatTruth(seat).phase, 'the premise: it was the opening\'s last answer').to.equal('action');
-    expect((live.view()?.thisPlayer.energyProduction ?? 0) - energy, 'the premise: a card that pays').to.equal(1);
+      await playFromHand(live, seat);
+      expect(server.seatTruth(seat).phase, 'the premise: one action of the two is left').to.equal('preludes');
+      const energy = live.view()?.thisPlayer.energyProduction ?? 0;
+      const states = await playFromHand(live, seat);
+      expect(server.seatTruth(seat).phase, 'the premise: it was the opening\'s last answer').to.equal('action');
+      expect((live.view()?.thisPlayer.energyProduction ?? 0) - energy, 'the premise: a card that pays').to.equal(1);
 
-    const said = states.join('\n  ');
-    // (…as the hand CLOSES it is the start's screen again: one hand-over, with no bare board between them.)
-    expect(states.filter((state) => state.includes('start') && !/^(?:closing|landed)/.test(state)), `no start under a landing card:\n  ${said}`).to.deep.equal([]);
-    expect(states.filter((state) => state.startsWith('showing-result') && state.includes('is gone')), `it pays on its own stage:\n  ${said}`).to.deep.equal([]);
-    expect(states.some((state) => state.startsWith('showing-result')), `the premise: it paid at all:\n  ${said}`).to.equal(true);
-    expect(states.some((state) => state === 'landed · start:browse'), `the start is back, by itself, once it has:\n  ${said}`).to.equal(true);
-    expect(live.frames(), 'and leaves for good: the opening is over').to.deep.equal([]);
-    expect(live.liveness().defects.map((d) => `${d.cls}×${d.count}`).filter((d) => !GEOMETRY.test(d)), 'nothing broke on the way').to.deep.equal([]);
-  });
+      const said = states.join('\n  ');
+      // (…as the hand CLOSES it is the start's screen again: one hand-over, with no bare board between them.)
+      expect(states.filter((state) => state.includes('start') && !/^(?:closing|landed)/.test(state)), `no start under a landing card:\n  ${said}`).to.deep.equal([]);
+      expect(states.filter((state) => state.startsWith('showing-result') && state.includes('is gone')), `it pays on its own stage:\n  ${said}`).to.deep.equal([]);
+      expect(states.some((state) => state.startsWith('showing-result')), `the premise: it paid at all:\n  ${said}`).to.equal(true);
+      expect(states.some((state) => state === 'landed · start:browse'), `the start is back, by itself, once it has:\n  ${said}`).to.equal(true);
+      expect(live.frames(), 'and leaves for good: the opening is over').to.deep.equal([]);
+      expect(live.pageModules.consoleResourceTransfer.heldRowsSaid(), 'and the rail keeps nothing back').to.equal('');
+      expect(live.liveness().defects.map((d) => `${d.cls}×${d.count}`).filter((d) => !GEOMETRY.test(d)), 'nothing broke on the way').to.deep.equal([]);
+    });
+  }
 });
