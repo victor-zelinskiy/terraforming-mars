@@ -267,7 +267,12 @@ function queuedEntries(): Array<{group: CardReactionGroup}> {
   return [...standaloneQueue, ...rivalQueue];
 }
 
-/** The last applied view — a rival's face is read off ITS seat's tableau, its caption off its seat's name. */
+/**
+ * THE VIEW THE FACES ARE READ OFF — the last one applied (every seed of an applied view brings it, a reaction in it or not) or
+ * delivered by a staged turn: the viewer's reactor off the viewer's tableau, a rival's off ITS seat's, its caption off its
+ * seat's name. ONE source, never a caller's: of a dozen hosts one handed its view over, and every other face rose with no
+ * model — a «0» on a card with four diseases (the census of the lost network, 2026-12-27).
+ */
 let lastView: PlayerViewModel | undefined;
 /** The seat this screen shows (every seed's view) — the scope's «does it reach me» is asked of it. */
 let viewerSeat: Color | undefined;
@@ -463,6 +468,7 @@ export function seedCardReactionHolds(
   // turn's delivery: its `after` is not on screen yet. A partial seed of an applied view — the poll's, the socket's — notes it.)
   if (opts?.buffered !== true) {
     noteSittingView(after);
+    lastView = after;
   }
   const viewer = after.thisPlayer?.color;
   viewerSeat = viewer;
@@ -784,7 +790,7 @@ type RiseOpts = {
  * first — the receiving stage, the start seat — then the DOM's: the composer's hero, a target miniature, the played
  * table), else at the stage. The effect row that fired is lit for the read beat either way.
  */
-function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, view: PlayerViewModel | undefined, emergence: ReactorEmergence | undefined,
+function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, emergence: ReactorEmergence | undefined,
   opts: RiseOpts): RunBody<Risen> {
   const key = `${group.record.seq}:${++faceSeq}`;
   const specs = [...group.rail, ...group.cards];
@@ -824,7 +830,7 @@ function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, view: P
       // face lifted that no rise declared — and, over a mounted layer, one card in two places). The place settles what it
       // lifted (a place that lifted nothing answers at once) and its declaration ends with that settle; only then the stage.
       yield* run.step(noteReactorSettling(key, place.settleTarget(group.card)));
-      return yield* rise(run, group, slot >= 0 ? slot : freeStageSlot(opts.slots), view, emergence, {...opts, place: null});
+      return yield* rise(run, group, slot >= 0 ? slot : freeStageSlot(opts.slots), emergence, {...opts, place: null});
     }
     if (opts.owe !== undefined) {
       oweSurfaceTokens(opts.owe, risen.face);
@@ -841,16 +847,16 @@ function* rise(run: ReactionRun, group: CardReactionGroup, slot: number, view: P
   const seat = opts.slots[slot % opts.slots.length];
   seatsClaimed.add(seat);
   try {
-    return yield* riseAtSeat(run, group, key, seat, view, opts, specs);
+    return yield* riseAtSeat(run, group, key, seat, opts, specs);
   } finally {
     seatsClaimed.delete(seat);
   }
 }
 
 /** The stage half of `rise`: the reactor seated in `seat` (claimed by the caller for the whole of it) and lifted. */
-function* riseAtSeat(run: ReactionRun, group: CardReactionGroup, key: string, seat: RectLike, view: PlayerViewModel | undefined, opts: RiseOpts,
+function* riseAtSeat(run: ReactionRun, group: CardReactionGroup, key: string, seat: RectLike, opts: RiseOpts,
   specs: ReadonlyArray<ResourceTransferSpec>): RunBody<Risen> {
-  const face: ReactorFace = {key, name: group.card, seq: group.record.seq, kind: group.record.kind, card: opts.model ?? liveModelOf(view, group.card), seat, caption: opts.caption, cause: opts.cause};
+  const face: ReactorFace = {key, name: group.card, seq: group.record.seq, kind: group.record.kind, card: opts.model ?? liveModelOf(lastView, group.card), seat, caption: opts.caption, cause: opts.cause};
   const seated = yield* run.step(seatReactor(face));
   if (seated === undefined) {
     dropWarmFacesOf([group.record.seq]);
@@ -969,8 +975,6 @@ export type ReactionAnswerOptions = {
   reserved?: string;
   /** The host's stage, when it can bring a reactor forward out of its own place (the play scene's receiving stage). */
   emergence?: ReactorEmergence;
-  /** The viewer's view at the flight (the faces' live models). */
-  view?: PlayerViewModel;
   /**
    * WHAT THIS LEG OWES (a walk that pays in legs — the Agenda's steps): the flight takes that much of the attached records
    * and leaves the rest for the next leg (`splitReactionShare`). Its rows are the ask's when `rows` is not given.
@@ -1151,7 +1155,7 @@ export function cardReactionAnswerFlight(opts: ReactionAnswerOptions = {}): Rail
       // recede); the answer's own stagger then orders the births.
       const out = yield* run.all(groups.map((group, i) => run.later(motionMs(80 * i) / paceNow(), 'a reactor rises in its turn', () => {
         const p = plan[i];
-        return rise(run, group, p.via === 'stage' ? p.slot : -1, opts.view, opts.emergence, {slots, readMs: t.holdMs + TRANSFER_POP_MS, place: p.via === 'place' ? places[i] : null});
+        return rise(run, group, p.via === 'stage' ? p.slot : -1, opts.emergence, {slots, readMs: t.holdMs + TRANSFER_POP_MS, place: p.via === 'place' ? places[i] : null});
       })));
       risen.push(...out);
       // (A group past the last slot rises nowhere by the plan — its name stands on the state; the rest promised a rise.)
@@ -1536,7 +1540,7 @@ function runStep(run: ReactionRun, entry: Standalone, slot: number, t: ReactionT
   const done = run.play(function*() {
     try {
       yield* waitPlaceArrival(run, entry.group.card);
-      const risen = yield* rise(run, entry.group, slot, undefined, undefined, {
+      const risen = yield* rise(run, entry.group, slot, undefined, {
         slots, readMs: t.holdMs + TRANSFER_POP_MS, cause: causePlateFor(entry.group), ...(entry.held.length > 0 ? {owe: debt} : {}),
       });
       // The read beat is measured from a PAINTED frame of the risen face (a stall before it never eats the read).
@@ -2280,7 +2284,7 @@ function* riseAndPayRival(run: ReactionRun, entry: Rival, t: ReactionTempo): Run
     if (stock.length > 0) {
       yield* run.step(openSeatIntake(entry.owner, stock));
     }
-    const risen = yield* rise(run, entry.group, 0, lastView, undefined, {
+    const risen = yield* rise(run, entry.group, 0, undefined, {
       slots: stageSlotsFor(1, REACTION_RIVAL_SCALE),
       model: seatModelOf(lastView, entry.owner, entry.group.card),
       caption: seatCaptionOf(lastView, entry.owner),
