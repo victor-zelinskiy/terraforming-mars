@@ -980,6 +980,15 @@ export function maMedalsOf(breakdown: {detailsMilestones: ReadonlyArray<MADetail
 
 // ── The builder ─────────────────────────────────────────────────────────────
 
+/**
+ * The rows the «Cards» tab shows under its player filter (−1, or past the last seat — everybody's). One answer for the tab and for the bar: «A Details»
+ * was offered for the table's rows over a player who has none, with no row under the cursor (the pilot's game 600321).
+ */
+export function overviewCardRows(cards: ConsoleOverviewVm['cards'], filter: number): ReadonlyArray<OvCardRow> {
+  const color = cards.byPlayer[filter]?.color;
+  return color === undefined ? cards.rows : cards.rows.filter((row) => row.owner === color);
+}
+
 export function buildConsoleOverviewVm(
   model: EndgameModel,
   egVm: ConsoleEndgameVm,
