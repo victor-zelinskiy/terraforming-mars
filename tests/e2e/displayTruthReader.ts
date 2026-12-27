@@ -55,8 +55,9 @@ type ViewRead = {
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
- *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). */
-type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true, by?: string};
+ *  own «THEN» — it starts at the PEAK of a raise whose steps a sheet may tell in words (a tile to place, a bonus ocean). `bill`: a row of the
+ *  PAYMENT, whatever window it stands in — it says what the bill takes, never what is bought. */
+type ChipRead = {pool: string, now?: number, step: number, end?: number, fall?: true, receipt?: true, bill?: true, by?: string};
 /** A promise the answer did not keep: the chips stood on the screen the press left from. */
 type BrokenPromise = {pool: string, said: string, brought: string, where: string, pressed?: string, end?: true, by?: string};
 type TruthWindow = {
@@ -145,7 +146,7 @@ export function plantViewWitness(): void {
     // (Of the page's own surfaces: the classes of its root and its body say the mode, the profile — nobody's figure.)
     const host = el.closest('[data-motion-surface]')?.getAttribute('data-motion-surface') ||
       Array.from(el.closest('body [class*="con-"]')?.classList ?? []).find((c) => c.startsWith('con-'));
-    const by = host === undefined ? {} : {by: host};
+    const by = {...(host === undefined ? {} : {by: host}), ...(el.closest('.con-payrow') === null ? {} : {bill: true as const})};
     return bare !== null ? {pool, step: Number(bare), ...(end === null ? {} : {end: Number(end)}), ...by} :
       {pool, now, step: then - now, end: then, ...(fall ? {fall: true as const} : {}), ...receipt, ...by};
   });
@@ -207,7 +208,7 @@ export function plantViewWitness(): void {
     const owed = new Set((before.waitingFor?.bonusActionPrompt?.gains ?? []).map((g) => `stock/${g.resource}`));
     // (A ROW OF THE PAYMENT that takes nothing — «heat 8 → 8» — says what the bill takes, never what the thing paid for brings: a trade paid in M€
     //  as a question of its own then gave six heat, told on the stage before it.)
-    const told = chips.filter((c) => c.step !== 0 || c.by === undefined || !c.by.startsWith('con-payrow'));
+    const told = chips.filter((c) => c.step !== 0 || c.bill !== true);
     for (const pool of Array.from(new Set(told.map((c) => c.pool)))) {
       if (owed.has(pool) || (botMoved && !pool.startsWith('global/'))) {
         continue;
