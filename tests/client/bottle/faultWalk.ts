@@ -30,9 +30,10 @@ const expected = (finding: string, fault: Way | undefined): boolean =>
  * and asleep, and the seat went on with the game on another device — it wakes `AWAY_MOVES` answers of the table later. `lid`: the machine
  * itself is put to sleep for hours, nothing happens at the table, and it wakes on the same question — and once more in the middle of the
  * scenes the answer began. `outage`: the network is gone for a while and comes back, in the same two places.
+ * `fidget`: a player who presses whatever comes to hand, quicker than any scene, until the question is answered by accident or they sit still.
  * Each is made as the question's surface has opened, and once more over the answer half laid out (after the pilot's second press).
  */
-export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away', 'lid', 'outage'] as const;
+export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away', 'lid', 'outage', 'fidget'] as const;
 export type Aside = typeof ASIDES[number];
 export type Way = WireFault | Aside;
 const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray<string>).includes(way ?? '');
@@ -41,7 +42,7 @@ const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray
  * and the A after it answers the question from where it stands, and the walk has walked nothing. With no name (the journal, the information:
  * open everywhere, on no bar) the bar has to CHANGE, or the way back is not pressed.
  */
-const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid' | 'outage'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
+const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid' | 'outage' | 'fidget'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
   fold: {out: 'Escape', pause: 1_600, back: 'Enter', offers: /Minimize/i},
   flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
   look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
@@ -55,6 +56,11 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid'
 const LID_MS = 3 * 3_600_000;
 /** The network is gone for so long: past the alert (eight seconds, `newsOutage.ts`) and the arbiter's whole ladder (fourteen). */
 const OUTAGE_MS = 16_000;
+/** What comes to hand (never the system's menu: its way out is another page), and how many of them. */
+const FIDGET_KEYS: ReadonlyArray<BottleKey> = [
+  'Enter', 'Enter', 'Escape', 'Escape', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'KeyX', 'KeyY', 'KeyC', 'KeyR', 'KeyQ', 'KeyE', 'Comma', 'Period',
+];
+const FIDGET_PRESSES = 45;
 /** …the answers a table gives while the page sleeps: a couple of generations, by the way the seats play here. */
 const AWAY_MOVES = 30;
 /** …and how long a page that woke may take to stand where the server does (the scenes it owes the player play first). */
@@ -114,6 +120,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     };
     /** The player goes aside from the question, if it still stands. */
     let gone = 0;
+    const fidgeted: Array<string> = [];
     const goAside = async (): Promise<void> => {
       if (!isAside(fault) || server.seatTruth(page.seat).promptId !== asked) {
         return;
@@ -147,6 +154,23 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         const shown = bottle.view()?.waitingFor?.promptId;
         if (server.seatTruth(page.seat).promptId === asked && shown !== asked) {
           findings.push(`outage/question-gone: the server asks #${asked}, the page the network came back to shows #${shown ?? '-'}`);
+        }
+        return;
+      }
+      if (fault === 'fidget') {
+        const rng = monkeyRng(`fidget:${page.seed}:${page.step}:${gone++}`);
+        for (let i = 0; i < FIDGET_PRESSES && server.seatTruth(page.seat).promptId === asked && bottle.navigationsAsked() === 0; i++) {
+          const key = FIDGET_KEYS[Math.floor(rng() * FIDGET_KEYS.length)];
+          await bottle.press(key);
+          const pause = 40 + rng() * rng() * 1_400;
+          fidgeted.push(`${key}+${Math.round(pause)}`);
+          await bottle.advance(pause);
+        }
+        // (They sit still: whatever a net has to say of what they left, it says now.)
+        await bottle.advance(12_000);
+        if (bottle.navigationsAsked() > 0) {
+          bottle = live = await bottle.reload();
+          await bottle.advance(6_000);
         }
         return;
       }
@@ -237,7 +261,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
           }
           await sleepAndWake();
         }
-        if (++presses === 2 && fault !== 'elsewhere' && fault !== 'restart' && fault !== 'away') {
+        if (++presses === 2 && fault !== 'elsewhere' && fault !== 'restart' && fault !== 'away' && fault !== 'fidget') {
           await goAside();
         }
         if (!waited && (fault === 'silent' || fault === 'lost' || fault === 'late') && bottle.wire.faulted.length > 0) {
@@ -257,7 +281,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     row.end = anotherPage && played.end === 'left' ? 'done' : played.end;
     row.taken = fault !== undefined && struck();
     row.presses = played.presses;
-    row.log = played.log.join(' ').slice(-1_500);
+    row.log = `${fidgeted.length === 0 ? '' : `fidgeted ${fidgeted.join(' ')} · `}${played.log.join(' ')}`.slice(-3_000);
     await bottle.advance(9_000);
     // (…or the answer was the game's last: it is over, and its finale was walked.)
     if (row.taken && row.end !== 'done' && row.end !== 'finished') {
