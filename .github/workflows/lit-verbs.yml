@@ -1,0 +1,69 @@
+name: Lit verbs
+
+# EVERY LIT BUTTON ANSWERS (docs/claude/console/freeze-zero/PLAN.md § 8, stage 6): the bottle walks every saved table screen by
+# screen and presses each command the bar offers, on each row the cursor stands on (tests/client/bottle/litVerbs.bottle.ts).
+# The page's own judge says whether anything on it answered; a button that was dead twice is the red of its table.
+#
+# A table is a minute of one runner. By hand from main, or by a push to a branch `fz/lit-*` (a pass over a batch before
+# it lands). It writes nothing and needs no secret.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'A regex over the fixtures'' names; empty = every table'
+        required: false
+        default: ''
+      presses:
+        description: 'Presses per table'
+        required: false
+        default: '140'
+  push:
+    branches: ['fz/lit-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lit-verbs-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  press:
+    name: Tables ${{ matrix.shard }}/16
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run make:static
+      - run: npm run make:cards
+      - name: Every lit button of every screen
+        shell: bash
+        env:
+          TM_LIT: '1'
+          TM_LIT_SHARD: ${{ matrix.shard }}/16
+          TM_LIT_IN_ONLY: ${{ inputs.only }}
+          TM_LIT_PRESSES: ${{ inputs.presses || '140' }}
+          NODE_ENV: development
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          set -o pipefail
+          if [ -n "$TM_LIT_IN_ONLY" ]; then export TM_LIT_ONLY="$TM_LIT_IN_ONLY"; fi
+          node scripts/client-tests.mts tests/client/bottle/litVerbs.bottle.ts 2>&1 | tee lit-verbs.log | grep -aE '^DEAD|^LIT|passing|failing'
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: lit-verbs-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: lit-verbs.log
+          if-no-files-found: warn
+          retention-days: 14

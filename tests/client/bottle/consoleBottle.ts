@@ -295,6 +295,11 @@ export type ConsoleBottle = {
    * read before a press — a guided walk presses what is offered far more often than what is not.
    */
   offered(): Array<{key: BottleKey, hot: boolean, label: string}>,
+  /**
+   * THE BOOK OF THE OFFERED VERBS (`inputEcho.takenByVerb`): for each one, how many of its presses a handler TOOK and nothing on the page answered. The
+   * page's own judge (a mutation of the document in the two frames after the button is let go) — `litVerbs.bottle.ts` asks it after every press.
+   */
+  unansweredVerbs(): Readonly<Record<string, number>>,
   /** How much of the kernel's state space this page walked (`__conCoverage()` — only when booted with `coverage=1`). */
   coverage(): FlowCoverageReport | undefined,
   /** Every instrument of this page against the server's last view (`bottleTruth.ts`). */
@@ -552,6 +557,7 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     },
     bar,
     offered,
+    unansweredVerbs: () => Object.fromEntries(Object.entries(page.echo().takenByVerb).map(([verb, book]) => [verb, book.unmoved])),
     truth: () => truth.book(),
     coverage: () => (window as unknown as {__conCoverage?: () => FlowCoverageReport}).__conCoverage?.(),
     servingOwner: () => (window as unknown as {__conServingOwner?: () => {looks: number, rows: Record<string, Record<string, number>>, disagreements: Array<Record<string, unknown>>}}).__conServingOwner?.(),
