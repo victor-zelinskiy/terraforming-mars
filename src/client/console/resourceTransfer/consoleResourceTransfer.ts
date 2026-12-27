@@ -1082,6 +1082,13 @@ registerAnimationHoldSupplier('resource-transfer-in-surface', isInSurfaceResourc
   expire: () => abortResourceTransfers(),
 });
 
+/** (A body of its own: the run's registers both ends of its tokens before its first wait, and a host asks for them right after the call.) */
+async function setOutWhenBack(run: ResourceTransferRun): Promise<void> {
+  trail(undefined, 'run:interface-aside', {specs: run.specs.length});
+  await interfaceBack(`${run.specs.length} token(s) to the interface`);
+  return runResourceTransfers(run, true); // (once: past the bound it sets out whatever stands)
+}
+
 /**
  * Run one transfer wave. Resolves when EVERY transfer has ARRIVED (its
  * `onArrive` fired) — the absorb/dissolve tail continues past the resolve
@@ -1089,14 +1096,13 @@ registerAnimationHoldSupplier('resource-transfer-in-surface', isInSurfaceResourc
  * a transfer whose geometry can't be measured releases immediately (the
  * reward is announced by its delta chip alone, marginally late, never lost).
  */
-export async function runResourceTransfers(run: ResourceTransferRun): Promise<void> {
+export async function runResourceTransfers(run: ResourceTransferRun, waited = false): Promise<void> {
+  // THE INTERFACE STEPPED ASIDE for a scene of the board: a run that goes HOME to it (the rail, a card's own cell) sets out when it is back.
+  if (!waited && run.destination === undefined && run.destinationOf === undefined && run.specs.length > 0 && interfaceAside()) {
+    return setOutWhenBack(run);
+  }
   const runId = ++runIdSeq;
   trail(runId, 'run:start', {arrival: run.arrival, specs: run.specs.length});
-  // THE INTERFACE STEPPED ASIDE for a scene of the board: a run that goes HOME to it (the rail, a card's own cell) sets out when it is back.
-  if (run.destination === undefined && run.destinationOf === undefined && run.specs.length > 0 && interfaceAside()) {
-    trail(runId, 'run:interface-aside');
-    await interfaceBack(`${run.specs.length} token(s) to the interface`);
-  }
   // The caller hears «every token has left its source» and «every token was absorbed» ONCE, whichever way the run ends.
   let left = false;
   const leftOnce = (): void => {

@@ -165,7 +165,7 @@
   "src/client/console/infoModeState.ts": 1,
   "src/client/console/inputAbsorb.ts": 7,
   "src/client/console/inputEcho.ts": 2,
-  "src/client/console/loadingScreenState.ts": 8,
+  "src/client/console/loadingScreenState.ts": 7,
   "src/client/console/longFrameWatch.ts": 2,
   "src/client/console/maPriceRail.ts": 2,
   "src/client/console/menu/consoleCreateModel.ts": 2,

@@ -380,7 +380,7 @@ describe('servingOwnerMeasure — an owed conclusion and a claim that is the onl
   it('the owner reads a debt every frame — the flights taken UNDER the debt\'s own nodes; nothing there acts', () => {
     const outcome = read('shell/outcomeController.ts');
     const look = outcome.slice(outcome.indexOf('function measureOwedConclusion(): void {'), outcome.indexOf('function measureStandingBeat(): void {'));
-    expect(look).to.contain('const flight = flightsInTheAir(Date.now(), [`conclusion:${owed.kind}`, `claim:${owed.kind}`, `surface:${owed.kind}`, OWED_CADENCE_FLIGHT]);');
+    expect(look).to.contain('const flight = flightsInTheAir(pageNow(), [`conclusion:${owed.kind}`, `claim:${owed.kind}`, `surface:${owed.kind}`, OWED_CADENCE_FLIGHT]);');
     // (The debt's own cadence is a kernel wait — a `sleep` — and reads as a flight by its owner's name: asked what
     // moves UNDER the debt, it is the debt. The first reading without it said `busy[kernel:task:conclusion owed]` of
     // every debt there is.)
@@ -395,7 +395,7 @@ describe('servingOwnerMeasure — an owed conclusion and a claim that is the onl
     const outcome = read('shell/outcomeController.ts');
     const measure = outcome.slice(outcome.indexOf('function measureConcludeDoor()'), outcome.indexOf('const OWED_CADENCE_FLIGHT = '));
     expect(measure).to.contain('const own = [`claim:${top.kind}`, `conclusion:${top.kind}`, OWED_CADENCE_FLIGHT];');
-    expect(measure).to.contain('const underOwn = flight !== \'\' && flightsInTheAir(Date.now(), own) === \'\';');
+    expect(measure).to.contain('const underOwn = flight !== \'\' && flightsInTheAir(pageNow(), own) === \'\';');
     expect(measure).to.contain('`ONLY-ITS-OWN[${flight}]${mine ? ` claim:${workspaceOutcomeState.stage}${workspaceOutcomeState.answerIn ? \'+answered\' : \'\'}` : \'\'} `');
     // …and the DOORS read the same: quiet is asked under the frame's own waits (widened on the tracks' readings —
     // the whole suite, the gate, the box: no healthy span of `ONLY-ITS-OWN`), and the claim's door only for a claim
