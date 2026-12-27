@@ -321,9 +321,12 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
  *
  * What a menu owes: nothing thrown, no surface that owns the pad and is not there (`padHandOver.ts`), and B LEADS HOME — from wherever the walk stopped
  * the main menu answers the d-pad again in a few presses of B.
+ *
+ * The walks are a list of their own (`monkeyMenus.json`, `menu-<plate>-<n>`): the pass's gate reads it too, so a walk that was lost with its shard is named.
  */
-const MENU_PLATES = ['create', 'create', 'games', 'campaigns', 'campaigns', 'profile', 'options', 'report', 'admin'] as const;
-const MENU_WALKS = MENU_PLATES.map((plate, n) => ({plate, name: `menu-${plate}-${n + 1}`})).filter(({name}) => ONLY === undefined || ONLY.test(name));
+const MENU_WALKS = (JSON.parse(fs.readFileSync(path.resolve(__dirname, 'monkeyMenus.json'), 'utf8')) as Array<string>)
+  .filter((name) => ONLY === undefined || ONLY.test(name))
+  .map((name) => ({name, plate: name.split('-')[1]}));
 /** Levels of a menu are few: a B for each, and as many again for the fields, pickers and curtains between them. */
 const PRESSES_HOME = 14;
 
@@ -376,7 +379,7 @@ test.describe('THE MONKEY OF THE MENUS — a seeded random walk from every plate
         }
         expect(home, `B leads home: ${PRESSES_HOME} presses of it from «${plate}», and the main menu does not answer (${new URL(page.url()).pathname})`).toBe(true);
       } finally {
-        causeHarvest.note({monkey: {seed, menu: plate, reload: RELOAD, presses: log.length, perturb: {netMs: 0, cpu: Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}}});
+        causeHarvest.note({monkey: {seed, fixture: name, reload: RELOAD, presses: log.length, perturb: {netMs: 0, cpu: Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}}});
         await fileWalk(`seed=${seed} menu=${plate}\n${log.join(' ')}`, tale);
       }
     });
