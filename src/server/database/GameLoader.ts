@@ -15,6 +15,7 @@ import {RealtimeHub} from '../server/realtime/RealtimeHub';
 import {LobbyIndex} from '../models/lobbyIndex';
 import {reportServerError} from '../diagnostics/serverDiagnostics';
 import {adoptLoadedBase, journalBaseOf, rebaseAnswerJournal, tableRebuildInProgress} from '../inputs/answerJournal';
+import {countTakenBack} from './takenBack';
 
 const metrics = {
   initialize: new prometheus.Gauge({
@@ -277,7 +278,7 @@ export class GameLoader implements IGameLoader {
     const game = Game.deserialize(serializedGame);
     adoptLoadedBase(game, base);
     await this.add(game);
-    game.undoCount++;
+    countTakenBack(game, current);
     this.notifyGameStateChanged(game);
     return game;
   }

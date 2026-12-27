@@ -12,13 +12,16 @@
  * everything it remembers is of that future. Restarted before the opening's answer was saved, the server asked for the opening cards
  * again, and the page, which had closed its opening for good, had nobody to show them: a dead screen until a reload by hand. Following
  * the table back module by module is not a thing any of them is built for.
+ *
+ * …AND THE SAME TABLE TAKEN BACK BY ITS HOST («Game rollback» of the options, `ApiAdminRollback`): an older save stands in the game's place under
+ * the pages of whoever sits at it, in the same run of the server. It is what a host does with a game that got stuck.
  */
 import {expect} from 'chai';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeRequire} from './bottleNode';
 import {autopilotGame} from './autopilot';
 
-type ServerGame = {serialize(): unknown, gameAge: number, id: string};
+type ServerGame = {serialize(): unknown, gameAge: number, undoCount: number, id: string};
 type Loader = {getGame(id: string): Promise<ServerGame | undefined>, add(game: ServerGame): Promise<void>};
 
 describe('replay · the server came back on its last save while the page stayed open', function() {
@@ -107,32 +110,39 @@ describe('replay · the server came back on its last save while the page stayed 
     });
   }
 
-  it('before the opening was saved: the opening cards are asked again, and there is a screen to choose them on', async () => {
-    bottleServer().keepSaves();
-    const table = bottleServer().bootNewGame(2, {}, '-restart-start');
-    const [viewer] = table.seats.map((seat) => seat.id);
-    let live: ConsoleBottle = await bootBottle(table);
-    await live.advance(8_000);
-    const game = await loader().getGame(table.gameId) as ServerGame;
-    const save = JSON.stringify(game.serialize());
-    expect(bottleServer().seatTruth(viewer).waitingFor, 'the premise: the opening is asked').to.equal('initialCards');
-    // The player walks the whole opening on this very page, and the game begins.
-    const begun = (): boolean => live.view()?.game.phase === 'action' && document.querySelector('.con-start') === null && live.frames().length === 0;
-    await autopilotGame(live, table.seats, 'restart:opening', {maxPresses: 200, done: begun});
-    await live.advance(8_000);
-    expect(begun(), `the premise: the opening is closed, the game has begun (${live.view()?.game.phase} · ${live.frames().join('>')})`).to.equal(true);
-
-    await loader().add(readBack(save));
-    (live.view() as unknown as {runId: string}).runId = 'r-before';
-    await live.advance(8_000);
-    if (live.navigationsAsked() > 0) {
-      live = await live.reload();
+  for (const how of ['the server restarted', 'the game rolled back by its host'] as const) {
+    it(`${how}, before the opening was saved: the opening cards are asked again, and there is a screen to choose them on`, async () => {
+      bottleServer().keepSaves();
+      const table = bottleServer().bootNewGame(2, {}, '-restart-start');
+      const [viewer] = table.seats.map((seat) => seat.id);
+      let live: ConsoleBottle = await bootBottle(table);
       await live.advance(8_000);
-    }
-    expect(live.view()?.waitingFor?.type, 'asked again').to.equal('initialCards');
-    expect(live.offered().map((verb) => verb.key), `a screen that takes the choice (bar «${live.bar().replace(/\s+/g, ' ')}»)`).to.include('Enter');
-    expect(document.querySelector('.con-start'), 'the opening stands').to.not.equal(null);
-    await live.advance(30_000);
-    expect(live.liveness().defects.map((defect) => defect.cls)).to.deep.equal([]);
-  });
+      const game = await loader().getGame(table.gameId) as ServerGame;
+      const save = JSON.stringify(game.serialize());
+      expect(bottleServer().seatTruth(viewer).waitingFor, 'the premise: the opening is asked').to.equal('initialCards');
+      // The player walks the whole opening on this very page, and the game begins.
+      const begun = (): boolean => live.view()?.game.phase === 'action' && document.querySelector('.con-start') === null && live.frames().length === 0;
+      await autopilotGame(live, table.seats, 'restart:opening', {maxPresses: 200, done: begun});
+      await live.advance(8_000);
+      expect(begun(), `the premise: the opening is closed, the game has begun (${live.view()?.game.phase} · ${live.frames().join('>')})`).to.equal(true);
+
+      const back = readBack(save);
+      if (how === 'the server restarted') {
+        (live.view() as unknown as {runId: string}).runId = 'r-before';
+      } else {
+        back.undoCount = game.undoCount + 1;
+      }
+      await loader().add(back);
+      await live.advance(8_000);
+      if (live.navigationsAsked() > 0) {
+        live = await live.reload();
+        await live.advance(8_000);
+      }
+      expect(live.view()?.waitingFor?.type, 'asked again').to.equal('initialCards');
+      expect(live.offered().map((verb) => verb.key), `a screen that takes the choice (bar «${live.bar().replace(/\s+/g, ' ')}»)`).to.include('Enter');
+      expect(document.querySelector('.con-start'), 'the opening stands').to.not.equal(null);
+      await live.advance(30_000);
+      expect(live.liveness().defects.map((defect) => defect.cls)).to.deep.equal([]);
+    });
+  }
 });
