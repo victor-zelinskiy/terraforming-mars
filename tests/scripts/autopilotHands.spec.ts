@@ -105,6 +105,10 @@ describe('autopilotHands — the rules of a layout both pilots share', () => {
       expect(steppedLayoutPress(greyMax, 0, ['Pay']), 'RT grey: RB').to.eq('KeyE');
       const spent = [cmd('KeyQ', '−1'), cmd('KeyE', '+1', false), cmd('Period', 'MAX', false), cmd('KeyX', 'Pay', false)];
       expect(steppedLayoutPress(spent, 0, ['Pay']), 'nothing lit before the commit').to.eq(undefined);
+      // A bar too narrow for the run drops a hint, never the key (game 313020, #530): «LB −1 · L3 Source · X Pay», the bill covered — X pays it.
+      expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyC', 'Source'), cmd('KeyX', 'Pay')], 0, ['Pay']), 'the +1 dropped').to.eq('KeyX');
+      expect(steppedLayoutPress([cmd('KeyE', '+1'), cmd('KeyX', 'Pay')], 0, ['Pay']), 'the −1 dropped').to.eq('KeyX');
+      expect(steppedLayoutPress([cmd('KeyC', 'Source'), cmd('KeyX', 'Pay')], 0, ['Pay']), 'no step on the bar: another rule\'s screen').to.eq(undefined);
     });
     it('the bottle\'s English bar, the surfaces\' own commit words, and the spread\'s one command of two glyphs read the same', () => {
       expect(steppedLayoutPress([cmd('KeyQ', '−1'), cmd('KeyE', '+1'), cmd('Period', 'MAX'), cmd('KeyX', 'Pay')], 0, ['Pay', ...LAYOUT_COMMIT_KEYS])).to.eq('KeyX');
