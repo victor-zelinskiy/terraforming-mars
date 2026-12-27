@@ -203,13 +203,15 @@ describe('A TASK BEAT WHOSE HOME LEAVES WITHOUT THE ANSWER — the way back, end
   }
 
   // ── THE NET — a remover that is no navigation (planted: `__conScreenControl.dropStack`) ──────────────────────────────
-  for (const {kind, arrival} of ROADS.filter((road) => road.kind !== 'colony')) {
+  // (The colony question with them: its own level door stood it up by itself once, under a plate that was still up — a question behind its plate is
+  //  not stranded, and the plate is the way back, as for every kind: `colonyController.colonyPromptStranded`.)
+  for (const {kind, arrival} of ROADS) {
     it(`REMOVED · ${kind} · ${arrival}: the plate is back at once, the line names the ending, A opens the home and lends it anew — once, no loop`, async () => {
       const live = await bootTable();
       await standWhereItIsAnswered(kind, arrival, live);
       pageWindow().__conScreenControl?.dropStack();
       await holdsTheWayBack(live, kind, 'plate', 1);
-      expect(returnsSaid(live)[0], 'the ending is named, and the question by its kind').to.contain('goBoardHome').and.match(/the loan of «(handSelect|projectCard)»/);
+      expect(returnsSaid(live)[0], 'the ending is named, and the question by its kind').to.contain('goBoardHome').and.match(/the loan of «(handSelect|projectCard|colony)»/);
       await aLeadsToTheAnswer(live, kind);
       expect(gate(live).loanKey, 'lent anew to the home that stands').to.equal(gate(live).acknowledgedKey);
       await live.advance(JUDGED_MS);
@@ -217,16 +219,6 @@ describe('A TASK BEAT WHOSE HOME LEAVES WITHOUT THE ANSWER — the way back, end
       expect(loanReturnsFiled(live)[0], 'one removal, one return — no loop').to.match(/ ×1: /);
     });
   }
-  it('REMOVED · colony · look: its own level door stands the question up again — the removal is named once, no loop', async () => {
-    const live = await bootTable();
-    await standWhereItIsAnswered('colony', 'look', live);
-    pageWindow().__conScreenControl?.dropStack();
-    await holdsTheWayBack(live, 'colony', 'surface', 1);
-    expect(returnsSaid(live)[0]).to.contain('goBoardHome').and.contain('the loan of «colony»');
-    expect(loanReturnsFiled(live)[0], 'one removal, one return').to.match(/ ×1: /);
-    expect(gate(live).held, 'served in place again').to.equal(false);
-  });
-
   // ── CONTROLS — served before the cure and after it, and none of them returns a loan ─────────────────────────────────
   for (const {kind, arrival} of ROADS) {
     it(`CONTROL · B · ${kind} · ${arrival}: parked whole, the restore card, A brings the SAME frame back`, async () => {
