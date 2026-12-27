@@ -140,29 +140,31 @@ describe('A PAGE THAT HAS LEFT ENDS ITS WALK — a stuck curtain does not (#257)
      * THE TWO ROADS, each the product's own:
      *  · THE CURTAIN: `navigateWithCurtain`, the verb of the final screen's ways out and of the menus. No such press
      *    exists in the middle of a game, so a test says the verb (the gate would find a press that does);
-     *  · A PLAIN RELOAD: the server was restarted. It refuses the page's next answer (`INVALID_RUN_ID`), and after the
-     *    player's A on the alert the transport reloads the page by itself (`gameTransport.ts`). Here the page only
-     *    holds another run's id, from the walk's first press on: it must be there before the walk's answer (its fourth
-     *    press; after that this walk only looks around). The refusal, the alert and the reload are the product's.
+     *  · A PLAIN RELOAD: the server was restarted, and THE PLAYER'S ANSWER OUTRUNS THE PAGE'S OWN LOOK. A look tells the
+     *    page of another run, and it goes on from there by itself (`replayServerRestarted`); until one is answered, the
+     *    server refuses the next answer (`INVALID_RUN_ID`), and after the player's A on the alert the transport reloads
+     *    the page (`gameTransport.ts`). Here the page holds another run's id and its looks go unanswered from the walk's
+     *    first press on (the answer is its fourth). The refusal, the alert and the reload are the product's.
      */
-    type Road = {name: string, happens: (live: ConsoleBottle) => void, from: number, everyPress: boolean, said: RegExp};
+    type Road = {name: string, happens: (live: ConsoleBottle) => void, from: number, said: RegExp};
     const ROADS: ReadonlyArray<Road> = [
-      {name: 'through the curtain', from: 5, everyPress: false, said: /the page asked to navigate/,
+      {name: 'through the curtain', from: 5, said: /the page asked to navigate/,
         happens: (live) => live.pageModules.loadingScreenState.navigateWithCurtain('/')},
-      {name: 'by a plain reload (the server was restarted)', from: 1, everyPress: true, said: /reload — INVALID_RUN_ID/,
+      {name: 'by a plain reload (the server was restarted)', from: 1, said: /reload — INVALID_RUN_ID/,
         happens: (live) => {
+          live.wire.hold((_, url) => /waitingfor/i.test(url));
           const view = live.view() as {runId: string} | undefined;
           if (view !== undefined) {
             view.runId = 'another-run';
           }
         }},
     ];
-    /** `live`, with `happens` right before the press `from` (and, if asked, before every press after it). */
-    function fromPress(live: ConsoleBottle, road: Pick<Road, 'happens' | 'from' | 'everyPress'>): ConsoleBottle {
+    /** `live`, with `happens` right before the press `from`. */
+    function fromPress(live: ConsoleBottle, road: Pick<Road, 'happens' | 'from'>): ConsoleBottle {
       let presses = 0;
       return {...live, press: async (key) => {
         presses++;
-        if (presses === road.from || (road.everyPress && presses > road.from)) {
+        if (presses === road.from) {
           road.happens(live);
         }
         return live.press(key);
@@ -211,7 +213,7 @@ describe('A PAGE THAT HAS LEFT ENDS ITS WALK — a stuck curtain does not (#257)
 
     it('THE SERVER IS OVER AND THE PAGE STILL PLAYS: not the final screen, so a finding', async () => {
       const {live, seats} = await boot(MID, MID_SEED);
-      const walked = await monkeyWalk(fromPress(live, {from: 5, everyPress: false, happens: () => {
+      const walked = await monkeyWalk(fromPress(live, {from: 5, happens: () => {
         bottleServer().gameIsOver(live.seatId);
         window.location.reload();
       }}), seats.length, MID_SEED, 60);
