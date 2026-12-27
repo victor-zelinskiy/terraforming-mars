@@ -11,24 +11,29 @@
  *
  * OPT-IN: `TM_LIT=1 npm run test:client:one -- tests/client/bottle/litVerbs.bottle.ts`
  *   (on CI: the workflow «Lit verbs», every table on sixteen machines)
- *   TM_LIT_ONLY (a regex over fixture names) · TM_LIT_SHARD (`k/n`) · TM_LIT_PRESSES (140) · TM_LIT_OUT (a file the findings are appended to).
+ *   TM_LIT_ONLY (a regex over fixture names) · TM_LIT_SHARD (`k/n`) · TM_LIT_PRESSES (160) · TM_LIT_OUT (a file the findings are appended to).
  */
 import {expect} from 'chai';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {BottleKey} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
+import {ColonyName} from '@/common/colonies/ColonyName';
+import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 
 const env = nodeProcess().env;
 const ENABLED = env.TM_LIT === '1';
 const ONLY = env.TM_LIT_ONLY === undefined ? undefined : new RegExp(env.TM_LIT_ONLY);
 const [SHARD, SHARDS] = (env.TM_LIT_SHARD ?? '1/1').split('/').map(Number);
-const PRESSES = Number(env.TM_LIT_PRESSES ?? 140);
+const PRESSES = Number(env.TM_LIT_PRESSES ?? 160);
 const OUT = env.TM_LIT_OUT;
 
 /** The verbs that move the game or leave the screen come last, by the pass's own order (never as a verb «to try»). */
 const LAST: ReadonlyArray<BottleKey> = ['Enter', 'Escape'];
 /** The ways out of a board where every row and verb was tried: the two wheels, the journal, the information mode, the sections. */
 const DOORS: ReadonlyArray<BottleKey> = ['Comma', 'Period', 'KeyR', 'KeyE', 'KeyY', 'KeyQ'];
+/** …and the rounds of a walk: first whatever stands when the table opens, then each door by itself (a wheel twice — it has several rooms). */
+const ROUNDS: ReadonlyArray<BottleKey | undefined> = [undefined, 'KeyR', 'KeyY', 'Comma', 'Period', 'KeyX', 'KeyE', 'KeyQ', 'Period', 'Comma'];
+const RETIRED: ReadonlyArray<ColonyName> = [ColonyName.LUNA, ColonyName.CERES, ColonyName.TRITON, ColonyName.IO, ColonyName.GANYMEDE, ColonyName.EUROPA];
 const WALK: ReadonlyArray<BottleKey> = ['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowLeft'];
 
 describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a table leads to', function() {
@@ -51,7 +56,14 @@ describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a tabl
   const names = bottleServer().fixtureNames().filter((name) => ONLY === undefined || ONLY.test(name)).sort().filter((_, i) => i % SHARDS === SHARD - 1);
   for (const fixture of names) {
     it(fixture, async () => {
-      const live = await bootBottle(await bottleServer().bootFixture(fixture), {layout: 'synthetic'});
+      const live = await bootBottle(await bottleServer().bootFixture(fixture, (game) => {
+        // (What an opening of a colonies game leaves in its journal: the tile it took away. The pass's own measure too — it must name #534 on the code
+        //  from before its cure.)
+        const gone = game.colonies.length === 0 ? undefined : RETIRED.find((name) => !game.colonies.some((colony) => colony.name === name));
+        if (gone !== undefined) {
+          game.gameLog.push({message: 'You discarded ${0}', data: [{type: LogMessageDataType.COLONY, value: gone}], timestamp: Date.now()} as never);
+        }
+      }), {layout: 'synthetic'});
       for (let i = 0; i < 20 && (i < 3 || (live.ready().absorbers ?? []).length > 0); i++) {
         await live.advance(1_000); // (the curtain of the page's own opening keeps the pad, by name)
       }
@@ -62,12 +74,23 @@ describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a tabl
       const dead: Array<string> = [];
       let tries = 0;
       let doors = 0;
-      const press = async (key: BottleKey, ms = 900): Promise<void> => {
+      const press = async (key: BottleKey, ms = 450): Promise<void> => {
         trail.push(key);
         await live.press(key);
         await live.advance(ms);
       };
+      // EVERY DOOR OF THE BOARD GETS ITS SHARE: a walk that goes where the first door leads never came to the journal at all.
+      const share = Math.ceil(PRESSES / ROUNDS.length);
       for (let n = 0; n < PRESSES && live.navigationsAsked() === 0; n++) {
+        if (n % share === 0) {
+          for (let i = 0; i < 5 && live.offered().some((verb) => verb.key === 'Escape'); i++) {
+            await press('Escape', 500);
+          }
+          const door = ROUNDS[n / share];
+          if (door !== undefined && live.frames().length === 0) {
+            await press(door, 900);
+          }
+        }
         const screen = `${live.frames().join('>')}|${live.screen()}|${live.bar()}`;
         if (!steps.has(screen)) {
           seen.push(`${live.frames().join('>') || 'board'} «${words(live.bar(), 60)}»`);
@@ -83,7 +106,7 @@ describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a tabl
           if (total(live) > before) {
             // (Once more, after a breath: a press into a screen that was still settling is not the promise broken.)
             const again = total(live);
-            await live.advance(1_500);
+            await live.advance(1_200);
             if (live.offered().some((verb) => verb.key === next.key && verb.label === next.label)) {
               await press(next.key);
               if (total(live) > again) {
@@ -102,18 +125,18 @@ describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a tabl
         const k = steps.get(screen) ?? 0;
         steps.set(screen, k + 1);
         const a = live.offered().find((verb) => verb.key === 'Enter');
-        const deeper = a !== undefined && !tried.has(`${at}|Enter`) && (n > PRESSES * 0.7 || !/pass|end turn/i.test(a.label));
+        const deeper = a !== undefined && !tried.has(`${at}|Enter`) && (n > PRESSES * 0.8 || !/pass|end turn/i.test(a.label));
         if (deeper && k > 0) {
           tried.add(`${at}|Enter`);
-          await press('Enter', 1_800);
-        } else if (k < 8) {
-          await press(WALK[k % WALK.length], 350);
+          await press('Enter', 1_200);
+        } else if (k < 4) {
+          await press(WALK[k % WALK.length], 130);
         } else if (live.offered().some((verb) => verb.key === 'Escape')) {
           steps.set(screen, 0); // (…and the next visit walks on from another row)
-          await press('Escape', 1_200);
+          await press('Escape', 700);
         } else {
           steps.set(screen, 0);
-          await press(DOORS[doors++ % DOORS.length], 1_500);
+          await press(DOORS[doors++ % DOORS.length], 900);
         }
       }
       console.log(`LIT ${fixture} · ${tries} verbs tried on ${seen.length} screens in ${trail.length} presses${env.TM_LIT_SEEN === '1' ? ` · ${seen.join(' ¦ ')} · ${trail.join(' ')}` : ''}`);
