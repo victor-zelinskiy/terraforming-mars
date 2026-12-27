@@ -164,17 +164,18 @@ export function screenHandoffOwed(opts?: ScreenHandoffOptions): boolean {
  * THE CARDS THE PLAYER IS READING are theirs as well (the gallery of the questions, 2026-12-25): the game's last move drew two cards, the player
  * read them for longer than the ceiling, and the final scoring stood up under them — a transition nobody pressed for took the screen out of
  * the player's hands. A batch ON THE SCENE with a card to take ends on the player's press; one the scene never showed is the console's own.
+ * …WHATEVER WAITS BESIDE THEM (the visual tour, 2026-12-27: the finale over a card being read after all, for something small beside it): the
+ * screen is theirs until they take the cards, and a story of the console's that is stuck runs out its bound from there.
  */
 export function screenHandoffHeldByPlayer(opts?: ScreenHandoffOptions): string | undefined {
   const reasons = screenHandoffReasons(opts);
   const standing = currentRevealEvent();
   const readsCards = standing !== undefined && revealWaitsForPlayer(standing);
-  const theirs = reasons.length > 0 && reasons.every((reason) =>
-    (reason === 'reveal' && readsCards) || (reason === 'remote-landing' && remoteLandingHeldByPlayerAlone()));
-  if (!theirs) {
-    return undefined;
+  if (readsCards && reasons.includes('reveal')) {
+    return 'the player takes the cards they drew';
   }
-  return reasons.includes('reveal') ? 'the player takes the cards they drew' : 'another seat\'s tile waits for the board behind the player\'s own screen';
+  return reasons.length > 0 && reasons.every((reason) => reason === 'remote-landing' && remoteLandingHeldByPlayerAlone()) ?
+    'another seat\'s tile waits for the board behind the player\'s own screen' : undefined;
 }
 
 /**
