@@ -38,7 +38,7 @@ import {actionPreviewMap, branchOutcomeClaimPlan} from '@/client/console/actionP
 import {resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import {resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
-import {popWorkspaceFrame, pushWorkspaceFrame, workspaceFrameKnown, workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
+import {endOwnStep, OwnStep, pushOwnStep, workspaceFrameKnown} from '@/client/console/consoleWorkspaceStack';
 import {suspendHydroInstance} from '@/client/console/hydroFlow/hydroInstanceSuspension';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
@@ -93,6 +93,8 @@ export const deltaRewardPickState = reactive({
 
 const resolveCb = owedAnswer<[draft: DeltaRewardDraft]>('delta-reward-entry');
 let cancelCb: (() => void) | undefined;
+/** The pick's frame on the stack — its own, by identity. */
+let ownStep: OwnStep | undefined;
 /** The outer hydro role's suspended module state, when this pick NESTED over
  *  a standing hydro frame — restored by the reset funnel (every exit). */
 let restoreOuter: (() => void) | undefined;
@@ -128,7 +130,7 @@ export function enterDeltaRewardPick(
   resolveCb.arm(onResolve);
   cancelCb = onCancel;
   run.begin();
-  pushWorkspaceFrame({
+  ownStep = pushOwnStep({
     kind: 'hydro',
     subject: '',
     // The tail the crumb advances to — the root and the carried card come
@@ -142,12 +144,10 @@ export function enterDeltaRewardPick(
   });
 }
 
-/** Pop the pick's own frame — and ONLY when it is the frame on top (the
- *  repeat-pick guard: a cleared stack must not lose somebody else's frame). */
+/** Take the pick's own frame, wherever it stands and whatever stands on it (`endOwnStep`). */
 function popRewardPickFrame(): void {
-  if (workspaceStackTop()?.kind === 'hydro') {
-    popWorkspaceFrame();
-  }
+  endOwnStep(ownStep, 'the reward pick');
+  ownStep = undefined;
 }
 
 /** Deliver the composed draft to the waiting composer. */

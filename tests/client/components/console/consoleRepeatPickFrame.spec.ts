@@ -160,17 +160,22 @@ describe('the repeat-action pick is a nested workspace FRAME', () => {
       expect(workspaceStackTop()?.kind).to.eq('hydro');
     });
 
-    it('a HARD reset never takes a frame belonging to somebody else', () => {
+    it('a HARD reset takes the pick and the step on it, never a frame belonging to somebody else', () => {
       seatCardEntryStack();
+      const under = workspaceStackState.frames.length;
       openPick();
-      // Something else pushed over the pick (the stack moved on without it).
-      pushWorkspaceFrame({
-        kind: 'hand', subject: '', stage: '', phase: 'browse',
-        serves: [], anchor: {type: 'always'},
-      });
-
+      const hand = {kind: 'hand', subject: '', stage: '', phase: 'browse', serves: [], anchor: {type: 'always'}} as const;
+      // The repeated action asked for a card: the hand is a step OF the pick, and an inner frame never outlives its host. (This row used to keep the
+      // hand and with it the pick's empty frame, which owned every press — the pilot's game 600426.)
+      pushWorkspaceFrame(hand);
       resetConsoleRepeatPick();
+      expect(workspaceStackState.frames).to.have.length(under);
 
+      // The stack moved on WITHOUT the pick, and a frame of somebody else's stands in its place.
+      openPick();
+      workspaceStackState.frames.splice(under);
+      pushWorkspaceFrame(hand);
+      resetConsoleRepeatPick();
       expect(workspaceStackTop()?.kind, 'the foreign top frame survives').to.eq('hand');
     });
 

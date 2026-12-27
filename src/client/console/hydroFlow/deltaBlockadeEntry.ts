@@ -32,7 +32,7 @@ import type {DeltaBlockadeResponse} from '@/common/inputs/InputResponse';
 import {resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import {resetHydroFlow} from '@/client/console/hydroFlow/consoleHydroFlow';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
-import {popWorkspaceFrame, pushWorkspaceFrame, workspaceFrameKnown, workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
+import {endOwnStep, OwnStep, pushOwnStep, workspaceFrameKnown} from '@/client/console/consoleWorkspaceStack';
 import {suspendHydroInstance} from '@/client/console/hydroFlow/hydroInstanceSuspension';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {owedAnswer} from '@/client/console/session/owedAnswer';
@@ -83,6 +83,8 @@ export const deltaBlockadePickState = reactive({
 
 const resolveCb = owedAnswer<[draft: DeltaBlockadeDraft]>('delta-blockade-entry');
 let cancelCb: (() => void) | undefined;
+/** The pick's frame on the stack — its own, by identity. */
+let ownStep: OwnStep | undefined;
 /** The outer hydro role's suspended module state, when this pick NESTED over
  *  a standing hydro frame — restored by the reset funnel (every exit). */
 let restoreOuter: (() => void) | undefined;
@@ -114,7 +116,7 @@ export function enterDeltaBlockadePick(
   resolveCb.arm(onResolve);
   cancelCb = onCancel;
   deltaBlockadePickRun.begin();
-  pushWorkspaceFrame({
+  ownStep = pushOwnStep({
     kind: 'hydro',
     subject: '',
     // The tail the crumb advances to — the root and the carried card come
@@ -128,11 +130,10 @@ export function enterDeltaBlockadePick(
   });
 }
 
-/** Pop the pick's own frame — and ONLY when it is the frame on top. */
+/** Take the pick's own frame, wherever it stands and whatever stands on it (`endOwnStep`). */
 function popBlockadePickFrame(): void {
-  if (workspaceStackTop()?.kind === 'hydro') {
-    popWorkspaceFrame();
-  }
+  endOwnStep(ownStep, 'the blockade pick');
+  ownStep = undefined;
 }
 
 /** Deliver the chosen target to the waiting composer. */
@@ -229,12 +230,15 @@ export function isBlockadeExecutionActive(): boolean {
   return blockadeExecutionState.active;
 }
 
+/** The execution view's frame on the stack — its own, by identity. */
+let executionStep: OwnStep | undefined;
+
 /** Open the Hydronetwork workspace as the deploy's execution surface. */
 export function beginBlockadeExecution(target: Color, source: CardName): void {
   blockadeExecutionState.target = target;
   blockadeExecutionState.source = source;
   blockadeExecutionRun.begin();
-  pushWorkspaceFrame({
+  executionStep = pushOwnStep({
     kind: 'hydro',
     subject: '',
     stage: 'Deployment',
@@ -251,9 +255,8 @@ export function endBlockadeExecution(): void {
   if (!blockadeExecutionState.active) {
     return;
   }
-  if (workspaceStackTop()?.kind === 'hydro') {
-    popWorkspaceFrame();
-  }
+  endOwnStep(executionStep, 'the blockade execution');
+  executionStep = undefined;
   blockadeExecutionRun.end();
   blockadeExecutionState.target = undefined;
   blockadeExecutionState.source = undefined;
@@ -261,6 +264,8 @@ export function endBlockadeExecution(): void {
 
 /** Hard reset (game switch / shell unmount) — fires no navigation. */
 export function resetBlockadeExecution(): void {
+  endOwnStep(executionStep, 'the blockade execution');
+  executionStep = undefined;
   pendingExecution = undefined;
   blockadeExecutionRun.end();
   blockadeExecutionState.target = undefined;
