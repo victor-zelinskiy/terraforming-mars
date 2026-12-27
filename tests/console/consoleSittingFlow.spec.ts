@@ -269,6 +269,7 @@ describe('consoleSittingFlow — the political phase as ONE flow (v2)', () => {
       expect(placement.rewardStep).eq('placement');
       expect(placement.tail).is.undefined;
       expect(sittingPrimaryKey(placement, 2)).eq('Onto the board');
+      expect(sittingPrimaryKey(placement, 2, true), 'pressed: the door is open, and the board takes the tile when it can (#527)').is.undefined;
       expect(sittingRewardSettled(placement)).is.false;
       expect(sittingStageKey('reward', placement.rewardStep)).eq('Placement');
     });
