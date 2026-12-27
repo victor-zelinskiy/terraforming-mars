@@ -1075,7 +1075,7 @@ const sittingPrimary = computed((): string | undefined => {
   if (p === undefined || sittingStepOpen.value || frozenView.value !== undefined) {
     return undefined;
   }
-  const key = sittingPrimaryKey(p, parliamentFlow.sittingPage);
+  const key = sittingPrimaryKey(p, parliamentFlow.sittingPage, consoleParliamentUi.boardDoorOpen);
   // The door to the board opens only once the wave that arrived with the tile has landed (the surfaces go in turn).
   if (key === 'Onto the board' && (rewardPending.value || walking.value)) {
     return undefined;

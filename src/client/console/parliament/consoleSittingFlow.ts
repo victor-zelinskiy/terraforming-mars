@@ -521,17 +521,18 @@ export function sittingWorkspacePhase(stage: SittingStage, submitting: boolean):
  * (a page the director turns — the verdict among them —, a hosted step that
  * owns the bar, a wait pose; A during a beat is «дожать», the motion's own).
  *  · the REWARD's placement step offers the ONE door to the board («К полю» —
- *    the tile is placed only by that press, never by the prompt's arrival);
+ *    the tile is placed only by that press, never by the prompt's arrival) — until it is pressed (`doorOpened`): the board may owe a story of its own
+ *    before it takes the tile, and a door offered again meanwhile was pressed four times with nothing moving (#527);
  *  · the RESULTS answer the confirmation («Закрыть заседание»).
  */
-export function sittingPrimaryKey(position: SittingPosition, page: number): string | undefined {
+export function sittingPrimaryKey(position: SittingPosition, page: number, doorOpened = false): string | undefined {
   const stage = sittingStageAt(position, page);
   switch (stage) {
   case 'reward':
     // The resolution's own tile waits behind the door for the player's press; the engine's TAIL (the 0 °C
     // ocean of the winner's step) waits behind it for the WALK — nothing to press.
     if (position.rewardStep === 'placement' && position.tail !== true) {
-      return 'Onto the board';
+      return doorOpened ? undefined : 'Onto the board';
     }
     // THE EARLY CLOSE (the soft gates): the chain waits on another seat and nothing is asked of this one — A closes.
     return position.earlyClose === true ? 'Close the sitting' : undefined;
