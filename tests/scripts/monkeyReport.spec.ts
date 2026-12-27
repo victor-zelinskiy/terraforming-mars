@@ -29,7 +29,7 @@ type Lib = {
   aggregateCauseFiles: (files: Array<File>) => Report,
   compareReports: (now: Report, before: Report | undefined) => Diff,
   gateVerdict: (report: Report, diff?: Diff, opts?: {zero?: boolean, expect?: number}) => {pass: boolean, reasons: Array<string>},
-  tablesAsked: (dir: string, only?: string) => Array<string>,
+  tablesAsked: (dir: string, only?: string, menus?: Array<string>) => Array<string>,
   tablesNotWalked: (files: Array<File>, tables: Array<string>, repeat?: number) => Array<string>,
   beatLawBroken: (report: Pick<Report, 'owner'>) => Array<[string, number, number, Array<string>]>,
   BEAT_LAW_QUIET_MS: number,
@@ -645,6 +645,11 @@ describe('the monkey\'s report — a run summed by cause class', () => {
         expect(tablesAsked(dir, ''), 'a workflow\'s empty input is no cut').to.deep.eq(every);
         expect(tablesAsked(dir, `^${every[7]}$`)).to.deep.eq([every[7]]);
         expect(tablesAsked(dir, '^no such table$')).to.deep.eq([]);
+        // The walks over the menus stand on no table; the browser's pass owes them by name too.
+        const menus = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests', 'e2e', 'monkeyMenus.json'), 'utf8')) as Array<string>;
+        expect(tablesAsked(dir, '^menu-', menus)).to.deep.eq([...menus].sort());
+        expect(tablesAsked(dir, '', menus)).to.include.members([...menus, every[0]]);
+        expect(every.filter((name) => menus.includes(name)), 'no table wears a menu\'s name').to.deep.eq([]);
       });
 
       it('the script says it: `--tables` judges the pass, names what is missing, and keeps it in the report', function() {
@@ -681,6 +686,7 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       it('both passes ask for it: the Monkey\'s workflow and the freeze gate pass the fixtures\' folder and their own cut', () => {
         const monkey = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'monkey.yml'), 'utf8');
         const gateStep = /node scripts\/monkey-report\.mjs monkey-results.*/.exec(monkey)?.[0] ?? '';
+        expect(gateStep).to.contain('--menus tests/e2e/monkeyMenus.json');
         expect(gateStep).to.contain('--tables tests/e2e/fixtures').and.to.contain('--only "$ONLY"').and.to.contain('--repeat "$REPEAT"');
         const freeze = fs.readFileSync(path.join(ROOT, 'scripts', 'freeze-gate.mjs'), 'utf8');
         expect(freeze).to.contain('\'--tables\', FIXTURES').and.to.contain('[\'--only\', only]');

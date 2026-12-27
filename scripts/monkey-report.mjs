@@ -100,11 +100,12 @@ export function lastAttempts(files) {
 /**
  * THE TABLES A PASS OF THE MONKEY ASKS FOR (stage M ④): every fixture of the folder, a new one from the day it exists,
  * cut by the regex the walkers are cut by (`TM_E2E_MONKEY_ONLY`; an empty one is no cut). The walkers read the same
- * folder: `tests/e2e/console-monkey.spec.ts`, and the bottle's `fixtureNames`.
+ * folder: `tests/e2e/console-monkey.spec.ts`, and the bottle's `fixtureNames`. `menus` — the walks that start at the main
+ * menu and stand on no table (`--menus tests/e2e/monkeyMenus.json`): the browser's pass walks them, the bottle's does not.
  */
-export function tablesAsked(dir, only = '') {
+export function tablesAsked(dir, only = '', menus = []) {
   const cut = only === '' ? undefined : new RegExp(only);
-  return fs.readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length))
+  return [...fs.readdirSync(dir).filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -'.json'.length)), ...menus]
     .filter((name) => cut === undefined || cut.test(name)).sort();
 }
 
@@ -1761,7 +1762,7 @@ function main(argv) {
     return i < 0 ? undefined : (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[i + 1] : true);
   };
   // (A flag's value is not a positional.)
-  const values = new Set(['against', 'out', 'expect', 'tables', 'only', 'repeat'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
+  const values = new Set(['against', 'out', 'expect', 'tables', 'menus', 'only', 'repeat'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
   const zero = argv.includes('--zero');
   const dir = positional.find((p) => !values.has(p));
   const expect = typeof flag('expect') === 'string' ? Number(flag('expect')) : undefined;
@@ -1771,7 +1772,8 @@ function main(argv) {
   let badTables = false;
   if (flag('tables') !== undefined) {
     try {
-      asked = tablesAsked(flag('tables'), typeof flag('only') === 'string' ? flag('only') : '');
+      const menus = typeof flag('menus') === 'string' ? JSON.parse(fs.readFileSync(flag('menus'), 'utf8')) : [];
+      asked = tablesAsked(flag('tables'), typeof flag('only') === 'string' ? flag('only') : '', menus);
     } catch (err) {
       console.error(`the tables could not be read: ${err.message}`);
       badTables = true;
@@ -1780,7 +1782,7 @@ function main(argv) {
   if (dir === undefined || !fs.existsSync(dir) || (expect !== undefined && !(Number.isInteger(expect) && expect > 0)) || badTables ||
       !(Number.isInteger(repeat) && repeat > 0)) {
     console.error('usage: node scripts/monkey-report.mjs <test-results dir> [--against <monkey-report.json>] [--out <file>] [--gate] [--zero] ' +
-      '[--expect <tests the pass asked for>] [--tables <the fixtures\' folder> [--only <regex>] [--repeat <n>]]');
+      '[--expect <tests the pass asked for>] [--tables <the fixtures\' folder> [--menus <their list>] [--only <regex>] [--repeat <n>]]');
     return 2;
   }
   // A FILE THAT CANNOT BE READ IS A FILE OF THE PASS (stage M): it was dropped in silence — a report cut short by a
