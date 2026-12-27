@@ -333,6 +333,9 @@ describe('the display-truth reader — a figure on the screen against the server
       };
       row(8);
       expect(await press(view({megacredits: 11, heat: 14}), view({heat: 8})), 'the trade brought six heat').to.deep.equal([]);
+      // (…and inside a surface with a name of its own: the row was known by its host's, and the host was the question then.)
+      document.body.innerHTML = `<div data-motion-surface="task">${document.body.innerHTML}</div>`;
+      expect(await press(view({megacredits: 11, heat: 14}), view({heat: 8})), 'the same bill in a window').to.deep.equal([]);
       row(6);
       expect((await press(view({megacredits: 11, heat: 14}), view({heat: 8}))).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['promise/stock/heat', '-2', '+6']]);
     });
