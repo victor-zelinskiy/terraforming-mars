@@ -41,7 +41,7 @@ import {
   ConsoleEndgameCategoryKey,
   SCORE_CATEGORY_TABLE,
 } from '@/client/console/endgame/consoleEndgameModel';
-import {LiveScoreCategory, LiveScoreModel} from '@/client/console/liveScoreModel';
+import {LiveScoreCategory, LiveScoreModel, scoreSourcesOf} from '@/client/console/liveScoreModel';
 import type {InfoRouteId} from '@/client/console/infoRoute';
 import {translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {CountedObjectGlyph, tagIconUrl} from '@/client/components/premiumCard/premiumCardIcons';
@@ -173,6 +173,16 @@ function trLedger(b: VictoryPointsBreakdown, isBot: boolean): ScoreLedger {
   return pieces.length === 0 ? EMPTY_LEDGER : chain(pieces, cut);
 }
 
+/**
+ * A TILE THAT HOLDS POINTS NEVER SAYS IT HAS NONE («Карты 1 · Пока без очков»): where a category's own ledger has nothing to say — one family scored
+ * all of it, or the page does not know a position — the sources of the points stand there themselves.
+ */
+function ledgerOf(cat: LiveScoreCategory, b: VictoryPointsBreakdown, ctx: ScoreExplorerContext): ScoreLedger {
+  const ledger = tileLedger(cat, b, ctx);
+  return ledger.kind === 'empty' && cat.value !== 0 ?
+    chainOf(scoreSourcesOf(cat).map((s): LedgerPiece => ({key: s.key, label: s.label, value: s.value}))) : ledger;
+}
+
 function tileLedger(cat: LiveScoreCategory, b: VictoryPointsBreakdown, ctx: ScoreExplorerContext): ScoreLedger {
   switch (cat.key) {
   case 'tr':
@@ -286,7 +296,7 @@ export function buildScoreOverview(live: LiveScoreModel, b: VictoryPointsBreakdo
     sharePct: cat.value > 0 && positive > 0 ? (cat.value / positive) * 100 : 0,
     zero: cat.value === 0,
     penalty: cat.penalty,
-    ledger: tileLedger(cat, b, ctx),
+    ledger: ledgerOf(cat, b, ctx),
   }));
   return {
     total: live.total,
@@ -929,8 +939,8 @@ export function buildAwardCollection(b: VictoryPointsBreakdown, ctx: ScoreExplor
     const standings = standing !== undefined ?
       awardStandings(standing.scores, ctx.viewedColor, ctx.resolveName) : undefined;
     const mine = standings?.find((s) => s.mine);
-    const ties = mine !== undefined ?
-      Math.max(0, (standings ?? []).filter((s) => s.score === mine.score).length - 1) : undefined;
+    const level = mine === undefined ? undefined : (standings ?? []).filter((s) => !s.mine && s.score === mine.score).map((s) => s.name);
+    const ties = level?.length;
     // The server's place argument is a raw '1st'/'2nd' — the fact speaks
     // through LOCALIZED sentences instead of interpolating English words.
     const first = place === '1st';
@@ -941,8 +951,8 @@ export function buildAwardCollection(b: VictoryPointsBreakdown, ctx: ScoreExplor
       shortName: maShortName(name),
       slug: maArtSlug(name),
       vp: d.victoryPoint,
-      fact: ties !== undefined && ties > 0 ?
-        {key: 'place', label: first ? 'First place · tied with ${0}' : 'Second place · tied with ${0}', params: [ties]} :
+      fact: level !== undefined && level.length > 0 ?
+        {key: 'place', label: first ? 'First place · level with ${0}' : 'Second place · level with ${0}', params: [level.join(', ')]} :
         {key: 'place', label: first ? 'First place · funded by ${0}' : 'Second place · funded by ${0}', params: [funder]},
       description: ctx.describeMa?.('award', name) ?? '',
       standings,
