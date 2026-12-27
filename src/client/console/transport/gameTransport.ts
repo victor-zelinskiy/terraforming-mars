@@ -111,6 +111,7 @@ import {detectColonyTrade, runColonyTradeRewards, seedColonyTradeRewardHold} fro
 import {detectPlayedHero, endPlayedHero, runPlayedHero, shipPlayDiscard, seedPlayedHeroRewardHold} from '@/client/console/played/consolePlayedHero';
 import {stagePlayedCardReturns} from '@/client/console/played/playedCardReturn';
 import {seedBonusGainRewardHold} from '@/client/console/startBonusGain';
+import {holdBuyoutRows} from '@/client/console/startBuyout';
 import {seedParliamentRewardHold} from '@/client/console/parliament/parliamentRewardBeat';
 import {enterParliamentSittingHolds, seedParliamentSittingHolds} from '@/client/console/parliament/parliamentSittingSeed';
 import {seedBannerCubeHolds} from '@/client/console/parliament/bannerCubeScene';
@@ -905,6 +906,8 @@ function seedRewardHolds(newView?: PlayerViewModel, generationScene?: Generation
   // for the workspace to be back on screen, so this only holds the panel and
   // leaves the beat owed.
   seedBonusGainRewardHold(currentView(), newView);
+  // …and a campaign's buyout of the unexecuted tenders: the certificates pay in turn, and this answer cashed them all at once.
+  holdBuyoutRows(currentView(), newView);
   // The PARLIAMENT SITTING's reward (Turmoil Redux): the records the enacted
   // resolution just paid this seat, and the viewer's Agenda TR bonus — held on
   // the rail until the sitting's own beat flies them (only while the sitting
