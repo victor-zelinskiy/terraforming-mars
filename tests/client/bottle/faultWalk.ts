@@ -29,10 +29,10 @@ const expected = (finding: string, fault: Way | undefined): boolean =>
  * `restart`: the server is restarted under it and comes back on its last save, with the page still open; `away`: this page was left open
  * and asleep, and the seat went on with the game on another device — it wakes `AWAY_MOVES` answers of the table later. `lid`: the machine
  * itself is put to sleep for hours, nothing happens at the table, and it wakes on the same question — and once more in the middle of the
- * scenes the answer began.
+ * scenes the answer began. `outage`: the network is gone for a while and comes back, in the same two places.
  * Each is made as the question's surface has opened, and once more over the answer half laid out (after the pilot's second press).
  */
-export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away', 'lid'] as const;
+export const ASIDES = ['fold', 'flick', 'look', 'glance', 'source', 'journal', 'info', 'twice', 'elsewhere', 'restart', 'away', 'lid', 'outage'] as const;
 export type Aside = typeof ASIDES[number];
 export type Way = WireFault | Aside;
 const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray<string>).includes(way ?? '');
@@ -41,7 +41,7 @@ const isAside = (way: Way | undefined): way is Aside => (ASIDES as ReadonlyArray
  * and the A after it answers the question from where it stands, and the walk has walked nothing. With no name (the journal, the information:
  * open everywhere, on no bar) the bar has to CHANGE, or the way back is not pressed.
  */
-const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
+const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid' | 'outage'>, {out: BottleKey, pause: number, back: BottleKey, offers?: RegExp}> = {
   fold: {out: 'Escape', pause: 1_600, back: 'Enter', offers: /Minimize/i},
   flick: {out: 'Escape', pause: 60, back: 'Enter', offers: /Minimize/i},
   look: {out: 'KeyX', pause: 1_400, back: 'Escape', offers: /./},
@@ -53,6 +53,8 @@ const ASIDE_KEYS: Record<Exclude<Aside, 'elsewhere' | 'restart' | 'away' | 'lid'
 };
 
 const LID_MS = 3 * 3_600_000;
+/** The network is gone for so long: past the alert (`newsOutage.OUTAGE_SAID_AFTER_MS`) and every net's patience. */
+const OUTAGE_MS = 40_000;
 /** …the answers a table gives while the page sleeps: a couple of generations, by the way the seats play here. */
 const AWAY_MOVES = 30;
 /** …and how long a page that woke may take to stand where the server does (the scenes it owes the player play first). */
@@ -88,6 +90,13 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     let sleptInTheScene = false;
     /** The page was replaced under the pilot's hands: its walk is over, and what stands now is judged by itself. */
     let anotherPage = false;
+    /** …with nobody to answer for `OUTAGE_MS`, and nothing pressed: whatever the page says of it by itself it takes back by itself. */
+    const networkGone = async (): Promise<void> => {
+      bottle.wire.storm = () => 'network';
+      await bottle.advance(OUTAGE_MS);
+      bottle.wire.storm = undefined;
+      await bottle.advance(12_000);
+    };
     /** The server went past the question, and the page stands where the server does. */
     const caughtUp = (): boolean => {
       const truth = server.seatTruth(page.seat);
@@ -129,6 +138,15 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         const shown = bottle.view()?.waitingFor;
         if (shown?.promptId !== truth.promptId || shown?.type !== truth.waitingFor) {
           findings.push(`restart/not-followed: the server asks ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'}, the page shows ${shown?.type ?? 'nothing'}#${shown?.promptId ?? '-'}`);
+        }
+        return;
+      }
+      if (fault === 'outage') {
+        gone++;
+        await networkGone();
+        const shown = bottle.view()?.waitingFor?.promptId;
+        if (server.seatTruth(page.seat).promptId === asked && shown !== asked) {
+          findings.push(`outage/question-gone: the server asks #${asked}, the page the network came back to shows #${shown ?? '-'}`);
         }
         return;
       }
@@ -204,6 +222,13 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
         if (nodeProcess().env.TM_BOTTLE_FAULTS_LINES === '1') {
           const truth = server.seatTruth(page.seat);
           console.log(`        #${n} press ${presses + 1} · ${bottle.frames().join('>') || 'the board'} · «${bottle.bar().replace(/\s+/g, ' ').slice(0, 70)}» · holds ${bottle.ready().holds.join(' ') || 'none'} · asked ${truth.waitingFor ?? 'nothing'}#${truth.promptId ?? '-'} shown ${bottle.view()?.waitingFor?.type ?? 'nothing'}#${bottle.view()?.waitingFor?.promptId ?? '-'}`);
+        }
+        if (fault === 'outage' && !sleptInTheScene && server.seatTruth(page.seat).promptId !== asked) {
+          sleptInTheScene = true;
+          await networkGone();
+          if (bottle.view()?.waitingFor?.promptId !== server.seatTruth(page.seat).promptId && !await bottle.until(caughtUp, CATCHES_UP_MS)) {
+            findings.push(`outage/not-followed: the server asks #${server.seatTruth(page.seat).promptId ?? '-'}, the page shows #${bottle.view()?.waitingFor?.promptId ?? '-'}`);
+          }
         }
         if (fault === 'lid' && !sleptInTheScene && server.seatTruth(page.seat).promptId !== asked) {
           sleptInTheScene = true;
