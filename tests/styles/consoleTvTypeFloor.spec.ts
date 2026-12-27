@@ -125,9 +125,25 @@ describe('small print of the console on the couch', () => {
 
   it('…and the television\'s profile states what it never goes under: the floor itself, on the page\'s own root', async () => {
     const css = await compiled();
-    expect([...css.matchAll(/--con-t-least:\s*([^;]+);/g)].map((m) => m[1].trim()), 'one profile alone states it').to.deep.equal(['0.8rem']);
+    expect([...css.matchAll(/--con-t-least:\s*([^;]+);/g)].map((m) => m[1].trim()), 'one profile alone states it').to.deep.equal(['0.8rem', 'calc(var(--con-t-floor) / var(--con-parl-reading-fit, 1))']);
     expect(css).to.match(/html\.con-profile-tv\s*\{[^}]*--con-t-least:/);
     expect((css.match(/font-size:\s*max\([\d.]+rem, var\(--con-t-least, 0rem\)\)/g) ?? []).length).to.be.greaterThan(800);
+  }).timeout(60_000);
+
+  /** A part whose words are zoomed by a measured fit (the rem's own words: what stands in px is zoomed by `--con-ui-scale` beside it). */
+  function zoomedByAFit(css: string): ReadonlyArray<string> {
+    return [...new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:zoom|scale):\s*([^;{}]*var\(--[a-z0-9-]*fit\b[^;{}]*)/g)]
+      .map((m) => m[1]).filter((value) => !value.includes('--con-ui-scale') && !/-zoom\)/.test(value)).map((value) => /--[a-z0-9-]*fit\b/.exec(value)![0]))].sort();
+  }
+
+  it('a part that a measured fit ENLARGES divides the floor by it: its words are over the floor already, and raised inside they outgrow their neighbours', async () => {
+    // (The vote panel's reading, on 4K: «Ни одна карта не хранит данные…» was raised to .8rem and then zoomed by half, over two lines.)
+    const css = await compiled();
+    expect(zoomedByAFit(css), 'a new one says which it is: a fit that only shrinks, or one that divides the floor').to.deep.equal([
+      '--con-parl-reading-fit', // ×.85 … ×1.8 (`READING_FIT_STEPS`) — divides
+      '--con-parl-tile-fit', // ≤ 1 (`fitPartyPlaques`)
+    ]);
+    expect(css).to.match(/html\.con-profile-tv \.con-parl__info-readings\s*\{[^}]*--con-t-least:\s*calc\(var\(--con-t-floor\) \/ var\(--con-parl-reading-fit, 1\)\);/);
   }).timeout(60_000);
 
   it('CONTROL — a bare kicker is named; one that goes through the function, a mark, a profile\'s own size and a desk-only rule are not', () => {
