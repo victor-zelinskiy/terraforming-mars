@@ -1024,6 +1024,13 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
     clearStranded();
     return;
   }
+  // …and the door the shell itself keeps shut before it (the board's story first, a foreign tile, a card still leaving): the shadow has read it as
+  // «held» from the start, and this guard put its panel over a question that was a second away (the pilot's game 600318). A door that
+  // never opens is the arbiter's to name (`block:<name>`).
+  if ((screenShadowContext?.().admission ?? '') !== '') {
+    clearStranded();
+    return;
+  }
   // Only the shell's OWN surfaces need no dedicated host; every task-host
   // kind must actually RENDER `.con-task-host` (checked below) — a host
   // that fails to mount is a stranded prompt, not a success.
