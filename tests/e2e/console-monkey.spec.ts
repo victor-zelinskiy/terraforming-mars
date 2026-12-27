@@ -1,7 +1,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
-import {bootFixtureSeats, cinematicBeat, fetchPlayerModel, FixtureName, openConsole, reloadWhereItStands, sendPlayerInput} from './consoleStart';
+import {campaignBase, seedIdentity} from './campaignFixtures';
+import {bootFixtureSeats, cinematicBeat, fetchPlayerModel, FixtureName, openConsole, pressUntil, reloadWhereItStands, sendPlayerInput} from './consoleStart';
 import {awayFromConsole, installPageAway} from './pageAway';
 
 /**
@@ -190,6 +191,38 @@ async function walk(page: Page, request: APIRequestContext, others: ReadonlyArra
   }
 }
 
+/** WHAT THE CONSOLE SAID ALONG A WALK, and the evidence of the first nets that fired — filed beside the presses. */
+type Tale = {lines: Array<string>, evidence: Array<Promise<unknown>>, shots: number};
+const NET = /\[(liveness\] (stall|still hold)|workspace-stall\]|transfer] (token painted|end not painted|surface folded)|wait-graph\] (cycle|dangling|dead-end|ceiling)|animation-hold\] .*force-released|page-error\])/;
+
+function watchPage(p: Page, tag: string, tale: Tale): void {
+  p.on('console', (message) => {
+    const text = message.text();
+    // (The start's own findings carry the scene's whole state — the line a reader needs entire, never its first 600.)
+    tale.lines.push(`${Date.now() % 1_000_000} ${tag}${message.type()} ${text.slice(0, /^\[start-(stranded|shadow)\]/.test(text) ? 6_000 : 600)}`);
+    if (tale.lines.length > 400) {
+      tale.lines.shift();
+    }
+    if (NET.test(text) && tale.shots < 4 && !p.isClosed()) {
+      const n = ++tale.shots;
+      const suffix = tag === '' ? '' : '-p2';
+      tale.evidence.push(p.screenshot({path: test.info().outputPath(`net-${n}${suffix}.png`)}).catch(() => undefined));
+      tale.evidence.push(p.evaluate(() => {
+        const w = window as unknown as {__conWaitGraph?: () => unknown, __conReady?: () => unknown, __conStartDiag?: () => unknown};
+        return {graph: w.__conWaitGraph?.(), ready: w.__conReady?.(), startDiag: w.__conStartDiag?.()};
+      }).then((st) => fs.writeFileSync(test.info().outputPath(`net-${n}${suffix}.json`), JSON.stringify({line: text, seat: tag, ...st as object}, null, 1)))
+        .catch(() => undefined));
+    }
+  });
+}
+
+/** The walk's file beside the error context (pulled back with test-results), and the attachment of the report. */
+async function fileWalk(walkLog: string, tale: Tale): Promise<void> {
+  fs.writeFileSync(test.info().outputPath('monkey-walk.txt'), `${walkLog}\n\n── console (last ${tale.lines.length}) ──\n${tale.lines.join('\n')}\n`);
+  await Promise.all(tale.evidence);
+  await test.info().attach('monkey-walk', {body: walkLog, contentType: 'text/plain'});
+}
+
 test.describe('THE MONKEY — a seeded random walk over every table', () => {
   test.skip(!ENABLED, 'opt-in: TM_E2E_MONKEY=1 (hours of box time)');
 
@@ -228,31 +261,8 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
       // The console's own account of the walk (the last lines), filed beside the press log — a red names WHAT the screen
       // said in the seconds before, not only that a net fired. THE MOMENT A NET FIRES — the frame, the wait graph and the
       // readiness probe, filed beside the walk: a red names what the screen looked like and who was waiting on whom.
-      const consoleTail: Array<string> = [];
-      const evidence: Array<Promise<unknown>> = [];
-      let shots = 0;
-      const NET = /\[(liveness\] (stall|still hold)|workspace-stall\]|transfer] (token painted|end not painted|surface folded)|wait-graph\] (cycle|dangling|dead-end|ceiling)|animation-hold\] .*force-released|page-error\])/;
-      const watch = (p: Page, tag: string): void => {
-        p.on('console', (message) => {
-          const text = message.text();
-          // (The start's own findings carry the scene's whole state — the line a reader needs entire, never its first 600.)
-          consoleTail.push(`${Date.now() % 1_000_000} ${tag}${message.type()} ${text.slice(0, /^\[start-(stranded|shadow)\]/.test(text) ? 6_000 : 600)}`);
-          if (consoleTail.length > 400) {
-            consoleTail.shift();
-          }
-          if (NET.test(text) && shots < 4 && !p.isClosed()) {
-            const n = ++shots;
-            const suffix = tag === '' ? '' : '-p2';
-            evidence.push(p.screenshot({path: test.info().outputPath(`net-${n}${suffix}.png`)}).catch(() => undefined));
-            evidence.push(p.evaluate(() => {
-              const w = window as unknown as {__conWaitGraph?: () => unknown, __conReady?: () => unknown, __conStartDiag?: () => unknown};
-              return {graph: w.__conWaitGraph?.(), ready: w.__conReady?.(), startDiag: w.__conStartDiag?.()};
-            }).then((st) => fs.writeFileSync(test.info().outputPath(`net-${n}${suffix}.json`), JSON.stringify({line: text, seat: tag, ...st as object}, null, 1)))
-              .catch(() => undefined));
-          }
-        });
-      };
-      watch(page, '');
+      const tale: Tale = {lines: [], evidence: [], shots: 0};
+      watchPage(page, '', tale);
       // THE SLOW SERVER: each API answer the page waits for is held a seeded moment (its own stream — a walk's presses
       // replay unchanged with the knob off).
       if (Number.isFinite(NET_MS) && NET_MS > 0) {
@@ -268,7 +278,7 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
       const log2: Array<string> = [];
       if (second !== undefined) {
         page2 = await page.context().newPage();
-        watch(page2, 'P2 ');
+        watchPage(page2, 'P2 ', tale);
         if (PROFILE !== '') {
           await page2.setViewportSize({width: 1920, height: 1080});
         }
@@ -296,13 +306,73 @@ test.describe('THE MONKEY — a seeded random walk over every table', () => {
         });
         const walkLog = `seed=${seed} landing=${landing}${second !== undefined ? ` duo=${second}` : ''}\n${log.join(' ')}` +
           (log2.length > 0 ? `\nP2 ${log2.join(' ')}` : '');
-        // A FILE beside the error context (pulled back with test-results) — the attachment lives in the report only.
-        fs.writeFileSync(test.info().outputPath('monkey-walk.txt'), `${walkLog}\n\n── console (last ${consoleTail.length}) ──\n${consoleTail.join('\n')}\n`);
-        await Promise.all(evidence);
-        await test.info().attach('monkey-walk', {body: walkLog, contentType: 'text/plain'});
+        await fileWalk(walkLog, tale);
       }
       expect(page.isClosed(), 'the page survived the walk').toBe(false);
       expect(page2?.isClosed() ?? false, 'the second seat survived the walk').toBe(false);
+    });
+  }
+});
+
+/**
+ * THE MONKEY OF THE MENUS (2026-12-27). Every walk above stands on a table; the screens BEFORE a game — the creator, my games, the campaigns, the profile,
+ * the settings, a report, the rollback — had only the specs that go where they were written to go. One walk per plate: into it, then the same random thumb.
+ * A walk that starts a game goes on over its board, and the board's own nets judge it.
+ *
+ * What a menu owes: nothing thrown, no surface that owns the pad and is not there (`padHandOver.ts`), and B LEADS HOME — from wherever the walk stopped
+ * the main menu answers the d-pad again in a few presses of B.
+ */
+const MENU_PLATES = ['create', 'create', 'games', 'campaigns', 'campaigns', 'profile', 'options', 'report', 'admin'] as const;
+const MENU_WALKS = MENU_PLATES.map((plate, n) => ({plate, name: `menu-${plate}-${n + 1}`})).filter(({name}) => ONLY === undefined || ONLY.test(name));
+/** Levels of a menu are few: a B for each, and as many again for the fields, pickers and curtains between them. */
+const PRESSES_HOME = 14;
+
+/** The main menu stands and its cursor answers the d-pad (an overlay of it left open takes the press instead). */
+async function mainMenuAnswers(page: Page): Promise<boolean> {
+  const cursor = async (): Promise<string | null> => page.locator('.cm-item--cursor').first().getAttribute('data-menu-item', {timeout: 1_000}).catch(() => null);
+  const before = await cursor();
+  if (before === null) {
+    return false;
+  }
+  await page.keyboard.press('ArrowDown');
+  return expect.poll(cursor, {timeout: 1_500}).not.toBe(before).then(() => true, () => false);
+}
+
+test.describe('THE MONKEY OF THE MENUS — a seeded random walk from every plate of the main menu', () => {
+  test.skip(!ENABLED, 'opt-in: TM_E2E_MONKEY=1 (hours of box time)');
+
+  for (const {plate, name} of MENU_WALKS) {
+    test(`monkey · ${name}`, async ({page, request, causeHarvest}) => {
+      test.setTimeout(6 * 60_000);
+      const seed = `${SEED}:${name}`;
+      const log: Array<string> = [];
+      const tale: Tale = {lines: [], evidence: [], shots: 0};
+      test.info().annotations.push({type: 'monkey-seed', description: seed});
+      if (PROFILE !== '') {
+        await page.setViewportSize({width: 1920, height: 1080});
+      }
+      await seedIdentity(page, 'Alice');
+      watchPage(page, '', tale);
+      await page.goto(`${campaignBase()}/?x=1${PROFILE_QUERY}`);
+      await page.waitForSelector('.cm-menu__items', {timeout: 60_000});
+      await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000});
+      const onPlate = async (): Promise<boolean> => await page.locator('.cm-item--cursor').getAttribute('data-menu-item') === plate;
+      expect(await pressUntil(page, 'ArrowDown', onPlate, {tries: 16, settleMs: 120}), `the cursor stands on «${plate}»`).toBe(true);
+      await page.keyboard.press('Enter');
+      try {
+        await walk(page, request, [], rng(seed), log, RELOAD ? rng(`${seed}:reload`) : undefined);
+        const inGame = (): boolean => new URL(page.url()).pathname.endsWith('/player');
+        let home = inGame() || await mainMenuAnswers(page);
+        for (let i = 0; i < PRESSES_HOME && !home; i++) {
+          log.push(`${Date.now() % 1_000_000}:HOME-Escape`);
+          await page.keyboard.press('Escape');
+          home = await mainMenuAnswers(page) || inGame();
+        }
+        expect(home, `B leads home: ${PRESSES_HOME} presses of it from «${plate}», and the main menu does not answer (${new URL(page.url()).pathname})`).toBe(true);
+      } finally {
+        causeHarvest.note({monkey: {seed, menu: plate, reload: RELOAD, presses: log.length, perturb: {netMs: 0, cpu: Number(process.env.TM_E2E_CPU_THROTTLE ?? 0), motion: process.env.TM_E2E_MOTION ?? ''}}});
+        await fileWalk(`seed=${seed} menu=${plate}\n${log.join(' ')}`, tale);
+      }
     });
   }
 });
