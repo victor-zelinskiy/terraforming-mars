@@ -869,7 +869,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // PILOT-RULE stepped-commit
     const layoutKey = steppedLayoutPress(barCommands(), standing.presses, [bottle.view()?.waitingFor?.buttonLabel ?? '', ...LAYOUT_COMMIT_KEYS]);
     const commitX = layoutKey === 'KeyX';
-    if ((/Distribute\s*−1\s*\/\s*\+1/.test(bottle.bar()) || /LB\s*−1\s*RB\s*\+1/.test(bottle.bar().replace(/\s+/g, ' '))) &&
+    // (…and the lanes of a bill are read off the plate itself: a bar too narrow for the run drops hints, never keys — «LB −1 · L3 Source · X Pay»,
+    //  the +1 gone, and the hands that knew the layout by both words never laid the bill out: game 313020, #530.)
+    if ((/Distribute\s*−1\s*\/\s*\+1/.test(bottle.bar()) || /LB\s*−1\s*RB\s*\+1/.test(bottle.bar().replace(/\s+/g, ' ')) || sees('.con-lanes .con-lanes__dial')) &&
         !sees('dialog.con-zoom[open]') && !sees('.con-quick')) {
       // …AND A BUDGET's LANES ARE READ, as the browser's pilot reads them (CI's bottle on `cf9b63f0ed`, game 717 — #213:
       // Stormcraft's «Select how to spend 8 heat», heat 0 / 8 and a floater 1 / 1 worth 2, «covered 2 / 8»: the cycle RT ·
