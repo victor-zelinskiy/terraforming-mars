@@ -99,6 +99,13 @@ function look(wall: number): number {
   return wall - sleptMs;
 }
 
+/** TEST ONLY: a spec that slept gives the hours back (25 000 specs share one process, and the next one dates by the wall). */
+export function forgetSleepForTest(): void {
+  sleptMs = 0;
+  seenAt = undefined;
+  droppedUpTo = 0;
+}
+
 /**
  * «NOW» for whatever measures how long a thing has stood, beside the kernel's own clock. `Date.now()` stays for what names a moment of the
  * world: a record's date, a note another page reads (`tests/console/pageTime.spec.ts` keeps the list).
