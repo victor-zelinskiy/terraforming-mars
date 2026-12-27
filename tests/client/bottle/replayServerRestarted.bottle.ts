@@ -37,6 +37,8 @@ describe('replay · the server came back on its last save while the page stayed 
     bottleServer().reset();
   });
   const loader = (): Loader => (nodeRequire()('./src/server/database/GameLoader.ts') as {GameLoader: {getInstance(): Loader}}).GameLoader.getInstance();
+  /** (One process holds both sides here: what a new process would be, it says.) */
+  const anotherRun = (): void => (nodeRequire()('./src/server/utils/server-ids.ts') as {beginAnotherRunForTests(): void}).beginAnotherRunForTests();
   const readBack = (save: string): ServerGame =>
     (nodeRequire()('./src/server/Game.ts') as {Game: {deserialize(save: unknown): ServerGame}}).Game.deserialize(JSON.parse(save));
 
@@ -84,7 +86,8 @@ describe('replay · the server came back on its last save while the page stayed 
       // THE RESTART: the save read back stands in the game's place — and the page was drawn from another run.
       const back = readBack(save);
       await loader().add(back);
-      shown().runId = 'r-before';
+      const before = shown().runId;
+      anotherRun();
       expect(back.gameAge, 'the premise: the server is behind the page').to.be.lessThan(shown().game.gameAge);
       await live.advance(8_000);
       expect({rebuilds: live.rebuildsAsked(), left: live.navigationsAsked()}, 'it opens anew by itself, once').to.deep.equal({rebuilds: 0, left: 1});
@@ -95,7 +98,7 @@ describe('replay · the server came back on its last save while the page stayed 
       const now = await loader().getGame(table.gameId) as ServerGame;
       expect(shown().game.gameAge, 'the page shows the table the server has').to.equal(now.gameAge);
       expect(shown().thisPlayer.tableau.map((card) => card.name).sort()).to.deep.equal([...bottleServer().seatPlayed(viewer)].sort());
-      expect(shown().runId, 'drawn from this very run').to.not.equal('r-before');
+      expect(shown().runId, 'drawn from this very run').to.not.equal(before);
       expect(shown().waitingFor?.type).to.equal(truth(viewer).waitingFor);
 
       // …and the game goes on: the rival's next moves reach the page, move by move.
@@ -128,7 +131,7 @@ describe('replay · the server came back on its last save while the page stayed 
 
       const back = readBack(save);
       if (how === 'the server restarted') {
-        (live.view() as unknown as {runId: string}).runId = 'r-before';
+        anotherRun();
       } else {
         back.undoCount = game.undoCount + 1;
       }

@@ -27,6 +27,7 @@ import {GameIdLedger} from '../../../../src/server/database/IDatabase';
 import {LogMessageDataType} from '../../../../src/common/logs/LogMessageDataType';
 import {IGame} from '../../../../src/server/IGame';
 import {Game} from '../../../../src/server/Game';
+import {beginAnotherRunForTests} from '../../../../src/server/utils/server-ids';
 import {BotTurnScheduler} from '../../../../src/server/automa/BotTurnScheduler';
 import {GameOptions} from '../../../../src/server/game/GameOptions';
 import {SerializedGame} from '../../../../src/server/SerializedGame';
@@ -252,6 +253,8 @@ export function restart(gameId: string): void {
   }
   const game = Game.deserialize(JSON.parse(save) as SerializedGame);
   loader.games.set(game.id, game);
+  // (Another process is another run: whatever the page holds, an answer still to be shown among it, is the one before's.)
+  beginAnotherRunForTests();
   // (The bot's turn that was pending went with the process: the loader's own recovery.)
   BotTurnScheduler.getInstance().recoverIfNeeded(game);
   // (As in `bootQuestion`: the atlas's games were played with nobody looking at what they drew.)
