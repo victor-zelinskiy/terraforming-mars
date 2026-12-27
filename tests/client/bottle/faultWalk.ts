@@ -270,7 +270,7 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     if (bottle.rebuildsAsked() > 0) {
       findings.push(`rebuilt ×${bottle.rebuildsAsked()}`);
     }
-    bottle.truth().lies.forEach((lie) => findings.push(`truth/${lie.instrument}: ${lie.shown} / ${lie.applied} — ${lie.where.slice(0, 120)}`));
+    bottle.truth().lies.forEach((lie) => findings.push(`truth/${lie.instrument}: ${lie.shown} / ${lie.applied} — ${lie.where.slice(0, 120)}${lie.by === undefined ? '' : ` · by ${lie.by}`}${lie.holds === undefined ? '' : ` · holds ${JSON.stringify(lie.holds)}`}${lie.story === undefined ? '' : ` · ${lie.story}`}`));
     Object.entries(bottle.coverage()?.shadows ?? {}).filter(([cls]) => !cls.startsWith('looked/'))
       .forEach(([cls, said]) => findings.push(`${cls}: ${said.first.slice(0, 200)}`));
     findings.splice(0, findings.length, ...findings.filter((finding) => !expected(finding, fault)));
