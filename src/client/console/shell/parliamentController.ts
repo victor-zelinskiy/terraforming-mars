@@ -10,6 +10,7 @@ import {RootElHolder} from '@/client/components/rootEl';
 import {computed, ref, watch} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
+import {flowClock} from '@/client/console/kernel/flowClock';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardName} from '@/common/cards/CardName';
 import {isReduxParty, REDUX_PARTIES, ReduxParty} from '@/common/parliament/ParliamentTypes';
@@ -357,12 +358,30 @@ export function createParliamentController(shell: ParliamentPort) {
    */
   const sittingWaitsForThePlayer = computed((): boolean => sittingOwesTheRail() && !isAnimationHoldActive());
   let endSittingBreath = (): void => {};
+  /**
+   * …SO MUCH QUIET, NOT SO MUCH IN A ROW: a short scene of the board stops the breath and never begins it anew. Begun anew by each, a table that
+   * was never quiet for ten seconds kept the rail behind the game for good (the pilot's game 600329: 293 M€ over an applied 301).
+   */
+  let breathLeftMs = SITTING_BREATH_MS;
   watch(sittingWaitsForThePlayer, (waits) => {
     endSittingBreath();
-    endSittingBreath = waits ?
-      flow.after(SITTING_BREATH_MS, 'a sitting that has paid stood unopened for a breath: its rows go', () => letTheRailGo('waited')) :
-      () => {};
+    endSittingBreath = () => {};
+    if (!waits) {
+      return;
+    }
+    const since = flowClock().now();
+    const stop = flow.after(breathLeftMs, 'a sitting that has paid stood unopened for a breath: its rows go', () => letTheRailGo('waited'));
+    endSittingBreath = () => {
+      stop();
+      breathLeftMs = Math.max(0, breathLeftMs - (flowClock().now() - since));
+    };
   }, {immediate: true});
+  // (Nothing is owed any more: the next sitting has a breath of its own.)
+  watch(sittingOwesTheRail, (owes) => {
+    if (!owes) {
+      breathLeftMs = SITTING_BREATH_MS;
+    }
+  });
 
   /** A Turmoil Redux vote's BILL is the live prompt (the server's marker, never a title). */
   const parliamentBillStanding = computed((): boolean => {
