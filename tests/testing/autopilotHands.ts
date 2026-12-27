@@ -103,6 +103,26 @@ function lit(commands: ReadonlyArray<PilotCommand>, key: string): boolean {
  */
 export const LAYOUT_COMMIT_KEYS: ReadonlyArray<string> = ['Pay', 'Collect', 'Save', 'Confirm', 'Take', 'Accept', 'Apply'];
 
+/** The key bridge's key of each button of the pad, by what the button DOES (`CONSOLE_KEY_BUTTON`). */
+const CONTROL_KEYS = {
+  confirm: 'Enter', back: 'Escape', secondary: 'KeyX', inspect: 'KeyY', bumperL: 'KeyQ', bumperR: 'KeyE', triggerL: 'Comma', triggerR: 'Period',
+  stickL: 'KeyC', stickR: 'KeyV', view: 'KeyR',
+} as const;
+type ControlKey = typeof CONTROL_KEYS[keyof typeof CONTROL_KEYS];
+/** The second glyph of a command («LB RB −1 / +1»; «L3 B» — either closes the board's inspection). */
+const SECOND: Readonly<Record<string, keyof typeof CONTROL_KEYS>> = {bumperL: 'bumperR', triggerL: 'triggerR', stickL: 'back'};
+
+/**
+ * THE KEY OF A COMMAND ON THE BAR is the key of what it DOES (`data-cmd`), never of the letter it is printed with. The letters are the player's: a pilot
+ * that swapped A and B in the middle of its game read «B Select» as the way back and toggled one card until the door answered (the bottle's
+ * game 600408), and one whose bar turned to «✕ Select · ◯ Close · R2 Actions» with a DualSense read an empty bar, and could not pass
+ * (600409). `nth` — which glyph of the command: a pair prints two. `undefined` — no button of the pad (the d-pad, the stick).
+ */
+export function commandKey(control: string | null, nth = 0): ControlKey | undefined {
+  const own = nth === 0 ? control : SECOND[control ?? ''];
+  return CONTROL_KEYS[own as keyof typeof CONTROL_KEYS];
+}
+
 /**
  * THE COMMIT OF A STEPPED LAYOUT IS THE QUESTION's OWN VERB (CI's Autopilot run 46215305296, game 153040 — «Spend 5 M€
  * for one energy production…», Neptunian Power Consultants' payment: the bar «Оплата ✚ LB −1 · RB +1 · RT МАКС. · X
