@@ -243,23 +243,46 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
   });
 
-  it('a row kept back says how much of its time a scene was playing', () => {
-    served(view({plants: 7}));
-    rail({plants: '5'});
-    document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+  /*
+   * A ROW THAT WAITS ITS TURN BEHIND SOMEBODY ELSE'S SCENE (the pilot's game 600329: a paid sitting behind its shut door, 12.0 s, a rival's tile landing
+   * for 4.0 of them; the rail's own breath counts the quiet, and had two seconds left).
+   */
+  describe('a row kept back while scenes play', () => {
     const page = window as unknown as {__conReady?: () => unknown};
-    const own = page.__conReady;
-    let holds: Array<string> = ['remote-placement[blocking]'];
-    page.__conReady = () => ({holds});
-    try {
+    let own: (() => unknown) | undefined;
+    let holds: Array<string>;
+    beforeEach(() => {
+      own = page.__conReady;
+      page.__conReady = () => ({holds});
+      served(view({plants: 7}));
+      rail({plants: '5'});
+      document.querySelector('.con-res')!.setAttribute('data-rail-held', '');
+    });
+    afterEach(() => {
+      page.__conReady = own;
+    });
+
+    it('another\'s scene is not its time: twelve seconds of quiet make the lie, and it says how long the scene was', () => {
+      holds = ['remote-placement[blocking]'];
       expect(run(5_000)).to.deep.equal([]);
       holds = [];
-      const [lie] = run(9_000);
+      expect(run(10_000), 'fifteen seconds in all, ten of them quiet').to.deep.equal([]);
+      const [lie] = run(4_000);
       expect(lie?.instrument).to.equal('held/plants');
       expect(lie?.busyMs, `of ${lie?.heldMs} ms`).to.be.within(4_000, 5_600);
-    } finally {
-      page.__conReady = own;
-    }
+    });
+
+    it('its OWN coins in the air are its time: a wave that never lands is a lie at twelve seconds, whoever plays beside it', () => {
+      holds = ['resource-transfer[blocking]', 'award-ceremony[blocking]'];
+      expect(run(11_000)).to.deep.equal([]);
+      expect(run(2_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+    });
+
+    it('and no scene hides it for good: past the longest a hold may stand, the row is said all the same', () => {
+      holds = ['remote-placement[blocking]'];
+      expect(run(45_000)).to.deep.equal([]);
+      expect(run(4_000).map((l) => l.instrument)).to.deep.equal(['held/plants']);
+    });
   });
 
   it('A STORY THAT MOVES ON is being told: each beat of the rail\'s trail begins the clock anew — and one that says nothing more is a lie', () => {
