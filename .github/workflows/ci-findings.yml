@@ -23,6 +23,7 @@ on:
       - 'Release Electron App'
       - 'Reactive census'
       - 'Land ci-fix'
+      - 'Lit verbs'
       - 'Autopilot'
       - 'Engine fuzz'
       - 'Freeze gate'
