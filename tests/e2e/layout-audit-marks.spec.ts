@@ -262,7 +262,7 @@ test('the words of a row that is being taken away are not asked — the same row
 });
 
 /** A NARROW RUN UNDER ANOTHER LAYER: the «1» of a board's scale behind the start scene is no more on the screen than the «12» beside it. */
-const digits = (scene: string): string => `<!doctype html><html><body style="margin: 0; font: 9px/12px sans-serif; width: 1200px">
+const digits = (scene: string): string => `<!doctype html><html><body style="margin: 0; font: 9px/12px sans-serif; width: 1200px; height: 700px">
   <span class="one" style="position: absolute; left: 40px; top: 240px">1</span><span class="twelve" style="position: absolute; left: 80px; top: 240px">12</span>
   ${scene}</body></html>`;
 
