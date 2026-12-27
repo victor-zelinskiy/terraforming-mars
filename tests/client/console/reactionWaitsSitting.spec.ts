@@ -5,7 +5,7 @@ import {Resource} from '@/common/Resource';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import type {ParliamentPhaseModel} from '@/common/models/ParliamentModel';
-import {clearPanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {clearPanelRewardHold, heldStock, registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {cardReactionTellsTableAnswer, resetCardReactions, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
 import {resetReactionIdentity} from '@/client/console/cardReaction/reactionIdentity';
@@ -302,6 +302,56 @@ describe('the chain\'s waits before a card\'s answer — a succession is progres
     expect(ended(), 'the player\'s time is never a ceiling').deep.eq([]);
     noteSittingWalkAtEnd(SITTING, 5);
     expect(await frames(() => !blocked()), 'the walk is at its end — the chain goes on').eq(true);
+  });
+
+  /*
+   * …AND THE RAIL DOES NOT WAIT WITH IT (2026-12-27 — six of the sixty games with an evening beside them: the money, the rating and the points of a
+   * sitting that had paid stood behind the game for as long as the player read their hand).
+   */
+  describe('(B) the rows a reaction is to pay, while the sitting waits for the player', () => {
+    const money = (): number => heldStock(Resource.MEGACREDITS);
+    afterEach(() => registerPlayersScreenProbe(undefined));
+
+    it('before its door: they are kept for a breath, then the rail tells the truth; the card still rises when its turn comes', async () => {
+      await seed(831, true);
+      await pass(9);
+      expect({held: money(), onPlayer: onPlayer()}, 'a breath').deep.eq({held: 2, onPlayer: true});
+      await pass(2);
+      expect({held: money(), waits: blocked()}).deep.eq({held: 0, waits: true});
+      noteSittingWalkAtEnd(SITTING, 5);
+      expect(await frames(() => !blocked()), 'the walk is at its end — the chain goes on').eq(true);
+      expect(money(), 'and nothing is paid twice').eq(0);
+      expect(ended()).deep.eq([]);
+    });
+
+    it('a player who left for a screen of their own has skipped it: a glance is shorter, and past it the reaction goes with its rows', async () => {
+      const own = reactive({screen: undefined as string | undefined});
+      registerPlayersScreenProbe(() => own.screen);
+      await seed(832, true);
+      await pass(2);
+      own.screen = 'card-actions';
+      await pass(1.5);
+      own.screen = undefined;
+      await pass(1);
+      expect(money(), 'a glance').eq(2);
+      own.screen = 'card-actions';
+      await pass(3);
+      expect(money()).eq(0);
+      noteSittingWalkAtEnd(SITTING, 5);
+      expect(await frames(() => cardReactionState.phase === 'idle'), 'nothing is left to play').eq(true);
+      expect(cardReactionState.runs, 'and nothing was').eq(0);
+      expect(ended()).deep.eq([]);
+    });
+
+    it('CONTROL: a sitting that MOVES keeps them, however long its stages are', async () => {
+      const own = reactive({screen: 'card-actions' as string | undefined});
+      registerPlayersScreenProbe(() => own.screen);
+      const stage = hold('parliament-sitting:verdict');
+      await seed(833, true);
+      await pass(20);
+      expect(money()).eq(2);
+      stage.release();
+    });
   });
 
   it('(B) the budget runs from the WALK\'s last step: a stage label that changes keeps it; one that stands past it is said', async () => {
