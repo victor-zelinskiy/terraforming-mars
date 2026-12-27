@@ -743,6 +743,11 @@ export function standingFrameIdentities(): ReadonlySet<object> {
   return new Set([...workspaceStackState.frames, ...workspaceStackState.parked, ...boardYielded].map((frame) => toRaw(frame) as object));
 }
 
+/** Has the player FOLDED any of these frames since (they stand in the park now)? `stood` — `liveFrameIdentities()` of the moment asked about. */
+export function foldedSince(stood: ReadonlySet<object>): boolean {
+  return workspaceStackState.parked.some((frame) => stood.has(toRaw(frame)));
+}
+
 export function workspaceStackRoot(): WorkspaceFrame | undefined {
   return workspaceStackState.frames[0];
 }
