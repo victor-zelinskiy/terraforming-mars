@@ -324,7 +324,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
-import {buildLiveScoreModel, LiveScoreModel} from '@/client/console/liveScoreModel';
+import {buildLiveScoreModel, LiveScoreModel, scoreSourcesOf} from '@/client/console/liveScoreModel';
 import {
   buildAwardCollection,
   buildBotGroupFacts,
@@ -587,7 +587,7 @@ const factsModel = computed((): CategoryFactsModel => {
   default: {
     const cat = liveScore.value.categories.find((c) => c.key === renderCategoryKey.value);
     return cat !== undefined ?
-      {rows: cat.subs.map((s) => ({key: s.key, label: s.label, value: s.value})), emptyKey: 'Nothing scored here yet'} :
+      {rows: scoreSourcesOf(cat).map((s) => ({key: s.key, label: s.label, value: s.value})), emptyKey: 'Nothing scored here yet'} :
       {rows: [], emptyKey: 'Nothing scored here yet'};
   }
   }

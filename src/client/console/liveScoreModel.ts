@@ -57,8 +57,15 @@ export type LiveScoreCategory = {
   accent: ConsoleEndgameCategoryKey;
   value: number; // signed category total
   subs: ReadonlyArray<LiveScoreSub>; // non-zero sources, reveal order
+  /** The one source of a category that has no breakdown (`subs` is empty: the category IS its value). */
+  sole?: LiveScoreSub;
   penalty: boolean;
 };
+
+/** What the points of a category came from, its one source included: an empty list is a category with no points, and nothing else. */
+export function scoreSourcesOf(cat: LiveScoreCategory): ReadonlyArray<LiveScoreSub> {
+  return cat.subs.length > 0 || cat.sole === undefined ? cat.subs : [cat.sole];
+}
 
 export type LiveScoreModel = {
   /** The server's own total — and, invariant, Σ categories[].value. */
@@ -172,6 +179,7 @@ export function buildLiveScoreModel(b: VictoryPointsBreakdown, opts: LiveScoreOp
       value,
       // A single source is not a breakdown — the category IS its value.
       subs: subs.length > 1 ? subs : [],
+      ...(subs.length === 1 ? {sole: subs[0]} : {}),
       penalty: meta.penalty,
     });
   }
