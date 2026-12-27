@@ -16,6 +16,7 @@ import {globalConfig} from '../getLocalVue';
 import GamepadLayer from '@/client/components/gamepad/GamepadLayer.vue';
 import {consoleSystemMenuIntent} from '@/client/console/consoleSystemMenuBridge';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {inputTrailCount, inputTrailLine} from '@/client/console/inputEcho';
 
 const MENU_PRESS = {kind: 'press', button: 'menu'} as GamepadIntent;
 const STICK_DOWN = {kind: 'scroll', dx: 0, dy: 1} as GamepadIntent;
@@ -94,6 +95,22 @@ describe('GamepadLayer — the system overlay under a teleport root', () => {
     await nextTick();
     expect(consoleSystemMenuIntent(STICK_DOWN), 'closed: not the layer\'s intent').to.equal(false);
     expect(scrolled.length, 'nothing scrolled behind a closed overlay').to.equal(1);
+    wrapper.unmount();
+  });
+
+  // The judge of a screen that turns by itself asks «did the player touch anything» — a player opening the settings and walking them did (pilot game 600434).
+  it('a press the SYSTEM card takes is the player\'s touch: it is counted and named on the trail', async () => {
+    const wrapper = mountLayer();
+    await nextTick();
+    const before = inputTrailCount();
+    consoleSystemMenuIntent(MENU_PRESS);
+    await nextTick();
+    consoleSystemMenuIntent({kind: 'nav', dir: 'down', repeat: false} as GamepadIntent);
+    consoleSystemMenuIntent({kind: 'nav', dir: 'down', repeat: true} as GamepadIntent);
+    consoleSystemMenuIntent(MENU_PRESS);
+    expect(inputTrailCount() - before, 'opened, one step (a held direction is one), closed').to.equal(3);
+    expect(inputTrailLine()).to.match(/nav:down .*→ system/);
+    await nextTick();
     wrapper.unmount();
   });
 

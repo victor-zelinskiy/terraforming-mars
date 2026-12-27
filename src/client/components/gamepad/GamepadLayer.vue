@@ -118,6 +118,7 @@ import {initialGamepadDetected, isElectronApp, isLinuxPlatform} from '@/client/c
 import {exitGameToMenu} from '@/client/console/loadingScreenState';
 import {consoleLayoutState, installConsoleLayoutProfile, ConsoleLayoutProfile} from '@/client/console/consoleLayoutProfile';
 import {consoleState, dispatchConsoleIntent, stepIndex} from '@/client/console/consoleRouter';
+import {noteSystemTouch} from '@/client/console/inputEcho';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 import {desktopUpdateBlocking} from '@/client/components/desktop/desktopUpdateState';
 import {leakDetectorState} from '@/client/console/consoleLeakDetector';
@@ -264,6 +265,7 @@ function routeIntent(intent: GamepadIntent): void {
   // with the desktop shell (desktop-removal wave 1) — a long hold now
   // behaves exactly like a short press.
   if (intent.kind === 'press' && intent.button === 'menu') {
+    noteSystemTouch(intent);
     menuPressedAt.value = Date.now();
     // The frame on screen is kept for a report that may follow — NOW, on the press: the overlay rises on the release.
     if (!systemMenuOpen.value && consoleModeState.enabled && props.screen === 'player-home') {
@@ -382,6 +384,7 @@ function keyboardSystemMenuIntent(intent: GamepadIntent): boolean {
   if (systemMenuOpen.value) {
     // The Menu key closes it again; everything else is the overlay's.
     if (intent.kind === 'press' && intent.button === 'menu') {
+      noteSystemTouch(intent);
       closeSystemMenu();
     } else {
       handleSystemMenuIntent(intent);
@@ -389,6 +392,7 @@ function keyboardSystemMenuIntent(intent: GamepadIntent): boolean {
     return true;
   }
   if (intent.kind === 'press' && intent.button === 'menu') {
+    noteSystemTouch(intent);
     // Same rule as the pad: the overlay is an IN-GAME affordance (at the
     // lifecycle screens there is nowhere to "return to").
     if (props.screen === 'player-home') {
@@ -403,6 +407,7 @@ function keyboardSystemMenuIntent(intent: GamepadIntent): boolean {
   return intent.kind === 'release' && intent.button === 'menu';
 }
 function handleSystemMenuIntent(intent: GamepadIntent): void {
+  noteSystemTouch(intent);
   // THE RIGHT STICK pages what overflows INSIDE the overlay (the settings
   // console's rows, a readout) — never the game behind it.
   if (intent.kind === 'scroll') {
