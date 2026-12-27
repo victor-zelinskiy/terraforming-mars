@@ -30,6 +30,7 @@ import {clearSupportDiscard, promiseSupportDiscard} from '@/client/console/parli
 import {parliamentSittingLive, sittingTailPlacementOf, sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittingFlow';
 import {sittingRiseOwed} from '@/client/console/parliament/sittingRise';
 import {releaseParliamentRewards, sittingRewardsBehindTheDoor} from '@/client/console/parliament/parliamentRewardBeat';
+import {releaseOrphanRulingRatings, rulingRatingsBehindTheDoor} from '@/client/console/parliament/rulingChangeDraw';
 import {isAnimationHoldActive} from '@/client/components/presentation/animationHold';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
@@ -321,18 +322,29 @@ export function createParliamentController(shell: ParliamentPort) {
   });
 
   /**
+   * WHAT THE SITTING KEEPS THE RAIL BACK FOR, behind a door that is still shut: its rewards and the steps of the Career, and what a card answered to
+   * the change of power (two ledgers, and one law for both: the pilot's games 600311 and 600347 read a rating, M€ and a production
+   * behind the game for as long as the player stood before the plate).
+   */
+  const sittingOwesTheRail = (): boolean => sittingRewardsBehindTheDoor() || rulingRatingsBehindTheDoor();
+  const letTheRailGo = (why: 'elsewhere' | 'waited'): void => {
+    releaseParliamentRewards(why);
+    releaseOrphanRulingRatings({reason: 'host-gone', what: why === 'elsewhere' ? 'the player went to a screen of their own' : 'the sitting stood unopened for a breath'});
+  };
+
+  /**
    * THE PLAYER WENT TO A SCREEN OF THEIR OWN INSTEAD OF THROUGH THE SITTING'S DOOR, and the sitting has already paid them. The rail tells
    * the truth then (CLAUDE.md, invariant 16 — an instrument reads the applied view at once): a workspace they opened and may close,
    * never a phase's own frame, one past its commit, or the Parliament itself.
    */
   const sittingRewardsLeftBehind = computed((): boolean => {
     const top = workspaceStackTop();
-    return sittingRewardsBehindTheDoor() && top !== undefined && top.kind !== 'parliament' && top.anchor.type !== 'phase' && !isCommitted(top.phase);
+    return sittingOwesTheRail() && top !== undefined && top.kind !== 'parliament' && top.anchor.type !== 'phase' && !isCommitted(top.phase);
   });
   // (Level-triggered, and it only lets go: its place in the tick decides nothing.)
   watch(sittingRewardsLeftBehind, (left) => {
     if (left) {
-      releaseParliamentRewards('elsewhere');
+      letTheRailGo('elsewhere');
     }
   }, {immediate: true});
 
@@ -342,12 +354,12 @@ export function createParliamentController(shell: ParliamentPort) {
    * table of played cards (Autopilot 51904951597: 12 s and on in three of twelve games — steel 18 over an applied 21, the rating and the
    * points with it), so the rows go and the sitting stays to be opened, its payouts read as done.
    */
-  const sittingWaitsForThePlayer = computed((): boolean => sittingRewardsBehindTheDoor() && !isAnimationHoldActive());
+  const sittingWaitsForThePlayer = computed((): boolean => sittingOwesTheRail() && !isAnimationHoldActive());
   let endSittingBreath = (): void => {};
   watch(sittingWaitsForThePlayer, (waits) => {
     endSittingBreath();
     endSittingBreath = waits ?
-      flow.after(SITTING_BREATH_MS, 'a sitting that has paid stood unopened for a breath: its rows go', () => releaseParliamentRewards('waited')) :
+      flow.after(SITTING_BREATH_MS, 'a sitting that has paid stood unopened for a breath: its rows go', () => letTheRailGo('waited')) :
       () => {};
   }, {immediate: true});
 

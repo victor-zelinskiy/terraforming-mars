@@ -293,6 +293,14 @@ export function releaseOrphanRulingRatings(release: StoryRelease): void {
   }
 }
 
+/**
+ * THE CHANGE OF POWER HAS PAID AND THE SITTING'S DOOR IS STILL SHUT: rows of the rail wait for a tail the player has not opened. The sitting's
+ * rewards keep the same question (`parliamentRewardBeat.sittingRewardsBehindTheDoor`), and the shell lets both go by one law.
+ */
+export function rulingRatingsBehindTheDoor(): boolean {
+  return rulingChangeDrawState.ratings.length > 0 && !consoleParliamentUi.stageStanding && !rulingChangeDrawState.delivering;
+}
+
 /** The stage stands but will not tell the tail again (a re-read, a told enactment): owed ratings tick now — unless in flight. */
 export function releaseUntoldRulingRatings(release: StoryRelease): void {
   // A delivery in flight owns its rows: its touchdowns release them (a second release would double-tick a counter).

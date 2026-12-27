@@ -137,4 +137,52 @@ describe('A SITTING BEHIND ITS SHUT DOOR HOLDS NO ROW OF THE RAIL', function() {
     await live.advance(20_000);
     expect(rail(), 'and nothing of it is counted twice').to.deep.equal(applied(live));
   });
+
+  /*
+   * …AND WHAT A CARD ANSWERS TO THE CHANGE OF POWER (the pilot's game 600311, 2026-12-27: the rating 27 over an applied 28 and the M€ with
+   * it, twelve seconds and on, the board on screen): the third ledger the sitting keeps rows in, beside its rewards and the chain
+   * of the table's answers. It let its rows go when the sitting was over, and never while it waited for the player.
+   */
+  for (const where of ['before the plate', 'in a screen of their own'] as const) {
+    it(`a card's answer to the change of power, the player ${where}: its rows go, and the sitting still opens`, async () => {
+      const table = await bottleServer().bootFixture('eden-alliance-enact-remote');
+      bottle = await bootBottle(table);
+      const live = bottle;
+      const {rulingChangeDrawState} = live.pageModules.rulingChangeDraw;
+      const owed = (): string => rulingChangeDrawState.ratings.map((rating) => rating.key).join(' ');
+      const held = (): string => live.pageModules.consoleResourceTransfer.heldRowsSaid();
+      const press = async (key: BottleKey, ms: number): Promise<void> => {
+        await live.press(key);
+        await live.advance(ms);
+      };
+      await live.advance(4_000);
+      if (where !== 'before the plate') {
+        for (let i = 0; i < 6 && live.frames().length === 0; i++) {
+          await press('Period', 700);
+          await press('Enter', 900);
+        }
+        expect(live.frames()[0], 'the viewer stands in a screen of their own').to.match(/^(?!parliament).+:browse/);
+      }
+      const rating = live.view()?.thisPlayer.terraformRating ?? 0;
+      await bottleServer().seatAnswersRandomly(table.seats[1].id, 7, 1);
+      expect(await live.until(() => live.view()?.game.parliament?.phase !== undefined, 20_000, 250), 'the other seat ended the round: the sitting stands').to.equal(true);
+      expect(live.view()?.thisPlayer.terraformRating, 'Eden Alliance has answered').to.equal(rating + 1);
+      if (where === 'before the plate') {
+        expect(await live.until(() => sees('.con-mandatory'), 30_000, 250), `the sitting's plate stands — the screen: ${live.screen()}`).to.equal(true);
+        await live.advance(2_000);
+        expect({owed: owed() !== '', held: held() !== ''}, 'the walk is a press away: the rows wait for its tokens').to.deep.equal({owed: true, held: true});
+        await live.advance(SITTING_BREATH_MS + 4_000);
+        expect(sees('.con-mandatory'), 'nobody pressed it').to.equal(true);
+      } else {
+        await live.advance(1_000);
+      }
+      expect({owed: owed(), held: held()}, 'the rail is the view\'s').to.deep.equal({owed: '', held: ''});
+      for (let i = 0; i < 8 && !/^parliament/.test(live.frames()[0] ?? ''); i++) {
+        await press(live.frames().length > 0 ? 'Escape' : 'Enter', 2_000);
+      }
+      expect(live.frames()[0], `the sitting is open — the screen: ${live.screen()}`).to.match(/^parliament:/);
+      await live.advance(20_000);
+      expect({owed: owed(), held: held()}, 'and nothing of it is counted twice').to.deep.equal({owed: '', held: ''});
+    });
+  }
 });
