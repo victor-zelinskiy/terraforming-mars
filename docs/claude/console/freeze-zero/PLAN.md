@@ -3258,6 +3258,17 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   15. *«Error · Retry» no gamepad could press*: the shell of the game that was left still stood under the failed curtain and took every A.
   16. *The rail behind the game at a table that is never quiet*: the breath before a sitting's door began anew with every short scene of the board. It
      adds up the quiet now (`sittingBreath.spec`).
+  17. *An empty page that owned the pad* (600426): «repeat an action» was over while the hand stood on it, and popped its frame only from the top of the
+     stack. Five steps end by identity now, wherever they stand (`endOwnStep`, `pickFrameEnding.spec`).
+  18. *«Head Start»'s gain on a page opened in the middle of the opening* (600418): nothing brought the start back, and the gain stood held for six seconds.
+     The start is live while the gain stands (`replayLastBonusFromHand`, two pages).
+  19. *The finale over a card nobody had taken*, and *one coin for four tenders bought back*: both seen by eye on the pictures of the visual tour, which no pass
+     stands on. The screen is the reader's until they take the cards (`screenHandoff.ts`); the buyout is a run of its own (`startBuyout.ts`).
+  20. *«Details» over an empty list* on the finale's cards (600321), found by a random walk over the tabs. The first walk found nothing: the low bits of its
+     generator repeated every four steps. A walk that finds nothing is asked first whether it walked.
+  21. Of the pilot's own: it read the bar by its letters, so A and B swapped or a DualSense's glyphs blinded it, and it could not use the wheel that waits
+     for A. Of the judge's: a row waiting behind another's scene was called late (600329) with two seconds of its own breath left.
+  Eighteen games nobody had played (600410–600427): fifteen clean at once, two that named 17 and 18, one the pilot's own.
   The census has the way `outage` beside them, on the question and in the scenes of its answer, and `fidget`: forty-five random presses on every kind of
   question, quicker than any scene, then the pilot answers what is left (159 kinds on 2026-12-27: 157 clean, one known reader's error).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
