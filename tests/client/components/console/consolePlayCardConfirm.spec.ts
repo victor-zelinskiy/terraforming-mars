@@ -345,6 +345,7 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
   describe('a prewarm MISS', () => {
     const realFetch = globalThis.fetch;
     let answer: (preview: ActionPreview) => void = () => undefined;
+    let nothing: () => void = () => undefined;
     let asked: Array<string> = [];
     beforeEach(() => {
       asked = [];
@@ -352,6 +353,7 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
         asked.push(String(url));
         return new Promise((resolve) => {
           answer = (preview) => resolve({ok: true, json: () => Promise.resolve(preview)} as unknown as Response);
+          nothing = () => resolve({ok: true, status: 204} as unknown as Response);
         });
       }) as unknown as typeof fetch;
     });
@@ -380,6 +382,26 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
       expect(wrapper.findAll('.con-composer__result-chips .action-effect-chip')).to.have.length(1);
       expect(wrapper.find('.con-composer__cta--ready').exists()).to.eq(true);
       expect(takeHandPlayPreview(playerView, CARD), 'a re-open in the same game state mounts warm').to.deep.include({hit: true});
+    });
+
+    it('NONE CAME: the sheet names the price alone, and says that this is not the whole of the play', async () => {
+      const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView: viewOf(), cardName: CARD, input: INPUT}});
+      await nextTick();
+      const partial = () => wrapper.attributes('data-chips-partial');
+      expect(partial(), 'loading: nothing is said yet').to.eq(undefined);
+      nothing();
+      await flushPromises();
+      expect(wrapper.find('.con-composer__loading').exists()).to.eq(false);
+      expect(wrapper.find('.con-composer__result-chips').exists(), 'nothing the card brings is known').to.eq(false);
+      expect(partial()).to.eq('');
+    });
+
+    it('…and one that came says the whole', async () => {
+      const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView: viewOf(), cardName: CARD, input: INPUT}});
+      await nextTick();
+      answer(PREVIEW);
+      await flushPromises();
+      expect(wrapper.attributes('data-chips-partial')).to.eq(undefined);
     });
   });
 });

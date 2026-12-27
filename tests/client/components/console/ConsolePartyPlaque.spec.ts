@@ -52,7 +52,7 @@ describe('ConsolePartyPlaque — the refusal of its support area', () => {
   };
   it('the two zeros of a rally carry their short words beside the phrase', () => {
     expect(refusal('+0 · the area is full')).deep.eq({text: $t('+0 · the area is full'), short: $t('No places left')});
-    expect(refusal('+0 · no neutral delegates left')).deep.eq({text: $t('+0 · no neutral delegates left'), short: $t('The supply is empty')});
+    expect(refusal('+0 · no neutral delegates left')).deep.eq({text: $t('+0 · no neutral delegates left'), short: $t('Supply: 0')});
   });
   it('one word needs no shorter one, and a reading that can be taken has no refusal at all', () => {
     expect(refusal()).deep.eq({text: $t('Empty'), short: undefined});
