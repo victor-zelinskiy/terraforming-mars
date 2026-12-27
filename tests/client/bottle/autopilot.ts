@@ -642,7 +642,10 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       if (standing.menu) {
         // THE TURN ENDS: by the wheel — and through the door when the gesture did not land (counted apart).
         const stood = standsNow();
-        const landed = await passByWheel(asked.promptId);
+        // (The turn is over when the SERVER says so: the seat had gone on on another device in the middle of the gesture, and the door was
+        //  counted for a question nobody asked any more — game 600428.)
+        const gesture = await passByWheel(asked.promptId);
+        const landed = gesture === false && server.seatTruth(viewer).promptId !== asked.promptId ? true : gesture;
         if (landed === 'resumed') {
           // (…back into the unfinished action: the turn's question stands again, with a fresh budget, once it is done.)
           result.log.push('[WAY-BACK]');
@@ -847,7 +850,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     const offeredNow = bottle.offered();
     const aNow = offeredNow.find((o) => o.key === 'Enter')?.label ?? '';
     const rtCommits = offeredNow.some((o) => o.key === 'Period' && !/^Actions/.test(o.label));
-    if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) && bottle.frames().length > 0 &&
+    if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) &&
+        // (A pick off the deck stands with no frame of its own: «keep 2» toggled one card a hundred times — games 600408 and 600430.)
+        (bottle.frames().length > 0 || sees('.con-deckpick') || sees('.con-task .con-cards__slot')) &&
         !sees('dialog.con-zoom[open]') && !sees('.con-quick') && (rtCommits || barGreys('Period')) && aNow !== '') {
       // (…the card under the cursor READ as a player reads it — its slot taken (the hand's «✓», a slot's band) or refused —
       // never off A's label: a multi pick's A reads «Select / Deselect» whatever stands under it, and the thumb took one
