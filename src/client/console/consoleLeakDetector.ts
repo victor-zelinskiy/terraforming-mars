@@ -46,7 +46,7 @@ import {sittingTailVenusBonusOf} from '@/client/console/parliament/consoleSittin
 import {resetForegroundWatchdog, runForegroundWatchdog} from '@/client/console/consoleForegroundWatchdog';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
-import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, workspaceVerbTrail, yieldedStackServes, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {stackServes, workspaceFrameHasNested, workspaceFrameKnown, workspaceFrameRenders, workspaceHostForStep, workspaceFrameSelector, workspaceKindSpec, workspaceLateralBackTarget, workspaceStackCollapsed, workspaceStackState, workspaceSurfacesFor, workspaceVerbTrail, yieldedStackServes, WorkspaceFrameKind, workspaceStackStand} from '@/client/console/consoleWorkspaceStack';
 import {ALL_WORKSPACE_KINDS, BEAT_SURFACES, OWNER_SURFACES, SCREEN_SHADOW_CONFIRM_TICKS, ScreenCurePlan, ScreenOwner, ScreenShadowFinding, ScreenShadowStreak, advanceScreenShadowStreak, expectedScreenOwners, noteScreenShadowPass, planScreenCure, recordScreenShadowFinding, screenCureArmed, screenShadowKey, screenShadowLog, screenCurePlanText, screenPromptShape, screenPromptToken, screenShadowVerdict, screenCureArming} from '@/client/console/screenDirector';
 import {StartServes, startServesSomething} from '@/client/console/startServing';
 import {ownershipDigest, QuestionFacts, questionFactsDigest, servingOwnerOf} from '@/client/console/servingOwner';
@@ -220,6 +220,13 @@ const STRANDED_CONFIRM_TICKS = 2;
 /** The prompt key we've been counting unserved passes for + the streak. */
 let unservedKey = '';
 let unservedStreak = 0;
+/**
+ * …AND ALL THE LOOKS OF ONE COUNT ARE OVER ONE STACK (`workspaceStackStand`). The passes are a second apart; a player who folds
+ * a workspace and takes it back inside that second begins a NEW hand-over, with its own time to stand its surface up. Added
+ * together, two openings of a sitting's zone were «two seconds with no surface», and the plate of a dead screen flashed over
+ * a question that worked (the bottle's opening 500065, 2026-12-26).
+ */
+let lookedOverStack = '';
 
 /** Reset the stranded state + the debounce streak (a served / absent prompt). */
 function clearStranded(): void {
@@ -947,6 +954,13 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
   }
   const wf = view?.waitingFor;
   const task: ConsoleTask | undefined = view === undefined ? undefined : taskFor(view);
+  const stack = workspaceStackStand();
+  if (stack !== lookedOverStack) {
+    lookedOverStack = stack;
+    unservedStreak = 0;
+    coveredStreak = 0;
+    screenStreak = {signature: '', ticks: 0};
+  }
 
   // 2. STALLED FOREGROUND — the self-heal, run FIRST and unconditionally.
   //
