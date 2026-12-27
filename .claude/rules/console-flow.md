@@ -379,7 +379,12 @@ never `this`; it reaches a surface through a registration, never a `$ref`; it ad
 - **AN EDGE IS NOT SPENT WHERE ITS STEP CANNOT STAND.** A door open from the page's first frame has no edge left when its host arrives: a question
   behind its plate is not stranded, and the plate's going is the edge (`colonyPromptStranded`, `replaySittingOwesAColony`).
 - **NO FIGURE OF THE RAIL WAITS WITH A CHAIN THAT WAITS FOR THE PLAYER.** Past a glance beside a screen of their own (2.5 s) the rows go and the story is
-  skipped; before a door they stand at, past a breath (10 s): `boardStoryStage`, `parliamentController`, `cardReactionDirector.keepPlayersTime`.
+  skipped; before a door they stand at, past a breath (10 s): `boardStoryStage`, `parliamentController.sittingOwesTheRail` (rewards AND the answers to a
+  change of power), `cardReactionDirector.keepPlayersTime`, `consoleRemotePlacement` (the points of a foreign tile). A new ledger of held rows names its
+  place in this list, and `heldRowsSaid()` names who seeded a row that will not let go.
+- **A SCENE THAT PLAYS ANSWERS FOR WHAT WAITS BEHIND IT.** No judge calls a claim a ghost while a live hold younger than every flow's own safety stands
+  (`consoleForegroundWatchdog`), and two judges of one question read one list of excuses (the shell's admission among them).
+- **«NOTHING CAME» IS NEVER KEPT FOR «THERE IS NOTHING».** A cache of the server's answers asks `previewLost(url)` before it stores an `undefined`.
 - **THE PAGE HAS ONE TIME, AND A SLEEP IS NOT ON IT.** «How long has this stood» is `pageNow()` / `flowClock().now()` (`kernel/flowClock.ts`),
   never `Date.now()`: the wall names a moment of the world (a record's date, a note the next page reads), and the guard `pageTime.spec` keeps the
   list of who reads it. A bound armed before the sleep has as much left after it as it had. Walked over every kind of question: the census's
