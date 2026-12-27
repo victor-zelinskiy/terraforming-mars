@@ -3,6 +3,7 @@
  *
  * THE SHELL'S WIRING (architecture v2 - S-last: the shell is layout). What the game screen registers with the rest of the client while it stands - the probes, suppliers, hooks and leases other modules read (`shellMounted`), their release in the leaving order (`shellLeaving`) - and the reactions and one-line verbs that belong to no single domain (the phase anchors' word, the board's two inspection modes, the notification CTAs). It owns no decision of a domain: a body here either hands a module its supplier or asks a controller to act.
  */
+import {watchSleep} from '@/client/console/session/sessionSleep';
 import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import type {SurfaceRegistry} from '@/client/console/shell/surfaceRegistry';
@@ -1440,6 +1441,8 @@ ${ownerEdge.facts}`;
     // workspace from.
     shell.syncHydroBonusDoor();
     startConsoleLeakDetector(() => shell.playerView);
+    // THE LID: a machine that slept in the middle of a scene opens anew (`session/sessionSleep.ts`).
+    watchSleep();
     // THE BEAT STALL GUARD: a machine beat with nothing in flight is a stall, whatever its cause (the R&D Funding freeze).
     shell.startSupervisor();
     // THE PARK MUST NOT SILENCE THE FEED (the «Экран завис» deadlock). A

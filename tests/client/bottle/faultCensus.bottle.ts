@@ -18,7 +18,7 @@
  * OPT-IN: `TM_BOTTLE_FAULTS=1 node scripts/client-tests.mts tests/client/bottle/faultCensus.bottle.ts`
  *   TM_BOTTLE_FAULTS_RUN (the range of the atlas: seeds 5 000 000 + 1000 × RUN …, default 0) · TM_BOTTLE_FAULTS_GAMES (how many games of it,
  *   default 6) · TM_BOTTLE_FAULTS_SHARD (`<i>/<n>`, i from 1) · TM_BOTTLE_FAULTS_KINDS (ways by name, comma-separated; default: four a question, one of
- *   each half in turn, a slow server and one way aside) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
+ *   each half in turn, a slow server and one way aside) · TM_BOTTLE_FAULTS_ONLY (question numbers) · TM_BOTTLE_FAULTS_LINES=1 (print the page's lines of each walk) · TM_BOTTLE_FAULTS_OUT (default `.e2e-remote/bottle-faults`).
  */
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {WireFault, WIRE_FAULTS} from './bottleNet';
