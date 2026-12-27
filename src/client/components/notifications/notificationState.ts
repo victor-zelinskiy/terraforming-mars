@@ -3,7 +3,7 @@
  * by the desktop-UI deprecation. Full quality bar applies (tests, guards, i18n).
  * Before changing it, check the console consumers in docs/DESKTOP_DEPRECATION_AUDIT.md.
  */
-import {reactive, shallowRef, watch} from 'vue';
+import {reactive, ref, shallowRef, watch} from 'vue';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {Color} from '@/common/Color';
 import {NotificationModel, LiveNotification, NotificationKind, MAX_VISIBLE_TRANSIENT, NOTIFICATION_PRIORITY, NOTIFICATION_TTL} from './notificationTypes';
@@ -841,6 +841,19 @@ export function registerNotificationCornerProbe(probe: () => boolean): () => voi
       cornerProbe.value = () => false;
     }
   };
+}
+
+/**
+ * THE CARD STANDS UNDER THE PLATE THAT ASKS. The announce of a decision («ПОКУПКА · Ⓐ Открыть») is centred in the opening and may be as wide as it:
+ * a card delivered beside it covered the one word the plate is for (the census of 2026-12-27). The plate says where its foot is (px of the screen,
+ * 0 — no plate), and the layer hangs its cards from there.
+ */
+const plateFoot = ref(0);
+export function noteNotificationPlateFoot(px: number): void {
+  plateFoot.value = px;
+}
+export function notificationPlateFoot(): number {
+  return plateFoot.value;
 }
 
 /** A surface claims (or releases) the card's corner while it stands there. */

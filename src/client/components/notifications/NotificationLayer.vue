@@ -7,6 +7,7 @@ Before changing it, check the console consumers in docs/DESKTOP_DEPRECATION_AUDI
   <Teleport to="body">
     <div class="notifications-layer"
          :class="{'notifications-layer--journal-open': journalOpen, 'notifications-layer--corner-yield': cornerYield}"
+         :style="{'--con-plate-foot': `${plateFoot}px`}"
          aria-live="polite">
       <!-- Pinned singleton turn card (your turn / action required) — kept above
            the transient feed so a mandatory prompt is never crowded out.
@@ -139,6 +140,7 @@ import {
   noteNotificationLeaveEnd,
   noteOpenCorrelationHolders,
   notificationCornerTaken,
+  notificationPlateFoot,
 } from '@/client/components/notifications/notificationState';
 import {PendingQueueSummary} from '@/client/components/presentation/presentationPolicy';
 import {currentBlockReason, isNotificationDeliveryBlocked} from '@/client/components/presentation/presentationFlow';
@@ -213,6 +215,14 @@ const journalOpen = computed((): boolean => {
 const cornerYield = computed((): boolean => {
   return notificationCornerTaken();
 });
+/** Where the cards hang from (`notificationPlateFoot`). Taken when the first card comes and moved only DOWN while any stands: a plate that rises
+ *  pushes them under itself, a plate that leaves lets them stay — a card never jumps up under the eye. */
+const plateFoot = ref(0);
+watch([() => transient.value.length, notificationPlateFoot] as const, ([cards, foot], before) => {
+  if (cards > 0) {
+    plateFoot.value = (before[0] ?? 0) === 0 ? foot : Math.max(plateFoot.value, foot);
+  }
+}, {immediate: true});
 const pending = computed((): PendingQueueSummary => {
   return pendingSummary();
 });

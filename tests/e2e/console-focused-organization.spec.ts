@@ -124,6 +124,7 @@ test.describe(`P50 Focused Organization · three decisions, one POST · ${PRESET
     await press(page, 'Enter', 500);
     await expect(page.locator(INNER), 'A chose and left').toHaveCount(0);
     await expect(page.locator(`${spendRow} [data-wild-row-answer="standard"]`), 'the row reads «−1»').toContainText('−1');
+    await expect(page.locator(`${spendRow} [data-chip-pool="stock/plants"]`), '…and names the pool it takes it from').toHaveAttribute('data-chip-step', '-1');
 
     // ② СБРОСИТЬ — the hand album in the discard skin, its filter row standing.
     const discardRow = `${STAGE} .con-composer__row:not([data-wild-row])`;
@@ -152,6 +153,7 @@ test.describe(`P50 Focused Organization · three decisions, one POST · ${PRESET
     await expect(page.locator(INNER), 'heat').toHaveAttribute('data-wild-focus-index', '5');
     await press(page, 'Enter', 500);
     await expect(page.locator(`${gainRow} [data-wild-row-answer="standard"]`), 'the row reads «+1»').toContainText('+1');
+    await expect(page.locator(`${gainRow} [data-chip-pool="stock/heat"]`), '…and names the pool it pays').toHaveAttribute('data-chip-step', '1');
     expect(posts.length, 'nothing sent before the commit').toBe(0);
     await shoot(page, 'b-answered');
 

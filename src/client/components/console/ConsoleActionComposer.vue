@@ -474,7 +474,8 @@
               </span>
               <span v-if="wildRowMode(item) !== undefined" class="con-composer__wildrow-verb">{{ $t(wildRowMode(item) === 'spend' ? 'Spend' : 'Gain') }}</span>
               <span v-if="wildRowAnswerOf(item) === undefined" class="con-composer__wildrow-ask">{{ $t(wildRowAsk(item)) }}</span>
-              <span v-else-if="wildRowAnswerOf(item)?.kind === 'standard'" class="con-composer__wildrow-answer" data-wild-row-answer="standard">
+              <span v-else-if="wildRowAnswerOf(item)?.kind === 'standard'" class="con-composer__wildrow-answer" data-wild-row-answer="standard"
+                    v-bind="wildRowPromise(item)">
                 <i class="con-composer__wildrow-icon" :class="iconClass(wildRowStandard(item))" aria-hidden="true"></i><b>{{ wildRowAnswerOf(item)?.mode === 'spend' ? '−' : '+' }}{{ wildRowAnswerOf(item)?.amount }}</b>
               </span>
               <!-- The card the player PICKED stands in this row — so the row is where its resource LANDS (`data-composer-card`,
@@ -5034,6 +5035,11 @@ function wildRowAsk(item: {step?: number}): string {
 function wildRowStandard(item: {step?: number}): string {
   const answer = wildRowAnswerOf(item);
   return answer?.kind === 'standard' ? answer.resource : '';
+}
+/** …and what it does to the viewer's stock, checkable: the row's «+1» was the one figure of the sheet that named no pool. */
+function wildRowPromise(item: {step?: number}): Record<string, string | number> {
+  const answer = wildRowAnswerOf(item);
+  return answer?.kind === 'standard' ? promiseAttrs(poolStep(answer.resource, answer.mode === 'spend' ? -answer.amount : answer.amount)) : {};
 }
 /**
  * A press of the inner step: the pure model answers, and its draft is WRITTEN INTO the composer's own state — a

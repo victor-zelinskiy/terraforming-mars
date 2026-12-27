@@ -47,8 +47,14 @@ describe('ConsoleVenusBonusRow — the composer\'s one row of the Venus bonus', 
     expect(w.attributes('data-venus-answered'), 'one of two — still owed').to.eq(undefined);
     expect(w.find('.con-venusrow__answer').attributes('aria-hidden')).to.eq('true');
 
+    expect(w.findAll('[data-chip-pool]'), 'half an answer promises nothing').has.length(0);
+
     await w.setProps({parts: {spread: {titanium: 1, steel: 1}}});
     expect(w.attributes('data-venus-answered')).to.eq('');
+    // …and says what each chip does to the viewer's stock: «+1 M€» of the scale stood on the sheet and named no pool — the price beside it read «−23», the
+    // rail paid 20 (the pilots' game 600119, 2026-12-27).
+    expect(w.findAll('[data-chip-pool]').map((chip) => [chip.attributes('data-chip-pool'), chip.attributes('data-chip-step')]))
+      .to.deep.eq([['stock/steel', '1'], ['stock/titanium', '1']]);
     expect(w.findAll('[data-venus-summary-unit]').map((chip) => [chip.attributes('data-venus-summary-unit'), chip.text()]))
       .to.deep.eq([['steel', '+1'], ['titanium', '+1']]);
     expect(w.find('[data-venus-summary-unit="steel"] i.con-venusrow__icon').classes()).to.include.members(iconClassFor('steel').split(' '));
