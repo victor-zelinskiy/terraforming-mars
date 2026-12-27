@@ -303,7 +303,7 @@ describe('notificationState (lifecycle)', () => {
      * own «play a card» step unanswered for a minute and a half, its chain called a leak and its card released
      * half-told). A chain the server names as held only by a player's prompt is that player's time.
      */
-    it('a chain held ONLY by a player\'s prompt is not released at the ceiling — and nothing is said (the player\'s time is no event); the answer releases it', () => {
+    it('a chain held by a player\'s prompt is not released at the ceiling — and nothing is said (the player\'s time is no event); the answer releases it', () => {
       const warns: Array<string> = [];
       const original = console.warn;
       console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
@@ -316,10 +316,16 @@ describe('notificationState (lifecycle)', () => {
         expect(warns.filter((w) => w.includes('correlation 9')), 'a player thinking is no line of the log').to.deep.equal([]);
         // The answer came: the chain closed, the card is released whole.
         expect(takePreparedModels(new Set(), 1000 + 2 * PREPARING_MAX_MS + 500)).to.have.length(1);
-        // A prompt AND something else holding it is not the player's alone: the ceiling releases, by name.
-        noteOpenCorrelationHolders([{id: 5, holder: 'prompt:or@blue'}, {id: 5, holder: 'deferred:X@red'}]);
+        // WHAT QUEUES BEHIND THE QUESTION WAITS FOR THE SAME PLAYER: the server's queue is one, and it stands while the question does (the pilot's game
+        // 314026: Philares owed two bonuses, the first was asked, and the city's card was released half-told while the player thought).
+        noteOpenCorrelationHolders([{id: 5, holder: 'deferred:X@red'}, {id: 5, holder: 'prompt:resources@blue'}]);
         stashPreparing(model('g5', 'normal', {correlationId: 5}), 1000);
-        expect(takePreparedModels(new Set([5]), 1000 + PREPARING_MAX_MS)).to.have.length(1);
+        expect(takePreparedModels(new Set([5]), 1000 + PREPARING_MAX_MS), 'a question of the chain stands: held').to.have.length(0);
+        expect(warns.filter((w) => w.includes('correlation 5'))).to.deep.equal([]);
+        // …answered: from here on the deferred action holds the chain by itself, and the ceiling is its own.
+        noteOpenCorrelationHolders([{id: 5, holder: 'deferred:X@red'}]);
+        expect(takePreparedModels(new Set([5]), 2000 + PREPARING_MAX_MS), 'its own time has just begun').to.have.length(0);
+        expect(takePreparedModels(new Set([5]), 1000 + 2 * PREPARING_MAX_MS)).to.have.length(1);
         expect(causeOf(warns[warns.length - 1], 'warn')).to.deep.include({tier: 'defect'});
       } finally {
         console.warn = original;
