@@ -5,7 +5,7 @@
  * the rail. The start scene asks for them; the stories are declared here, once for the page and not once for every mount.
  */
 import type {ResourceTransferRun} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {FlightStage, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
 
 const START_COMPENSATION_STORY = declareStory('token:start-compensation', {
@@ -19,8 +19,8 @@ const CAMPAIGN_BONUS_STORY = declareStory('token:campaign-bonus', {
   measured: true,
 });
 
-export function flyStartCompensation(subject: string, run: ResourceTransferRun): Promise<void> {
-  return runToldTransfers(START_COMPENSATION_STORY, subject, run);
+export function flyStartCompensation(subject: string, run: ResourceTransferRun, stage?: FlightStage): Promise<void> {
+  return runToldTransfers(START_COMPENSATION_STORY, subject, run, stage);
 }
 
 export function flyCampaignBonus(subject: string, run: ResourceTransferRun): Promise<void> {
