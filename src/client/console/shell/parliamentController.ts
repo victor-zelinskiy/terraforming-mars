@@ -329,7 +329,8 @@ export function createParliamentController(shell: ParliamentPort) {
   const sittingOwesTheRail = (): boolean => sittingRewardsBehindTheDoor() || rulingRatingsBehindTheDoor();
   const letTheRailGo = (why: 'elsewhere' | 'waited'): void => {
     releaseParliamentRewards(why);
-    releaseOrphanRulingRatings({reason: 'host-gone', what: why === 'elsewhere' ? 'the player went to a screen of their own' : 'the sitting stood unopened for a breath'});
+    // (Their door, unopened: the story is skipped by their choice, wherever the sitting was on its way up when the breath ran out.)
+    releaseOrphanRulingRatings({cut: 'look'});
   };
 
   /**

@@ -69,6 +69,7 @@
  * whose wait stood on the game's own state says `logical`, and is judged in every world (J1 § 3.5).
  */
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {seatAnsweredElsewhereSince} from '@/client/console/transport/seatElsewhere';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {describeEnd, FlowScope, ScopeEnd} from '@/client/console/kernel/flowScope';
 import {flowAnomaly} from '@/client/console/kernel/flowTrace';
@@ -378,6 +379,13 @@ function forget(story: StoryRecord): void {
 // ── the page's verdict ──────────────────────────────────────────────────────────────────────────────────────────────
 
 type PageVerdict = {page: StoryPage, planned?: string};
+/**
+ * THE SEAT WAS ANSWERED FROM ANOTHER DEVICE since the promise (`transport/seatElsewhere.ts`): the view that came carries those moves beside this
+ * page's own, and no promise of one press can be held to it. Whoever made them saw them where they made them.
+ */
+const ELSEWHERE: PageVerdict = Object.freeze({page: 'cover', planned: 'the seat was answered from another device meanwhile'});
+/** A promise made and ended in one call is judged in the beats of the view it is about. */
+const DOOR_ELSEWHERE_MS = 15_000;
 /** Their own screen stood over the story's stage for the whole of its owed life: they chose not to watch. */
 const SKIPPED_BY_PLAYER: StoryEnd = Object.freeze({is: 'cut', by: 'look'});
 
@@ -819,6 +827,9 @@ class StoryRecord implements Story {
     if (blindHere(this.cls.traits, reason, on)) {
       return {page: 'blind'};
     }
+    if (reason === 'mismatch' && seatAnsweredElsewhereSince(this.promisedAt)) {
+      return ELSEWHERE;
+    }
     const starved = (this.tellingWatch ?? this.life).starved();
     if (starved !== undefined) {
       return {page: 'starved', planned: starved};
@@ -1034,6 +1045,9 @@ async function tellStory<E extends StoryEnd>(cls: StoryClass, spec: StoryOpen, b
 function doorPage(cls: StoryClass, reason: UntoldReason, stage: StoryStage | undefined, on: StoryWaitedOn = 'measured'): PageVerdict {
   if (blindHere(cls.traits, reason, on)) {
     return {page: 'blind'};
+  }
+  if (reason === 'mismatch' && seatAnsweredElsewhereSince(flowClock().now() - DOOR_ELSEWHERE_MS)) {
+    return ELSEWHERE;
   }
   const starved = pageStarvedNow();
   if (starved !== undefined) {

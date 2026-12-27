@@ -12,6 +12,7 @@ import {
 } from '@/client/console/story/storyBook';
 import {isTold, ownersWord, Told, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
 import {causeOf} from '@/common/diagnostics/cause';
+import {forgetSeatAnswers, noteAnswerSent, noteSeatAnswers} from '@/client/console/transport/seatElsewhere';
 import {StoryCount, StoryId, unbalanced} from '@/common/diagnostics/stories';
 
 /*
@@ -129,6 +130,22 @@ describe('story book', () => {
       expect(net).to.deep.include({cls: 'wait-graph/ceiling/spec:wait', tier: 'defect'});
       expect(net?.dims).to.deep.include({story: 'token:spec-wave', untold: 'ceiling', instead: 'ticked'});
       balanced('after a design and a tail');
+    });
+
+    // (The pilot's games 600128 and 600225: the seat was answered from another device, and one view carried its moves beside this page's own.)
+    it('a promise the applied view did not keep is no defect when the seat was answered from another device meanwhile — and only then', () => {
+      forgetSeatAnswers();
+      const view = (answersTaken: number) => ({id: 'p-blue' as const, runId: 'r-1', answersTaken});
+      noteSeatAnswers(view(5), false);
+      const story = WAVE.open({});
+      noteAnswerSent();
+      noteSeatAnswers(view(8), true);
+      expect(story.untold('mismatch', 'ticked', 'plants: expected +2, applied -1')).to.include({is: 'cut', by: 'look'});
+      WAVE.untold('mismatch', 'ticked', 'said at the door');
+      expect(stories()).to.deep.eq([]);
+      expect(WAVE.open({}).untold('no-source', 'ticked', 'another reason is its own')).to.include({is: 'untold', reason: 'no-source'});
+      forgetSeatAnswers();
+      expect(WAVE.open({}).untold('mismatch', 'ticked', 'the control')).to.include({is: 'untold', reason: 'mismatch'});
     });
 
     it('THE STAGE\'S OWN PROOF: under the player\'s screen it is their cut, in silence — a stage that is open, or a proof that throws, is a defect', () => {

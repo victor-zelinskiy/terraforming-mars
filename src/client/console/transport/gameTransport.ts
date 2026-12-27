@@ -46,6 +46,7 @@ import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transp
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire, whenViewFetchLost} from '@/client/console/transport/viewDelivery';
 import {previewServerAnswers} from '@/client/utils/previewFetch';
+import {noteAnswerSent, noteAnswerTakenBack, noteSeatAnswers} from '@/client/console/transport/seatElsewhere';
 import {registerTruthWitness} from '@/client/console/presentationLedger';
 import {apiUrl, identitySearch} from '@/client/utils/runtimeConfig';
 import {PlayerViewModel, PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
@@ -1816,6 +1817,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
       r.updatePlayer();
     }
   });
+  noteAnswerSent();
   fetch(url, request === undefined ? options : {...options, signal: request.signal})
     .then(async (response) => {
       transportState.responseArrived = true;
@@ -1826,6 +1828,8 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
         if (scope.ended !== undefined) {
           return;
         }
+        // (Before anything of the view is told: what of it is not this press's — `seatElsewhere.ts`.)
+        noteSeatAnswers(newView, true);
         const outcome = await presenter(submit, newView, wgtSubmit);
         if (outcome === 'applied') {
           flow.send({type: 'PRESENTED'});
@@ -1850,6 +1854,7 @@ function fetchPlayerInput(url: string, options: RequestInit, wgtSubmit: boolean)
         }
       }
       refusedWhy = refusal === undefined ? `http-${response.status}` : refusal.id ?? 'no-id';
+      noteAnswerTakenBack();
       flow.send({type: 'REFUSED'});
       // A rejected submit (bad request / unexpected) must RECALL every armed
       // console transaction immediately (else it hovers until the safety) —

@@ -19,6 +19,8 @@
  * on is taken back too, `inputs/answerRollback.ts`, but never behind the page: its age moves on, and the page follows it as ever.)
  */
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {sessionState} from '@/client/console/session/consoleSession';
 
 /** So many answers of its own seat, between two views of one page, are another device's. (A handful — a slow page, a long scene — is told.) */
 export const WENT_ON_ANSWERS = 8;
@@ -56,3 +58,51 @@ export function opensAnewFor(shown: Partial<Counted> | undefined, fetched: Parti
   const elsewhere = answersGivenElsewhere(shown, fetched);
   return elsewhere === undefined ? undefined : `the seat went on with the game elsewhere: ${elsewhere} answers of its own since this page last showed the table`;
 }
+
+// ── A HANDFUL OF THEM: followed, and known for what they are ────────────────────────────────────────────────────────────────────────────
+
+/** The answers this page has sent, less the ones the server refused. */
+let sent = 0;
+/** Whose answers are counted: the seat of one run of the server. */
+let counted = '';
+/** The server's count less this page's own — the answers that came from elsewhere, and a number that only the difference of two means something of. */
+let elsewhere: number | undefined;
+let heardAt = Number.NEGATIVE_INFINITY;
+
+export function noteAnswerSent(): void {
+  sent++;
+}
+
+/** The server refused it: no answer was given. (One lost on its way is not known for one; the next view with nothing in flight settles it.) */
+export function noteAnswerTakenBack(): void {
+  sent--;
+}
+
+/** EVERY VIEW about to be applied, by both roads: did the seat answer since the last one, and not from here? `inFlight`: an answer of this page is out. */
+export function noteSeatAnswers(view: Partial<Pick<PlayerViewModel, 'id' | 'runId' | 'answersTaken'>>, inFlight: boolean): void {
+  const seat = `${view.id}@${view.runId}`;
+  if (view.answersTaken === undefined || seat !== counted) {
+    counted = view.answersTaken === undefined ? '' : seat;
+    elsewhere = view.answersTaken === undefined ? undefined : view.answersTaken - sent;
+    return;
+  }
+  const now = view.answersTaken - sent;
+  if (elsewhere !== undefined && now > elsewhere) {
+    heardAt = flowClock().now();
+  }
+  // (With an answer out the count runs behind by it: the next view may bring it, and it is no stranger's.)
+  elsewhere = inFlight ? Math.max(elsewhere ?? now, now) : now;
+}
+
+/** Has the seat been answered from another device since `at` (the flow clock's)? What a view brought is then not this page's press alone. */
+export function seatAnsweredElsewhereSince(at: number): boolean {
+  return heardAt >= at;
+}
+
+export function forgetSeatAnswers(): void {
+  sent = 0;
+  counted = '';
+  elsewhere = undefined;
+  heardAt = Number.NEGATIVE_INFINITY;
+}
+sessionState('seat-elsewhere', forgetSeatAnswers, 434);
