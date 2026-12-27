@@ -518,11 +518,10 @@ describe('consolePlayedHero (the animation transaction)', function() {
     it('a price off a chosen card SHIPPED before the commit is still a known move when the table\'s answer is checked', async () => {
       mountStandingCard();
       const decomposers = CardName.DECOMPOSERS;
-      const view = (megacredits: number, microbes: number, tableau: Array<CardName>): PlayerViewModel => ({
-        id: 'p-blue',
-        thisPlayer: {megacredits, tableau: [{name: decomposers, resources: microbes}, ...tableau.map((n) => ({name: n}))]},
-        waitingFor: undefined,
-      } as unknown as PlayerViewModel);
+      const view = (megacredits: number, microbes: number, tableau: Array<CardName>): PlayerViewModel => {
+        const seat = {megacredits, tableau: [{name: decomposers, resources: microbes}, ...tableau.map((n) => ({name: n}))]};
+        return {id: 'p-blue', thisPlayer: seat, players: [seat], waitingFor: undefined} as unknown as PlayerViewModel;
+      };
       armPlayedHero(CardName.SOIL_ENRICHMENT, true, {
         manualTableOpen: false,
         targetSpends: [{channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: decomposers, direction: 'loss'}],
@@ -545,8 +544,34 @@ describe('consolePlayedHero (the animation transaction)', function() {
       }
       expect(playedHeroState.reactions, 'the answer is held — the shipped price is a known move beside it').eq('held');
       expect(said.filter((line) => line.startsWith('[story] untold token:played-answer')), 'no story untold').to.deep.eq([]);
+      // …AND THE PRICE KNOWS THE ANSWER (the bottle's opening 500009, 2026-12-26): shipped before the commit, it asked only for
+      // what the scene HELD — nothing yet — read 3 → 4 against «−1», and the microbe left Decomposers with no token.
+      expect(playedHeroState.targetSpend, 'the price is checked beside the answer that is still to be told').to.not.match(/mismatch/);
+      expect(said.filter((line) => /untold token:played-target-spend — mismatch/.test(line))).to.deep.eq([]);
       await drive(endPlayedHero());
       expect(playedHeroState.phase).to.eq('idle');
+    });
+
+    it('two prices off ONE card are read together: Psychrophiles pays for Soil Enrichment and gives its microbe', async () => {
+      mountStandingCard();
+      const holder = CardName.PSYCHROPHILES;
+      const view = (microbes: number, tableau: Array<CardName>): PlayerViewModel => {
+        const seat = {megacredits: 20, tableau: [{name: holder, resources: microbes}, ...tableau.map((n) => ({name: n}))]};
+        return {id: 'p-blue', thisPlayer: seat, players: [seat], waitingFor: undefined} as unknown as PlayerViewModel;
+      };
+      const off = (amount: number): ResourceTransferSpec => ({channel: 'card-resource', resource: 'microbe', amount, targetCard: holder, direction: 'loss'});
+      armPlayedHero(CardName.SOIL_ENRICHMENT, true, {
+        manualTableOpen: false,
+        targetSpends: [off(1)],
+        price: {reward: {cause: [off(3)], reactions: [], known: {}}, units: ['microbes']},
+      });
+      const before = view(5, []);
+      const after = view(1, [CardName.SOIL_ENRICHMENT]); // −3 paid, −1 taken
+      expect(detectPlayedHero(after)).to.not.be.undefined;
+      await drive(runPlayedHero(after, before));
+      expect(playedHeroState.price, 'the payment knows what the play takes').to.not.match(/mismatch/);
+      expect(playedHeroState.targetSpend, 'and the other way round').to.not.match(/mismatch/);
+      await drive(endPlayedHero());
     });
 
     /* #387, the player's game 298000 — Decomposers played under EcoTec: +1 for its own tag, +1 the player's answer put on it. */
