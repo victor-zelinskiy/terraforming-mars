@@ -25,7 +25,6 @@ import {
   formulaCountedCities,
   formulaText,
   formulaRowText,
-  remainderText,
   shortfallText,
   previewCardFit,
   PREVIEW_CARD_FIT_FLOOR,
@@ -449,10 +448,8 @@ describe('scoreExplorerModel — the victory-points exploration levels', () => {
       expect(formulaText(per({each: 1, per: 1, counted: 4, vp: 4, remainder: undefined, tag: Tag.MARS}))).to.eq('4 × 1 VP = 4 VP · your Mars tags');
     });
 
-    it('the remainder (explorer) and its other face, the shortfall (composer) — only past a step, per > 1', () => {
-      expect(remainderText(per({}))).to.eq('1 toward the next VP');
+    it('the shortfall (the explorer and the composer) — only past a step, per > 1', () => {
       expect(shortfallText(per({}))).to.eq('2 more to the next VP');
-      expect(remainderText(per({counted: 6, vp: 2, remainder: 0}))).to.eq('');
       expect(shortfallText(per({counted: 6, vp: 2, remainder: 0}))).to.eq('');
       expect(shortfallText(per({per: 1, each: 1, remainder: undefined}))).to.eq('');
       expect(shortfallText({kind: 'fixed', vp: 1})).to.eq('');
