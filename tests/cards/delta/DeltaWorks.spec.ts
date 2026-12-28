@@ -114,6 +114,8 @@ describe('DeltaWorks', () => {
       const question = new DeltaProjectInput(offered, (steps) => DeltaProjectExpansion.plainPayment(player, steps)).toModel();
       expect(question.payments).to.deep.eq([{energy: 1, steel: 0, cardSteel: 0}, {energy: 1, steel: 1, cardSteel: 0}, {energy: 1, steel: 1, cardSteel: 1}]);
       expect(new DeltaProjectInput([1]).toModel().payments, 'a card\'s own step has a toll of its own').to.eq(undefined);
+      expect(question.title, 'asked in steps: steel pays for them too').to.eq('Select how many stages to advance on the Hydronetwork');
+      expect(new DeltaProjectInput([1]).toModel().title, 'a card\'s own step is paid with energy').to.contain('energy');
       DeltaProjectExpansion.advance(player, 3, undefined, {payment: question.payments![2]});
       expect({energy: player.energy, steel: player.steel, onCard: floodgates.resourceCount}).to.deep.eq({energy: 0, steel: 0, onCard: 0});
     });
