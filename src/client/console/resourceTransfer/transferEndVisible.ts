@@ -39,6 +39,9 @@ export type TransferEndVerdict =
 /** The opacity below which an end is a ghost, not a place (a leaving surface mid-fade). */
 export const TRANSFER_END_MIN_OPACITY = 0.5;
 
+/** What a degrade says of an end no selector of its ladder found: the place itself was not in the document (#512 — silence read as «hidden by nothing»). */
+export const PLACE_NOT_MOUNTED = 'no element of the place is mounted';
+
 /**
  * THE FULL-SCREEN OVERLAYS — scenes the player calls up OVER the whole frame, standing above the flight layer by
  * contract: the card viewer's veil, the system menu, the legacy card zoom, and the MarsBot TURN REVIEW («Разбор хода»,

@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import {flightNotBegun, FlightStage, LOOK_PATIENCE_MS, runToldTransfers, VEIL_LIFT_MS} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
+import {PLACE_NOT_MOUNTED} from '@/client/console/resourceTransfer/transferEndVisible';
 import {remoteVpOrigin} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
 
@@ -211,6 +212,25 @@ describe('a told flight at the moment the player changes the screen', () => {
       alert.remove();
       chip.remove();
     }
+  });
+
+  it('#512 — nowhere to land says WHY: the place was not in the document, or it stood there with no size', async () => {
+    const card: ResourceTransferSpec = {channel: 'card-resource', resource: 'microbe', amount: 3, targetCard: 'Extremophiles' as never};
+    const why: Array<string | undefined> = [];
+    const fly = (): Promise<void> => runToldTransfers(FLIGHT, 'the law', {
+      specs: [card], source: {point: {x: 50, y: 50}}, arrival: 'auto', onDegrade: (_spec, reason, detail) => why.push(`${reason}: ${detail}`)});
+    await motion.drive(fly(), 'no card on screen');
+    const slot = at(document.createElement('div'), 300, 200, 0, 0);
+    slot.className = 'con-cards__slot';
+    slot.setAttribute('data-zoom-slot', 'Extremophiles');
+    document.body.appendChild(slot);
+    try {
+      await motion.drive(fly(), 'a card with no box');
+    } finally {
+      slot.remove();
+    }
+    expect(why[0]).eq(`no-destination: ${PLACE_NOT_MOUNTED}`);
+    expect(why[1]).contains('.con-cards__slot[data-zoom-slot="Extremophiles"] (empty');
   });
 
   it('#504 — a city\'s point with no landed neighbour on record is born on the city itself', () => {

@@ -56,6 +56,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
+  PLACE_NOT_MOUNTED,
   firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict, unpaintedUnder,
 } from '@/client/console/resourceTransfer/transferEndVisible';
 import {createWaveOrigins} from '@/client/console/resourceTransfer/waveOrigin';
@@ -1225,7 +1226,7 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
       noteCardResourceLanding(e.spec); // degraded, but the amount HAS arrived
       run.onArrive?.(e.spec);
       const unseen = unseenEnds(sourcePoint === undefined ? skipped : skippedHere);
-      run.onDegrade?.(e.spec, sourcePoint === undefined ? 'no-source' : 'no-destination', unseen.length > 0 ? unseen.join('; ') : undefined);
+      run.onDegrade?.(e.spec, sourcePoint === undefined ? 'no-source' : 'no-destination', unseen.length > 0 ? unseen.join('; ') : PLACE_NOT_MOUNTED);
     } else if (e.spec.direction === 'loss') {
       flights.push({spec: e.spec, from: row, to: sourcePoint, fromRef: rowRef, toRef: srcRef ?? sourcePoint, fromEl: rowEl, toEl: srcEl});
     } else {
@@ -2035,6 +2036,9 @@ function measureRestingRect(selector: string, skipped?: Array<SkippedEnd>, opts:
     lastRestingEl = el;
     return {x: r.left, y: r.top, w: r.width, h: r.height};
   }
+  // (It is painted and has no size to land on: said with its box, or the record reads as if nothing had been there — #512.)
+  const now = el.getBoundingClientRect();
+  skipped?.push({selector, verdict: {visible: false, why: 'empty', by: `its box: ${Math.round(now.width)}×${Math.round(now.height)} now, ${Math.round(r.width)}×${Math.round(r.height)} at rest`}});
   return undefined;
 }
 
