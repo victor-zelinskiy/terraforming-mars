@@ -133,13 +133,18 @@ export function guardedDescend(
   killDescendEpisode(el);
   let finished = false;
   let safety: () => void = () => {};
+  // (A field, for `body` may end the phrase before it has returned its motion.)
+  const own: {tween?: gsap.core.Timeline | gsap.core.Tween} = {};
   const finish = () => {
     if (finished) {
       return;
     }
     finished = true;
     safety();
-    liveTweens.delete(el);
+    // (Only its own entry: the bound of a phrase another one has replaced comes while the newer one is the element's.)
+    if (liveTweens.get(el) === own.tween) {
+      liveTweens.delete(el);
+    }
     done();
   };
   const tween = body(finish);
@@ -147,8 +152,23 @@ export function guardedDescend(
     finish();
     return;
   }
+  own.tween = tween;
   liveTweens.set(el, tween);
-  safety = consoleSessionScope().guarantee(motionMs(totalMs) + 450, 'workspaceDescend: a beat\'s safety', finish);
+  // THE BOUND ENDS THE MOTION, NOT ONLY THE WAIT FOR IT. Let go mid-arc, the way in went on under the way back that had already
+  // cleared it: a milestone's tiles stood at 42 % for the rest of the workspace's life (a page of one frame a second, 2026-12-27).
+  safety = consoleSessionScope().guarantee(motionMs(totalMs) + 450, 'workspaceDescend: a beat\'s safety', () => {
+    if (liveTweens.get(el) === tween) {
+      catchUp(tween);
+    }
+    finish();
+  });
+}
+
+/** Take a phrase to its own end now: its last pose, its `onComplete` — what it would have been on a page that painted. */
+export function catchUp(tween: gsap.core.Timeline | gsap.core.Tween | undefined): void {
+  if (tween !== undefined && tween.progress() < 1) {
+    tween.progress(1);
+  }
 }
 
 /**

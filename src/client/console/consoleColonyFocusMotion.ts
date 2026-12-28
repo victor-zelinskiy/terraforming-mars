@@ -900,9 +900,10 @@ function resetTiles(el: Element): void {
   if (tile !== null) {
     gsap.set(tile, {clearProps: 'transform'});
   }
-  const neighbours = neighbourTilesOf(el);
-  if (neighbours.length > 0) {
-    gsap.set(neighbours, {clearProps: 'opacity'});
+  // (EVERY tile, never «the ones the cursor is not on»: the cursor may stand elsewhere than when they yielded.)
+  const tiles = Array.from(rootOf(el)?.querySelectorAll<HTMLElement>('.con-colonies__slot .con-coltile, .con-colonies__dockslot .con-coltile') ?? []);
+  if (tiles.length > 0) {
+    gsap.set(tiles, {clearProps: 'opacity'});
   }
 }
 
