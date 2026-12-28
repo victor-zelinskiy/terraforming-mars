@@ -193,8 +193,19 @@ html.con-profile-tv .con-coltile--dock .con-coltile__kicker { font-size: var(--c
 /* The TV and handheld profiles' columns — the colony stage's own tokens (console_tv.less § 14). */
 html.con-profile-tv .con-fleetdock {
     --colfocus-h: 36.5rem;
-    --colfocus-hero-w: 16.5rem;
+    --colfocus-hero-w: 19rem; /* the card's own width there (`HERO_CARD_W_REM`) and its air */
     --colfocus-rail-w: 18.5rem;
+
+    /* Three or four ways to pay and one choice are the WHOLE column here (a colony gives it its track as well): its
+       rows and its result are read at the size of that column. */
+    .con-colfocus__payrow, .con-colfocus__steprow { min-height: 4.1rem; padding-inline: .9rem; }
+    .con-colfocus__payrow-title, .con-colfocus__steprow-value { font-size: var(--con-t-body); }
+    .con-colfocus__payrow-delta { font-size: var(--con-t-body); }
+    .con-colfocus__payrow-reason { font-size: var(--con-t-caption); }
+    .con-colfocus__rsec-label { font-size: var(--con-t-caption); }
+    .con-colfocus__rrow { font-size: var(--con-t-body); }
+    .con-colfocus__rrow--big b { font-size: 2rem; }
+    .con-fleetdock__gains .con-colfocus__rglyph--lg { zoom: 1.6; }
 
     .con-fleetdock__note { font-size: var(--con-t-floor); }
     .con-fleetdock__fleeticon.colony-fleet-icon { width: 1.7rem; height: 1.7rem; }
