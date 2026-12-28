@@ -7,6 +7,7 @@ import {cardsTheDoorPlayed, cardsWithProvenance, CardsBy} from '../testing/cardP
 import {
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotFirstFocus, PilotLayoutRow, PilotPickSlot,
   PilotWheelSlot, refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, SYSTEM_CARD, turnEndKey, unfinishedPress, TURN_SECTION_SHARE, TURN_SECTIONS,
+  rivalThinkMs,
 } from '../testing/autopilotHands';
 import {
   allGlyphKeys, allGlyphLabels, glyphKeysOf, Hands, HandsPage, keyHands, PAD_NOT_READ_CLASS, padHands, padPageScript, unknownGlyphClass,
@@ -821,6 +822,7 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     keyHands(page as unknown as HandsPage, (ms) => cinematicBeat(page, ms, 'a hold — a player keeps the button down until its ring closes'));
   /** The other seats' own stream: where they go (`rivalSteering`) and what they answer. */
   const rivalRng = new SeededRandom(rng(`${seed}:rival`)());
+  const thinkRng = rng(`${seed}:thinks`);
   /** The standard projects a refusal was named for (`[RIVAL-SP-REFUSED …]` — once a project). */
   const spRefusedNamed = new Set<string>();
   /**
@@ -845,6 +847,12 @@ async function playGame(page: Page, request: APIRequestContext, viewer: string, 
     for (const rival of rivals) {
       const door = seatDoor(request, rival);
       for (let i = 0; i < 6; i++) {
+        // (THE RIVALS THINK — `autopilotHands.rivalThinkMs`: a move lands in the middle of whatever the viewer's page is doing, and not only in the
+        //  second after the viewer's press. Here the wall pays for it: every second move alone, and half as long.)
+        const thinks = thinkRng() < 0.5 ? Math.round(rivalThinkMs(thinkRng(), thinkRng()) / 2) : 0;
+        if (thinks > 0 && (await door.read()).waitingFor !== undefined) {
+          await cinematicBeat(page, thinks, 'the other human thinks');
+        }
         // PILOT-RULE rivals-api
         const move = await answerSeat(door, (view) => {
           const asked = view.waitingFor;
