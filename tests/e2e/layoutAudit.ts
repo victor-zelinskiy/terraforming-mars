@@ -786,6 +786,13 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       pictured = (pictured || /url\(/.test(cs.backgroundImage)) && own[3] * share < 0.9 && (shade?.[3] ?? 0) * share < 0.9;
       ground = laid(own, share, ground);
       ground = shade === undefined ? ground : laid(shade, share, ground);
+      // (A disc or a plate a box draws INSIDE itself by its `::before`: the place's number of the finale stands on one, over the seat's bright
+      //  colour. Counted where it darkens — the best the word can have there.)
+      const inner = getComputedStyle(a, '::before');
+      if (inner.content !== 'none' && inner.content !== 'normal' && inner.position === 'absolute' && inner.display !== 'none') {
+        const plate = laid(/gradient\(/.test(inner.backgroundImage) ? darkestOf(inner.backgroundImage) ?? [0, 0, 0, 0] : rgbaOf(inner.backgroundColor), share * Number(inner.opacity), ground);
+        ground = lightOf(plate) < lightOf(ground) ? plate : ground;
+      }
     }
     const letters = getComputedStyle(el);
     const ink = laid(rgbaOf(letters.webkitTextFillColor === '' ? letters.color : letters.webkitTextFillColor), share, ground);

@@ -271,6 +271,8 @@ test('the tail of the feed over a line of the screen is no collision — over it
 
 /** THE INK OF A WORD OVER ITS GROUND: what counts is what is painted — its colour through every opacity it stands in. */
 const INKS = `<!doctype html><html class="con-profile-tv" style="font-size: 20px; --con-t-floor: .8rem"><body style="margin: 0; font: 24px/32px sans-serif; width: 1200px; height: 700px; background: rgb(8, 12, 20); color: rgb(150, 165, 180)">
+  <style>.badge { position: relative; width: 60px; background: rgb(240, 240, 230); } .badge::before { content: ''; position: absolute; inset: 4px; background: rgb(12, 18, 28); } .badge span { position: relative; }</style>
+  <div class="badge"><span class="in-a-disc">5</span></div>
   <p class="quiet">Призовых мест: 2</p>
   <div style="opacity: .42"><p class="stepped-back" style="opacity: .6">Пока без очков</p></div>
   <p class="through" style="color: rgba(150, 165, 180, .2)">Городов нет</p>
