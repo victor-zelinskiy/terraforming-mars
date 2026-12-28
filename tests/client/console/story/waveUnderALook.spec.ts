@@ -4,7 +4,7 @@ import {beginConsoleSession, resetConsoleSession} from '@/client/console/session
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
-import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
@@ -118,6 +118,35 @@ describe('a wave under a look the player opened', () => {
     own.degraded(spec, 'no-source', '.pcard (faded)');
     own.close();
     expect(row()?.untold, 'the control').to.not.deep.equal({});
+    resetWorkspaceStack();
+  });
+
+  /*
+   * …AND THE PAGE THEY HAD SET ASIDE, TAKEN UP AGAIN OVER THE BOARD THE TOKENS LEAVE (#560 — the browser's game 351005: a rival's tile paid two
+   * units on the board, the player pressed «Back to the sitting» between them, and the second had no cell to leave). It is a phase's own frame:
+   * nobody's «screen of their own» by the shell's word, and the press that brought it over the board was theirs.
+   */
+  it('a page set aside before the wave and taken up under it: the player\'s cut; the row beside it is still the game\'s', () => {
+    enterWorkspace('parliament');
+    collapseWorkspaceStack();
+    const story = WAVE.open({units: 2});
+    story.telling();
+    const units = waveUnits(story, [spec, {...spec}], 'red');
+    restoreWorkspaceStack();
+    units.degraded(spec, 'source-gone');
+    units.close();
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 1, said: []});
+
+    // CONTROLS: what it does not cover is the game's to paint; and a page that stood already as the wave set out was nobody's press.
+    collapseWorkspaceStack();
+    const beside = WAVE.open({units: 1});
+    beside.telling();
+    const rail = waveUnits(beside, [spec], 'red');
+    restoreWorkspaceStack();
+    rail.degraded(spec, 'no-destination', '.con-res__row (faded)');
+    rail.close();
+    degraded('no-source');
+    expect(Object.values(row()?.untold ?? {}).reduce((sum, n) => sum + n, 0)).to.equal(2);
     resetWorkspaceStack();
   });
 

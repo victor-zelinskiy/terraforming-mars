@@ -8,7 +8,7 @@
  */
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
-import {foldedSince, liveFrameIdentities} from '@/client/console/consoleWorkspaceStack';
+import {asideFrameIdentities, foldedSince, liveFrameIdentities, takenUpSince} from '@/client/console/consoleWorkspaceStack';
 import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
@@ -23,13 +23,14 @@ const PLACE_LOST: ReadonlySet<TransferDegradeReason> = new Set(['no-source', 'no
 /**
  * Is it a screen of the PLAYER's own that hides the place? One painted over the whole interface (a look, the quick wheel) hides every place;
  * a workspace they opened and may close (`playersOwnScreen`, the shell's word) hides what it COVERS — a row of the rail beside it that is not
- * there is the game's defect. `detail` — the engine's words for what hid the end (`undefined`: it was lost in the air, and nothing says by what).
+ * there is the game's defect. So does a page they had set aside and TOOK UP under the wave (`takenUp`), a phase's own frame too: «Back to the
+ * sitting» over the board a rival's tile was paying from (#560). `detail` — the engine's words for what hid the end (`undefined`: it was lost in the air, and nothing says by what).
  */
-function hiddenByPlayer(detail: string | undefined): boolean {
+function hiddenByPlayer(detail: string | undefined, takenUp: boolean): boolean {
   if (typeof document !== 'undefined' && document.querySelector(PLAYER_SCREEN_SELECTOR) !== null) {
     return true;
   }
-  return playersOwnScreen() !== undefined && (detail === undefined || detail === PLACE_NOT_MOUNTED || detail.includes('covered by') || detail.includes('(empty'));
+  return (takenUp || playersOwnScreen() !== undefined) && (detail === undefined || detail === PLACE_NOT_MOUNTED || detail.includes('covered by') || detail.includes('(empty'));
 }
 
 /**
@@ -72,9 +73,10 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
   };
   /** The pages on the stage as the wave sets out: one of them folded by the player takes its tokens' places with it. */
   const stood = liveFrameIdentities();
+  const aside = asideFrameIdentities();
   /** Is it the PLAYER who took the place away — by a screen of theirs over it, or by folding the page it was on? */
   const takenByPlayer = (detail: string | undefined): PlayerCut | undefined =>
-    foldedSince(stood) ? 'collapse' : hiddenByPlayer(detail) ? 'look' : undefined;
+    foldedSince(stood) ? 'collapse' : hiddenByPlayer(detail, takenUpSince(aside)) ? 'look' : undefined;
   /** The player's cut ends the whole story: what the rest of the wave says after it is nobody's. */
   const cutByPlayer = (spec: ResourceTransferSpec, by: PlayerCut): void => {
     ended.add(spec);
