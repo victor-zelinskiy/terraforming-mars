@@ -74,6 +74,7 @@ import {
   workspaceHostForStep,
   yieldedStackHosts,
   yieldedStackIsALook,
+  foldStepsOf,
   workspaceHostYieldsScene,
   workspaceKindSpec,
   workspaceSurfacesFor,
@@ -1189,6 +1190,28 @@ describe('consoleWorkspaceStack — the ONE depth model of a workspace', () => {
     setWorkspaceFramePhase('parliament', 'browse');
     setWorkspaceFramePhase('parliament', 'configure');
     expect(workspaceHostForStep(), 'the next vote has sent nothing yet').to.eq(undefined);
+  });
+
+  /*
+   * THE PAGE A STEP STOOD IN HAS FOLDED (the monkey, 2026-12-28 — `colonial-envoys`; `replayStepOutlivedItsComposer.bottle.ts`): Unity's trade opened the colonies
+   * inside the action, the turn ended elsewhere, the action's page went, and its step stood on with nowhere to be drawn.
+   */
+  it('a step goes with the page it stood in — never one past its commit, nor one standing OVER its host', () => {
+    const step = (over: Partial<Parameters<typeof pushWorkspaceFrame>[0]> = {}): void => {
+      resetWorkspaceStack();
+      enterWorkspace('card-actions');
+      pushWorkspaceFrame({kind: 'colonies', subject: '', stage: '', phase: 'browse', serves: ['colony'], anchor: ALWAYS, ...over});
+    };
+    const left = (): Array<string> => workspaceStackState.frames.map((frame) => frame.kind);
+    step();
+    expect([foldStepsOf('card-actions'), left()]).to.deep.eq([true, ['card-actions']]);
+    expect(foldStepsOf('card-actions'), 'nothing stands in it').to.eq(false);
+    step({phase: 'committed'});
+    expect([foldStepsOf('card-actions'), left()], 'the trade is made: its flow is its own').to.deep.eq([false, ['card-actions', 'colonies']]);
+    step({overlay: true});
+    expect([foldStepsOf('card-actions'), left()], 'it needs no place there').to.deep.eq([false, ['card-actions', 'colonies']]);
+    resetWorkspaceStack();
+    expect(foldStepsOf('card-actions'), 'no such host').to.eq(false);
   });
 
   it('what stands aside for the board is only a look — unless a press of it was sent, or it is a phase\'s own', () => {

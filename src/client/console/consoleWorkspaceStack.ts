@@ -1973,6 +1973,22 @@ export function truncateWorkspaceStack(depth: number, by = ''): void {
 }
 
 /**
+ * THE PAGE A STEP STOOD IN HAS FOLDED — said by the host as its own page goes (an action's composer): what stood in the page's place, with nothing
+ * committed, goes with it. The step's frame is drawn in a zone that page publishes; left standing, it is a frame with nowhere to be drawn, over a list
+ * that hands it the pad: no verb lit, for good (the monkey with a life elsewhere, 2026-12-28 — `colonial-envoys`). A step past its commit is a flow of
+ * its own, and one standing OVER its host (`overlay`) needs no place there: neither is touched. Returns whether anything went.
+ */
+export function foldStepsOf(host: WorkspaceFrameKind): boolean {
+  const at = workspaceFrameIndex(host);
+  const steps = at === -1 ? [] : workspaceStackState.frames.slice(at + 1);
+  if (steps.length === 0 || steps[0].overlay || steps.some((frame) => isCommitted(frame.phase) || isBeatPhase(frame.phase))) {
+    return false;
+  }
+  truncateWorkspaceStack(at + 1, `foldStepsOf:${host}`);
+  return true;
+}
+
+/**
  * THE FRAME OF THIS KIND WHEREVER IT LIVES — the live stack (the deepest), the park, or aside for the board.
  *
  * THE HIDDEN-SCENE CLASS (2026-11-05 — the Hydronetwork's stage-7 copied tile, 2454d07888): every setter here used to
