@@ -52,6 +52,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {probeTick} from '@/client/console/probeTick';
 import {polled} from '@/client/console/kernel/flowScope';
 import {owned} from '@/client/console/surfaceMotion/tweenOwnership';
+import {catchUp} from '@/client/console/surfaceMotion/workspaceDescend';
 
 // ── timings (1080-logical ms; motionMs folds the speed preset) ───────────────
 
@@ -158,12 +159,24 @@ function noGeometry(el: Element): boolean {
 
 const ARMING_CLASS = 'con-hand__stage--arming';
 
-/** Per-element episode registry — a new episode kills the previous one. */
-const liveTimelines = new WeakMap<Element, gsap.core.Timeline>();
+/** Per-element episode registry — a new episode kills the previous one, WHOLE: the way in is two timelines, the isolation and the reveal. */
+const liveTimelines = new WeakMap<Element, Array<gsap.core.Timeline>>();
 
 function killEpisode(el: Element): void {
-  liveTimelines.get(el)?.kill();
+  liveTimelines.get(el)?.forEach((timeline) => timeline.kill());
   liveTimelines.delete(el);
+}
+
+/**
+ * An episode is over: what is left of its motion is taken to its end BEFORE its inline values are cleared. Its bound may come first (a
+ * page of one frame a second), and a timeline let go mid-arc went on under the way back: the isolation's last step hid the shelf again,
+ * and the hand stood empty (2026-12-27).
+ */
+function settleEpisode(el: Element, own: Array<gsap.core.Timeline>): void {
+  if (liveTimelines.get(el) === own) {
+    liveTimelines.delete(el);
+    own.forEach(catchUp);
+  }
 }
 
 // ── ENTRY (browse → play level) ─────────────────────────────────────────────
@@ -208,6 +221,7 @@ export function handStageEnterHook(el: Element, done: () => void): void {
   const siblings = isolationTargets(browse);
 
   const release = acquireGate();
+  const own: Array<gsap.core.Timeline> = [];
   let finished = false;
   const cleanup = () => {
     el.classList.remove(ARMING_CLASS);
@@ -229,7 +243,7 @@ export function handStageEnterHook(el: Element, done: () => void): void {
     }
     finished = true;
     safety();
-    liveTimelines.delete(el);
+    settleEpisode(el, own);
     cleanup();
     release();
     done();
@@ -240,7 +254,8 @@ export function handStageEnterHook(el: Element, done: () => void): void {
   const safety = consoleSessionScope().guarantee(motionMs(ISOLATE_MS + CASCADE_MS) + 1400, 'consoleHandStageMotion: a beat\'s safety', finish);
 
   const tl = gsap.timeline();
-  liveTimelines.set(el, tl);
+  own.push(tl);
+  liveTimelines.set(el, own);
   // 1 · HAND ISOLATION — everything that is not the chosen card lets go in
   //     place (the hero is already flying above, spawned by the shell in the
   //     same tick). The grid itself never moves.
@@ -285,7 +300,7 @@ export function handStageEnterHook(el: Element, done: () => void): void {
       {autoAlpha: 0, y: 9 * conUiScale()},
       {autoAlpha: 1, y: 0, duration: s(CASCADE_MS), ease: 'expo.out', stagger: CASCADE_STAGGER_S, clearProps: 'transform'});
     el.classList.remove(ARMING_CLASS);
-    liveTimelines.set(el, reveal);
+    own.push(reveal);
   };
   probeTick(poll);
 }
@@ -316,6 +331,7 @@ export function handStageLeaveHook(el: Element, done: () => void): void {
 
   killEpisode(el);
   const release = acquireGate();
+  const own: Array<gsap.core.Timeline> = [];
   let finished = false;
   const cleanup = () => {
     gsap.killTweensOf(browse);
@@ -333,7 +349,7 @@ export function handStageLeaveHook(el: Element, done: () => void): void {
     }
     finished = true;
     safety();
-    liveTimelines.delete(el);
+    settleEpisode(el, own);
     cleanup();
     release();
     done();
@@ -347,7 +363,8 @@ export function handStageLeaveHook(el: Element, done: () => void): void {
   }
 
   const tl = gsap.timeline({onComplete: finish});
-  liveTimelines.set(el, tl);
+  own.push(tl);
+  liveTimelines.set(el, own);
   // 1 · RELEASE — the controls let go where they stand; the hero (spawned by
   //     the shell over the anchored card in this same tick) is already lifting
   //     away above them.

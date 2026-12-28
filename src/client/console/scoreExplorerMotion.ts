@@ -29,7 +29,7 @@
 import {gsap} from 'gsap';
 import {motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {descendCascade, descendUnfold} from '@/client/console/surfaceMotion/workspaceDescend';
+import {catchUp, descendCascade, descendUnfold} from '@/client/console/surfaceMotion/workspaceDescend';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {whenPainted} from '@/client/console/session/sessionWaits';
 import {pageNow} from '@/client/console/kernel/flowClock';
@@ -222,7 +222,10 @@ export function playScoreHandoff(
     finish();
     return true;
   }
-  safety = consoleSessionScope().guarantee(motionMs(700) + 450, 'scoreExplorerMotion: a beat\'s safety', finish);
+  safety = consoleSessionScope().guarantee(motionMs(700) + 450, 'scoreExplorerMotion: a beat\'s safety', () => {
+    catchUp(tl);
+    finish();
+  });
   return true;
 }
 

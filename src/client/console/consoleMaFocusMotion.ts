@@ -384,9 +384,10 @@ function resetCards(el: Element): void {
   if (card !== null) {
     gsap.set(card, {clearProps: 'transform'});
   }
-  const neighbours = neighbourCardsOf(el);
-  if (neighbours.length > 0) {
-    gsap.set(neighbours, {clearProps: 'opacity'});
+  // (EVERY card, never «the ones the cursor is not on»: the cursor may stand elsewhere than when they yielded.)
+  const cards = Array.from(rootOf(el)?.querySelectorAll<HTMLElement>('.con-ma__card') ?? []);
+  if (cards.length > 0) {
+    gsap.set(cards, {clearProps: 'opacity'});
   }
 }
 
