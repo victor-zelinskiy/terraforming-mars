@@ -2802,6 +2802,22 @@ html.con-profile-tv {
     /* (The first card of the start's summary stands under the cursor from the start, and lifted its ring was drawn through the feet of the title
        over it — «КОРПОРАЦИЯ».) */
     .con-start__summary .con-start__section-title { margin-bottom: .8rem; }
+    /* THE SUMMARY IS ONE PICTURE. The chosen cards clung to the left edge, the numbers stood small at the right one, and between them lay half of
+       the last screen before the game. The cards stand in the middle of their own room and the ledger beside them reads at the couch's sizes. (The
+       column keeps its whole width: the fit of the cards is solved against it — narrowed to its content it would shrink by its own answer.) */
+    .con-start__summary { align-items: safe center; gap: 2.4rem; }
+    .con-start__summary-cards { align-items: center; }
+    .con-start__summary-row { justify-content: center; }
+    .con-start__summary-side { flex-basis: 25rem; gap: .9rem; }
+    .con-start__hudprev { gap: .75rem; padding: 1.1rem 1.3rem 1rem; }
+    .con-start__hudprev-kicker { font-size: .9rem; }
+    .con-start__hudprev-corp { font-size: 1.15rem; }
+    .con-start__money-line { font-size: 1.1rem; }
+    .con-start__money-line--total { font-size: 1.25rem; b { font-size: 1.8rem; line-height: 1; } }
+    .con-start__hudprev-cell { padding: .3rem .75rem; font-size: 1rem; b { font-size: 1.15rem; } }
+    .con-start__hudprev-label { font-size: .85rem; }
+    .con-start__hudprev-ready { font-size: .95rem; }
+    .con-start__summary .con-start__beginline { padding: .85rem 1rem; font-size: 1.2rem; }
     /* (The vote panel's reading is ZOOMED into its frame by a measured fit, ×.85 … ×1.8: the least it prints is divided by it. Raised to the floor
        inside the zoom, a note that was over it already outgrew the numbers beside it — «Ни одна карта не хранит данные / или микробы».) */
     .con-parl__info-readings { --con-t-least: calc(var(--con-t-floor) / var(--con-parl-reading-fit, 1)); }
