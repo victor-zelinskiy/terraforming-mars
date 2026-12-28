@@ -79,7 +79,7 @@
         </span>
       </div>
 
-      <!-- WHAT THE PAYMENT MAY NOT TAKE — the M€ this play still owes after its price (its tile's cell, the Reds' tax):
+      <!-- WHAT THE PAYMENT MAY NOT TAKE — the M€ this play still owes beside its price (its tile's cell, the Reds' tax, the law's bill):
            why the M€ row stops short of the wallet. Constant for the prompt's whole life (no layout shift). -->
       <div v-if="view.keep !== undefined" class="con-pay__source" data-pay-kept :aria-label="keptLabel">
         <span class="con-pay__source-card">{{ $t('Keep back') }} {{ view.keep.amount }}<i class="resource_icon resource_icon--megacredits con-pay__source-icon" aria-hidden="true"></i></span>

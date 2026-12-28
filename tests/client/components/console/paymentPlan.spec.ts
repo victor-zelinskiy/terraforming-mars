@@ -708,6 +708,12 @@ describe('paymentPlan (T3 native payment math)', () => {
       expect(playKeep({reserveUnits: keeps(11), additionalProjectCosts: {redsCost: 3}}))
         .to.deep.eq({amount: 11, labelKey: 'to place its tile and pay the Reds'});
     });
+
+    it('…or the bill of the LAW the card is played through — it is paid first, and out of the same M€', () => {
+      expect(playKeep(undefined, 6)).to.deep.eq({amount: 6, labelKey: 'to pay the law'});
+      expect(playKeep({reserveUnits: keeps(0)}, 6)).to.deep.eq({amount: 6, labelKey: 'to pay the law'});
+      expect(playKeep({reserveUnits: keeps(8)}, 6)).to.deep.eq({amount: 14, labelKey: 'to pay the law and what comes after the card'});
+    });
   });
 
   // ── every spendable resource must REACH the panel ────────────────────────
