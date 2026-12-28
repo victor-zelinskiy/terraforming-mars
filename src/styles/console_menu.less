@@ -69,7 +69,6 @@
     font-size: 2.2rem;
     letter-spacing: .6rem;
     color: @cm-gold;
-    text-shadow: 0 0 1.3rem fade(@cm-gold, 38%);
 }
 .cm-menu__brand-badge {
     margin-top: .3rem;
@@ -156,10 +155,16 @@
     }
 }
 .cm-item__glyph {
+    display: inline-flex;
+    justify-content: center;
+    flex: 0 0 auto;
     width: 2rem;
-    font-size: 1.3rem;
-    text-align: center;
     color: fade(@con-cyan, 90%);
+}
+.cm-icon {
+    display: block;
+    width: 1.5rem;
+    height: 1.5rem;
 }
 .cm-item--primary .cm-item__glyph { color: @cm-gold; }
 .cm-item__text {
