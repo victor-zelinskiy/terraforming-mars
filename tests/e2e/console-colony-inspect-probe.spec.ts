@@ -262,6 +262,13 @@ test('colony dossier: X opens the read, B folds back, A enters the act (TV 4K)',
 
   // ── X → the dossier. Record the planets on screen through the entrance. ──
   const entryWitness = await armPlanetWitness(page, 'inspect-planets-entry');
+  // How bright the tile's planet stands BEFORE the press: what «lit again» is measured against.
+  const tilePlanet = () => page.evaluate(() => {
+    const el = document.querySelector('.con-coltile--focused .con-coltile__planet') as HTMLElement | null;
+    return el === null ? '' : getComputedStyle(el).opacity;
+  });
+  const litAtRest = await readSettled(page, tilePlanet, {message: 'the tile\'s planet at rest'});
+  expect(Number(litAtRest), 'the tile\'s planet is lit before the press').toBeGreaterThan(0.9);
   await page.keyboard.press('KeyX');
   await cinematicBeat(page, 300, 'the dossier mid-unfold — the opening frame');
   await shoot(page, '01-inspect-opening-4k');
@@ -375,11 +382,7 @@ test('colony dossier: X opens the read, B folds back, A enters the act (TV 4K)',
   await expect.poll(() => page.locator('.con-colfocus').count(), {message: 'the stage folded'}).toBe(0);
   await expect.poll(async () => (await browseState())?.opacity).toBe('1');
   await expect.poll(async () => (await browseState())?.visibility).toBe('visible');
-  const tilePlanet = () => page.evaluate(() => {
-    const el = document.querySelector('.con-coltile--focused .con-coltile__planet') as HTMLElement | null;
-    return el === null ? '' : getComputedStyle(el).opacity;
-  });
-  await expect.poll(tilePlanet, {message: 'the tile\'s medallion is lit again'}).toBe('0.97');
+  await expect.poll(tilePlanet, {message: 'the tile\'s medallion is lit again'}).toBe(litAtRest);
 });
 
 test('colony dossier: a TILE glyph in a rule renders whole (Europa\'s ocean, TV 4K)', async ({page, request}) => {
