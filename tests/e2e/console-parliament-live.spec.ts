@@ -321,6 +321,9 @@ for (const preset of PRESETS) {
       });
       expect(reqRow.row && reqRow.src, `the requirement row stands whole (${JSON.stringify(reqRow)})`).toBe(true);
       expect(reqRow.text, 'it names the law').toMatch(/Живые эксперименты/i);
+      // …and the price says whose the other 6 M€ are: the wallet reads the rail's 20, the law's bill is kept out of it.
+      await expect(page.locator('.con-composer--play [data-pay-kept]'), 'the law\'s bill is said on the sheet').toContainText(/не тратить\s*6.*плата за закон/i);
+      await expect(page.locator('.con-composer--play .con-payrow[data-pay-unit="megacredits"] .con-payrow__before')).toHaveText('20');
       await shoot(page, preset.id, '04-composer-requirement-waived');
       const sentBefore = (await wireOf(request, playerId)).thisPlayer.megacredits;
       expect(await pressUntil(page, 'Enter', async () => await page.locator('[data-law-play-name]').count() > 0, {tries: 5, settleMs: 1200}),

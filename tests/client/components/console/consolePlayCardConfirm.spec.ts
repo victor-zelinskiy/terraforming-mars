@@ -33,6 +33,7 @@ import {resetHandPlayPrewarm, storeHandPlayPreview, takeHandPlayPreview} from '@
 import {pushWorkspaceFrame, resetWorkspaceStack, workspaceFrameStage} from '@/client/console/consoleWorkspaceStack';
 import {resetPostCommitWitness} from '@/client/console/preselectWitness';
 import {clearDeferredDiscards} from '@/client/console/deferredDiscardFresh';
+import {enterConsolePlayPick, resetConsolePlayPick} from '@/client/console/consolePlayPick';
 import ConsolePlayCardConfirm from '@/client/components/console/ConsolePlayCardConfirm.vue';
 
 const CARD = CardName.ADAPTED_LICHEN;
@@ -158,6 +159,23 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
     expect(consolePlayCardUi.commands[0]).to.include({label: 'Play card', enabled: true});
     wrapper.unmount();
     expect(consolePlayCardUi.commands, 'the bar is handed back on unmount').to.deep.eq([]);
+  });
+
+  /* The pilot's game 315236, 2026-12-28: Live Experiments takes 6 M€ first, and the sheet read «29 → 27» over a rail of 35 without a word. */
+  it('a card played THROUGH A LAW: the wallet reads whole, and the sheet says what the law takes of it', async () => {
+    enterConsolePlayPick({input: INPUT, reserve: 6, resolution: 'RDX_SCIENTISTS_LIVE_EXPERIMENTS', stage: 'Selection'}, () => {});
+    try {
+      const wrapper = mountWarm();
+      await nextTick();
+      const kept = wrapper.findAll('[data-pay-kept]');
+      expect(kept.map((k) => k.text().replace(/\s+/g, '')), 'said once, with what it is for').to.deep.eq(['Keepback6·topaythelaw']);
+      const money = wrapper.find('.con-payrow[data-pay-unit="megacredits"]');
+      expect(money.find('.con-payrow__before').text(), 'the rail\'s own figure').to.eq(String(WALLET));
+      expect(money.find('.con-payrow__after').text()).to.eq(String(WALLET - COST));
+      wrapper.unmount();
+    } finally {
+      resetConsolePlayPick();
+    }
   });
 
   it('exposes to the shell exactly what its controllers read — and each member answers', async () => {

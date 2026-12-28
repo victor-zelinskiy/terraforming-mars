@@ -197,6 +197,13 @@ the CTA relabels («Готов») instead of disappearing.
    never here — they live in the R3 «Эффекты» layer
    (`docs/claude/console/effect-forecast.md`).
 
+   **A sum KEPT BACK is said, and a payment that keeps one is never the one-line price.** `PaymentView.keep` is the
+   M€ of the wallet this payment may not take: the card's own (`Player.playReserve` — its tile's cell, the Reds' tax)
+   and the bill of the LAW the card is played through (`playKeep(card, lawBill)`; the law is paid first, out of the
+   same purse). The M€ row reads the WHOLE wallet, the kept line says how much of it and what for, and
+   `paymentLineEligible` refuses a view with a `keep`: the line has no place for it, and «29 → 27» over a rail of 35
+   is a figure nobody can check.
+
 6. **`free` is a DIFFERENT COMPOSITION, not a state of this one.** When the
    server's `calculatedCost === 0` (a printed zero, or discounts that ate the
    whole cost) the host passes `free` and the block is its HEAD alone:
