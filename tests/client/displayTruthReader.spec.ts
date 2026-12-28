@@ -215,6 +215,32 @@ describe('the display-truth reader — a figure on the screen against the server
     }
   });
 
+  /* Game 314006, 2026-12-27 (#546): «0» over the five floaters on their way to the card just played, its beat 3.7 s old and its place found 1.7 s ago. */
+  it('…and so does the figure of a card BEING PLAYED: its units are on their way — with no play on the stage, or a story that says nothing more, it is a lie', () => {
+    const page = window as unknown as {__conReady?: () => unknown};
+    const own = page.__conReady;
+    const said = (phase: string, beats: boolean): Array<[string, string, string]> => {
+      served({...view(), thisPlayer: {...view().thisPlayer, tableau: [{name: 'Saturn Surfing', resources: 5}]}} as unknown as ReturnType<typeof view>);
+      document.body.innerHTML = '<div class="con-recv__face"><div class="pcard"><span class="pcard__res" data-res-of="Saturn Surfing"><b class="pcard__res-count">0</b></span></div></div>';
+      const trail: Array<{t: number, ev: string}> = [];
+      page.__conReady = () => ({playedHero: {phase}, transfer: {trail}});
+      return ['hero:arm', 'hero:beat', 'hero:place'].flatMap((ev) => {
+        if (beats) {
+          trail.push({t: performance.now(), ev});
+        }
+        return run(3_000);
+      }).map((l) => [l.instrument, l.shown, l.applied]);
+    };
+    try {
+      expect(said('showing-result', true), 'nine seconds of a play, a beat every three').to.deep.equal([]);
+      expect(run(6_000).map((l) => l.instrument), '…and the wave never came').to.deep.equal(['face/Saturn Surfing']);
+      expect(said('idle', true), 'CONTROL: somebody else\'s beats').to.deep.equal([['face/Saturn Surfing', '0', '5']]);
+      expect(said('showing-result', false), 'CONTROL: a play that says nothing').to.deep.equal([['face/Saturn Surfing', '0', '5']]);
+    } finally {
+      page.__conReady = own;
+    }
+  });
+
   it('…and a hold behind a DRAWN REVEAL waits for the player: their reading is not the story\'s time, the rest of it is', () => {
     served(view({plants: 7}));
     rail({plants: '5'});
