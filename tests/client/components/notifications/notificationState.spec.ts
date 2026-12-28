@@ -394,6 +394,28 @@ describe('notificationState (lifecycle)', () => {
       }
     });
 
+    // A skew is bounded by READS (`notificationIngest.skewBook`: two more of them settle it). With the network out there are none, and the first read after
+    // it found the hold ninety seconds old: the card was released half-told one read before its events came (the pilot's game 314010).
+    it('a chain held only until its events are READ is bounded by the reads, never by the ceiling: an outage is no leak', () => {
+      const warns: Array<string> = [];
+      const original = console.warn;
+      console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+      try {
+        noteOpenCorrelationHolders([]);
+        stashPreparing(model('g15', 'normal', {correlationId: 15}), 1000);
+        expect(takePreparedModels(new Set([15]), 5000 + PREPARING_MAX_MS, new Map([[15, ['skew']]])), 'the first read after the outage: held for its pair').to.have.length(0);
+        expect(warns).to.deep.equal([]);
+        expect(takePreparedModels(new Set(), 6000 + PREPARING_MAX_MS), 'the next read settled it').to.have.length(1);
+        // Held for the view as well, it is the view's own time: that ceiling stands.
+        stashPreparing(model('g16', 'normal', {correlationId: 16}), 1000);
+        expect(takePreparedModels(new Set([16]), 1000 + PREPARING_MAX_MS, new Map([[16, ['skew', 'view-behind']]]))).to.have.length(1);
+        expect(warns).to.have.length(1);
+      } finally {
+        console.warn = original;
+        noteOpenCorrelationHolders(undefined);
+      }
+    });
+
     it('dropPreparing forgets an undone event', () => {
       stashPreparing(model('g5', 'normal', {correlationId: 5}), 1000);
       dropPreparing(5);
