@@ -29,7 +29,8 @@ import {readSettled} from './settledRead';
  *   (m) THE RESULT ROW (the owner, 2026-11-01): no heading over nothing; everything the play brings is a chip of ONE
  *       «РЕЗУЛЬТАТ» row — the resources, «+ Эффект», «+ Действие», the VP shield — never the card's graphic a second time;
  *       a card with no immediate result reads its gains alone (Cutting Edge Technology), never an empty sheet; on the TV
- *       the row is ONE line.
+ *       the row is ONE line;
+ *   (n) THE BOTTOM LINE: the one-line price starts at the sheet's left edge and stands level with the commit at its right.
  * Frames: `screenshots/play-sheet/<profile>/`.
  */
 
@@ -66,6 +67,8 @@ type Scene = {
   hero: Rect | null,
   band: Rect | null,
   cta: Rect | null,
+  /** The payment panel, wherever it stands. */
+  pay: Rect | null,
   ctaShadow: string,
   valueFs: number,
   kickerFs: number,
@@ -158,6 +161,7 @@ async function readScene(page: Page): Promise<Scene> {
       hero: rect(heroEl),
       band: rect(host.querySelector('.con-composer__playmain')),
       cta: rect(ctaEl),
+      pay: rect(host.querySelector('.con-pay')),
       ctaShadow: ctaEl !== null ? getComputedStyle(ctaEl).boxShadow : '',
       valueFs: effective(value),
       kickerFs: effective(host.querySelector('.con-composer__sub-title--result')),
@@ -317,6 +321,11 @@ function expectSheet(scene: Scene, label: string, deck: boolean, c: Case): void 
   }
   if (scene.density === 'line') {
     expect.soft(scene.verdicts, `${label}: (d) one line — no «✓ Оплачено» verdict beside the price`).toBe(0);
+  }
+  if (scene.density === 'line' && !deck && scene.pay !== null && scene.cta !== null) {
+    const [price, commit] = [(scene.pay.t + scene.pay.b) / 2, (scene.cta.t + scene.cta.b) / 2];
+    expect.soft(Math.abs(price - commit), `${label}: (n) the price is level with the commit — ${price.toFixed(1)} / ${commit.toFixed(1)}`).toBeLessThanOrEqual(3);
+    expect.soft(Math.abs(scene.pay.l - scene.sheet.l), `${label}: (n) the price starts at the sheet's left edge — ${scene.pay.l.toFixed(1)} / ${scene.sheet.l.toFixed(1)}`).toBeLessThanOrEqual(3);
   }
   expect.soft(scene.cta, `${label}: the commit stands`).not.toBeNull();
   if (scene.cta !== null) {
