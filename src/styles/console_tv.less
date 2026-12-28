@@ -2357,6 +2357,17 @@ html.con-profile-tv {
         .con-start__bonusplate-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
         .con-start__bonusplate-sub { white-space: normal; text-align: center; text-wrap: balance; max-width: 15rem; }
     }
+    /* ONE EFFECT, OPENED IN THE INFORMATION, HAS THE WHOLE SCREEN: its card at the size a card is read at, its formula and its sentence as the page's
+       own. (In a forecast the same page stands in a lane beside the card that is played, and keeps the lane's sizes.) */
+    .con-efx:not(.con-efx--forecast) {
+        .con-efx__hero-card { zoom: calc(1.1 * var(--con-ui-scale, 1)); }
+        .con-efx__rule { gap: .9rem; }
+        .con-efx__rule-label { font-size: var(--con-t-caption); }
+        .con-efx__rule-canvas { padding: .8rem 1.1rem; }
+        .con-efx__rule-graphic:not(:has(> .con-efx__graphic-text)) { zoom: calc(2 * var(--con-ui-scale, 1)); }
+        .con-efx__rule-text { font-size: 1.5rem; }
+        .con-efx__rule-access { font-size: var(--con-t-body); }
+    }
     /* WHOM TO PUSH BACK, WHOM TO BLOCK: a question about one rival is the whole plate under the track — the card that asks it, the question as the
        plate's title, the rival's row at the height of a choice. (Everything but the name stood at the floor, in the plate's upper third.) */
     .con-hydro__bonus-source .con-src__card :is(.card-container, .pcard) { zoom: calc(.85 * var(--con-ui-scale, 1)); }
