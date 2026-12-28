@@ -1650,6 +1650,7 @@ function zoomFocused(): void {
     openConsoleCardZoom(cards, focusIdx.value, {
       isSelected: (name) => isPicked(name as CardName),
       toggle: (name) => togglePick(name as CardName, max),
+      takes: (name) => isPicked(name as CardName) || picks.value.length < max,
     }, undefined, {origin, availability});
     return;
   }

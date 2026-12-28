@@ -407,6 +407,15 @@ export function buyCostPerCard(self: Pick<TaskHostPort, 'playerView'>): number {
   return self.playerView.thisPlayer.cardCost;
 }
 
+/**
+ * WOULD A CHANGE THE PICK for this card? A picked one is given back, a single seat changes hands, a free one is taken; a disabled card, full seats — or
+ * no seat at all (`max 0`: «You cannot afford any cards») — take nothing. ONE rule for the toggle, the bar's A and the viewer's: the bar judged full
+ * seats of more than one, and lit «Select» over Inventors' Guild's card with 1 M€ in hand (the pilot's game 314046).
+ */
+export function pickTakesPress(card: {disabled: boolean, picked: boolean}, picks: number, max: number): boolean {
+  return !card.disabled && (card.picked || max === 1 || picks < max);
+}
+
 export function buyTotal(self: Pick<TaskHostPort, 'picks' | 'buyCostPerCard'>): number {
   return self.picks.length * self.buyCostPerCard;
 }

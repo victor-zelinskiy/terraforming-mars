@@ -7754,6 +7754,7 @@ function zoomFocused(): void {
       openConsoleCardZoom(stepEntries.value, focusIdx.value, {
         isSelected: (name) => isPickedHere(name),
         toggle: (name) => togglePickByName(name),
+        takes: (name) => isPickedHere(name) || pickBlockedHere() === undefined,
       }, undefined, {origin, availability: availabilityContextFor('start-pick')});
       return;
     }
@@ -8837,6 +8838,20 @@ function togglePick(): void {
 /** P15: pure selection flip — shared by the strip AND the fullscreen
  *  viewer's A (single-pick REPLACES / picked → deselect; NEVER a
  *  continue — the double A/Y continue confusion is gone). */
+/**
+ * WHY ONE MORE CARD MAY NOT BE TAKEN on the step that stands: its seats are full, or — on the projects — there is no budget for it (a NORMAL limit: the
+ * buy can never go negative; the rail says «Недостаточно средств…»). A single seat changes hands and is never blocked.
+ */
+function pickBlockedHere(): 'full' | 'budget' | undefined {
+  const step = currentStep.value;
+  if (step === undefined || singlePickStep.value) {
+    return undefined;
+  }
+  if (picksHere.value.length >= step.input.max) {
+    return 'full';
+  }
+  return step.id === 'projects' && state.corp !== undefined && (wizardRemaining.value(picksHere.value.length + 1) ?? 0) < 0 ? 'budget' : undefined;
+}
 function togglePickByName(name: CardName): void {
   const step = currentStep.value;
   if (step === undefined) {
@@ -8851,17 +8866,9 @@ function togglePickByName(name: CardName): void {
     writePicks(step.id, picksHere.value.filter((n) => n !== name));
     return;
   }
-  if (picksHere.value.length >= step.input.max) {
-    // Slots full: state / focus never change — the context rail names the
-    // limit + recovery, and replays its one-shot settle as the restrained
-    // "the press was heard" feedback.
-    blockedNudge.value++;
-    return;
-  }
-  // PROJECTS: no budget for one more card — a NORMAL limit, blocked here so
-  // the buy can never go negative; the rail says «Недостаточно средств…».
-  if (step.id === 'projects' && state.corp !== undefined &&
-      (wizardRemaining.value(picksHere.value.length + 1) ?? 0) < 0) {
+  if (pickBlockedHere() !== undefined) {
+    // State / focus never change — the context rail names the limit + recovery, and replays its one-shot settle as the
+    // restrained "the press was heard" feedback.
     blockedNudge.value++;
     return;
   }

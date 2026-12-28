@@ -114,6 +114,7 @@ export type HandPort = {
   handSelectPicked: UnwrapRef<HandSelectController['handSelectPicked']>,
   handSelectReasons: UnwrapRef<HandSelectController['handSelectReasons']>,
   handSelectSelectableNames: UnwrapRef<HandSelectController['handSelectSelectableNames']>,
+  handSelectTakes: UnwrapRef<HandSelectController['handSelectTakes']>,
   handSelectSingle: UnwrapRef<HandSelectController['handSelectSingle']>,
   handSelectSuitableOnly: UnwrapRef<HandSelectController['handSelectSuitableOnly']>,
   handSelectTaskActive: UnwrapRef<HandSelectController['handSelectTaskActive']>,
@@ -1306,6 +1307,7 @@ export function createHandController(shell: HandPort) {
       openConsoleCardZoom(handEntries.value.map((e) => e.card), consoleState.handIndex, {
         isSelected: (name: CardName) => consoleState.sale.selected.includes(name),
         toggle: (name: CardName) => shell.toggleSalePick(name),
+        takes: () => true, // (a sale has no ceiling: any card, any number)
       }, undefined, {origin, availability: availabilityContextFor('hand-sell')});
       return;
     }
@@ -1339,6 +1341,7 @@ export function createHandController(shell: HandPort) {
               shell.toggleHandSelectPick(name);
             }
           },
+          takes: (name: CardName) => shell.handSelectTakes(name),
         }, undefined, {origin, availability: giveAvailability});
       }
       return;

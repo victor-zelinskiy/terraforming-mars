@@ -34,6 +34,7 @@ describe('consoleCardZoom (P15)', () => {
     const picked: Array<CardName> = [];
     openConsoleCardZoom([card(CardName.ANTS)], 0, {
       isSelected: (name) => picked.includes(name),
+      takes: () => true,
       toggle: (name) => {
         const at = picked.indexOf(name);
         if (at === -1) {
@@ -53,6 +54,7 @@ describe('consoleCardZoom (P15)', () => {
   it('navigate re-points the mirror; close clears EVERYTHING incl. the context', () => {
     openConsoleCardZoom([card(CardName.ANTS), card(CardName.BIRDS)], 0, {
       isSelected: () => false,
+      takes: () => true,
       toggle: () => {},
     });
     navigateConsoleCardZoom(card(CardName.BIRDS), 1);

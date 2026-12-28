@@ -101,6 +101,31 @@ describe('ConsoleTaskHost', () => {
     expect(wrapper.emitted('submit')).to.have.length(1);
   });
 
+  // Inventors' Guild with 1 M€ in hand: the server lets nothing be chosen (`max 0`), and «Select» stood lit over the card — pressed three times, taken and
+  // answered with nothing (the pilot's game 314046).
+  for (const {what, max, picks, lit} of [
+    {what: 'no seat at all: nothing may be chosen', max: 0, picks: 0, lit: [false, false]},
+    {what: 'one seat changes hands', max: 1, picks: 1, lit: [true, true]},
+    {what: 'full seats: only the picked one can be given back', max: 2, picks: 2, lit: [true, false]},
+  ]) {
+    it(`A over a card of a purchase is lit only when it would change the pick — ${what}`, async () => {
+      const cards = [CardName.ANTS, CardName.BIRDS, CardName.FISH].map((name) => ({name}));
+      const wrapper = mountHost({type: 'card', title: 'Select card(s) to buy', buttonLabel: 'Buy', promptId: 21, cards, min: 0, max} as unknown as PlayerInputModel,
+        {kind: 'cardSelect', mode: 'buy'} as unknown as ConsoleTask);
+      await nextTick();
+      // (Read off the host's own rule, past the deal its row is still arriving by: the bar says «Skip» while it plays.)
+      const host = wrapper.vm as unknown as {focusIdx: number, picks: Array<CardName>, focusRefused: boolean};
+      host.picks = [CardName.ANTS, CardName.BIRDS].slice(0, picks);
+      const litOver = async (at: number): Promise<boolean> => {
+        host.focusIdx = at;
+        await nextTick();
+        return !host.focusRefused;
+      };
+      expect([await litOver(0), await litOver(2)]).to.deep.eq(lit);
+      wrapper.unmount();
+    });
+  }
+
   it('the COMMIT never leaves the bar — a one-unit distribution keeps «X» beside A and B (the bottle\'s Philares, the handheld bar)', async () => {
     const gain = {type: 'resources', title: 'Gain 1 standard resource', buttonLabel: 'Confirm', promptId: 9, count: 1} as unknown as PlayerInputModel;
     const wrapper = mountHost(gain, {kind: 'distribute', mode: 'resources'});

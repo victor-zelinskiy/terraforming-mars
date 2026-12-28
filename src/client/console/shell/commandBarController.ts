@@ -150,6 +150,7 @@ export type CommandBarPort = {
   handSelectFiltered: UnwrapRef<HandSelectController['handSelectFiltered']>,
   handSelectModel: UnwrapRef<HandSelectController['handSelectModel']>,
   handSelectSelectableNames: UnwrapRef<HandSelectController['handSelectSelectableNames']>,
+  handSelectTakes: UnwrapRef<HandSelectController['handSelectTakes']>,
   handSelectSingle: UnwrapRef<HandSelectController['handSelectSingle']>,
   handSelectSuitableOnly: UnwrapRef<HandSelectController['handSelectSuitableOnly']>,
   handSelectTaskActive: UnwrapRef<HandSelectController['handSelectTaskActive']>,
@@ -1012,7 +1013,7 @@ export function createCommandBarController(shell: CommandBarPort) {
           cmds.push({control: 'stickR', label: 'After the draw', priority: 1});
         }
       } else {
-        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleHandPickState.selected), enabled: canPick});
+        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleHandPickState.selected), enabled: focusName !== undefined && shell.handSelectTakes(focusName)});
         // R3 = select all / unselect all (L3 is the SOURCE on every contextual surface — the two once shared L3,
         // and the source always won: 2026-10-14, the owner's Public Plans report).
         // A multi pick's «select all» has no other home (no plate repeats it), so it outranks the generic hints the
@@ -1542,7 +1543,7 @@ export function createCommandBarController(shell: CommandBarPort) {
       if (shell.handSelectSingle) {
         cmds.push({control: 'confirm', label: verb, enabled: canPick});
       } else {
-        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleState.select.selected), enabled: canPick});
+        cmds.push({control: 'confirm', label: pickToggleVerb(focusName, consoleState.select.selected), enabled: focusName !== undefined && shell.handSelectTakes(focusName)});
         // The server's own «select all» (`SelectCard.showSelectAll` — Public Plans' live play) rides R3, beside L3's source.
         if (shell.handSelectModel?.showSelectAll === true) {
           cmds.push({control: 'stickR', label: shell.taskAllSelected ? 'Unselect all' : 'Select all', priority: 1});
