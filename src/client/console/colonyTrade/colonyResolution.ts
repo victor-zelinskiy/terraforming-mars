@@ -53,6 +53,8 @@ import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {isCommitted, WorkspacePhase} from '@/client/console/consoleWorkspaceFlow';
+import {colonyFocusState} from '@/client/console/consoleColoniesModel';
+import {workspaceFrameMounted, workspaceFramePhase} from '@/client/console/consoleWorkspaceStack';
 
 /** The resolution's derived phase (observability + the crumb's vocabulary). */
 export type ColonyResolutionPhase =
@@ -499,7 +501,35 @@ export type ColonyResolutionSignals = {
    * the resolution's whole span, so it is the discriminator.
    */
   claimedByColonies: boolean,
+  /**
+   * THE COLONY THE STANDING PAGE IS AN ACT ON ('' — no act's page stands): the viewer's own trade or build, or a bonus already being answered — running,
+   * or over and still being read (`colonyActStandsOn`). A bonus of ANOTHER colony is a rival's next move, and no step of this page.
+   */
+  actColony: string,
 };
+
+/** The colony whose act's page stands. A page still at its frame's `browse` is the player's own look — a dossier they read, whatever verb it could offer — and no act. */
+export function colonyActStandsOn(): string {
+  if (colonyTradeState.active) {
+    return colonyTradeState.colonyName;
+  }
+  return workspaceFrameMounted('colonies') && workspaceFramePhase('colonies') !== 'browse' && colonyFocusState.open ? colonyFocusState.colonyName : '';
+}
+
+/** The colony the server's question pays for, by whichever of the three shapes ('' — none). */
+function bonusColonyOf(s: ColonyResolutionSignals): string {
+  return s.discardMeta?.colonyName ?? s.collectMeta?.colonyName ?? s.cardPickColony;
+}
+
+/**
+ * THE BONUS IS ANOTHER ACT'S (the pilot's game 314035, 2026-12-28): the player's trade with Callisto was closing, the rival traded with Titan at once, and the
+ * floater to place kept the finished page standing — «Colonies › Callisto» lost its Callisto and held somebody else's question. «A colony bonus is owed» was
+ * read without asking WHICH colony owes it. Such a bonus waits like any other that nobody has walked in for: the page it met ends as it would have ended.
+ */
+function bonusOfAnotherAct(s: ColonyResolutionSignals): boolean {
+  const colony = bonusColonyOf(s);
+  return s.actColony !== '' && colony !== '' && colony !== s.actColony;
+}
 
 /**
  * THE COLONY THIS RESOLUTION BELONGS TO — '' when nothing is owed. Priority is
@@ -512,14 +542,8 @@ export function colonyResolutionColony(s: ColonyResolutionSignals): string {
   if (s.tradeActive && s.tradeColony !== '') {
     return s.tradeColony;
   }
-  if (s.discardMeta !== undefined) {
-    return s.discardMeta.colonyName;
-  }
-  if (s.collectMeta !== undefined) {
-    return s.collectMeta.colonyName;
-  }
-  if (s.cardPickColony !== '') {
-    return s.cardPickColony;
+  if (bonusColonyOf(s) !== '' && !bonusOfAnotherAct(s)) {
+    return bonusColonyOf(s);
   }
   if (s.discardFlightMeta !== undefined) {
     return s.discardFlightMeta.colonyName;
@@ -598,13 +622,11 @@ export function colonyResolutionLiveFor(s: ColonyResolutionSignals): boolean {
  */
 export function colonyResolutionEvidenceFor(s: ColonyResolutionSignals): boolean {
   return s.tradeActive ||
-    s.discardMeta !== undefined ||
-    // A COLLECT still owed: the viewer has walked onto the colony and the
+    // A DISCARD still owed; a COLLECT (the viewer has walked onto the colony and the
     // card is drawn on their answer, so the workspace must stand through the
-    // gap where nothing has arrived yet.
-    s.collectMeta !== undefined ||
-    // …and the same for a bonus that has to be PLACED: the pick is the payout.
-    s.cardPickColony !== '' ||
+    // gap where nothing has arrived yet); a bonus that has to be PLACED (the pick
+    // is the payout) — each of THIS act's own colony.
+    (bonusColonyOf(s) !== '' && !bonusOfAnotherAct(s)) ||
     s.discardFlightMeta !== undefined ||
     revealColonyOf(s.revealSource) !== '';
 }
@@ -618,10 +640,11 @@ export function colonyResolutionPhaseFor(s: ColonyResolutionSignals): ColonyReso
   if (reveal !== '') {
     return revealIsOwnerBonus(s.revealSource) ? 'owner-bonus' : 'trade-reveal';
   }
-  if (s.discardMeta !== undefined) {
+  const ours = !bonusOfAnotherAct(s);
+  if (ours && s.discardMeta !== undefined) {
     return 'discard';
   }
-  if (s.collectMeta !== undefined || s.cardPickColony !== '') {
+  if (ours && (s.collectMeta !== undefined || s.cardPickColony !== '')) {
     // Answered nothing yet, or answered and the card is on its way; or the
     // bonus is a resource still to be placed. Either way the owner bonus is
     // what the screen is about.
@@ -653,8 +676,8 @@ export function colonyResolutionPhaseFor(s: ColonyResolutionSignals): ColonyReso
 export function remoteColonyBonusPendingFor(s: ColonyResolutionSignals): {colonyName: string} | undefined {
   // The flow already has an OWNER: a running trade transaction, an armed
   // entry, or — decisive for a no-track-move trade whose transaction has
-  // already concluded — the colony workspace's own live claim.
-  if (s.tradeActive || s.entryColony !== '' || s.claimedByColonies) {
+  // already concluded — the colony workspace's own live claim. (Each owns the bonus of ITS colony.)
+  if ((s.tradeActive || s.entryColony !== '' || s.claimedByColonies) && !bonusOfAnotherAct(s)) {
     return undefined;
   }
   // A SERVER MARKER is the one proof — deliberately NOT «a bonus batch
@@ -693,7 +716,7 @@ export function colonyOwnerBonusUnownedFor(s: ColonyResolutionSignals, offTurn: 
   if (marked !== undefined) {
     return marked;
   }
-  if (!offTurn || s.tradeActive || s.entryColony !== '' || s.claimedByColonies || s.cardPickColony === '') {
+  if (!offTurn || s.cardPickColony === '' || ((s.tradeActive || s.entryColony !== '' || s.claimedByColonies) && !bonusOfAnotherAct(s))) {
     return undefined;
   }
   return {colonyName: s.cardPickColony};
@@ -760,6 +783,7 @@ export function remoteColonyBonusHold(
     entryAwaiting: colonyBonusEntry.awaiting,
     cycleAwaiting: colonyBonusSequence.awaiting,
     claimedByColonies: workspaceOutcomeState.host === 'colonies',
+    actColony: colonyActStandsOn(),
   }), source);
 }
 

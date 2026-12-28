@@ -64,7 +64,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, workspaceFrameOnLoan, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
@@ -751,7 +751,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       //  · WHERE A FINISHED FLOW LANDS (`landingWitness.ts` — stage 9): past its commit, and on its own list again over a free turn.
       const landingLook = observeLanding(landingSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, kind: cursorFrame.kind, phase: cursorFrame.phase,
-        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', free: taskFor(shell.playerView) === undefined, rest,
+        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', lent: workspaceFrameOnLoan(cursorFrame.kind), free: taskFor(shell.playerView) === undefined, rest,
       });
       landingSpell = landingLook.state;
       if (rest && (cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing')) {
