@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
-import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {optionPromise, poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {chipPromiseOf, divertedTileOf, gainAtParameterLimit, gainHasNoEffect, victoryPointsSteady} from '@/client/components/actions/actionEffectReading';
 
 /*
@@ -25,6 +25,16 @@ describe('poolPromise — a «now → then» reading, checkable against the appl
     expect(promiseAttrs(poolStep('megacredits', 4))).to.deep.eq({'data-chip-pool': 'stock/megacredits', 'data-chip-step': 4});
     expect(poolStep('microbe', 1)).to.eq(undefined);
     expect(promiseAttrs(undefined)).to.deep.eq({});
+  });
+  /* The autopilot's game 315040, 2026-12-28: «−1» of Hired Raiders' price over a play that stole three. */
+  it('an answered option promises what its own words bring the viewer — never what a rival loses, nor what its chips already say', () => {
+    expect(optionPromise({kind: 'steal', icon: 'megacredits', amount: 3, player: {color: 'red', current: 9, resulting: 6}})).to.deep.eq({pool: 'stock/megacredits', step: 3});
+    expect(optionPromise({kind: 'resourceGain', icon: 'plants', amount: 2})).to.deep.eq({pool: 'stock/plants', step: 2});
+    expect(optionPromise({kind: 'resourceGain', icon: 'plants', amount: 2, effects: []}), 'its chips promise').to.eq(undefined);
+    expect(optionPromise({kind: 'resourceRemoval', icon: 'plants', amount: 2, player: {color: 'red', current: 5, resulting: 3}}), 'a rival\'s').to.eq(undefined);
+    expect(optionPromise({kind: 'steal', icon: 'animal', amount: 1}), 'no pool of the viewer\'s').to.eq(undefined);
+    expect(optionPromise({kind: 'skip'})).to.eq(undefined);
+    expect(optionPromise(undefined)).to.eq(undefined);
   });
 });
 
