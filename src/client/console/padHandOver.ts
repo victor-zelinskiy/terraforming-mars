@@ -14,6 +14,7 @@
  * swallowed every press, B with it, and said nothing (#534). Guard: `tests/console/padHandOver.spec.ts` — the bare form is refused anywhere else.
  */
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {noteInputAbsorbed} from '@/client/console/inputAbsorb';
 import {noteUnreceivedPress} from '@/client/console/inputEcho';
 import {sessionState} from '@/client/console/session/consoleSession';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -25,14 +26,19 @@ export type PadReceiver<A> = {handleIntent?: (intent: GamepadIntent) => A};
 const deafSurfaces = new Map<string, number>();
 
 /**
- * Hand the intent to `surface`; `name` — its word in a record. `heldBy` — why it may LAWFULLY not stand right now (its own `v-if`'s reason, a chunk on
- * its way): the press is that hold's to absorb — counted dropped all the same, said once, never «not mounted». Answers with the surface's own answer;
- * `undefined` — nobody was there.
+ * Hand the intent to `surface`; `name` — its word in a record. `gate` — the input gate that LAWFULLY keeps it from standing right now (the page before it is
+ * leaving): registered in `inputAbsorb.ts` with what moves under it, and the press is that gate's. Counted dropped instead, three
+ * quick presses into a change of pages of «Информация» were a deaf screen five quiet seconds later: the arbiter took the milestones down under a player who
+ * was reading (the impatient hands of 2026-12-28). Answers with the surface's own answer; `undefined` — nobody was there.
  */
-export function handPadTo<A>(surface: PadReceiver<A> | undefined | null, name: string, intent: GamepadIntent, heldBy = ''): A | undefined {
+export function handPadTo<A>(surface: PadReceiver<A> | undefined | null, name: string, intent: GamepadIntent, gate = ''): A | undefined {
   if (surface?.handleIntent !== undefined) {
     deafSurfaces.delete(name);
     return surface.handleIntent(intent);
+  }
+  if (gate !== '') {
+    noteInputAbsorbed(gate);
+    return undefined;
   }
   noteUnreceivedPress(name);
   if (intent.kind !== 'press') {
@@ -41,8 +47,8 @@ export function handPadTo<A>(surface: PadReceiver<A> | undefined | null, name: s
   const presses = (deafSurfaces.get(name) ?? 0) + 1;
   deafSurfaces.set(name, presses);
   if (presses === 1) {
-    console.warn(`[pad] «${name}» owns the pad and is ${heldBy !== '' ? `held (${heldBy})` : 'not mounted'} — the press went to nobody (counted as dropped)`);
-  } else if (presses === 2 && heldBy === '') {
+    console.warn(`[pad] «${name}» owns the pad and is not mounted — the press went to nobody (counted as dropped)`);
+  } else if (presses === 2) {
     // ONE press into a mount's gap is a hand-off of a frame; a SECOND one in a row is a surface the state says stands and the tree does not hold — a
     // deaf screen. That was a note of `[pad]`, never sent (the tier audit of 2026-11-18, row 9): the one door for «this cannot happen».
     invariantBroken(`pad:owner-not-mounted:${name}`, `«${name}» owns the pad and is not mounted — two presses in a row went to nobody`);
