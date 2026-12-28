@@ -25,7 +25,6 @@ export const STEPPED_BACK_BEFORE: ReadonlyArray<string> = [
   '.con-handdock__pager-side--off',
   '.con-hydro__cta--disabled .gp-glyph',
   '.con-hydro__gate--ghost',
-  '.con-iyield__out--zero .con-iyield__unit',
   '.con-journal__ctl--off',
   '.con-lanekey--off',
   '.con-ma--offer .con-ma__card:not(.con-ma__card--go):not(.con-ma__card--taken):not(.con-ma__card--dead) .con-ma__art',
