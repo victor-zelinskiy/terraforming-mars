@@ -13,7 +13,7 @@ import {intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {submitInput, SubmitTicket} from '@/client/console/transport/gameTransport';
-import {automaticAnswerMayLeave, onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {automaticAnswerMayLeave, onPressUnlanded, pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {InputResponse} from '@/common/inputs/InputResponse';
 import {deckPickState} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
@@ -52,9 +52,9 @@ import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/
 import {hydroAdvanceBatch, hydroAdvanceResponses, hydroAdvanceTail, HydroAdvancePayload} from '@/client/console/consoleHydroAdvance';
 import {cardDeltaAdvanceCard, cardDeltaAdvanceOffer, deltaAdvanceEntryState, deltaAdvancePrefix} from '@/client/console/hydroFlow/deltaAdvanceEntry';
 import {DeltaRewardDraft, DeltaRewardPickRequest, cancelDeltaRewardPick, deltaRewardPickState, isDeltaRewardPickActive, resolveDeltaRewardPick} from '@/client/console/hydroFlow/deltaRewardEntry';
-import {DeltaEspionageDraft, DeltaEspionagePickRequest, cancelDeltaEspionagePick, deltaEspionagePickState, deltaEspionageStepResponse, enterDeltaEspionagePick, isDeltaEspionagePickActive, resolveDeltaEspionagePick} from '@/client/console/hydroFlow/deltaEspionageEntry';
+import {DeltaEspionageDraft, DeltaEspionagePickRequest, cancelDeltaEspionagePick, deltaEspionagePickState, deltaEspionageStepResponse, enterDeltaEspionagePick, isDeltaEspionagePickActive, resetDeltaEspionagePick, resolveDeltaEspionagePick} from '@/client/console/hydroFlow/deltaEspionageEntry';
 import type {DeltaEspionageInputModel} from '@/common/models/PlayerInputModel';
-import {DeltaBlockadeDraft, DeltaBlockadePickRequest, blockadeExecutionState, cancelDeltaBlockadePick, deltaBlockadePickState, deltaBlockadeStepResponse, endBlockadeExecution, enterDeltaBlockadePick, isBlockadeExecutionActive, isDeltaBlockadePickActive, resolveDeltaBlockadePick} from '@/client/console/hydroFlow/deltaBlockadeEntry';
+import {DeltaBlockadeDraft, DeltaBlockadePickRequest, blockadeExecutionState, cancelDeltaBlockadePick, deltaBlockadePickState, deltaBlockadeStepResponse, endBlockadeExecution, enterDeltaBlockadePick, isBlockadeExecutionActive, isDeltaBlockadePickActive, resetDeltaBlockadePick, resolveDeltaBlockadePick} from '@/client/console/hydroFlow/deltaBlockadeEntry';
 import type {DeltaBlockadeInputModel} from '@/common/models/PlayerInputModel';
 import {offTurnReason} from '@/client/console/offTurnReason';
 import {findHydroActionPath, optionResponseForPath, findPerformActionCard} from '@/client/console/turnIntents';
@@ -83,6 +83,9 @@ const HYDRO_RESULT_ARMED = -1;
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
  * hid behind `this`; a row marked WRITTEN is state this domain changes but does not own (the next thing to untangle).
  */
+/** A question of the Hydronetwork the shell opens a pick for: `open` — nobody serves it yet; `gone` — a pick stands and its question does not. */
+type PromptDoor = 'open' | 'shut' | 'gone';
+
 export type HydroPort = {
   $nextTick(fn?: () => void): Promise<void>,
   surfaces: SurfaceRegistry,
@@ -517,13 +520,20 @@ export function createHydroController(shell: HydroPort) {
     return wf?.type === 'deltaBlockade' ? wf as DeltaBlockadeInputModel : undefined;
   });
 
-  /** The door's own edge: the ask stands and nothing serves it yet (the
-   *  espionage-door contract — an unrelated live flow keeps it shut). */
-  const blockadePromptDoorSignal = computed((): boolean => {
-    if (blockadePromptRaw.value === undefined || isDeltaBlockadePickActive()) {
-      return false;
+  /**
+   * The door's own edge: the ask stands and nothing serves it yet (the
+   * espionage-door contract — an unrelated live flow keeps it shut).
+   *
+   * …AND AN ASK WHOSE ANSWER IS ON ITS WAY IS SERVED (the pilot's game 315023, 2026-12-28): the pick lets go in the very press that answers, the server's
+   * question stands in the view until the answer is back, and «asked, and no pick is open» opened the pick again on a question already answered. B refused
+   * («the target selection is required»), A sent the answer a second time, and the server refused it against the turn's own menu.
+   * `gone` — the pick stands and its question does not (answered on another device): it goes with its question.
+   */
+  const blockadePromptDoorSignal = computed((): PromptDoor => {
+    if (isDeltaBlockadePickActive()) {
+      return blockadePromptRaw.value === undefined && deltaBlockadePickState.request?.mandatory === true ? 'gone' : 'shut';
     }
-    return hydroFlowState.commit === undefined && !isHydroMarkerActive();
+    return blockadePromptRaw.value !== undefined && pressCanBeTaken() && hydroFlowState.commit === undefined && !isHydroMarkerActive() ? 'open' : 'shut';
   });
 
   /** The STANDALONE espionage ask (a refused/stale batch answer, a
@@ -537,21 +547,25 @@ export function createHydroController(shell: HydroPort) {
    *  STANDING espionage commit beside the ask means the server REFUSED the
    *  batch answer (stale target) while the presentation was already armed —
    *  the handler rolls that presentation back before opening the door. */
-  const espionagePromptDoorSignal = computed((): boolean => {
-    if (espionagePromptRaw.value === undefined || isDeltaEspionagePickActive()) {
-      return false;
+  const espionagePromptDoorSignal = computed((): PromptDoor => {
+    if (isDeltaEspionagePickActive()) {
+      return espionagePromptRaw.value === undefined && deltaEspionagePickState.request?.mandatory === true ? 'gone' : 'shut';
+    }
+    // (An ask whose answer is on its way is served — the blockade door's own reason.)
+    if (espionagePromptRaw.value === undefined || !pressCanBeTaken()) {
+      return 'shut';
     }
     // (With no legal target the door ANSWERS by itself: before the transport stands, or while another answer is on its
     // way, there is nobody to take it, and nobody presses it again.)
     if (!espionagePromptRaw.value.projection.hasLegalTarget && !automaticAnswerMayLeave()) {
-      return false;
+      return 'shut';
     }
     // Openable now: no hydro presentation stands — or the one standing is
     // the espionage's OWN refused optimistic execution (rolled back by the
     // handler). An unrelated live flow keeps the door shut until it ends,
     // and the commit's fall re-evaluates this computed.
     return hydroFlowState.commit?.espionage !== undefined ||
-      (hydroFlowState.commit === undefined && !isHydroMarkerActive());
+      (hydroFlowState.commit === undefined && !isHydroMarkerActive()) ? 'open' : 'shut';
   });
 
   /** The bridge's frame is alive (a PARKED one included) — the falling edge
@@ -1924,8 +1938,11 @@ export function createHydroController(shell: HydroPort) {
    * legal answer (the server validates it), and an empty selector must
    * never open.
    */
-  function whenEspionagePromptDoorSignalChanges(open: boolean): void {
-    if (!open) {
+  function whenEspionagePromptDoorSignalChanges(door: PromptDoor): void {
+    if (door === 'gone') {
+      resetDeltaEspionagePick();
+    }
+    if (door !== 'open') {
       return;
     }
     const raw = espionagePromptRaw.value;
@@ -1966,8 +1983,11 @@ export function createHydroController(shell: HydroPort) {
    * directly. Unlike the espionage ask there is no no-target fallback:
    * the input only ever stands with a legal target.
    */
-  function whenBlockadePromptDoorSignalChanges(open: boolean): void {
-    if (!open) {
+  function whenBlockadePromptDoorSignalChanges(door: PromptDoor): void {
+    if (door === 'gone') {
+      resetDeltaBlockadePick();
+    }
+    if (door !== 'open') {
       return;
     }
     const raw = blockadePromptRaw.value;
