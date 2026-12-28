@@ -31,6 +31,10 @@
 @con-glass-soft: rgba(10, 17, 26, 0.78);
 @con-text: #e8f1fb;
 @con-text-dim: rgba(196, 216, 236, 0.72);
+/* A THING THAT STEPS BACK KEEPS ITS WORDS — the one opacity of a seat that passed, a category at zero, a rail that waits: quiet beside its
+   neighbours, and a `@con-text-dim` line on it still stands 3.6 : 1 over the dark (three is the least of large print; the audit's `text/faint`).
+   Each had a number of its own, .28 to .55, and «СПАСОВАЛ» was a smudge from the couch. */
+@con-stepped-back: 0.64;
 /* ── THE MOTION EASING LANGUAGE ───────────────────────────────────────
    The four named curves of `motionTokens.MOTION_EASE`, verbatim — ONE
    easing vocabulary across JS and CSS. New console motion picks from
@@ -2639,7 +2643,7 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
             box-shadow: inset 0 0 0 .05rem fade(@con-mint, 75%);
         }
         &--passed {
-            opacity: 0.45;
+            opacity: @con-stepped-back;
             filter: saturate(0.6);
         }
         /* One-shot "turn passed to YOU" burst (calm, Ark-Nova-like). */
@@ -19584,8 +19588,8 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     }
     /* The ZERO pose — quiet ink, full structure (the category stays a
        legible, enterable door; it just stops claiming weight). */
-    &__tile--zero > :not(.con-vpx__chev) { opacity: .5; }
-    &__tile--zero.con-vpx__tile--focused > :not(.con-vpx__chev) { opacity: .85; }
+    &__tile--zero > .con-vpx__tile-head { opacity: .5; }
+    &__tile--zero.con-vpx__tile--focused > .con-vpx__tile-head { opacity: .85; }
     &__tile-head {
         display: flex;
         align-items: center;
@@ -19701,7 +19705,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         color: fade(#cfe0f0, 45%);
         .con-small(.78rem);
     }
-    &__lg-empty { color: fade(#cfe0f0, 40%); }
+    &__lg-empty { color: fade(#cfe0f0, 52%); } /* (its own quiet, once: under the zero tile's half it was 1.7 : 1) */
     /* The REAL earned emblems (the MA workspace's own 512×512 art). */
     &__lg-meds {
         display: inline-flex;
@@ -19882,7 +19886,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     }
     &__group--dead {
         cursor: default;
-        opacity: .5;
+        opacity: @con-stepped-back;
     }
     &__group-head {
         display: flex;
@@ -32110,7 +32114,7 @@ body.con-start-barshold .con-status {
         /* An UN-COLLECTED step's pile: a waiting shelf slot — present (a
            flight destination must pre-exist), calm, clearly not yet holding
            anything of the player's. */
-        &--waiting { opacity: .55; }
+        &--waiting { opacity: @con-stepped-back; }
         /* TRACE mode (the summary): the cards lie open in the tiles — the
            stack box stays for geometry but shows NOTHING (no back may
            duplicate an open card); the label · count line is the whole
