@@ -66,11 +66,34 @@ export type MonkeyCarried = {cls: string, count: number, text: string, blind: bo
 export type MonkeyMode = 'plain' | 'guided';
 
 /**
+ * WHOSE HANDS PRESS (2026-12-28). `calm` — one tap at a time, never closer than a tenth of a second: every walk before this one. `impatient` — a person who
+ * wants to get on: one press in five is a burst of the same button (two to four taps, 25–90 ms apart), one in ten rolls straight into the next button, one in
+ * eight is held down — the d-pad with its auto-repeat, a button for a second and more. Its own stream (`<seed>:hands`): the walk's keys are the same with it off.
+ */
+export type MonkeyHands = 'calm' | 'impatient';
+type HandsPlan = {taps: number, apart: number, heldMs: number, repeats: number, rolls: boolean};
+const ONE_TAP: HandsPlan = {taps: 1, apart: 0, heldMs: 0, repeats: 0, rolls: false};
+
+function handsPlan(rng: () => number, key: BottleKey): HandsPlan {
+  const [roll, a, b] = [rng(), rng(), rng()];
+  if (roll < 0.2) {
+    return {...ONE_TAP, taps: 2 + Math.floor(a * 3), apart: 25 + Math.round(b * 65)};
+  }
+  if (roll < 0.3) {
+    return {...ONE_TAP, rolls: true, apart: 20 + Math.round(b * 50)};
+  }
+  if (roll < 0.43) {
+    return key.startsWith('Arrow') ? {...ONE_TAP, heldMs: 400, repeats: 3 + Math.floor(a * 14)} : {...ONE_TAP, heldMs: 300 + Math.round(a * 1_700)};
+  }
+  return ONE_TAP;
+}
+
+/**
  * ONE STEP OF A WALK, AS IT WAS MADE — with nothing of the stream left in it: a press and the pause after it, the
  * other seats' moves, a reload. What `replaySteps` runs and `shrink.ts` cuts: a list of these IS a walk, whoever
  * produced it (the seeded stream, a guided pick, a hand).
  */
-export type MonkeyStep = {do: 'press', key: BottleKey, pauseMs: number} | {do: 'seats'} | {do: 'reload'} | {do: 'away', ms: number, hidden: boolean} |
+export type MonkeyStep = {do: 'press', key: BottleKey, pauseMs: number} | {do: 'hold', key: BottleKey, ms: number, repeats: number, pauseMs: number} | {do: 'seats'} | {do: 'reload'} | {do: 'away', ms: number, hidden: boolean} |
   {do: 'fault', fault: WireFault, target: FaultTarget};
 
 /** WHICH request a fault waits for: the submit (the move), the poll («anything new?»), the view (the page's read of the game). */
@@ -214,7 +237,7 @@ function guidedPick(bottle: ConsoleBottle, g: () => number, r: () => number): Bo
  * (`<seed>:hidden`): a walk's presses are the same with it off.
  */
 export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: string, presses: number,
-  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, mode?: MonkeyMode} = {}): Promise<MonkeyWalkResult> {
+  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, mode?: MonkeyMode, hands?: MonkeyHands} = {}): Promise<MonkeyWalkResult> {
   let bottle = start;
   const r = monkeyRng(seed);
   const guided = opts.mode === 'guided' ? monkeyRng(`${seed}:guided`) : undefined;
@@ -223,6 +246,7 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
   r();
   const reload = opts.reloadEvery !== undefined && opts.reloadEvery > 0 ? monkeyRng(`${seed}:reload`) : undefined;
   const away = opts.awayEvery !== undefined && opts.awayEvery > 0 ? monkeyRng(`${seed}:hidden`) : undefined;
+  const hands = opts.hands === 'impatient' ? monkeyRng(`${seed}:hands`) : undefined;
   const faulty = opts.faultEvery !== undefined && opts.faultEvery > 0 ? monkeyRng(`${seed}:fault`) : undefined;
   const log: Array<string> = [];
   const steps: Array<MonkeyStep> = [];
@@ -280,12 +304,19 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
     }
     const key = guided === undefined ? monkeyPick(r) : guidedPick(bottle, guided, r);
     const takenBefore = bottle.wire.faulted.length;
-    const echo = await bottle.press(key);
-    log.push(`${key}:${echo}`);
+    const plan = hands === undefined ? ONE_TAP : handsPlan(hands, key);
+    for (let tap = 1; tap < plan.taps; tap++) {
+      log.push(`${key}:${await bottle.press(key)}`);
+      steps.push({do: 'press', key, pauseMs: plan.apart});
+      await bottle.advance(plan.apart);
+    }
+    const echo = plan.heldMs > 0 ? await bottle.hold(key, plan.heldMs, plan.repeats) : await bottle.press(key);
+    log.push(`${key}${plan.heldMs > 0 ? `[held ${plan.heldMs + plan.repeats * 50}ms]` : ''}:${echo}`);
     // A player's rhythm — the box monkey's own numbers.
     const roll = r();
-    const pause = roll < 0.7 ? 120 + r() * 380 : roll < 0.95 ? 600 + r() * 1400 : 3000 + r() * 5000;
-    steps.push({do: 'press', key, pauseMs: Math.round(pause)});
+    const calm = roll < 0.7 ? 120 + r() * 380 : roll < 0.95 ? 600 + r() * 1400 : 3000 + r() * 5000;
+    const pause = plan.rolls ? plan.apart : calm;
+    steps.push(plan.heldMs > 0 ? {do: 'hold', key, ms: plan.heldMs, repeats: plan.repeats, pauseMs: Math.round(pause)} : {do: 'press', key, pauseMs: Math.round(pause)});
     await bottle.advance(Math.round(pause));
     await waitOutSilence(bottle, takenBefore);
   }
@@ -333,7 +364,7 @@ Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
       armFault(bottle, step.fault, step.target);
     } else {
       const takenBefore = bottle.wire.faulted.length;
-      await bottle.press(step.key);
+      await (step.do === 'hold' ? bottle.hold(step.key, step.ms, step.repeats) : bottle.press(step.key));
       await bottle.advance(step.pauseMs);
       await waitOutSilence(bottle, takenBefore);
     }
@@ -343,6 +374,6 @@ Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
 
 /** A step as a line a human reads (and pastes into a replay): `Enter +420ms`, `[seats]`, `[reload]`. */
 export function stepLine(step: MonkeyStep): string {
-  return step.do === 'press' ? `${step.key} +${step.pauseMs}ms` : step.do === 'away' ? `[away ${step.ms}ms ${step.hidden ? 'hidden' : 'behind'}]` :
+  return step.do === 'press' ? `${step.key} +${step.pauseMs}ms` : step.do === 'hold' ? `[hold ${step.key} ${step.ms}ms ×${step.repeats}] +${step.pauseMs}ms` : step.do === 'away' ? `[away ${step.ms}ms ${step.hidden ? 'hidden' : 'behind'}]` :
     step.do === 'fault' ? `[fault ${step.fault}@${step.target}]` : `[${step.do}]`;
 }

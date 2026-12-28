@@ -246,6 +246,11 @@ export type ConsoleBottle = {
   wire: BottleWire,
   /** ONE press of the pad (down + up), then every microtask. Returns the key bridge's own echo of it. */
   press(key: ScriptedKey): Promise<string>,
+  /**
+   * THE KEY HELD: down; after `ms`, `repeats` auto-repeats 50 ms apart (the system's own, marked `repeat`); up. The world moves meanwhile. What the
+   * bridge said of the DOWN edge.
+   */
+  hold(key: ScriptedKey, ms: number, repeats: number): Promise<string>,
   /** The world moves by `ms` of the bottle's clock. */
   advance(ms: number): Promise<void>,
   /**
@@ -461,6 +466,21 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       const seen = down.last;
       // `unseen` = the bridge is not installed (no console screen stands) or the key is not one of its keys.
       return down.seq === before || seen === undefined ? 'unseen' : `${seen.outcome}${seen.absorbedBy !== undefined && seen.absorbedBy.length > 0 ? ':' + seen.absorbedBy.join('+') : ''}`;
+    },
+    hold: async (key, ms, repeats) => {
+      const KeyEvent = (globalThis as unknown as {KeyboardEvent: new (type: string, init: object) => Event}).KeyboardEvent;
+      const before = page.echo().seq;
+      window.dispatchEvent(new KeyEvent('keydown', {code: key, key, bubbles: true, cancelable: true}));
+      const down = page.echo();
+      const seen = down.last;
+      await clock.advance(ms);
+      for (let i = 0; i < repeats; i++) {
+        window.dispatchEvent(new KeyEvent('keydown', {code: key, key, repeat: true, bubbles: true, cancelable: true}));
+        await clock.advance(50);
+      }
+      window.dispatchEvent(new KeyEvent('keyup', {code: key, key, bubbles: true, cancelable: true}));
+      await clock.drain();
+      return down.seq === before || seen === undefined ? 'unseen' : seen.outcome;
     },
     advance: (ms) => clock.advance(ms),
     sleep: async (ms) => {
