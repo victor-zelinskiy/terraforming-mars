@@ -358,6 +358,7 @@ export function releaseNeutralRallyHolds(why: RailRelease): void {
 frameOwnedRecord('parliament', 'neutral-rally', {
   standing: () => neutralRallyFlow.live || neutralRallyFlow.beat !== '',
   rest: () => releaseNeutralRallyHolds('unmount'),
+  owedTo: () => (neutralRallyFlow.live || neutralRallyFlow.beat !== '' ? undefined : neutralRallyFlow.owed?.host),
 });
 
 // ── what the tiers read ────────────────────────────────────────────────────

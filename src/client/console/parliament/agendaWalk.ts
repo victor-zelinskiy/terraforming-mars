@@ -427,6 +427,7 @@ export function releaseAgendaWalkHolds(why: string): void {
 frameOwnedRecord('parliament', 'agenda-walk', {
   standing: () => agendaWalkFlow.live || agendaWalkFlow.beat !== '',
   rest: (why) => releaseAgendaWalkHolds(why),
+  owedTo: () => (agendaWalkFlow.live || agendaWalkFlow.beat !== '' ? undefined : agendaWalkFlow.owed?.host),
 });
 
 // ── what the workspace's conclusion reads ──────────────────────────────────
