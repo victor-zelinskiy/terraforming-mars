@@ -21,11 +21,12 @@
  *   the flows than the blind stream; its own seeded stream) · TM_BOTTLE_MONKEY_RELOAD (`<n>` — a reload of the page on average once in n presses, its own
  *   seeded stream: the restore road walked on every table) · TM_BOTTLE_MONKEY_SHRINK (`<regex over class keys>` — a walk that
  *   names a matching class is cut down to the steps that make it: `shrink.ts`) · TM_BOTTLE_MONKEY_SHARD (`k/n`) · TM_BOTTLE_MONKEY_OUT (default `.e2e-remote/bottle-monkey` — beside the box monkey's)
+ *   · TM_BOTTLE_MONKEY_HANDS (`impatient` — bursts of one button, held buttons, one rolling into the next; its own seeded stream)
  *   · TM_BOTTLE_MONKEY_DEBUG (`1` — every page line of each walk, and its steps as JSON for a replay).
  */
 import {bootBottle, ConsoleBottle, disposeLiveBottle, PageLeave} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
-import {lastWord, leaveFinding, MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replayNames, replayToLeave, stepLine} from './monkeyWalk';
+import {lastWord, leaveFinding, MonkeyHands, MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replayNames, replayToLeave, stepLine} from './monkeyWalk';
 import {shrinkSteps} from './shrink';
 import type {StoriesFiled} from '../../testing/storyTally';
 
@@ -38,6 +39,8 @@ const OUT = env.TM_BOTTLE_MONKEY_OUT ?? '.e2e-remote/bottle-monkey';
 const [SHARD, SHARDS] = (env.TM_BOTTLE_MONKEY_SHARD ?? '1/1').split('/').map(Number);
 /** `plain` — the box monkey's blind stream (the default); `guided` — it presses what the command bar offers (`monkeyWalk.ts`). */
 const MODE: MonkeyMode = env.TM_BOTTLE_MONKEY_MODE === 'guided' ? 'guided' : 'plain';
+/** `impatient` — bursts, held buttons, one button rolling into the next (`monkeyWalk.ts` § MonkeyHands); default: one tap at a time. */
+const HANDS: MonkeyHands = env.TM_BOTTLE_MONKEY_HANDS === 'impatient' ? 'impatient' : 'calm';
 /** `synthetic` — every displayed element has a non-empty rect, so flights land (`bottleDom.ts`); default: jsdom's 0×0. */
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_MONKEY_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /**
@@ -142,7 +145,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         // (`coverage=1` — the page marks how much of the kernel's state space the walk went through.)
         bottle = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
         await bottle.advance(3_000);
-        const walked = await monkeyWalk(bottle, table.seats.length, seed, PRESSES, {reloadEvery: RELOAD_EVERY, awayEvery: AWAY_EVERY, faultEvery: FAULT_EVERY, mode: MODE});
+        const walked = await monkeyWalk(bottle, table.seats.length, seed, PRESSES, {reloadEvery: RELOAD_EVERY, awayEvery: AWAY_EVERY, faultEvery: FAULT_EVERY, mode: MODE, hands: HANDS});
         bottle = walked.bottle;
         // THE READING AID (`TM_BOTTLE_MONKEY_DEBUG=1` — the autopilot's own): every warn / error line of the page in
         // order, and the walk's steps as JSON — the steps replay the walk exactly (`replaySteps`, one at a time with a
