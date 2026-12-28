@@ -537,7 +537,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       }
     }
     if (applied !== undefined && nows.length > 0) {
-      note(`chip-now/${pool}`, starts.includes(applied) ? applied : nows[0], applied);
+      // (WHOSE chips, and in what order they stand: a play sheet draws the pool in half a dozen places.)
+      const read = chips.filter((c) => c.pool === pool).map((c) => `${c.by ?? '?'} ${c.now === undefined ? (c.step < 0 ? c.step : `+${c.step}`) : `${c.now}→${c.now + c.step}`}`);
+      note(`chip-now/${pool}`, starts.includes(applied) ? applied : nows[0], applied, read.join(' · '));
     }
   }
 
