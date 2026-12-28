@@ -157,7 +157,8 @@ export function readCursors(root: Element): CursorReading {
   // (A mark the surface has HIDDEN ITSELF — a tile whose twin stands as the hero, a row whose pick is open in its place — is put by, not lost.)
   const marks = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? ''));
   const marked = marks.filter((el) => getComputedStyle(el).visibility !== 'hidden');
-  const putBy = marks.length > marked.length ? {putBy: true as const} : {};
+  // (…and a chart that is not measured yet draws nothing, its cursor with it — and says so itself. A bottle never measures one: game 315103.)
+  const putBy = marks.length > marked.length || root.querySelector('[data-cursor-unmeasured]') !== null ? {putBy: true as const} : {};
   if (!pageIsLaidOut() || root.getBoundingClientRect().width === 0) {
     return {marked: marked.length, painted: marked.length, ...putBy};
   }
