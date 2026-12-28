@@ -13,7 +13,7 @@ import {STEPPED_BACK_BEFORE} from './steppedBackBefore';
  * The list beside this spec is of the states that had a number of their own before the rule: a sign without words, a bright ink, a thing nobody reads.
  * It only shrinks.
  */
-const STATE = /--(?:off|empty|disabled|dim|dimmed|quiet|muted|none|idle|zero|passed|waiting|locked|blocked|unavailable|refused|dead|spent|used|minor|out|inactive|past|done|aside|ghost|closed|short|taken|unplayable)\b/;
+const STATE = /--(?:off|empty|disabled|dim|dimmed|quiet|muted|none|idle|zero|passed|waiting|locked|blocked|unavailable|refused|dead|spent|used|minor|out|inactive|past|done|aside|ghost|closed|short|taken|unplayable|recede|receded|receding|parked|behind|later|skipped|nowhere|soft|calm)\b/;
 const CONSOLE = /\.(?:con|cm|cmp|cmod|cmres|ccard|cminsp)-|\.(?:cm|con)__/;
 
 /** The states of the console's compiled sheet whose own opacity is under the measure (the handheld keeps its own, as the pseudo-elements do). */
