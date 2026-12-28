@@ -8,6 +8,7 @@
  *   npm run gate:freeze -- --only parliament  a regex over the table names (a slice — never a release's answer)
  *   npm run gate:freeze -- --skip-replays     the monkey's pass alone
  *   npm run gate:freeze -- --impatient        bursts of one button, held buttons, one rolling into the next
+ *   npm run gate:freeze -- --elsewhere 14     once in 14 presses the seat goes on on another device, one to six moves in one look of the page
  *   npm run gate:freeze -- --brink            every table one step short of what its scales pay (a card, a degree, an ocean)
  *   npm run gate:freeze -- --guided           the walk presses what the command bar offers (far deeper into the flows)
  *   npm run gate:freeze -- --fault 6          THE WIRE BREAKS: once in 6 presses the next request is refused, lost,
@@ -71,6 +72,7 @@ const fault = value('fault', undefined);
 const guided = flag('guided');
 const impatient = flag('impatient');
 const brink = flag('brink');
+const elsewhere = value('elsewhere', undefined);
 
 /** Run one process to its end; its output goes to `log` (and its last lines to the console when it fails). */
 function run(label, command, commandArgs, env, log) {
@@ -138,6 +140,7 @@ async function main() {
             TM_BOTTLE_MONKEY_OUT: path.relative(ROOT, OUT), ...(only === undefined ? {} : {TM_BOTTLE_MONKEY_ONLY: only}),
             ...(fault === undefined ? {} : {TM_BOTTLE_MONKEY_FAULT: fault}), ...(guided ? {TM_BOTTLE_MONKEY_MODE: 'guided'} : {}),
             ...(impatient ? {TM_BOTTLE_MONKEY_HANDS: 'impatient'} : {}), ...(brink ? {TM_BOTTLE_MONKEY_BRINK: '1'} : {}),
+            ...(elsewhere === undefined ? {} : {TM_BOTTLE_MONKEY_ELSEWHERE: elsewhere}),
           },
           path.join(OUT, `shard-${i + 1}.log`));
       }
