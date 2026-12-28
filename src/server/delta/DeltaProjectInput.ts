@@ -88,7 +88,8 @@ export class DeltaProjectInput extends BasePlayerInput<number> {
     /** What a step count is paid with (the standard advance — `DeltaProjectExpansion.plainPayment`), read as the question is sent. */
     private readonly paymentOf?: (steps: number) => DeltaAdvancePayment,
   ) {
-    super('deltaProject', 'Select the amount of energy to spend to advance on the track');
+    // (The standard advance may be paid with steel, so it is asked in STAGES: «how much energy to spend — 3» of a seat that has one was no answer it could give.)
+    super('deltaProject', paymentOf === undefined ? 'Select the amount of energy to spend to advance on the track' : 'Select how many stages to advance on the Hydronetwork');
     this.buttonLabel = 'Advance';
   }
 
