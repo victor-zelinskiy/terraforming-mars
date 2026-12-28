@@ -64,7 +64,10 @@ export type DiscardIntent = {
   sourceKey: string,
   /** The source card to preview, when there is one. */
   card?: CardName,
-  /** What the discard buys back for the CURRENT selection (undefined = pure loss). */
+  /**
+   * What the discard buys back (undefined = pure loss) — for the selection, and before there is one for the ONE card the plate speaks of («−1 → +2»). It counted
+   * nothing picked as nothing bought: a pick answered in one press never picks, and read «−1 → +0» over a payout of two (the pilot's game 315312).
+   */
   exchange?: DiscardExchange,
   /** Pluto's per-cube position, when the discard closes a colony payout — or a resolution's REPEAT of it (`colonyRepeat`). */
   sequence?: {index: number, total: number},
@@ -146,7 +149,7 @@ export function discardPickedTags(meta: DiscardPromptMeta, pickedTags: ReadonlyA
  *
  * @param meta       the server marker (from a top-level prompt OR a nested branch).
  * @param picked     how many cards the player has selected so far.
- * @param pickedTags how many of the exchange's tags those cards carry (a per-tag payout).
+ * @param pickedTags how many of the exchange's tags those cards carry (a per-tag payout) — of the card under the cursor while none is picked.
  */
 export function deriveDiscardIntent(meta: DiscardPromptMeta, picked: number, pickedTags = 0): DiscardIntent {
   const source = meta.source;
@@ -161,7 +164,7 @@ export function deriveDiscardIntent(meta: DiscardPromptMeta, picked: number, pic
     kicker: DISCARD_VERB,
     sourceKey: SOURCE_KEYS[source?.kind ?? 'system'] ?? SOURCE_KEYS.system,
     card: source?.card,
-    exchange: discardExchangeFor(meta, picked, pickedTags),
+    exchange: discardExchangeFor(meta, Math.max(1, picked), pickedTags),
     sequence: colony === undefined ?
       undefined :
       {index: colony.index, total: colony.total},
