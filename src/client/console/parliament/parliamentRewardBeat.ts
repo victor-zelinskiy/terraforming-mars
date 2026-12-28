@@ -74,7 +74,7 @@ import {ParliamentBeat, scheduleParliamentBeat} from './parliamentBeat';
 import {enterWorldBeatSitting, seedWorldMoveBeat} from './parliamentWorldBeat';
 import {sittingRiseOwed} from './sittingRise';
 import {releaseCareerGrantWalks, resetCareerGrantBeat, seedCareerGrantWalks} from './careerGrantBeat';
-import {releaseOrphanTableReceipts, releaseTableReceipts, resetTableReceiptBeat, seedTableReceipts} from './tableReceiptBeat';
+import {releaseOrphanTableReceipts, releaseTableReceipts, resetTableReceiptBeat, seedTableReceipts, tableReceiptsOwed} from './tableReceiptBeat';
 import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {declareStory} from '@/client/console/story/storyBook';
 
@@ -845,7 +845,8 @@ export function markAgendaBonusLanded(step?: number): void {
  */
 export function sittingRewardsBehindTheDoor(): boolean {
   return parliamentRewardState.awaitingStage && !consoleParliamentUi.stageStanding &&
-    (parliamentRewardPending() || parliamentRewardState.agendaBonuses.length > 0);
+    // (…and what a law put on the viewer's cards alone: its receipt waits for the same walk, the points it brings with it.)
+    (parliamentRewardPending() || parliamentRewardState.agendaBonuses.length > 0 || tableReceiptsOwed());
 }
 
 export function parliamentRewardPending(): boolean {

@@ -188,8 +188,7 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
   });
 
   /*
-   * …AND A SITTING THAT KEEPS THE LANDING'S WAIT KEEPS NO POINT FROM A PLAYER WHO IS ASKED (the pilot's game 315429, 2026-12-28: 34 points over
-   * an applied 35 for twelve seconds, the sitting's verdict on screen with its question). While the walk is walked the point waits for the
+   * …AND A SITTING THAT KEEPS THE LANDING'S WAIT KEEPS NO POINT FROM A PLAYER WHO IS ASKED. While the walk is walked the point waits for the
    * walk's own trip to the board; once the game asks, the rail is what the player chooses by (`boardStoryStage`, law 3).
    */
   it('a sitting that will step aside for the landing keeps its points too — until the game asks the player something', async () => {

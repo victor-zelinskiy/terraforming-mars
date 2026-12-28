@@ -2036,7 +2036,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   // for this story goes after a glance, as every story of the board lets its rows go (`boardStoryStage`, law 3) — and what is seeded later
   // under the same screen waits no longer. (Fourteen seconds of «26» over an applied 27: the pilot's game 600304, 2026-12-27.)
   // …AND NEITHER DO THEY FOR A SITTING THAT WILL STEP ASIDE FOR THE LANDING, ONCE THE GAME ASKS: the rail is what the player chooses by
-  // (law 3 again; the pilot's game 315429 — the verdict's question over 34 points of an applied 35).
+  // (law 3 again).
   let takeGlanceBack: (() => void) | undefined;
   const pointsBehindScreen = (behind: boolean): void => {
     if (!behind) {
