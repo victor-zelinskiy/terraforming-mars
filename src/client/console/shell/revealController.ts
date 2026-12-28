@@ -19,7 +19,7 @@ import {unplayableReasonChip} from '@/client/components/handCards/unplayableReas
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {deckPickHolding} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closeWorkspaceRoot, workspaceFrameMounted, workspaceFrameRenders, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, workspaceFrameMounted, workspaceFrameRenders, workspaceStackCollapsed, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 import {colonyRevealSourceOf, colonyResolutionUi, remoteColonyBonusParksReveal} from '@/client/console/colonyTrade/colonyResolution';
 import {handRevealState, RevealVisual} from '@/client/console/handDock/handRevealState';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
@@ -733,7 +733,17 @@ export function createRevealController(shell: RevealPort) {
       parliamentParksReveal(root) ||
       rulingChangeParksReveal(root) ||
       colonyBonusPayoutParksReveal(root) ||
-      (!workspaceClaimsRevealBatch(batch) && boardBeatParksReveal(root, batch.id));
+      (!workspaceClaimsRevealBatch(batch) && boardBeatParksReveal(root, batch.id)) ||
+      waitsInTheParkedChain(batch);
+  }
+
+  /**
+   * …AND THE BATCH OF A WORKSPACE THE PLAYER HAS SET ASIDE is set aside with it: its one stage is the zone of a frame in the park. Read as a reveal still to
+   * come, it took down the plate that leads back to that very frame («a reveal owns the screen»), and nothing on the board led anywhere: Pluto's second card,
+   * folded while it was on its way (the pilot's game 314033) — until the player reloaded the page. It comes with the frame, when the player does.
+   */
+  function waitsInTheParkedChain(batch: CardIntakeBatchRef): boolean {
+    return workspaceStackCollapsed() && workspaceClaimsRevealBatch(batch) && workspaceOutcomeZone() === '';
   }
 
   /**
