@@ -42,6 +42,13 @@ describe('THE BOTTLE\'S READER: a face made ready is not a face shown', function
       expect(lies(), 'a popover the console never paints').to.deep.equal([]);
       popover.remove();
       inside.remove();
+      // (…and the journal's fan of a draw: the cards as they were drawn, not as they stand now — the pilot's game 315318.)
+      const fan = document.body.appendChild(document.createElement('div'));
+      fan.className = 'journal-fan';
+      fan.appendChild(face('journal-fan__face'));
+      await live.advance(8_000);
+      expect(lies(), 'a page of the record').to.deep.equal([]);
+      fan.remove();
       const shown = face('con-reaction__face');
       await live.advance(8_000);
       shown.remove();
