@@ -54,6 +54,50 @@ describe('the type tokens (`--con-t-*`)', () => {
 });
 
 /**
+ * THE FLOOR ONLY RAISES. A list of the television's profile set twenty-four texts of the screens before the game to the floor, and twenty-four of them had
+ * been written larger by the sheet itself — `:where(html.con-profile-tv) .cm-rules .cm-row__sub { font-size: .9rem }` weighs less than the list, so the rules
+ * of a party were read at the smallest size there is (2026-12-28). A class named at the floor by the profile has no larger size of its own that it beats.
+ */
+export function loweredByTheFloor(css: string): Array<string> {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const floor = new Set<string>();
+  const own = new Map<string, number>();
+  for (const [, selectors, body] of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const said = [...body.matchAll(/(?:^|[;\s])font-size:\s*([^;]+)/g)].at(-1)?.[1].trim();
+    if (said === undefined) {
+      continue;
+    }
+    for (const selector of selectors.split(/,(?![^(]*\))/).map((s) => s.trim().replace(/\s+/g, ' '))) {
+      const named = /^html\.con-profile-tv (\.[\w-]+)$/.exec(selector)?.[1];
+      if (named !== undefined && said === 'var(--con-t-floor)') {
+        floor.add(named);
+      }
+      // (…its own size: said by the class, or by the sheet's couch block — `:where(…)` weighs nothing — and there by the class within its deck.)
+      const mine = /^(?::where\(html\.con-profile-tv\) (?:\.[\w-]+ )?)?(\.[\w-]+)$/.exec(selector)?.[1];
+      const rem = /^([\d.]+)rem$/.exec(said)?.[1];
+      if (mine !== undefined && rem !== undefined) {
+        own.set(mine, Math.max(own.get(mine) ?? 0, Number(rem)));
+      }
+    }
+  }
+  return [...floor].filter((name) => (own.get(name) ?? 0) > 0.8).sort();
+}
+
+describe('the couch\'s floor', () => {
+  it('the reading: a text written larger and named at the floor is found; a smaller one, and one the profile itself sets large, are not', () => {
+    const css = ':where(html.con-profile-tv) .cm-rules .cm-a { font-size: .9rem } .cm-b { font-size: .5rem } .cm-c { font-size: 1rem }' +
+      ' html.con-profile-tv .cm-a, html.con-profile-tv .cm-b { font-size: var(--con-t-floor) } html.con-profile-tv .cm-c { font-size: 1.2rem }';
+    expect(loweredByTheFloor(css)).to.deep.equal(['.cm-a']);
+  });
+
+  it('only raises: no text the sheet writes larger is named at it', async () => {
+    const less = createRequire(__filename)('less') as {render(source: string, options: {filename: string}): Promise<{css: string}>};
+    const entry = path.join(__dirname, '..', '..', 'src', 'styles', 'common.less');
+    expect(loweredByTheFloor((await less.render(fs.readFileSync(entry, 'utf8'), {filename: entry})).css), 'take it off the floor\'s list').to.deep.equal([]);
+  }).timeout(60_000);
+});
+
+/**
  * SMALL PRINT NEVER STANDS UNDER THE COUCH'S FLOOR — by construction. A kicker authored at .54rem for the desk is 22 px of the owner's 4K screen, where
  * the floor is 32. A list of names raised a hundred of them (2026-12-25), and two hundred and twenty-seven more stood on the pictures of the next census:
  * every component adds its own. So a size of the console under the floor is WRITTEN through `.con-small()` (`console.less`), which never goes under what

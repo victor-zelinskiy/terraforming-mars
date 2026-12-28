@@ -2503,10 +2503,18 @@ html.con-profile-tv {
     .cm-item--primary .cm-item__glyph { height: calc(1.7rem * 1.2); }
     .cm-item:is([data-menu-item='profile'], [data-menu-item='profile'] ~ .cm-item) .cm-item__glyph { height: calc(1.15rem * 1.2); }
     .cm-item__text { flex: 0 1 auto; }
+    /* (The hidden line asks no width: the count of «My games» stands by its words, not at the end of a sentence nobody sees.) */
     .cm-item__sub {
+        width: 0;
+        min-width: 100%;
+        overflow: visible;
         opacity: 0;
         transition: opacity calc(140ms * var(--motion-scale, 1)) ease;
     }
+    .cm-item__badge { align-self: flex-start; }
+    /* A word with no second line stands in the middle of its row, and rises as the line comes in under it. */
+    .cm-item__glyph, .cm-item__label, .cm-item__badge { transition: transform calc(140ms * var(--motion-scale, 1)) @con-ease-standard; }
+    .cm-item:not(.cm-item--cursor, [data-menu-item='continue']) :is(.cm-item__glyph, .cm-item__label, .cm-item__badge) { transform: translateY(.5rem); }
     .cm-item--cursor .cm-item__sub, .cm-item[data-menu-item='continue'] .cm-item__sub { opacity: 1; }
     .cm-item__hint { margin-left: auto; align-self: center; }
     /* The menu's chrome. */
@@ -2516,37 +2524,14 @@ html.con-profile-tv {
     .cm-lang__current-tag { font-size: var(--con-t-floor); }
     .cm-identity__name { font-size: var(--con-t-secondary); }
     /* The dialogs and the field editors (participant · profile · friends · profiles). */
-    .cm-overlay__body,
     .cm-overlay__foot-hint,
-    .cm-field__label,
-    .cm-field__hint,
-    .cm-field__issue,
-    .cm-profile__active,
-    .cm-editor__note { font-size: var(--con-t-floor); }
+    .cm-profile__active { font-size: var(--con-t-floor); }
     .cm-field { min-height: var(--con-hit-min); }
-    .cm-gametab,
-    .cm-gametab__count { font-size: var(--con-t-floor); }
+
     /* The creator's service text (the wide block sets the reading sizes; these are its floor). */
-    .cm-create__kicker,
-    .cm-row__sub,
     .cm-row__tag,
-    .cm-toggle__state,
-    .cm-exp__issue,
-    .cm-exp__state,
     .cm-maps__detail-desc,
-    .cm-launch__label,
-    .cm-launch__rule,
-    .cm-launch__restored,
-    .cm-chip,
-    .cm-launch__none,
-    .cm-launch__status,
-    .cm-launch__status-glyph,
-    .cm-issues__row,
-    .cm-launch__error,
-    .cm-launchc__kicker,
-    .cm-type__desc,
-    .cm-type__note,
-    .cm-type__blocked { font-size: var(--con-t-floor); }
+    .cm-launch__label { font-size: var(--con-t-floor); }
     .cm-launch__rule::before { font-size: var(--con-t-floor); }
     /* The on-screen keyboard's own lines (the keys themselves are 2.8rem caps). */
     .cm-vk-panel__lang,
