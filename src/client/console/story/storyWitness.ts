@@ -92,7 +92,10 @@ export function transferTouchdown(report: TransferFlightReport, safetyFired: boo
     return {untold: 'no-source', shown: 'ticked', what: 'its source was gone at the birth'};
   }
   if (report.caughtUp === 'unflown') {
-    return {untold: 'safety', shown: 'ticked', what: 'it never left its source: its safety absorbed it where it stood'};
+    return {
+      untold: 'safety', shown: 'ticked', what: 'it never left its source: its safety absorbed it where it stood',
+      ...(report.behindTheWall === undefined ? {} : {starved: report.behindTheWall}),
+    };
   }
   if (report.end === 'lost') {
     return {untold: 'unlanded', shown: 'ticked', what: 'absorbed in the air: its destination was gone on the approach'};
