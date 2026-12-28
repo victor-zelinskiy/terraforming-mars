@@ -295,6 +295,7 @@ export function createStartController(shell: StartPort) {
       startQuestionHeld.value ? 'question held' : '',
       startSceneHeld() ? 'hold' : '',
       startHeroPlaying() ? 'hero playing' : '',
+      bonusGainStands() ? 'bonus gain' : '',
       startPlacementOrderOf(shell.playerView) !== undefined ? 'placement order' : '',
       corpFirstActionInStartFlow(shell.playerView) && firstActionOwed(shell.playerView) ? 'first action owed' : '',
       bonusActionInStartFlow(shell.playerView) ? 'bonus action in the flow' : '',
@@ -671,6 +672,13 @@ export function createStartController(shell: StartPort) {
     // (`startReturnBehind` — the one answer; the question's facts read it too, and a card still landing in the hand is one more.)
     if (startReturnBehind() !== undefined) {
       return false;
+    }
+    // «ФОРА»'s GAIN IS PAID OUT OF ITS OWN CARD ON THE START's SHELF, and the start comes back for it — on every page. The page that launched the
+    // game keeps the start to its end (the lifetime hold); one opened in the middle of the opening has no such hold, and with no question
+    // left nothing brought the start back: the gain stood held on the rail until its due, with nowhere to be told (the pilot's game
+    // 600418). It ends by its own word, and the frame with it. (A start the player set aside has ended it already.)
+    if (bonusGainStands()) {
+      return true;
     }
     if (startSceneServes.value || workspaceFrameHasNested('start')) {
       return true;
