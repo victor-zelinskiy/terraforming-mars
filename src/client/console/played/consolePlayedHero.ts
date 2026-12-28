@@ -65,6 +65,7 @@ import {
   cardResourceLanded, surfaceClear, noteTransferTrail, transferHomePainted,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
+  RATING_RAIL_KEY,
   ResourceTransferSpec, TRANSFER_BEAT_MS, TRANSFER_READ_MS, TRANSFER_RESIDUAL_PAUSE_MS, transferFlightBudgetMs, transferWaveDelayMs,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
@@ -72,7 +73,8 @@ import {
 } from '@/client/console/played/playedCardReturn';
 import {PlayReaction, splitPlayRewards, cardTargetGroups, receiveSteps, ReceiveStep} from '@/client/console/played/receivingStageModel';
 import {abortCardReceive, cardReceiveActive, cardReceiveState, runCardReceive} from '@/client/console/cardReceive/cardReceiveDirector';
-import {RailAnswerCause, RailAnswerFlight, RailReward, flyRailReward, railRewardPending, RailRelease, releaseRailReward, seedRailReward, verifyRailReward} from '@/client/console/resourceTransfer/railReward';
+import {scaleStepsMade} from '@/client/console/scaleStepReward/scaleStepsMade';
+import {RailAnswerCause, RailAnswerFlight, RailReward, SCALE_RATING_ICONS, flyRailReward, railRewardPending, RailRelease, releaseRailReward, seedRailReward, verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {ReactorEmergence, cardReactionAnswerFlight, composeAnswerFlights, markReactionCause, reactionDeclarationBlock} from '@/client/console/cardReaction/cardReactionDirector';
 import {resolveEffectIconEnds} from '@/client/console/cardReaction/effectIconEnds';
 import {TOUCHDOWN_TICK_GAP_MS, TransferEnd, TransferEndLike, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -1409,7 +1411,7 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
     beginPanelRewardHold(pendingRewards);
   }
   seedReactions(before, after);
-  const rail = pendingRail;
+  const rail = withTheScalesOwnSteps(pendingRail, before, after);
   const card = playedHeroState.card;
   pendingRail = undefined;
   if (rail !== undefined && card !== undefined && rail.cause.length === 0 && rail.reactions.length > 0) {
@@ -1419,6 +1421,33 @@ export function seedPlayedHeroRewardHold(before?: PlayerViewModel, after?: Playe
     heldRailKey = playedHeroRailKey(card);
     heldRailAnswerTags = rail.answerTags;
   }
+}
+
+/**
+ * A SCALE STEPS ON BY ITSELF, AND THE CARD THAT PUSHED IT TELLS THAT STEP TOO (the pass at the brink, 2026-12-28: Atmospheric Enhancers over 8 % of oxygen — two steps
+ * printed, a third from the temperature the mark raises, and the rating told by nobody: +2 promised, +3 paid). In the action phase the field tells every step off
+ * the diff; here the board is covered, and the promise is the card's print. The steps made beyond it are born on the icon that caused them — only when the rating
+ * rose by exactly all of them.
+ */
+function withTheScalesOwnSteps(rail: RailReward | undefined, before?: PlayerViewModel, after?: PlayerViewModel): RailReward | undefined {
+  const rating = (rail?.cause ?? []).filter((spec) => spec.resource === RATING_RAIL_KEY);
+  const ofScales = rating.filter((spec) => spec.bornOn !== undefined && SCALE_RATING_ICONS.has(spec.bornOn));
+  const last = ofScales.at(-1);
+  const made = last === undefined || before === undefined || after === undefined ? undefined : scaleStepsMade(before.game, after.game);
+  if (rail === undefined || last === undefined || made === undefined) {
+    return rail;
+  }
+  const units = (specs: ReadonlyArray<ResourceTransferSpec>): number => specs.reduce((sum, spec) => sum + spec.amount, 0);
+  const own = made.steps + (made.venusBonus ? 1 : 0) - units(ofScales);
+  if (own <= 0 || (after?.thisPlayer.terraformRating ?? 0) - (before?.thisPlayer.terraformRating ?? 0) !== units(rating) + own) {
+    return rail;
+  }
+  const at = rail.cause.lastIndexOf(last) + 1;
+  const steps = Array.from({length: own}, () => ({...last, amount: 1}));
+  return {
+    ...rail, cause: [...rail.cause.slice(0, at), ...steps, ...rail.cause.slice(at)],
+    ...(rail.vp !== undefined ? {vp: [...rail.vp.slice(0, at), ...steps.map(() => 0), ...rail.vp.slice(at)]} : {}),
+  };
 }
 
 /** The gains the press promised that THIS answer paid. */
