@@ -2351,6 +2351,10 @@ html.con-profile-tv {
        the tenders one under the other. */
     .con-start__buy-row { max-width: 29.2rem; }
     .con-start__buy-row:has(> :nth-child(11)) { max-width: 46.8rem; }
+    /* (Up to three cards are one line half as large again: a mission's legacy is often two, alone on the stage at its own step.) */
+    .con-start__queue:not([data-queue-tight]) .con-start__buy-row:not(:has(> :nth-child(4))) .con-start__buycard > :is(.card-container, .pcard) {
+        zoom: calc(.52 * var(--con-ui-scale, 1));
+    }
     .con-start__legacy .con-start__buy-meta { flex-wrap: wrap; justify-content: center; gap: .3rem .75rem; max-width: 15rem; }
     .con-start__legacy-note { flex: 1 0 100%; justify-content: center; text-align: center; text-wrap: balance; }
     .con-start__bonusplate--tenders {
