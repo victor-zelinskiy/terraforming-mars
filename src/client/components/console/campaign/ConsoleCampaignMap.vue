@@ -266,6 +266,7 @@
  * the creator's first arrival (sessionStorage latch, never server state).
  */
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
+import {handPadTo} from '@/client/console/padHandOver';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
 import {paths} from '@/common/app/paths';
@@ -800,12 +801,12 @@ function onIntent(intent: GamepadIntent): boolean {
   }
   if (overlay.value?.kind === 'carryover') {
     const picker = carryPicker.value ?? undefined;
-    picker?.handleIntent?.(intent);
+    handPadTo(picker, 'campaignCarryover', intent);
     return true;
   }
   if (overlay.value?.kind === 'bidding') {
     const stage = biddingStage.value ?? undefined;
-    stage?.handleIntent?.(intent);
+    handPadTo(stage, 'campaignBidding', intent);
     return true;
   }
   if (overlay.value?.kind === 'mission') {

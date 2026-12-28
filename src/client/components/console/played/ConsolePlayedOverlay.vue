@@ -158,6 +158,7 @@ import {botTableauCards} from '@/client/components/marsbot/marsBotView';
 import {marsBotCorpZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {consolePlayedUi, resetConsolePlayedUi} from '@/client/console/consolePlayedUi';
@@ -607,7 +608,7 @@ function familyOf(name: string): PlayedCategoryKey | '' {
  *  one page — nothing to scroll there. */
 function stickScroll(dy: number, dx = 0): void {
   if (categoryUp.value) {
-    catView.value?.handleIntent?.({kind: 'scroll', dx, dy});
+    handPadTo(catView.value, 'playedCategory', {kind: 'scroll', dx, dy});
   }
 }
 // ── the pad grammar (delegated by the shell) ────────────────────────
@@ -615,7 +616,7 @@ function handleIntent(intent: GamepadIntent): void {
   // The category view owns the pad for its whole episode (incl. the
   // flights — B there reverses/snaps; the table is scenery beneath).
   if (categoryUp.value) {
-    catView.value?.handleIntent?.(intent);
+    handPadTo(catView.value, 'playedCategory', intent);
     return;
   }
   if (intent.kind === 'scroll') {

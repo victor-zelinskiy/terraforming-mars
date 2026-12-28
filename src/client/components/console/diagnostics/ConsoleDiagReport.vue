@@ -132,6 +132,7 @@
  * intent to it.
  */
 import {computed, useTemplateRef} from 'vue';
+import {handPadTo} from '@/client/console/padHandOver';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleVirtualKeyboard from '@/client/components/console/menu/ConsoleVirtualKeyboard.vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
@@ -201,7 +202,7 @@ function send(): void {
   handleDiagnosticsIntent({kind: 'press', button: 'confirm'});
 }
 function keyboardIntent(intent: GamepadIntent): boolean {
-  return keyboard.value?.handleIntent?.(intent) ?? false;
+  return handPadTo(keyboard.value, 'reportKeyboard', intent) ?? false;
 }
 
 defineExpose({keyboardIntent});

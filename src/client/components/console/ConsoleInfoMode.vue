@@ -285,6 +285,7 @@ import {CardType} from '@/common/cards/CardType';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {motionMs} from '@/client/components/motion/motionTokens';
+import {handPadTo} from '@/client/console/padHandOver';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {seatScoreOpen} from '@/client/console/seatScore';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
@@ -930,23 +931,23 @@ function closePlayedRoute(): void {
 /** The shell forwards the pad to the embedded «Разыграно» table while
  *  the played route is up (LB/RB and Y are handled globally first). */
 function handlePlayedIntent(intent: GamepadIntent): void {
-  playedView.value?.handleIntent?.(intent);
+  handPadTo(playedView.value, 'infoPlayed', intent);
 }
 /** …and to the score explorer while a vp route is up (same contract). */
 function handleScoreIntent(intent: GamepadIntent): void {
-  scoreView.value?.handleIntent?.(intent);
+  handPadTo(scoreView.value, 'infoScore', intent);
 }
 /** …and to the extras explorer while the extras route is up. */
 function handleExtrasIntent(intent: GamepadIntent): void {
-  extrasView.value?.handleIntent?.(intent);
+  handPadTo(extrasView.value, 'infoExtras', intent);
 }
 /** …and to the «Действия» gallery while the actions route is up (TR60). */
 function handleActionsIntent(intent: GamepadIntent): void {
-  actionsView.value?.handleIntent?.(intent);
+  handPadTo(actionsView.value, 'infoActions', intent);
 }
 /** …and to the effects explorer while the effects route is up. */
 function handleEffectsIntent(intent: GamepadIntent): void {
-  effectsView.value?.handleIntent?.(intent);
+  handPadTo(effectsView.value, 'infoEffects', intent);
 }
 /** B consumes the effects explorer's open detail before walking the tree. */
 function consumeEffectsBack(): boolean {
@@ -956,7 +957,7 @@ function consumeEffectsBack(): boolean {
  *  Returns false when the overview did not consume it (B at its base
  *  layer — the shell then walks the route tree back to the summary). */
 function handleCampaignIntent(intent: GamepadIntent): boolean {
-  return campaignView.value?.handleIntent?.(intent) === true;
+  return handPadTo(campaignView.value, 'infoCampaign', intent) === true;
 }
 /** A satellite cell press routed by the shell (mouse/touch): select
  *  the type inside the live explorer. */

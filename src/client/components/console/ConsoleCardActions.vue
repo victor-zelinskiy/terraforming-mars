@@ -403,6 +403,7 @@
  *   (until the commit — after it, input is absorbed).
  */
 import {joinDots} from '@/client/text/dots';
+import {handPadTo} from '@/client/console/padHandOver';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, nextTick, onBeforeUnmount, onMounted, onUpdated, PropType, ref, useTemplateRef, watch} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
@@ -1515,8 +1516,7 @@ function handleIntent(intent: GamepadIntent): void {
     }
   }
   if (composer.value !== undefined) {
-    const ref = composerRef.value ?? undefined;
-    ref?.handleIntent(intent);
+    handPadTo(composerRef.value, 'actionComposer', intent);
     return;
   }
   if (intent.kind === 'nav') {
