@@ -16,7 +16,7 @@ export type TruthLie = {
   applied: string,
   /** How long the two had stood apart, with no newer view, when it was said (ms). */
   heldMs: number,
-  /** …of them, how long a scene was playing (`holds`): a row kept back behind a busy screen and one behind a still one are two defects. */
+  /** …of them, how long somebody ELSE's scene was playing: a row kept back waits its turn behind it. Its own coins in the air are its own time. */
   busyMs?: number,
   /** Something moved on the screen at that moment (the motion witness's movers). */
   moving: boolean,
@@ -532,6 +532,8 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   //  (`neutralRallyDirector`; `tests/console/displayTruthBeat.spec.ts` keeps the two together). «Six seconds» was a measured one, and an honest
   //  enactment stood 6.1.)
   const SITTING_BEAT_MS = 9_500;
+  /** The longest a scene may hold the screen (`animationHold.DEFAULT_MAX_HOLD_MS`; this function runs in the page and imports nothing). */
+  const HOLD_STANDS_MS = 35_000;
   const sitting = document.querySelector('[data-sitting-motion]');
   const beat = sitting === null ? undefined :
     ['stage', 'motion', 'beat'].map((name) => sitting.getAttribute(`data-sitting-${name}`) ?? '').concat(sitting.getAttribute('data-quest-beat') ?? '', sitting.getAttribute('data-walk-beat') ?? '').join('/');
@@ -604,7 +606,8 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
     const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, stood: -stretch, busy: 0, said: false};
     at.stood += theirTake && r.instrument.startsWith('held/') ? 0 : stretch;
-    at.busy = Math.min(Math.max(0, at.stood), at.busy + (holds().length > 0 ? stretch : 0));
+    const playing = ready().holds ?? [];
+    at.busy = Math.min(Math.max(0, at.stood), at.busy + (playing.length > 0 && !playing.some((hold) => hold.startsWith('resource-transfer')) ? stretch : 0));
     s.apart[r.instrument] = at;
     // (A figure held back, or one behind while something MOVES, is a story being told — a wave of several tokens, the deck
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
@@ -612,7 +615,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     //  tokens land, 4.1 s on the couch's 4K — the scene says so itself, for as long as it plays.)
     const paidOnBoard = r.instrument.startsWith('face/') && document.querySelector('[data-city-payout]') !== null;
     const need = beat !== undefined ? SITTING_BEAT_MS : r.instrument.startsWith('held/') || paidOnBoard || moving ? 3 * args.standMs : args.standMs;
-    if (said === null && !at.said && at.stood >= need) {
+    // (A ROW KEPT BACK WAITS ITS TURN behind another's scene, and that is not its time — but never longer than a hold may stand at all.)
+    const behind = r.instrument.startsWith('held/') ? Math.min(at.busy, HOLD_STANDS_MS) : 0;
+    if (said === null && !at.said && at.stood - behind >= need) {
       at.said = true;
       s.said++;
       said = {
