@@ -218,9 +218,39 @@ describe('consumer delivery sequences (real ingest across real update boundaries
     // The game goes quiet (B is thinking); the poller keeps re-fetching the
     // SAME streams with the SAME stale view far past the bounded ceiling. A
     // held chain must never be swallowed forever.
-    ingest(midPrompt.view, degraded, now += PREPARING_MAX_MS + 1_000);
+    for (const quietUntil = now + PREPARING_MAX_MS + 1_000; now < quietUntil;) {
+      ingest(midPrompt.view, degraded, now += 20_000);
+    }
     expect(presented().filter((m) => m.correlationId === rootId).length,
       'the bounded PREPARING ceiling released the band').eq(1);
+  });
+
+  /*
+   * THE NETWORK OUT IS NO LEAK (the pilot's game 315213, 2026-12-28). The read has the closed chain, the applied view is one behind — and for a minute and a half
+   * nothing is heard of the server. The first read after it found the hold older than the ceiling, said «leaked open chain? — held by view-behind», and told the
+   * card one view apply before the payout it was held for.
+   */
+  it('R2b — a chain held for the view across an OUTAGE is told whole, once the view comes: the silence is not the chain\'s time', () => {
+    const {actorB, ownerA, rootId, preplay, midPrompt, settled} = researchOutpostScenario();
+    freshConsumer();
+    const warns: Array<string> = [];
+    const original = console.warn;
+    console.warn = (...args: Array<unknown>) => warns.push(args.map(String).join(' '));
+    try {
+      let now = 1_000;
+      ingest(preplay.view, preplay, now);
+      ingest(midPrompt.view, midPrompt, now += 1_000);
+      ingest(midPrompt.view, settled, now += 1_000);
+      expect(notificationState.preparing.has(rootId), 'the premise: held for the view').eq(true);
+      // The network is lost, and comes back: the feed reads first, the view is still the old one.
+      ingest(midPrompt.view, settled, now += PREPARING_MAX_MS + 15_000);
+      expect(warns.filter((w) => w.includes('stayed open')), 'the outage is no leak').to.deep.equal([]);
+      expect(presented().filter((m) => m.correlationId === rootId).length, 'and nothing is told by halves').eq(0);
+      ingest(settled.view, settled, now += 1_000);
+      assertTharsisBand(rootId, ownerA.color, actorB.color);
+    } finally {
+      console.warn = original;
+    }
   });
 
   it('R3 — a RECONNECT while the actor picks the cell must not swallow the payout that lands after the seed', () => {

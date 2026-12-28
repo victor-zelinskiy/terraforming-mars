@@ -31,10 +31,12 @@ import {
   pushMany,
   stashPreparing,
   dropPreparing,
+  forgivePreparingSilence,
   takePreparedModels,
   ClientChainHolders,
   preparingIds,
 } from './notificationState';
+import {LONG_POLL_MS} from '@/client/components/realtime/pollPolicy';
 import {loadDeliveryLedger, saveDeliveryLedger} from './notificationDeliveryLedger';
 import {reactionScenePlays, reactionTold} from '@/client/console/cardReaction/reactionToldOnStage';
 import {CardReactionRecord} from '@/common/models/CardReactionModel';
@@ -213,6 +215,10 @@ function skewStillPossible(corrId: number, onFirstSight: () => SkewHold): boolea
   return !hold.settled;
 }
 
+/** The longest pause between two reads of a page that hears its server: the poll behind a healthy socket, and room for a slow answer. Longer is silence. */
+const READ_PAUSE_MAX_MS = LONG_POLL_MS + 10_000;
+let lastReadAt: number | undefined;
+
 /** New-game boundary (generation went backwards) — force a full re-diff. */
 export function resetNotificationIngest(): void {
   lastDiffSignature = undefined;
@@ -220,6 +226,7 @@ export function resetNotificationIngest(): void {
   skewBook.clear();
   ringGrace.clear();
   lastRing = undefined;
+  lastReadAt = undefined;
 }
 // (The ingest's books are the running game's: the session's end takes them down with the feed's own state.)
 sessionState('notification-ingest', resetNotificationIngest, 412);
@@ -231,6 +238,11 @@ sessionState('notification-ingest', resetNotificationIngest, 412);
  */
 export function applyNotificationDiff(input: NotificationDiffInput): void {
   const {messages, events, generation, viewerColor, now} = input;
+  const silence = now - (lastReadAt ?? now) - READ_PAUSE_MAX_MS;
+  lastReadAt = now;
+  if (silence > 0) {
+    forgivePreparingSilence(silence);
+  }
   // The chains the server reports as STILL OPEN (pending deferred actions /
   // a pending sub-prompt inside the action) — their notifications are not
   // COMPLETE yet and must not present a half-story. Absent field (older

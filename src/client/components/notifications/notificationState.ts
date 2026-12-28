@@ -532,6 +532,16 @@ export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: n
   return released;
 }
 
+/**
+ * TIME THE PAGE COULD NOT READ IN is no part of a chain's ceiling: with the network out nobody can close the chain or bring the view that closed it. The first read
+ * after a minute and a half of silence called the outage a leak and told half a story, one view apply before the whole of it (the pilot's game 315213).
+ */
+export function forgivePreparingSilence(ms: number): void {
+  for (const [corrId, since] of [...notificationState.preparingSince]) {
+    notificationState.preparingSince.set(corrId, since + ms);
+  }
+}
+
 /** The correlation ids currently held in preparation (diff rebuild input). */
 export function preparingIds(): Set<number> {
   return new Set(notificationState.preparing.keys());
