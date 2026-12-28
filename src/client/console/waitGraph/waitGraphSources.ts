@@ -17,7 +17,8 @@ import {activeAnimationHoldWaits, expireAnimationHoldNow} from '@/client/compone
 import {degradePresentationStory, presentationLedgerSnapshot} from '@/client/console/presentationLedger';
 import {BOARD_BEAT_PARK_SAFETY_MS, boardBeatParkHolds, releaseBoardBeatPark} from '@/client/console/boardBeatPark';
 import {workspaceStackTop} from '@/client/console/consoleWorkspaceStack';
-import {isTransientBeat} from '@/client/console/workspaceBeatStall';
+import {surfacePhaseOf} from '@/client/console/workspaceBeatStall';
+import {isCommitted, WorkspacePhase} from '@/client/console/consoleWorkspaceFlow';
 import {registerWaitRecovery, registerWaitSource, WaitNodeInput} from '@/client/console/waitGraph/waitGraph';
 import {WaitTarget} from '@/client/console/waitGraph/waitGraphModel';
 import {pageNow} from '@/client/console/kernel/flowClock';
@@ -45,6 +46,7 @@ export function holdWaitNodes(): Array<WaitNodeInput> {
 
 /** The ledger stories owed now — one node each. */
 export function storyWaitNodes(): Array<WaitNodeInput> {
+  const covered = boardBeatParkHolds() ? workspaceStackTop() : undefined;
   return presentationLedgerSnapshot().stories.map((st) => ({
     id: `story:${st.id}`, family: 'story' as const, owner: 'presentationLedger',
     // (A story that waits on somebody else's time — the board's under a screen of the player's — stands on the PLAYER;
@@ -52,10 +54,22 @@ export function storyWaitNodes(): Array<WaitNodeInput> {
     // #161 — stands on that motion: a flight, never a press the screen must take.)
     // (Its age and bound are the ledger's own, read in one look — the telling's grace included: a story finishing
     //  lawfully past its due is not overdue here either.)
-    since: st.sinceMs, targets: [st.waitsOn === undefined ? {kind: 'motion', what: st.why || st.id} :
-      st.waitsFor === 'motion' ? {kind: 'motion', what: st.waitsOn} : {kind: 'player', what: st.waitsOn}] as Array<WaitTarget>,
+    // (The BOARD's story under a workspace waits for that workspace to leave, as its park does: said a motion, it was a flight in the air for every judge, and
+    //  a screen that held it and waited for it in turn stood its whole thirty seconds unnamed.)
+    since: st.sinceMs, targets: [st.id === 'board-beat-park' && st.waitsOn === undefined && covered !== undefined ? boardParkTarget(covered) :
+      st.waitsOn === undefined ? {kind: 'motion', what: st.why || st.id} :
+        st.waitsFor === 'motion' ? {kind: 'motion', what: st.waitsOn} : {kind: 'player', what: st.waitsOn}] as Array<WaitTarget>,
     boundMs: st.boundMs, recovery: 'story-degrade',
   }));
+}
+
+/**
+ * What covers the board from its parked beat. The frame past its commit / in a beat is a node of the shell's source (`surface:<kind>`); a frame the player is
+ * browsing leaves when the player does. (The phase is the one it REALLY stands in — `surfacePhaseOf`: the card actions' record says «browse» all flow long.)
+ */
+function boardParkTarget(top: {kind: string, phase: WorkspacePhase}): WaitTarget {
+  const phase = surfacePhaseOf(top.kind) ?? top.phase;
+  return isCommitted(phase) ? {kind: 'node', id: `surface:${top.kind}`} : {kind: 'player', what: `leave «${top.kind}» for the board`};
 }
 
 /** The board-beat park — waiting for the board the covering frame hides. */
@@ -64,12 +78,8 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
     return [];
   }
   const top = workspaceStackTop();
-  // The frame past its commit / in a beat is a node of the shell's source (`surface:<kind>`); a frame the player is
-  // browsing leaves when the player does; no frame — the board is only settling.
-  const targets: Array<WaitTarget> = top !== undefined && (top.phase === 'committed' || isTransientBeat(top.phase)) ?
-    [{kind: 'node', id: `surface:${top.kind}`}] :
-    top !== undefined ? [{kind: 'player', what: `leave «${top.kind}» for the board`}] :
-      [{kind: 'motion', what: 'the board becomes watchable'}];
+  // (No frame — the board is only settling.)
+  const targets: Array<WaitTarget> = [top !== undefined ? boardParkTarget(top) : {kind: 'motion', what: 'the board becomes watchable'}];
   // THE STORY WAITS FOR A BOARD OUT OF THE PLAYER's VIEW (`OwedStory.waitsOn` — the ledger's own word): the wait is the
   // player's then, and it has no bound of the wall's — the debt does not age behind a screen they chose to look at.
   // In view, or behind a cover of the game's, the park's bound is the node's as before.

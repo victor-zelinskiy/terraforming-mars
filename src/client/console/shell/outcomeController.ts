@@ -1741,8 +1741,12 @@ export function createOutcomeController(shell: OutcomePort) {
       // workspace (Celestic's first action: the deck deals for ~8 s).
       // The server's own unconsumed reveal is the authoritative «it is
       // coming», available long before the client can render it.
-      if (deckDrawHolds() || shell.rawDrawnRevealPending ||
-          shell.playerView.cardDrawReveals.length > 0) {
+      //
+      // …A BATCH OF THIS CLAIM, never «a batch exists» (`workspaceClaimsRevealSource`): a card the Venus scale paid is told on the BOARD, once this workspace
+      // has left it. Asked by presence, the claim waited for that card and the board for the claim — Venus L1 Shade played off the directors' verdict stood
+      // thirty seconds on «Performing…» with no button, and nobody named it (found behind the pilot's game 315247, 2026-12-28).
+      if (deckDrawHolds() || (shell.rawDrawnRevealPending && workspaceClaimsRevealBatch(currentRevealEvent())) ||
+          shell.playerView.cardDrawReveals.some((r) => workspaceClaimsRevealBatch(r))) {
         return;
       }
       // …nor while the play still owes its «where?» after its draw (TRP9, PL-1117): between the reveal leaving and
