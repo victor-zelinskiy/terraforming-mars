@@ -94,6 +94,26 @@ export function noteSeatAnswers(view: Partial<Pick<PlayerViewModel, 'id' | 'runI
   elsewhere = inFlight ? Math.max(elsewhere ?? now, now) : now;
 }
 
+/** Whether the player has marked anything of their opening on THIS page (a corporation, a card) — said by the opening's own state. */
+let openingMarked: () => boolean = () => false;
+
+export function setOpeningMarks(marked: () => boolean): void {
+  openingMarked = marked;
+}
+
+/**
+ * THE OPENING WAS ANSWERED ELSEWHERE while this page stood on marks of its own. One answer is a handful, and a handful is followed — but the scene that
+ * follows an opening is told from the MARKS: the page lifted cards nobody had bought off its summary and landed them in the game (the pilot's game
+ * 314004). It opens anew. A page with no marks has nothing to say of it, and follows. (An answer of this page is counted as it leaves — `noteAnswerSent`.)
+ */
+export function openingAnsweredElsewhere(shown: Partial<PlayerViewModel> | undefined, fetched: Partial<PlayerViewModel>): string | undefined {
+  if (shown?.waitingFor?.type !== 'initialCards' || fetched.waitingFor?.type === 'initialCards' || !openingMarked()) {
+    return undefined;
+  }
+  return elsewhere !== undefined && counted === `${fetched.id}@${fetched.runId}` && fetched.answersTaken !== undefined && fetched.answersTaken - sent > elsewhere ?
+    'the opening was answered elsewhere, with other marks than this page\'s' : undefined;
+}
+
 /** Has the seat been answered from another device since `at` (the flow clock's)? What a view brought is then not this page's press alone. */
 export function seatAnsweredElsewhereSince(at: number): boolean {
   return heardAt >= at;

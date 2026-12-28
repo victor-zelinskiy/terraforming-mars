@@ -44,6 +44,7 @@ import {inputLocked, resetStartTransition, startTransitionActive, StartTransitio
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {pressState} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
+import {setOpeningMarks} from '@/client/console/transport/seatElsewhere';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
 
 /**
@@ -508,6 +509,9 @@ export function ensureStartWizard(
   consoleStartState.tenderMode = undefined;
   resetStartTransition();
 }
+
+// (What the player has marked on this page: an opening answered on another device makes it nobody's — `transport/seatElsewhere.ts`.)
+setOpeningMarks(() => consoleStartState.corp !== undefined || consoleStartState.ceo !== undefined || consoleStartState.preludes.length > 0 || consoleStartState.projects.length > 0);
 
 /** Shift one pile's physical drift (see dockDrift). */
 export function driftDockPile(id: string, delta: number): void {
