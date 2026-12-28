@@ -19,7 +19,7 @@ import {reactive} from 'vue';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {AlbumFilter, HandTagFilter} from '@/client/components/console/consoleHandFilter';
 import {curtainAsks, loadingScreenState, sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
-import {closeOfferedPress, dropOfferedPress, openOfferedPress, openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress} from '@/client/console/inputEcho';
+import {closeOfferedPress, dropOfferedPress, openOfferedPress, openPressDomWitness, pressPictureNow, recordInputTrail, recordVerbAbsorbed, recordVerbPress, takeUnreceivedPress, trailWordOf} from '@/client/console/inputEcho';
 import {beginPadPress, pressTaker} from '@/client/console/servingOwnerMeasure';
 import {judgeSwallow, notePressGotThrough} from '@/client/console/inputGateLaw';
 import {absorbedInDispatch, beginInputDispatch, endInputDispatch, noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
@@ -338,9 +338,10 @@ export function dispatchConsoleIntent(intent: GamepadIntent): boolean {
     }
     // THE TRAIL (`inputEcho.ts`): every press edge and direction of any device, with what became of it — what a
     // defect's evidence prints as «the presses that led here». (A held direction's repeats are one press.)
-    if (intent.kind === 'press' || (intent.kind === 'nav' && !intent.repeat)) {
+    const touched = trailWordOf(intent);
+    if (touched !== undefined) {
       recordInputTrail(
-        intent.kind === 'press' ? intent.button : `nav:${intent.dir}`,
+        touched,
         absorbedBy.length > 0 ? `absorbed by ${absorbedBy.join(',')}` : outcome.received ? 'taken' : 'dropped', pageNow(), pressTaker());
     }
   }
