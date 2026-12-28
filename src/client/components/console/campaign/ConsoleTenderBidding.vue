@@ -78,6 +78,9 @@ import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
+import {motionCeilingMs} from '@/client/components/motion/motionTokens';
+import {createFlowSignal, FlowSignal, signalled} from '@/client/console/kernel/flowScope';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {noteInputAbsorbed, registerInputAbsorber} from '@/client/console/inputAbsorb';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -91,6 +94,13 @@ import {
 } from '@/client/console/campaign/tenderBiddingUi';
 
 const REVEAL_ABSORBER = 'tender-bidding-reveal';
+/** The sheet's own times (`console_tender.less` — THE REVEAL, THE TAKING): the last lot turns last, and the press before a stamp. */
+const FLIP_AT_MS = 760;
+const FLIP_STEP_MS = 150;
+const FLIP_MS = 520;
+const TAKING_MS = 640;
+/** …and how long past them their end is waited for. */
+const ONE_SHOT_NET_MS = 900;
 
 type OrderRow = {seat: number, name: string, color: Color, you: boolean, turn: boolean, done: boolean, none: boolean, lot: boolean};
 
@@ -121,6 +131,25 @@ const shown = ref(new Set<string>());
 /** The lot whose taking plays right now. */
 const presenting = ref<string | undefined>(undefined);
 const queue = ref<Array<string>>([]);
+/** The scene's own waits: they go with it. */
+const flow = useFlowScope('tender-bidding');
+const revealEnds = createFlowSignal();
+const takingEnds = createFlowSignal();
+/**
+ * A ONE-SHOT OF THE SHEET ENDS ON ITS OWN EVENT — AND THE WAIT FOR IT IS BOUNDED (the campaign's pilot, 2026-12-28). An `animationend` that never comes (the lot
+ * re-made under it, the animation cancelled, a page whose sheet has no clock) kept the pad for the thirty-five seconds of a hold, and a rival's pick that was
+ * being stamped never got its stamp, nor any pick after it.
+ */
+function oneShot(what: string, ends: FlowSignal<void>, ms: number, done: () => void): void {
+  void flow.wait(signalled(what, ends, 'motion'), {
+    bound: {ms: motionCeilingMs(ms + ONE_SHOT_NET_MS)},
+    onSettle: (result) => {
+      if (result.status !== 'cancelled') {
+        done();
+      }
+    },
+  });
+}
 let hold: AnimationHold | undefined;
 let absorbOff: (() => void) | undefined;
 const turnSeat = computed((): number | undefined => {
@@ -213,13 +242,11 @@ function slotClass(card: BiddingOfferCard, i: number): Record<string, boolean> {
 }
 function onSlotAnimationEnd(event: AnimationEvent, card: BiddingOfferCard, i: number): void {
   if (event.animationName === 'con-tender-flip' && i === props.bidding.offer.length - 1) {
-    endReveal();
+    revealEnds.emit();
     return;
   }
   if (event.animationName === 'con-tender-taking' && presenting.value === card.instance) {
-    shown.value.add(card.instance);
-    presenting.value = undefined;
-    pump();
+    takingEnds.emit();
   }
 }
 /** The reveal is over (its own last turn, the ceiling, the unmount) — idempotent. */
@@ -231,6 +258,7 @@ function endReveal(): void {
   tenderBiddingUi.revealing = false;
   hold?.release();
   hold = undefined;
+  revealEnds.emit(); // (ended by another door — the hold's: nobody waits for the turn any more)
   enqueueNewPicks();
 }
 function enqueueNewPicks(): void {
@@ -257,6 +285,11 @@ function pump(): void {
     return;
   }
   presenting.value = next;
+  oneShot('a taken lot is pressed, before its stamp', takingEnds, TAKING_MS, () => {
+    shown.value.add(next);
+    presenting.value = undefined;
+    pump();
+  });
 }
 /**
  * X — the table in the ONE fullscreen viewer (§16.6): every lot with its stamps as they stand (taken by a seat,
@@ -340,8 +373,9 @@ if (playsReveal) {
   markBiddingRevealPlayed(props.revealKey);
   revealing.value = true;
   tenderBiddingUi.revealing = true;
-  // The owner's own end is the last lot's turn; the ceiling's expiry runs the same door.
+  // The owner's own end is the last lot's turn; the bound and the hold's expiry run the same door.
   hold = beginAnimationHold('tender-bidding-reveal', {expire: () => endReveal()});
+  oneShot('the last lot of the table turns', revealEnds, FLIP_AT_MS + FLIP_STEP_MS * (props.bidding.offer.length - 1) + FLIP_MS, () => endReveal());
 } else {
   // Settled: every pick already made stands presented.
   for (const card of props.bidding.offer) {
@@ -360,7 +394,7 @@ if (yourTurn.value && !focusedOpen.value) {
 }
 
 onMounted(() => {
-  absorbOff = registerInputAbsorber(REVEAL_ABSORBER, () => revealing.value, {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}});
+  absorbOff = registerInputAbsorber(REVEAL_ABSORBER, () => revealing.value, {moves: {by: 'run', scope: () => flow}});
 });
 onBeforeUnmount(() => {
   absorbOff?.();
