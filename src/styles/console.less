@@ -384,6 +384,14 @@ html.console-native {
     padding: .1rem .55rem .1rem .55rem; border-radius: 49.95rem; .con-small(.7rem); font-weight: 700; /* (a bumper's square plate stands inside the round end) */
     color: #cfe6ff; background: rgba(18, 34, 50, 0.7); box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 42%);
 }
+/* …and the same pill AT ITS LIMIT: grey-flat by colour and shadow, never by `filter` (the console paint baseline strips filters, and the «dead
+   direction» cue would vanish with it) nor by the whole pill's opacity, which took its figure under 3 : 1. */
+.con-dial-pill-off() {
+    color: rgba(180, 200, 220, 0.52);
+    background: rgba(14, 22, 32, 0.6);
+    box-shadow: inset 0 0 0 .05rem rgba(140, 165, 190, 0.2);
+    .gp-glyph { opacity: .5; }
+}
 
 /* PERF (Steam Deck): premium full-screen DIM without backdrop-filter blur.
    A live full-screen blur — worse when several stack over the board, only the
@@ -12779,7 +12787,7 @@ html.console-mode {
             box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 75%), 0 0 .9rem fade(@con-cyan, 16%);
         }
         &--disabled {
-            opacity: 0.55;
+            opacity: @con-stepped-back;
             filter: saturate(0.6);
         }
     }
@@ -17170,7 +17178,7 @@ html.con-profile-handheld .con-mafocus {
     box-shadow: 0 0 0 .06rem rgba(255, 255, 255, 0.14), 0 .25rem .6rem rgba(0, 0, 0, 0.55);
     transition: opacity calc(140ms * var(--motion-scale, 1)) ease;
 
-    &--dim { opacity: .5; }
+    &--dim { opacity: @con-stepped-back; }
 }
 .con-journal .journal-group__root {
     grid-area: head;
@@ -19410,7 +19418,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         font-size: 1rem;
         color: @con-text-dim;
     }
-    &__cat--zero { opacity: .55; }
+    &__cat--zero { opacity: @con-stepped-back; }
     &__cat--penalty .con-infovp__cat-value { color: #eb8f8f; }
     &__dot {
         flex-shrink: 0;
@@ -19986,7 +19994,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         box-shadow: inset 0 0 0 .1rem fade(@con-cyan, 80%);
         color: @con-text;
     }
-    &__row--zero { opacity: .55; }
+    &__row--zero { opacity: @con-stepped-back; }
     &__row--zero.con-vpx__row--focused { opacity: .9; }
     &__row--neg .con-vpx__row-vp { color: #eb8f8f; }
     /* The NAME of a row and of the preview column carry their own rem size
@@ -25064,7 +25072,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         /* Refused — the CONTENT dims, the plate stays opaque (a see-through tile over the board reads as a hole). */
         &--disabled {
             background: rgba(12, 18, 28, 0.6);
-            > * { opacity: .5; }
+            > * { opacity: @con-stepped-back; }
             &::before { opacity: 0; }
         }
         &--disabled&--focused {
@@ -25668,7 +25676,7 @@ html.con-scale-focus-oceans .global-numbers-oceans {
         animation: con-verdict-go calc(2200ms * var(--motion-scale, 1)) ease-in-out infinite;
     }
     &__verdict--off {
-        opacity: 0.45;
+        opacity: @con-stepped-back;
         animation: none;
     }
 }
@@ -27125,7 +27133,7 @@ body.con-start-ceremony {
         animation: con-verdict-go calc(2200ms * var(--motion-scale, 1)) ease-in-out infinite;
 
         &--off {
-            opacity: 0.45;
+            opacity: @con-stepped-back;
             animation: none;
         }
     }
@@ -28615,7 +28623,7 @@ html.console-native .resource-conversion-layer .delta-chip--resource-stock { fon
         box-shadow: inset 0 0 0 .05rem rgba(120, 150, 180, 0.16);
 
         &--off {
-            opacity: 0.55;
+            opacity: @con-stepped-back;
             filter: saturate(0.6);
         }
     }
@@ -31224,7 +31232,7 @@ body.con-start-barshold .con-status {
         transition: opacity calc(220ms * var(--motion-scale, 1)) ease;
 
         /* Another family is receiving: this one recedes in place. */
-        &--aside { opacity: .55; }
+        &--aside { opacity: @con-stepped-back; }
         &--receiving {
             .con-splayed__cap-label { color: fade(@con-mint, 92%); }
         }
@@ -34614,7 +34622,7 @@ html.console-mode {
             background: linear-gradient(170deg, rgba(23, 36, 53, 0.62) 0%, rgba(13, 21, 33, 0.66) 100%);
             box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 38%), 0 .3rem .9rem rgba(0, 0, 0, 0.32);
         }
-        &--disabled { opacity: 0.55; }
+        &--disabled { opacity: @con-stepped-back; }
     }
     &__slots {
         position: relative;
@@ -35892,7 +35900,7 @@ html.con-profile-tv {
     &__dial-pills { display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; }
     &__dial-pill {
         .con-dial-pill();
-        &--off { opacity: 0.32; filter: saturate(0.4); }
+        &--off { .con-dial-pill-off(); }
     }
     &__row-label { .con-small(.7rem); letter-spacing: .04rem; text-transform: uppercase; color: @con-text-dim; }
     /* A QUESTION OF THE TABLE (TR51 — «Сработает · <карта> · ваш выбор»): the row speaks in the «Сработает» zone's
@@ -36910,7 +36918,7 @@ html.con-profile-tv {
        server names (science draws nothing) is the glyph STRUCK, quiet — told by its stroke, never by colour alone. */
     &__tag-extra { display: inline-flex; align-items: center; gap: .2rem; color: @con-text; }
     &__tag-sep { opacity: .6; font-weight: 900; }
-    &__tag-extra--none { opacity: .55; }
+    &__tag-extra--none { opacity: @con-stepped-back; }
     &__tag-extra--none &__tag-icon { position: relative; }
     &__tag-extra--none &__tag-icon::after {
         content: '';

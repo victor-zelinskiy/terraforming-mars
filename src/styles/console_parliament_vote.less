@@ -721,7 +721,7 @@ html.con-profile-handheld .con-parl__info-own--yields {
         &--gain b { color: fade(@con-parl-mint, 96%); }
         &--loss b { color: fade(@con-amber, 96%); }
         &--lost b { color: fade(@con-amber, 94%); text-decoration: line-through; text-decoration-thickness: .07rem; }
-        &--quiet { opacity: .55; }
+        &--quiet { opacity: @con-stepped-back; }
         &--winner b { color: fade(@con-parl-gold, 94%); }
         &--winner::before {
             content: '';

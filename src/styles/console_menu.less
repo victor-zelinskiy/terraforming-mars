@@ -458,7 +458,7 @@
     cursor: pointer;
 
     &--cursor { box-shadow: inset 0 0 0 .1rem fade(@con-cyan, 85%), 0 0 .9rem fade(@con-cyan, 25%); }
-    &--disabled { opacity: 0.6; cursor: default; }
+    &--disabled { opacity: @con-stepped-back; cursor: default; }
 }
 .cm-game__head {
     display: flex;
@@ -1356,7 +1356,7 @@ html.con-profile-handheld {
     cursor: pointer;
 }
 .cm-field--disabled {
-    opacity: 0.5;
+    opacity: @con-stepped-back;
     cursor: default;
     &.cm-field--cursor { box-shadow: inset 0 0 0 .1rem fade(@con-amber, 55%); }
 }
@@ -1573,7 +1573,7 @@ html.con-profile-handheld {
     &--issue&--cursor { box-shadow: inset 0 0 0 .1rem fade(@con-amber, 85%), 0 0 1rem fade(@con-amber, 30%); }
     &--conflict { box-shadow: inset 0 0 0 .05rem fade(@con-red, 55%); }
     &--conflict&--cursor { box-shadow: inset 0 0 0 .1rem fade(@con-red, 85%), 0 0 1rem fade(@con-red, 30%); }
-    &--disabled { opacity: 0.6; }
+    &--disabled { opacity: @con-stepped-back; }
     &--add { background: rgba(10, 17, 26, 0.55); border: 0; }
     &--shake { animation: cm-shake calc(420ms * var(--motion-scale, 1)) ease; }
 }
