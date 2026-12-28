@@ -2051,7 +2051,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   };
   const boardKey = (): string => `${epoch === myEpoch ? 'stage' : 'over'}|${handedOver ? 'handed' : ''}|${boardBusyForRemote() ? 'busy' : 'free'}|` +
     `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${remoteBoardWaitKept() ? 'kept' : ''}|` +
-    `${playerIsAsked() ? 'asked' : ''}`;
+    `${playerIsAsked() ? 'asked' : ''}|${queue.length}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
   // Each look waits for what it reads to MOVE — the cover's terms and the own placement's story (reactive), the stage's
   // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look a row of
@@ -2059,6 +2059,11 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   for (;;) {
     const busy = boardBusyForRemote();
     const behind = busy && boardBehindPlayersScreen();
+    // TRUTH BEFORE STORY IS THE WHOLE QUEUE'S (`awaitBoardStage` says it for the first of it): a landing behind this one, or one that joins
+    // it under the same cover, keeps no row of the rail until its turn (28 M€ over an applied 29 while a hand was read — game 351000).
+    if (busy && boardCovered()) {
+      queue.forEach(tickViewerHoldsNow);
+    }
     stoodMs = clock.look(behind, pageNow());
     pointsBehindScreen(behind || (busy && playerIsAsked() && boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM)));
     if (!behind) {

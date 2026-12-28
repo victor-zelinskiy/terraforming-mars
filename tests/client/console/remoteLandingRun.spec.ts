@@ -13,7 +13,11 @@ import {registerRemoteBoardWaitKeeper} from '@/client/console/tilePlacement/remo
 import {registerBoardGeometryProbe, resetBoardSpaceGeometry} from '@/client/console/boardSpaceGeometry';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {seedVpShares, vpSharesHeldBy} from '@/client/console/scoreCell/vpShareLedger';
-import {heldVictoryPoints} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {CardAdjacencyPayoutModel} from '@/common/models/CardAdjacencyPayoutModel';
+import {CardName} from '@/common/cards/CardName';
+import {CardResource} from '@/common/CardResource';
+import {resetCityPayoutClaims} from '@/client/console/tilePlacement/cityDataPayoutModel';
+import {heldVictoryPoints, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {deckDrawState} from '@/client/console/deckDraw/consoleDeckDraw';
 import {waitTable} from '@/client/console/kernel/flowScope';
@@ -158,6 +162,29 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
     seedVpShares(seat(1), seat(2));
     await motion.advance(3_000);
     expect(heldVictoryPoints()).eq(0);
+  });
+
+  /*
+   * WHAT A WAITING LANDING PAYS THE VIEWER GOES TO THE RAIL AT ONCE — EVERY LANDING'S IN THE QUEUE, not the first one's alone (the pilot's
+   * game 351000, 2026-12-28: 28 M€ over an applied 29 for as long as the hand was read, two landings waiting behind it; the first had let
+   * its own income go, the second kept its own until its turn).
+   */
+  it('behind the player\'s own screen no landing of the queue keeps a row of the rail — nor one that joins it there', async () => {
+    const pays = (seq: number, spaceId: string) => ({seq, cause: 'tile-placed', color: 'blue', spaceId: spaceId as SpaceId, neighbours: [{spaceId: spaceId as SpaceId, units: 1}],
+      target: CardName.PETS, resource: CardResource.ANIMAL, amount: 1, before: 1}) as CardAdjacencyPayoutModel;
+    const city = (id: string) => space(id, {tileType: TileType.CITY, color: 'red'});
+    const held = () => panelRewardHold.cardRes.animal ?? 0;
+    resetCityPayoutClaims();
+    enterWorkspace('hand');
+    stageRemotePlacements([space('93'), space('94')], [city('93'), city('94')],
+      {gamePhase: 'action', viewerColor: 'blue', cardPayouts: [pays(961, '93'), pays(962, '94')], prevCardPayouts: []});
+    await motion.until(() => remotePlacementState.waitingForBoard, 'the first landing waits behind the hand');
+    await motion.advance(300);
+    expect({held: held(), queued: remotePlacementState.queued}).deep.eq({held: 0, queued: 2});
+    stageRemotePlacements([city('93'), city('94'), space('95')], [city('93'), city('94'), city('95')],
+      {gamePhase: 'action', viewerColor: 'blue', cardPayouts: [pays(963, '95')], prevCardPayouts: []});
+    await motion.advance(300);
+    expect({held: held(), queued: remotePlacementState.queued}, 'one that came to the same screen').deep.eq({held: 0, queued: 3});
   });
 
   /*
