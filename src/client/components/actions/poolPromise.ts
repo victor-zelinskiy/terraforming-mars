@@ -14,6 +14,8 @@
  * Undefined wherever the reading is not about one pool of the viewer's: a card's resources, a victory-point reading, a
  * target chosen later, another player's row. Pure; spec'd in `tests/console/actionEffectReading.spec.ts`.
  */
+import type {OptionMetadata} from '@/common/models/PlayerInputModel';
+
 export type PoolPromise = {pool: string, now: number, then: number} | {pool: string, step: number, end?: number};
 
 /** The viewer's stock rows — named with no word it is the stock, with `production` the production. */
@@ -46,6 +48,16 @@ export function poolPromise(icon: string | undefined, now: number | undefined, t
 export function poolStep(icon: string | undefined, step: number, production = false, end?: number): PoolPromise | undefined {
   const pool = poolOf(icon, production);
   return pool === undefined ? undefined : {pool, step, ...(end === undefined ? {} : {end})};
+}
+
+/**
+ * What an ANSWERED option brings the viewer, by its own words («Украсть 3 M€ у Bruno») — its chips speak of the target's side, so the sheet's
+ * price stood as the whole of its promise: «останется 35» of a play that comes to 38 (Hired Raiders, 2026-12-28). An option with chips of its
+ * own promises by them.
+ */
+export function optionPromise(option: OptionMetadata | undefined): PoolPromise | undefined {
+  const brings = option?.kind === 'steal' || (option?.kind === 'resourceGain' && option.effects === undefined);
+  return option?.amount === undefined || !brings ? undefined : poolStep(option.icon, option.amount);
 }
 
 /** The attributes of the element that draws the reading — none of them for a reading that promises nothing. */

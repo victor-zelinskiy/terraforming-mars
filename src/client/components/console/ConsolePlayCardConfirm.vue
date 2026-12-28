@@ -543,7 +543,7 @@
                 <template v-else>
                   <div class="con-composer__row-label">{{ choiceTitle(row.choice) }}</div>
                   <div class="con-composer__row-value">
-                    <span v-if="chosenLabel(row.choice) !== ''">{{ chosenLabel(row.choice) }}</span>
+                    <span v-if="chosenLabel(row.choice) !== ''" v-bind="chosenLabelPromise(row.choice)">{{ chosenLabel(row.choice) }}</span>
                     <span v-else class="con-composer__row-empty">{{ pickPlaceholder(row.choice) }}…</span>
                     <!-- THE SOLE CANDIDATE'S MARK (T14 · CC): the row was answered by the composer because there is
                          nothing to choose — said once, quietly, at the row's tail; the hint names why. -->
@@ -878,7 +878,7 @@ import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleD
 import {enterConsoleRepeatPick, ConsoleRepeatPickResult} from '@/client/console/consoleRepeatPick';
 import {repeatedActionMoves} from '@/client/console/repeatedActionMoves';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
-import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {optionPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
 import ConsoleAmountOperation from '@/client/components/console/foundation/ConsoleAmountOperation.vue';
 import ConsoleVenusBonusRow from '@/client/components/console/foundation/ConsoleVenusBonusRow.vue';
@@ -3964,6 +3964,12 @@ function chosenLabel(c: ComposerChoice): string {
     return opt !== undefined ? textOf(opt.title) : '';
   }
   return pick;
+}
+/** …and what an answered OPTION brings by its own words (`optionPromise`). */
+function chosenLabelPromise(c: ComposerChoice): Record<string, string | number> {
+  const pick = picks.value[c.id];
+  const option = pick === undefined || c.input.type !== 'or' ? undefined : (c.input as OrOptionsModel).options[Number(pick)];
+  return option?.type === 'option' ? promiseAttrs(optionPromise(option.metadata)) : {};
 }
 function chosenImpact(c: ComposerChoice): string {
   // Multi-select payout (Public Plans): the LIVE gain of the picked count.

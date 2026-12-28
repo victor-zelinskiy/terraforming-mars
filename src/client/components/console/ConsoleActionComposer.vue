@@ -742,7 +742,7 @@
               <template v-else>
                 <div class="con-composer__row-label">{{ choiceTitle(item.choice) }}</div>
                 <div class="con-composer__row-value">
-                  <span v-if="chosenLabel(item.choice) !== ''">{{ chosenLabel(item.choice) }}</span>
+                  <span v-if="chosenLabel(item.choice) !== ''" v-bind="chosenLabelPromise(item.choice)">{{ chosenLabel(item.choice) }}</span>
                   <span v-else class="con-composer__row-empty">{{ pickPlaceholder(item.choice) }}…</span>
                   <!-- THE SOLE CANDIDATE'S MARK (T14 · CC) — the composer answered this row: nothing to choose. -->
                   <template v-for="m in [soleMark(item.choice)]" :key="item.id + '#sole'">
@@ -1220,7 +1220,7 @@ import {isBoilerplateTitle} from '@/client/console/consoleTaskSummary';
 // The «ДАЛЕЕ» row's inline tile pictogram (the same art as the card face).
 import {tileIconStyle} from '@/client/console/consoleTileIcon';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
-import {poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {optionPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {holderGainOutcome, holderGainOutcomeReading, holderLossOutcome, holderLossOutcomeReading, holderRoleIcons, holderRoleOf} from '@/client/console/holderRoles';
 import {readingLineText} from '@/client/console/readingText';
 import {playerResourceValue} from '@/client/components/modalInputs/playerResourceFields';
@@ -4697,6 +4697,12 @@ function chosenImpactPromise(c: ComposerChoice): Record<string, string | number>
   const multi = multiPicks.value[c.id];
   const gain = c.multiSelect?.revealGain;
   return multi === undefined || gain === undefined ? {} : promiseAttrs(poolStep(gain.resource, multi.length * gain.amount));
+}
+/** …and what an answered OPTION brings by its own words (`optionPromise`). */
+function chosenLabelPromise(c: ComposerChoice): Record<string, string | number> {
+  const pick = picks.value[c.id];
+  const option = pick === undefined || c.input.type !== 'or' ? undefined : (c.input as OrOptionsModel).options[Number(pick)];
+  return option?.type === 'option' ? promiseAttrs(optionPromise(option.metadata)) : {};
 }
 function chosenImpact(c: ComposerChoice): string {
   // Multi-select payout (generic revealGain metadata).
