@@ -173,6 +173,27 @@ describe('ConsoleRevealOverlay · the batch after a collected one can be taken',
     reconcileDrawnCards([{id: 2, actionId: 77, cards: [{name: CardName.ALGAE}]}] as never);
   }
 
+  /*
+   * …AND A GATE NOBODY STANDS AT IS NOT SHUT (the pilot's game 315327). The table stays mounted while the hand asks for the discard, and its gate read shut for
+   * as long as the player was choosing: «A Подтвердить» lit on the hand's bar, and every reader of the gates told to wait.
+   */
+  it('a table parked under the hand has no gate shut — until the pad comes to it, and then it swallows', async () => {
+    armQuestionTable(77, CardName.MARS_UNIVERSITY, 1, 1);
+    noteSettlementDealt([1]);
+    settlementTable.presented = true;
+    const w = mountEmbedded();
+    await w.setProps({parked: true, padHere: false});
+    await settle(w);
+    expect(inputAbsorbSnapshot().active, 'the pad is the hand\'s').to.not.include(GATE);
+
+    await w.setProps({padHere: true});
+    expect(inputAbsorbSnapshot().active, 'a batch waits behind the played card').to.include(GATE);
+    const before = inputAbsorbSnapshot().absorbed;
+    w.vm.handleIntent(press('confirm'));
+    w.vm.handleIntent({kind: 'nav', dir: 'right', repeat: false});
+    expect(inputAbsorbSnapshot().absorbed, 'both presses are on the ledger').to.eq(before + 2);
+  });
+
   it('a turn already owed when the stage mounts is played — and the card can be taken', async () => {
     const clock = createManualClock(0);
     setFlowClock(clock);
