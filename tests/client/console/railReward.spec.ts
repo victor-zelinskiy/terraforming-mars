@@ -3,6 +3,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardName} from '@/common/cards/CardName';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
 import {activeAnimationHoldLabels, blockingAnimationHoldCount} from '@/client/components/presentation/animationHold';
+import {PLACE_NOT_MOUNTED} from '@/client/console/resourceTransfer/transferEndVisible';
 import {clearPanelRewardHold, heldCardResource, heldProduction, heldStock, heldVictoryPoints} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY, ResourceTransferSpec, railRewardSpecs, railRowKey} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
@@ -245,7 +246,7 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(await flown).eq('degraded');
       expect(heldStock('megacredits')).eq(0);
       expect(railRewardPending(KEY)).is.false;
-      expect(railRewardState.degraded).deep.eq({key: KEY, why: 'no-destination', detail: 'stock:rating+1'});
+      expect(railRewardState.degraded).deep.eq({key: KEY, why: 'no-destination', detail: `stock:rating+1 — ${PLACE_NOT_MOUNTED}`});
     });
 
     it('no origin (the paying icon could not be measured): named `no-origin`, nothing hangs — and SAID through the story book\'s door, in every build (stage 8, slice 1b)', async () => {
