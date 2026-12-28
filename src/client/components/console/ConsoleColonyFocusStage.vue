@@ -552,7 +552,8 @@
               <span v-if="roster.reading.build.lands" class="con-colfocus__rosterfact-value">
                 {{ rosterBuildSlotText }}
                 <span v-if="rosterGrantQty > 0" class="con-colfocus__rglyph">
-                  <b v-if="rosterGrantQty > 1">{{ rosterGrantQty }}</b>
+                  <!-- (A gain, signed: beside the slot's own number «Место 1 2» read as one figure.) -->
+                  <b>+{{ rosterGrantQty }}</b>
                   <BenefitGlyph :benefit="rosterGrantBenefit" :idx="0" :cardResources="cardResourceKinds" />
                 </span>
               </span>
