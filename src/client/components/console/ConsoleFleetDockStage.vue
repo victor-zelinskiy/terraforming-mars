@@ -174,6 +174,7 @@
               <b v-bind="row.reading === '' ? row.promise : {}">{{ row.amount < 0 ? '−' + (-row.amount) : '+' + row.amount }}</b>
               <span class="con-colfocus__rglyph con-colfocus__rglyph--lg" :class="{'con-colfocus__rglyph--prod': row.production}">
                 <i v-if="row.iconClass !== ''" :class="row.iconClass" aria-hidden="true"></i>
+                <ConsoleVpBadge v-else-if="row.label === 'VP'" class="con-colfocus__rvp" :label="$t('VP')" />
                 <span v-else class="con-colfocus__rlabel">{{ $t(row.label) }}</span>
               </span>
             </span>
@@ -300,6 +301,7 @@ import ConsolePaymentPanel from '@/client/components/console/ConsolePaymentPanel
 import ConsoleTradePayRows from '@/client/components/console/ConsoleTradePayRows.vue';
 import ConsoleCardFaceLite from '@/client/components/console/cardDeal/ConsoleCardFaceLite.vue';
 import ConsoleTradeTargetStep from '@/client/components/console/ConsoleTradeTargetStep.vue';
+import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
 import {effectRuleText, effectRules} from '@/client/components/effects/effectDescription';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import ConsoleTradeTargetValue from '@/client/components/console/ConsoleTradeTargetValue.vue';
