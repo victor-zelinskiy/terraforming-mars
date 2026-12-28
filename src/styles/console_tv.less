@@ -999,7 +999,7 @@ html.con-profile-tv {
             .hydro-reward { zoom: calc(1.08 * var(--con-ui-scale, 1)); flex-wrap: nowrap; }
             &:not(:has(> .con-hydro__stop-peek-or)) .hydro-reward { zoom: calc(1.4 * var(--con-ui-scale, 1)); } /* (one picture has the cell to itself) */
         }
-        &__stop-peek-or { font-size: var(--con-t-floor); line-height: 1; text-transform: uppercase; letter-spacing: .04rem; color: @con-text-dim; }
+        &__stop-peek-or { font-size: var(--con-t-floor); line-height: 1; text-transform: uppercase; letter-spacing: .04rem; color: @con-text; } /* (…full: on a stage already passed the whole peek steps back) */
         &__stop--completed .con-hydro__stop-peek { opacity: @con-stepped-back; }
         &__stop-peek.con-hydro__stop-peek--open { opacity: 0; transition-delay: 0s; } /* (its cell has opened and says it whole) */
         /* THE PLATE IS A TABLE OF THREE LINES: what the stage asks, what it gives, what it costs — their words on one axis, their values on the next. */
