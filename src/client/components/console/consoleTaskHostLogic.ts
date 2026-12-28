@@ -314,7 +314,7 @@ export function deltaPaymentChips(payment: DeltaAdvancePayment, seat: PublicPlay
     {icon: 'steel', paid: payment.cardSteel, pool: onCard, note: CardName.MODULAR_FLOODGATES},
   ];
   return lanes.filter((lane) => lane.paid > 0).map((lane) => ({direction: 'cost', icon: lane.icon, amount: lane.paid,
-    current: lane.pool, resulting: lane.pool - lane.paid, ...(lane.note !== undefined ? {note: lane.note} : {})}));
+    current: lane.pool, resulting: lane.pool - lane.paid, ...(lane.note !== undefined ? {note: lane.note, noteParams: []} : {})})); // (a card's NAME: it keeps its case, as a sentence does)
 }
 
 export function amountMin(self: Pick<TaskHostPort, 'amountValidValues' | 'wf'>): number {

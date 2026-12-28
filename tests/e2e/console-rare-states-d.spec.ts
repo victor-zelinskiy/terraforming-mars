@@ -913,6 +913,7 @@ test.describe('rare states · the sheets', () => {
     await questionStands(page, '.con-task__stepper', 'the dial of the advance');
     const paid = page.locator('.con-task__stepper-formula .action-effect-chip');
     expect(await pressUntil(page, 'ArrowRight', async () => await paid.count() === 3, {tries: 6, settleMs: 500}), `the farthest step names three payments (${await paid.allTextContents()})`).toBe(true);
+    await expectDrawn(page, {'.con-task__stepper-icon--track': 'the dial counts the stages of the track, never energy'});
     await look(page, 'an advance paid with three things');
   });
 });
