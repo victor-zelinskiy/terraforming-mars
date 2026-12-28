@@ -102,6 +102,19 @@ describe('railReward — a gain arrives on the rail as a reward', () => {
       expect(verdict.mismatches).deep.eq(['stock:megacredits: expected +2, applied +5']);
     });
 
+    /*
+     * A CARD THAT ASKS BEFORE IT DOES ANYTHING (the pilot's game 315400, 2026-12-28 — Minority Refuge under Poseidon: «Select colony», and only then −2 production
+     * and the +1 the built colony wakes). The price had not left the row either, so it read as a promise broken, not as one still to be kept.
+     */
+    it('a row none of the play has touched yet is owed: neither its price nor its answer — and one that moved otherwise is not', () => {
+      const refuge = {cause: [], reactions: [{channel: 'production' as const, resource: 'megacredits', amount: 1}], known: {'production:megacredits': -2}};
+      const produced = (amount: number): PlayerViewModel => view({mcProd: amount});
+      expect(verifyRailReward(refuge, produced(3), produced(3)).unpaid, 'nothing is paid yet').to.deep.eq({'production:megacredits': 1});
+      expect(verifyRailReward(refuge, produced(3), produced(1)).unpaid, 'the price has left, the answer has not come').to.deep.eq({'production:megacredits': 1});
+      expect(verifyRailReward(refuge, produced(3), produced(5)).unpaid, 'moved otherwise').to.deep.eq({});
+      expect(verifyRailReward(refuge, produced(3), produced(2)).mismatches, 'and paid whole it is kept').to.deep.eq([]);
+    });
+
     it('a CAUSE row that disagrees holds NOTHING — an answer is never shown after a cause that was not', () => {
       const verdict = verifyRailReward({cause: [TR], reactions: [GREENS]}, view({tr: 20, mc: 0}), view({tr: 22, mc: 2}));
       expect(verdict.cause).deep.eq([]);

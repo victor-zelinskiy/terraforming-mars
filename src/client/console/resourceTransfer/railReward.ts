@@ -387,7 +387,8 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
         const parts = [reward.known?.[row], others[row]].some((move) => (move ?? 0) !== 0) ?
           ` [promised ${amount}, known ${reward.known?.[row] ?? 0}, others ${others[row] ?? 0}]` : '';
         mismatches.push(`${row}: expected ${expected >= 0 ? '+' : ''}${expected}, applied ${b - a >= 0 ? '+' : ''}${b - a}${parts}`);
-        if (amount > 0 && b - a === beside(row)) {
+        // (…or nothing of the play at all, its own price included: the card asked its question first.)
+        if (amount > 0 && (b - a === beside(row) || b - a === (others[row] ?? 0))) {
           unpaid[row] = amount;
         }
       }
