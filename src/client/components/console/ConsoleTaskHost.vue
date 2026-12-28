@@ -2848,7 +2848,8 @@ function zoomFocusedCard(): void {
     // executes AFTER the viewer closes, never a toggle) — parity with the
     // strip's single-press select, and with the desktop fullscreen "Select".
     openConsoleCardZoom(cards, focusIdx.value, undefined, {
-      labelFor: (name) => (cardEntries.value.find((e) => e.card.name === name)?.disabled ? undefined : 'Select'),
+      owner: flow,
+      labelFor: (name) => (cardEntries.value.some((e) => e.card.name === name && !e.disabled) ? 'Select' : undefined),
       reasonsFor: (name) => {
         const e = cardEntries.value.find((entry) => entry.card.name === name);
         return e !== undefined && e.disabled && e.reason !== '' ? [e.reason] : [];
@@ -2859,6 +2860,7 @@ function zoomFocusedCard(): void {
   }
   // BUY / multi: A toggles the pick and the viewer STAYS open to browse.
   openConsoleCardZoom(cards, focusIdx.value, {
+    owner: flow,
     isSelected: (name) => isPicked(name),
     toggle: (name) => toggleCardPickByName(name),
     takes: (name) => cardEntries.value.some((e) => e.card.name === name && takesPick(e)),
@@ -3969,7 +3971,8 @@ function pcZoom(): void {
   // the panel stays silent, but a candidate the server sent with reasons
   // gets the honest play-voice verdict.
   openConsoleCardZoom(cards, focusIdx.value, undefined, {
-    labelFor: (name) => (pcEntries.value.find((e) => e.card.name === name)?.disabled ? undefined : 'Select'),
+    owner: flow,
+    labelFor: (name) => (pcEntries.value.some((e) => e.card.name === name && !e.disabled) ? 'Select' : undefined),
     reasonsFor: (name) => {
       const e = pcEntries.value.find((x) => x.card.name === name);
       return e !== undefined && e.disabled && e.reason !== '' ? [e.reason] : [];

@@ -1,3 +1,4 @@
+import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {VoteVerbVm} from './consoleParliamentModel';
 
@@ -16,7 +17,7 @@ export type ParliamentInspectRequest =
     index: number,
     origin?: (index: number) => HTMLElement | null,
     onBrowse?: (index: number) => void,
-    vote?: {verbAt: (index: number) => VoteVerbVm | undefined, execute: (index: number) => void},
+    vote?: {owner: FlowScope, verbAt: (index: number) => VoteVerbVm | undefined, execute: (index: number) => void},
   }
   | {kind: 'party', party: ReduxParty, origin?: () => HTMLElement | null};
 
