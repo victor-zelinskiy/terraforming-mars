@@ -10,8 +10,9 @@
  *  · whoever does replace the page (here: a machine that slept in a scene, and woke before its Wi-Fi did) waits until it is served.
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import {monkeyRng} from './monkeyWalk';
 
 const OUTAGE_MS = 60_000;
 
@@ -108,6 +109,35 @@ describe('replay · the network lost for a minute', function() {
     const first = live.wire.log.slice(looks).find((row) => row.status === 200 && /\/api\/waitingfor/.test(row.url));
     expect(first, 'the page\'s own look found the server').to.not.equal(undefined);
     expect(live.wire.log.slice(looks).some((row) => row.url.includes('play-preview')), 'before the looker\'s next turn').to.equal(false);
+  });
+
+  // The sheets of the cards are asked for again (above); the CELL's forecast was asked for once, as the cursor came to it. The player stood on the cell, the
+  // network came back, and the panel went on with the tile's name alone: a city was placed with no word of what the cell pays (the pilot's game 314009).
+  it('the forecast of the cell under the cursor is asked for again too: the player need not walk away and back', async () => {
+    restoreRandom = bottleServer().seedProcessRandom(monkeyRng('faults:5000000:124')());
+    const table = bottleServer().bootQuestion(5_000_000, 124);
+    const at = table.seats.findIndex((one) => bottleServer().seatTruth(one.id).waitingFor === 'space');
+    live = await bootBottle(table, {seat: at, layout: 'synthetic'});
+    live.wire.storm = () => lost ? 'network' : undefined;
+    await live.advance(4_000);
+    for (let i = 0; i < 3 && document.querySelector('.con-mandatory') !== null; i++) {
+      await live.press('Enter');
+      await live.advance(2_600);
+    }
+    const rows = (): number => document.querySelectorAll('.con-context .con-dossier-row').length;
+    const offered = (): boolean => live.offered().some((verb) => verb.key === 'Enter');
+    const way: ReadonlyArray<BottleKey> = ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowLeft', 'ArrowDown'];
+    lost = true;
+    for (let i = 0; i < 60 && (i === 0 || !offered() || rows() > 0); i++) {
+      await live.press(way[i % way.length]);
+      await live.advance(500);
+    }
+    expect(offered(), 'the premise: the cursor stands on a cell that may be taken').to.equal(true);
+    await live.advance(20_000);
+    expect(rows(), 'the premise: with no network there is no forecast').to.equal(0);
+    lost = false;
+    await live.advance(12_000);
+    expect(rows(), 'what the cell pays, on the cell the player stands on').to.be.greaterThan(0);
   });
 
   it('a page that must go waits for a page to come: whoever sends it away, there is nobody to meet it yet', async () => {

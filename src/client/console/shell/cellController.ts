@@ -9,14 +9,17 @@
  * is the PORT below. The template still lives in the shell and reads these members by name.
  */
 import type {UnwrapRef} from 'vue';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {SelectSpaceModel} from '@/common/models/PlayerInputModel';
+import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {placementReasonToUnplayable} from '@/client/components/board/placementReason';
 import {getSpecialCellInfo} from '@/client/components/board/specialCellInfo';
 import {SpaceId} from '@/common/Types';
 import {consoleState} from '@/client/console/consoleRouter';
 import {translateTextWithParams} from '@/client/directives/i18n';
-import {boardInfoState, fetchBoardCellPreview} from '@/client/components/board/boardInfoState';
+import {boardInfoState, fetchBoardCellPreview, hoverBoardCell} from '@/client/components/board/boardInfoState';
+import {previewStateVersion} from '@/client/console/gameStateVersion';
+import {previewsAskedAgain} from '@/client/utils/previewFetch';
 import {BoardPlacementPreview} from '@/common/boards/BoardInformationFacts';
 import type {SeatController} from '@/client/console/shell/seatController';
 
@@ -30,6 +33,7 @@ export type CellPort = {
   readonly placementMoveFrom: SpaceId | undefined,
   readonly placementSpaceModel: SelectSpaceModel | undefined,
   readonly placementStaged: boolean,
+  readonly playerView: PlayerViewModel,
 };
 
 export function createCellController(shell: CellPort) {
@@ -52,7 +56,9 @@ export function createCellController(shell: CellPort) {
     }
     const cleared = (prompt.hiddenTiles ?? []).includes(id as SpaceId) ? 'c' : '';
     // A move's lifted city and the staged flag change what the server answers for the SAME cell.
-    return `${id}|${prompt.placementType}|${prompt.tileType ?? ''}|${cleared}|${prompt.sourceCard ?? ''}|${shell.placementMoveFrom ?? ''}|${shell.placementStaged ? 's' : ''}`;
+    // (…and THE STATE IT IS ASKED OF, as every sheet's is — `previewStateVersion`: a table that moved, and a server that answers again after a lost network.
+    //  It was asked once, as the cursor came to the cell, and a player who stood there placed the tile with no word of what the cell pays — 314009.)
+    return `${previewStateVersion(shell.playerView)}|${id}|${prompt.placementType}|${prompt.tileType ?? ''}|${cleared}|${prompt.sourceCard ?? ''}|${shell.placementMoveFrom ?? ''}|${shell.placementStaged ? 's' : ''}`;
   });
 
   /**
@@ -167,6 +173,15 @@ export function createCellController(shell: CellPort) {
   function whenCellPreviewKeyChanges(): void {
     loadCellPreview();
   }
+
+  // What the cell under the cursor IS was lost with the network too, and the inspection has no other asker: asked again when a server answers.
+  // (The counter alone: a watcher reads its source as it is made, and the shell is not there yet.)
+  watch(() => previewsAskedAgain.value, () => {
+    const id = boardInfoState.spaceId;
+    if (id !== undefined && id === consoleState.boardSpaceId && boardInfoState.info === undefined && !boardInfoState.loading) {
+      hoverBoardCell(id, {quiet: boardInfoState.quiet});
+    }
+  });
 
   return {
     cellPreview,
