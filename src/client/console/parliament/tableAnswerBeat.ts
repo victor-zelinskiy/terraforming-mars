@@ -75,7 +75,8 @@ import {ReceiptCard} from './tableReceiptBeat';
 import {agendaReactionOf} from './agendaReaction';
 import {chairmanQuestFlow} from './consoleChairmanQuest';
 import {consoleParliamentUi} from './consoleParliamentFlow';
-import {agendaWalkHostFor} from './agendaWalk';
+import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
+import {agendaWalkFlow, agendaWalkHostFor} from './agendaWalk';
 import {scheduleParliamentBeat} from './parliamentBeat';
 import {pickPayoutLanding} from './consoleResolutionPayout';
 import {resolveActionCommitAnchors, resolveGainIconOrigins} from '@/client/console/consoleActionCommitMotion';
@@ -377,6 +378,15 @@ export function releaseTableAnswers(): void {
   tableAnswerState.phase = '';
   tableAnswerState.paneIn = false;
 }
+
+// A RECEIPT IS ITS HOST's TO SHOW, and goes with a host that is not coming (`frameOwnedRecords.owedTo`): the sitting and the quest play in the Parliament, a card's
+// walk where the walk itself is played. Left standing, the counters it holds back waited for the ceiling.
+frameOwnedRecord('parliament', 'table-answer', {
+  standing: () => tableAnswerState.showing !== undefined,
+  rest: () => releaseTableAnswers(),
+  owedTo: () => (tableAnswerUp() ? undefined : tableAnswerState.owed.some((a) => a.host === 'walk') ? agendaWalkFlow.owed?.host ?? 'parliament' :
+    tableAnswerState.owed.length > 0 ? 'parliament' : undefined),
+});
 
 /** Full reset (game switch, test cleanup). */
 export function resetTableAnswerBeat(): void {

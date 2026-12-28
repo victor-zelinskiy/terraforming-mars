@@ -10,7 +10,7 @@ import {
 } from '@/client/console/consoleWorkspaceStack';
 import {
   foreignFrameRecords, frameOwnedRecord, frameOwnedRecords, frameRecordsAreCurrent, frameRecordStamp, presentFrameRecords, releaseFrameRecords,
-  liftFramePicture, sealFramePicture,
+  liftFramePicture, sealFramePicture, restRecordsOwedTo,
 } from '@/client/console/frameOwnedRecords';
 
 /**
@@ -211,6 +211,30 @@ describe('frame-owned flow records · a record is presented by the frame that ma
     expect(frameRecordStamp(played)).to.equal(0);
   });
 
+  /*
+   * …BUT A FRAME THAT WILL NOT COME TAKES ITS DEBTS WITH IT (the pilot's game 315210): a sitting folded for the board is dropped with its phase, and a walk seeded
+   * for it held the rating and every notice behind it for thirty-five seconds, with nobody left to play it.
+   */
+  it('a record owed to a frame that was dropped is brought to rest — by its host, once; what is owed to another, or already on stage, is left alone', () => {
+    const rested: Array<string> = [];
+    const owedTo: Record<string, WorkspaceFrameKind | undefined> = {here: 'parliament', nested: 'hand', played: undefined};
+    for (const label of Object.keys(owedTo)) {
+      frameOwnedRecord('parliament', `spec-owed-${label}`, {
+        standing: () => false,
+        rest: (why) => {
+          owedTo[label] = undefined;
+          rested.push(`${label}: ${why}`);
+        },
+        owedTo: () => owedTo[label],
+      });
+    }
+    expect(restRecordsOwedTo(['hydro'], 'gone'), 'nobody waited for that one').to.deep.equal([]);
+    expect(restRecordsOwedTo(['parliament'], 'gone')).to.deep.equal(['spec-owed-here']);
+    expect(restRecordsOwedTo(['parliament'], 'gone'), 'at rest it is owed to nobody').to.deep.equal([]);
+    expect(restRecordsOwedTo(['hand', 'colonies'], 'gone'), 'the host of the walk, not the kind of the record').to.deep.equal(['spec-owed-nested']);
+    expect(rested).to.deep.equal(['here: gone', 'nested: gone']);
+  });
+
   it('the game screen leaving lifts every stamp (the declared session state): none survives into the next game', () => {
     enterWorkspace(KIND);
     flow.stage = 'sitting';
@@ -330,7 +354,7 @@ const RECORDS: Readonly<Partial<Record<WorkspaceFrameKind, Readonly<Record<strin
     //  reads an old walk; the view is the applied one an answer brought — both reset with the session, #260.)
     'sittingWalkOwed.ts': {sittingWalkState: WHY.answer, sittingView: WHY.answer},
     'supportDiscard.ts': {supportDiscardFlow: WHY.answer},
-    'tableAnswerBeat.ts': {tableAnswerState: WHY.answer},
+    'tableAnswerBeat.ts': {tableAnswerState: 'frame'},
     'tableReceiptBeat.ts': {tableReceiptState: WHY.answer},
   },
   hydro: {
