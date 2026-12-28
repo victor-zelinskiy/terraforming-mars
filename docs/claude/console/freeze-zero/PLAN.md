@@ -3286,7 +3286,19 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      - *«Select» lit over a card nobody could buy* (314046); *an opening answered on another device, told from this page's marks* (314004); *the cell's forecast
        lost with the network and never asked again* (314009); *a notification released half-told* twice (314010, 314026);
      - of the instruments': the system card (24, twice), the draft's closing scene the stranded guard did not know (314024).
-     Open: a rival's colony bonus adopted by the player's own finished trade (314035), and the judge's word on a card receiving its own floaters (314006).
+     The two left open that night are closed: *a rival's colony bonus adopted by the player's own finished trade* (314035, #541: «a colony bonus is owed» never asked
+     WHICH colony owes it), and the judge's word on a card receiving its own floaters (314006, #546).
+  26. *What the pilots never did, and a person does* (28 December, after forty-eight more games, 315000–315047):
+     - **the rivals think** (`autopilotHands.rivalThinkMs`). Every move of theirs used to land in the first half second after the viewer's press, all of them at
+       once, so nothing ever arrived while a page was closing, a card was flying or a verdict was being read — #541 was found by one rival who happened to. Now a
+       third move at once, most within five seconds, some long after, each in the middle of a pause (`TM_BOTTLE_AUTOPILOT_RIVAL=0` — as before);
+     - **the hands are impatient** (`monkeyWalk.MonkeyHands`): bursts of one button, held buttons, one rolling into the next. On CI a seed says whose hands walk
+       it — `mash…`, `mashg…` (guided) — and the nightly gate walks two of them;
+     - *a live question of the Hydronetwork answered twice* (315023): the pick lets go in the press that answers, the question stands in the view until the answer
+       is back, and «asked, and no pick is open» opened it again — B refused, A sent the answer a second time into the turn's menu. A door is shut while an answer
+       is on its way, and a pick goes with its question (`replayBlockadeAnsweredOnce.bottle.ts`);
+     - of the instruments': a token whose birth the page never painted, a price's ceiling whose line named no story (the two-seat walks of a page of one frame a
+       second, #551 – #556); a reaction waiting for a place to land on a page that lays nothing out (315012).
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
