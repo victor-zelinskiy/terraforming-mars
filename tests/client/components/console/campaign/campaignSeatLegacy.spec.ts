@@ -154,7 +154,7 @@ describe('CampaignSeatLegacy — the campaign legacy of one seat', () => {
     });
     const w = seatLegacy({legacy: tenders, cursorIndex: 3});
     const zone = w.find('.cleg__zone--tenders[data-cleg-tenders]');
-    expect(zone.find('.cleg__cap').text()).to.eq($t('Tenders'));
+    expect(zone.find('.cleg__cap').text()).to.eq(`${$t('Tenders')} · 2`);
     const slots = zone.findAll('.cleg__tcards > .cleg__tcard');
     expect(slots.map((s) => s.attributes('data-cleg-tender'))).to.deep.eq(['t0-0', 't1-0']);
     expect(slots.map((s) => s.attributes('data-cleg-tender-status'))).to.deep.eq(['held', 'executed']);
@@ -168,11 +168,12 @@ describe('CampaignSeatLegacy — the campaign legacy of one seat', () => {
     ]);
     expect(zone.find('.cleg__note').text()).to.eq($t(TENDER_NOTE));
 
-    const facts = w.findAll('.cleg__zone--facts .cleg__fact');
-    expect(facts.map((f) => f.find('.cleg__fact-label').text()), 'the ledger counts them — no title points in this mode').to.deep.eq([$t('Tenders')]);
-    expect(facts[0].find('.cleg__fact-value').text()).to.eq('2');
+    // (The count is said by the certificates' own heading: a block of its own for one figure took the cards' room, 2026-12-28.)
+    expect(w.find('.cleg__zone--facts').exists(), 'a tenders campaign without a bonus has no ledger to keep').to.eq(false);
     expect(w.find('.cleg__titles').exists()).to.eq(false);
 
+    await w.setProps({legacy: legacy({rewardMode: 'tenders', bonus: {amount: 5, status: 'pending'}})});
+    expect(w.findAll('.cleg__zone--facts .cleg__fact').length, 'the bonus of the mission has its line').to.eq(1);
     await w.setProps({legacy: legacy({rewardMode: 'tenders'})});
     expect(w.find('.cleg__zone--tenders .cleg__muted').text()).to.eq($t('No tenders yet'));
     expect(w.find('.cleg__zone--tenders .cleg__note').text(), 'the rule stands with or without a holding').to.eq($t(TENDER_NOTE));
