@@ -10,7 +10,7 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie, truthScreen
 describe('the display-truth reader — a figure on the screen against the server\'s last word', () => {
   const CFG: TruthConfig = {everyMs: 250, standMs: 4000, max: 10};
   const page = window as unknown as Record<string, unknown>;
-  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead', '__tmTruthSheet', '__tmTruthSpent'];
+  const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthWhere', '__tmTruthBroken', '__tmTruthRead', '__tmTruthSheet', '__tmTruthSpent', '__tmTruthOwed'];
   let clock = 0;
   let ownNow: typeof performance.now;
   let ownFetch: typeof fetch;
@@ -606,6 +606,24 @@ describe('the display-truth reader — a figure on the screen against the server
       expect(await lies('committing', 42), 'the card\'s 10 and the cell\'s 8').to.deep.equal([]);
       expect(await lies('committing', 41)).to.deep.equal([['promise/stock/megacredits', '-10 · -8', '-19']]);
       expect(await lies('navigate', 42), 'CONTROL: another pick on the board owes nothing to that sheet').to.deep.equal([['promise/stock/megacredits', '-8', '-18']]);
+    });
+
+    /* The autopilot's game 315107, 2026-12-28: the Asteroid's degree opened the ocean of 0 °C, and the ruling Greens' «+2» for ITS rating came with the
+       cell. «−14 · +4» was held to the −12 of the first answer, the server already asking where the ocean goes. */
+    it('A PROMISE PAID IN TWO ANSWERS is held to the end of its chain: the first asks for a cell, and what it left owed comes with the cell', async () => {
+      const [START, ASKED] = [view({megacredits: 20}), {...view({megacredits: 8}), waitingFor: {type: 'space'}}];
+      const chain = async (cell: string, after: number, asked: unknown = ASKED): Promise<Array<[string, string, string]>> => {
+        const first = await press(asked, START, () => chips([['stock/megacredits', 20, 6], ['stock/megacredits', 4]]));
+        const second = await press(view({megacredits: after}), asked, () => {
+          document.body.innerHTML = `<div data-placement-phase="committing"><div class="con-context">${cell}</div></div>`;
+        });
+        return [...first, ...second].map((l) => [l.instrument, l.shown, l.applied]);
+      };
+      const names = '<span data-chip-pool="stock/megacredits" data-chip-step="2"></span>';
+      expect(await chain('', 10), 'a cell that says nothing of it').to.deep.equal([]);
+      expect(await chain(names, 10), 'a cell that names the two again').to.deep.equal([]);
+      expect(await chain('', 9), 'the chain is over, and one is missing').to.deep.equal([['promise/stock/megacredits', '-14 · +4', '-11']]);
+      expect((await chain('', 8, view({megacredits: 8})))[0], 'CONTROL: nothing asked after it, nothing owed').to.deep.equal(['promise/stock/megacredits', '-14 · +4', '-12']);
     });
 
     it('A STANDARD PROJECT pays with its cell, one view after its row was pressed: the row\'s promise and the cell\'s', async () => {

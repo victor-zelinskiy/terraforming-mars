@@ -50,7 +50,7 @@ type ViewRead = {
   thisPlayer?: PlayerRead, players?: Array<PlayerRead>, cardsInHand?: Array<unknown>,
   /** A staged cell waiting behind a question of the same play: the next answer lays it, with everything it pays. */
   stagedPlacementPending?: unknown,
-  waitingFor?: {bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
+  waitingFor?: {type?: string, bonusActionPrompt?: {gains?: ReadonlyArray<{resource: string}>}},
   /** How many answers of this seat the server has taken (`PlayerViewModel.answersTaken`; a batch is one). */
   answersTaken?: number,
   game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}},
@@ -81,6 +81,8 @@ type TruthWindow = {
   __tmTruthSheet?: {chips: ReadonlyArray<ChipRead>, partial: boolean, n: number, carried?: boolean, project?: boolean},
   /** The last look at the lines of the cell under a standing placement, and the view they stood on. */
   __tmTruthCell?: {chips: ReadonlyArray<ChipRead>, n: number},
+  /** What a press promised and its answer brought only a part of, by pool: the server asks for a cell of the same play, and the rest comes with it. */
+  __tmTruthOwed?: Record<string, {was: number, chips: ReadonlyArray<ChipRead>, byOthers: number}>,
   /** A play stands on its LAST reversible step — its cell on the board, its colony, its resolution — and the press there sends the
    *  whole of it: the sheet's own lines are half of the promise. */
   __tmTruthStaged?: () => boolean,
@@ -194,6 +196,11 @@ export function plantViewWitness(): void {
     return out.slice(0, 6).join(' · ');
   };
   const broken = (looked: ReadonlyArray<ChipRead>, before: ViewRead, after: ViewRead, where: string, pressed: string): void => {
+    // (A PROMISE PAID IN SEVERAL ANSWERS: the Asteroid's degree opens an ocean, and what the table pays for ITS rating comes with the cell. A pool
+    //  short of its promise while the server asks for a cell is judged when that chain is over, by all its chips from the first press on. Whatever
+    //  below judges this answer by nothing drops what was owed as well.)
+    const owedBefore = w.__tmTruthOwed ?? {};
+    w.__tmTruthOwed = undefined;
     // (The answer that ends a generation — or takes the game past its production, into the solar phase, the Parliament, the
     //  end — pays the table's income beside the press; no chip spoke of that. Into the ACTION phase nothing is paid.)
     const phase = after.game?.phase;
@@ -225,17 +232,19 @@ export function plantViewWitness(): void {
       (c.receipt === true && c.now !== undefined && c.pool.startsWith('stock/') && c.now !== w.__tmTruthPool!(before, c.pool));
     const chips = looked.filter((c) => !over(c));
     const told = chips.filter((c) => c.step !== 0 || c.bill !== true);
-    for (const pool of Array.from(new Set(told.map((c) => c.pool)))) {
+    for (const pool of Array.from(new Set([...Object.keys(owedBefore), ...told.map((c) => c.pool)]))) {
+      const first = owedBefore[pool];
+      const all = [...(first?.chips ?? []), ...chips.filter((c) => c.pool === pool)];
       if (owed.has(pool) || (botMoved && !pool.startsWith('global/'))) {
         continue;
       }
-      const was = w.__tmTruthPool!(before, pool);
+      const was = first?.was ?? w.__tmTruthPool!(before, pool);
       // (ANOTHER SEAT RAISED THE SCALE inside this answer, and the viewer's own card was paid for it: a trade gave the bot its colony's bonus, the
       //  fifth unit of its storage moved a track, the track Venus — «−9» of the trade came to −7 under Aphrodite. The server says whose raise it
       //  was; what it paid is taken off, and not a unit more — a raise of the viewer's own is the press's, and the sheet owes it.)
       const paidBefore = new Set((before.game?.scaleStepRewards ?? []).map((r) => r.seq));
       const byOthers = (after.game?.scaleStepRewards ?? []).filter((r) => !paidBefore.has(r.seq) && r.owner === after.thisPlayer?.color && r.by !== undefined && r.by !== r.owner &&
-        r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, 0);
+        r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, first?.byOthers ?? 0);
       const now = w.__tmTruthPool!(after, pool);
       const is = now === undefined ? undefined : now - byOthers;
       if (was === undefined || is === undefined || is === was) {
@@ -243,8 +252,8 @@ export function plantViewWitness(): void {
       }
       const read = (w.__tmTruthRead ??= {});
       read[`promise/${pool}`] = (read[`promise/${pool}`] ?? 0) + 1;
-      const steps = chips.filter((c) => c.pool === pool).map((c) => c.step);
-      const hosts = Array.from(new Set(chips.filter((c) => c.pool === pool && c.by !== undefined).map((c) => c.by))).join(' · ');
+      const steps = all.map((c) => c.step);
+      const hosts = Array.from(new Set(all.filter((c) => c.by !== undefined).map((c) => c.by))).join(' · ');
       const by = hosts === '' ? {} : {by: hosts};
       // (Every reading of the chips together: the sums of their subsets — a chain is all of them, an alternative is one.)
       const readings = new Set([0]);
@@ -257,9 +266,13 @@ export function plantViewWitness(): void {
       //  a promise is broken there only by moving less.)
       const moved = is - was;
       // (A fall names the peak it starts from: the raise that leads there may come in more answers than one.)
-      const climbing = chips.some((c) => c.pool === pool && c.fall === true && c.now !== undefined && (is - was) * (is - c.now) <= 0);
+      const climbing = all.some((c) => c.fall === true && c.now !== undefined && (is - was) * (is - c.now) <= 0);
       const kept = climbing || readings.has(moved) || (pool.startsWith('global/') &&
         (steps.every((step) => step === 0) || Array.from(readings).some((r) => r !== 0 && Math.sign(r) === Math.sign(moved) && Math.abs(r) <= Math.abs(moved))));
+      if (!kept && after.waitingFor?.type === 'space') {
+        (w.__tmTruthOwed ??= {})[pool] = {was, chips: all, byOthers};
+        continue;
+      }
       if (!kept) {
         const sign = (d: number): string => (d >= 0 ? `+${d}` : `${d}`);
         (w.__tmTruthBroken ??= []).push({pool, said: steps.map(sign).join(' · '), brought: sign(is - was), where, pressed, ...by});
@@ -268,7 +281,7 @@ export function plantViewWitness(): void {
       // (The viewer's own stock: a scale is everybody's, and a rating's two reasons are two lines of one sum. A bare delta
       //  beside the figures — «сработает +4» — is added to any of them.)
       const ends = Array.from(new Set(chips.filter((c) => c.pool === pool && c.end !== undefined).map((c) => c.end as number)));
-      if (pool.startsWith('stock/') && ends.length > 1) {
+      if (first === undefined && pool.startsWith('stock/') && ends.length > 1) {
         const bare = new Set([0]);
         for (const chip of chips.filter((c) => c.pool === pool && c.end === undefined).slice(0, 10)) {
           for (const sum of Array.from(bare)) {
@@ -312,7 +325,8 @@ export function plantViewWitness(): void {
     //  was judged by its price alone — «−15» for the −11 the ruling Greens' «+4» beside it had named. The last look stands for it.)
     const told = w.__tmTruthChips!();
     const cell = staged && document.querySelector('.con-context [data-chip-pool]') === null && w.__tmTruthCell?.n === onView ? w.__tmTruthCell.chips : [];
-    const chips = answering && whole && !w.__tmTruthPartial!() ? [...(sheet?.chips ?? []), ...told, ...cell] : [];
+    const judged = answering && whole && !w.__tmTruthPartial!();
+    const chips = judged ? [...(sheet?.chips ?? []), ...told, ...cell] : [];
     const where = answering ? w.__tmTruthWhere!() : '';
     // (THE VIEW THE PRESS WAS MADE ON, never the last one before its answer: a poll that overtakes the answer brings what the press did, and the
     //  answer behind it was held to nothing — or, the seat gone on elsewhere, to a move that was not its own.)
@@ -321,7 +335,9 @@ export function plantViewWitness(): void {
     if (res.ok && /\/(api\/player|player\/input|player\/input-batch)$/.test(url)) {
       void res.clone().json().then((view: ViewRead | undefined) => {
         if (view?.thisPlayer !== undefined && view.game !== undefined) {
-          if (chips.length > 0 && left !== undefined) {
+          if (answering && !judged) {
+            w.__tmTruthOwed = undefined;
+          } else if ((chips.length > 0 || (answering && w.__tmTruthOwed !== undefined)) && left !== undefined) {
             broken(chips, left, view, where, namesIn(args[1]?.body));
           }
           w.__tmTruthView = {view, at: performance.now(), n: (w.__tmTruthView?.n ?? 0) + 1};

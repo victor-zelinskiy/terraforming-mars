@@ -10,7 +10,7 @@ import {displayTruthReader, plantViewWitness, TruthConfig, TruthLie} from '../..
  */
 const LOOK: TruthConfig = {everyMs: 250, standMs: 4_000, max: 60};
 const OWN = ['__tmTruthView', '__tmTruthState', '__tmTruthPlanted', '__tmTruthPool', '__tmTruthChips', '__tmTruthPartial', '__tmTruthWhere', '__tmTruthBroken',
-  '__tmTruthRead', '__tmTruthSheet', '__tmTruthSpent', '__tmTruthStaged', '__tmTruthCell'];
+  '__tmTruthRead', '__tmTruthSheet', '__tmTruthSpent', '__tmTruthStaged', '__tmTruthCell', '__tmTruthOwed'];
 
 export type BottleTruth = {
   views: number,
