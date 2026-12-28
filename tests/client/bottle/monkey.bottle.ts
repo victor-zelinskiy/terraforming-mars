@@ -22,6 +22,7 @@
  *   seeded stream: the restore road walked on every table) · TM_BOTTLE_MONKEY_SHRINK (`<regex over class keys>` — a walk that
  *   names a matching class is cut down to the steps that make it: `shrink.ts`) · TM_BOTTLE_MONKEY_SHARD (`k/n`) · TM_BOTTLE_MONKEY_OUT (default `.e2e-remote/bottle-monkey` — beside the box monkey's)
  *   · TM_BOTTLE_MONKEY_HANDS (`impatient` — bursts of one button, held buttons, one rolling into the next; its own seeded stream)
+ *   · TM_BOTTLE_MONKEY_ELSEWHERE (`<n>` — once in n presses the seat goes on on another device, one to six moves the page learns in one look)
  *   · TM_BOTTLE_MONKEY_BRINK (`1` — every table is stood one step short of what its scales pay — § THE BRINK)
  *   · TM_BOTTLE_MONKEY_DEBUG (`1` — every page line of each walk, and its steps as JSON for a replay).
  */
@@ -42,6 +43,8 @@ const [SHARD, SHARDS] = (env.TM_BOTTLE_MONKEY_SHARD ?? '1/1').split('/').map(Num
 const MODE: MonkeyMode = env.TM_BOTTLE_MONKEY_MODE === 'guided' ? 'guided' : 'plain';
 /** `impatient` — bursts, held buttons, one button rolling into the next (`monkeyWalk.ts` § MonkeyHands); default: one tap at a time. */
 const HANDS: MonkeyHands = env.TM_BOTTLE_MONKEY_HANDS === 'impatient' ? 'impatient' : 'calm';
+/** THE SEAT GOES ON ON ANOTHER DEVICE: on average once in this many presses, one to six moves of it between two looks of this page (`monkeyWalk` § elsewhereEvery; unset = never). */
+const ELSEWHERE_EVERY = env.TM_BOTTLE_MONKEY_ELSEWHERE === undefined ? undefined : Number(env.TM_BOTTLE_MONKEY_ELSEWHERE);
 /**
  * THE BRINK (2026-12-28). A scale pays on a few of its steps — a card at Venus 8 %, a degree at oxygen 8 %, an ocean at 0 °C — and the saved tables stand far from
  * them: the answers that carry an action AND a scale's payment, the ones two screens fought over for thirty seconds (`replayVerdictThenScaleCard`), came to a walk
@@ -164,7 +167,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         // (`coverage=1` — the page marks how much of the kernel's state space the walk went through.)
         bottle = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
         await bottle.advance(3_000);
-        const walked = await monkeyWalk(bottle, table.seats.length, seed, PRESSES, {reloadEvery: RELOAD_EVERY, awayEvery: AWAY_EVERY, faultEvery: FAULT_EVERY, mode: MODE, hands: HANDS});
+        const walked = await monkeyWalk(bottle, table.seats.length, seed, PRESSES, {reloadEvery: RELOAD_EVERY, awayEvery: AWAY_EVERY, faultEvery: FAULT_EVERY, elsewhereEvery: ELSEWHERE_EVERY, mode: MODE, hands: HANDS});
         bottle = walked.bottle;
         // THE READING AID (`TM_BOTTLE_MONKEY_DEBUG=1` — the autopilot's own): every warn / error line of the page in
         // order, and the walk's steps as JSON — the steps replay the walk exactly (`replaySteps`, one at a time with a

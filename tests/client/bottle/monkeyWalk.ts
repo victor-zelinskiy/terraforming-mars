@@ -94,6 +94,7 @@ function handsPlan(rng: () => number, key: BottleKey): HandsPlan {
  * produced it (the seeded stream, a guided pick, a hand).
  */
 export type MonkeyStep = {do: 'press', key: BottleKey, pauseMs: number} | {do: 'hold', key: BottleKey, ms: number, repeats: number, pauseMs: number} | {do: 'seats'} | {do: 'reload'} | {do: 'away', ms: number, hidden: boolean} |
+  {do: 'elsewhere', seeds: ReadonlyArray<number>} |
   {do: 'fault', fault: WireFault, target: FaultTarget};
 
 /** WHICH request a fault waits for: the submit (the move), the poll («anything new?»), the view (the page's read of the game). */
@@ -235,9 +236,13 @@ function guidedPick(bottle: ConsoleBottle, g: () => number, r: () => number): Bo
  * in that many presses the page is not painted for a seeded 3…20 s — half the spells a hidden tab (the document says
  * so), half a window behind another (it does not) — and then the walk goes on. Its own seeded stream
  * (`<seed>:hidden`): a walk's presses are the same with it off.
+ *
+ * `elsewhereEvery` — THE SEAT GOES ON ON ANOTHER DEVICE (2026-12-28; the pilots' `away`, over every table): on average once in that many presses the seat makes one
+ * to six moves through the server's own door, and the page learns them all in one look. Whatever it was in the middle of — a folded sitting, a composer, a list
+ * being read — is the middle of nothing any more: three of a day's six defects were found by it, and only by the pilots. Its own seeded stream (`<seed>:elsewhere`).
  */
 export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: string, presses: number,
-  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, mode?: MonkeyMode, hands?: MonkeyHands} = {}): Promise<MonkeyWalkResult> {
+  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, elsewhereEvery?: number, mode?: MonkeyMode, hands?: MonkeyHands} = {}): Promise<MonkeyWalkResult> {
   let bottle = start;
   const r = monkeyRng(seed);
   const guided = opts.mode === 'guided' ? monkeyRng(`${seed}:guided`) : undefined;
@@ -248,9 +253,18 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
   const away = opts.awayEvery !== undefined && opts.awayEvery > 0 ? monkeyRng(`${seed}:hidden`) : undefined;
   const hands = opts.hands === 'impatient' ? monkeyRng(`${seed}:hands`) : undefined;
   const faulty = opts.faultEvery !== undefined && opts.faultEvery > 0 ? monkeyRng(`${seed}:fault`) : undefined;
+  const elsewhere = opts.elsewhereEvery !== undefined && opts.elsewhereEvery > 0 ? monkeyRng(`${seed}:elsewhere`) : undefined;
   const log: Array<string> = [];
   const steps: Array<MonkeyStep> = [];
   const carried: Array<MonkeyCarried> = [];
+  /** What a page that is replaced has named and walked goes with the walk. */
+  const carry = (page: ConsoleBottle): void => {
+    const live = page.liveness();
+    carried.push(...live.defects.map((d) => ({...d, blind: false})), ...live.blind.map((d) => ({...d, blind: true})));
+    for (const key of page.coverage()?.keys ?? []) {
+      carriedCoverage.add(key);
+    }
+  };
   for (let i = 0; i < presses; i++) {
     const gone = pageLeft(bottle);
     if (gone !== undefined) {
@@ -267,12 +281,22 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
         }
       }
     }
-    if (reload !== undefined && reload() < 1 / (opts.reloadEvery ?? 1)) {
-      const live = bottle.liveness();
-      carried.push(...live.defects.map((d) => ({...d, blind: false})), ...live.blind.map((d) => ({...d, blind: true})));
-      for (const key of bottle.coverage()?.keys ?? []) {
-        carriedCoverage.add(key);
+    if (elsewhere !== undefined && elsewhere() < 1 / (opts.elsewhereEvery ?? 1)) {
+      const seeds = Array.from({length: 1 + Math.floor(elsewhere() * 6)}, () => Math.floor(elsewhere() * 2 ** 31));
+      steps.push({do: 'elsewhere', seeds});
+      log.push(`[ELSEWHERE ${(await bottle.goOnElsewhere(seeds)).join(' ')}]`);
+      await bottle.advance(4_000);
+      if (bottle.navigationsAsked() > 0) {
+        // (The page opens anew by its own will: a table that went on without it — `opened by another device`. That is no leave.)
+        carry(bottle);
+        log.push('[OPENED ANEW]');
+        bottle = await bottle.reload();
+        await bottle.advance(3_000);
       }
+      continue;
+    }
+    if (reload !== undefined && reload() < 1 / (opts.reloadEvery ?? 1)) {
+      carry(bottle);
       log.push('[RELOAD]');
       steps.push({do: 'reload'});
       const old = bottle;
@@ -358,6 +382,13 @@ Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
         return {bottle, left: last};
       }
       await bottle.advance(3_000);
+    } else if (step.do === 'elsewhere') {
+      await bottle.goOnElsewhere(step.seeds);
+      await bottle.advance(4_000);
+      if (bottle.navigationsAsked() > 0) {
+        bottle = await bottle.reload();
+        await bottle.advance(3_000);
+      }
     } else if (step.do === 'away') {
       await bottle.away(step.ms, step.hidden);
     } else if (step.do === 'fault') {

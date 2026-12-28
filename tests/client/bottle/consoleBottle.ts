@@ -321,6 +321,11 @@ export type ConsoleBottle = {
   timeProbe(): ReturnType<BottlePageHandle['timeProbe']>,
   /** ANOTHER SEAT'S MOVE through the server's own door (its plainest: a pass, or the plainest legal answer). What it did, or `undefined` when that seat is asked nothing. */
   otherSeatMoves(seat: number): Promise<string | undefined>,
+  /**
+   * THE SEAT GOES ON ON ANOTHER DEVICE: as many moves as there are seeds, by the server's own door and between two looks of this page — this seat's while it is
+   * asked, else another seat's, so that the game goes on under it. What was done, move by move.
+   */
+  goOnElsewhere(seeds: ReadonlyArray<number>): Promise<Array<string>>,
   /** The page is closed and opened again on the same table (storage kept) — the bottle is replaced by the returned one. */
   reload(): Promise<ConsoleBottle>,
   dispose(): Promise<void>,
@@ -594,6 +599,19 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
       }
       await clock.drain();
       return moved?.did;
+    },
+    goOnElsewhere: async (seeds) => {
+      const did: Array<string> = [];
+      for (const seed of seeds) {
+        const own = table.seats.findIndex(({id}) => id === seat.id);
+        const asked = [own, ...table.seats.keys()].find((index) => server.seatTruth(table.seats[index].id).waitingFor !== undefined);
+        if (asked === undefined) {
+          break;
+        }
+        const moved = await server.seatAnswersRandomly(table.seats[asked].id, seed, 0.05);
+        did.push(`${asked === own ? 'own' : `seat ${asked}`}:${moved?.did ?? 'nothing'}`);
+      }
+      return did;
     },
     reload: async () => {
       const storage = dom.storage;
