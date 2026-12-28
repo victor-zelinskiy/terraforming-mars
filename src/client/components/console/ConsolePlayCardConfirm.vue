@@ -858,7 +858,7 @@ import {cardResourceKey, extractPlayRewards} from '@/client/console/resourceTran
 import {actionKnownRailMoves, addRailMoves, CardLevelAnswers, besideMoves, ownPoolMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
 import {preselectedDiscardsOf} from '@/client/console/cardDiscard/preselectedDiscards';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
-import {answeredCardGains, playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
+import {answeredCardGains, playCardReactionPrices, playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
 import {releaseSetupUnderLanding, restoreSetupAfterLanding} from '@/client/console/played/landingSetupRelease';
 import {Tag} from '@/common/cards/Tag';
 import {SpendableResource} from '@/common/inputs/Spendable';
@@ -5761,11 +5761,12 @@ function submit(): void {
     targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value, cardLevelAnswers()),
     // …and WHAT THE ANSWERS TO THE TABLE LAID ON CARDS (#387 — EcoTec's microbe put on Decomposers as it is played): the
     // reactor shows it, the landing scene's check of the same capsule knows it.
-    answeredGains: answeredCardGains(allChoices.value.filter((c) => c.scope === 'pre' && c.reaction !== undefined && c.index in capturedPreNow)
+    // (…and what its exact answers take OFF cards: `playCardReactionPrices`.)
+    answeredGains: [...answeredCardGains(allChoices.value.filter((c) => c.scope === 'pre' && c.reaction !== undefined && c.index in capturedPreNow)
       .map((c) => ({input: c.input, response: capturedPreNow[c.index]})), (name) => {
       const kind = getCard(name)?.resourceType;
       return kind === undefined ? undefined : cardResourceKey(kind);
-    }),
+    }), ...playCardReactionPrices(armedForecastFacts.value)],
     // …and THE PLAY'S CARD PRICE out of the hand (P86 · PL-1128): the discards this composer pre-selected in the
     // album (nothing left the hand at the pick). The shell arms the ONE discard scene at the submit — the cards
     // leave from the DOCK as the hero's fourth shipment, before the lift (`shipPlayDiscard`).
