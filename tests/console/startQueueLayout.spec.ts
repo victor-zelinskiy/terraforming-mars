@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_LINE_SLACK, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM,
-  SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
+  SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, shelfStripsShown, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
   largerQueuePlan, startQueueLayout, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
 } from '../../src/client/console/startQueueLayout';
 import {seedInside} from '../../src/client/console/consoleForecastFocusMotion';
@@ -193,6 +193,16 @@ describe('startShelfLayout — the height of the deployment is shared by ONE rul
     expect(d.queueH + HD.gap + d.shelfH).to.be.at.most(HD.deployHeight + 0.001);
   });
 
+  it('A CARD THE START WILL STILL CALL KEEPS ITS STRIP under any pile — the newer ones with nothing left to do give way; they lie in their order', () => {
+    const pile = ['oldest', 'second', 'third'];
+    expect(shelfStripsShown(pile, 2, []), 'nobody is called: the newest two, as ever').to.deep.eq(['second', 'third']);
+    expect(shelfStripsShown(pile, 2, ['oldest'])).to.deep.eq(['oldest', 'third']);
+    expect(shelfStripsShown(pile, 2, ['third'])).to.deep.eq(['second', 'third']);
+    expect(shelfStripsShown(pile, 1, ['second', 'oldest']), 'the most pressing first').to.deep.eq(['second']);
+    expect(shelfStripsShown(pile, 2, ['elsewhere', 'oldest', 'oldest']), 'a card of another family changes nothing').to.deep.eq(['oldest', 'third']);
+    expect(shelfStripsShown(['only'], 2, [])).to.deep.eq(['only']);
+    expect(shelfStripsShown([], 2, ['oldest'])).to.deep.eq([]);
+  });
   it('the height the queue needs at its floor is the floor card with its reserves, per row', () => {
     expect(startQueueFloorHeight(1, 16, 1)).to.be.closeTo(460 * QUEUE_MIN_ZOOM + 5 * 16, 1e-9);
     expect(startQueueFloorHeight(2, 16, 1)).to.be.closeTo(2 * (460 * QUEUE_MIN_ZOOM + 5 * 16) + QUEUE_GAP_REM * 16, 1e-9);

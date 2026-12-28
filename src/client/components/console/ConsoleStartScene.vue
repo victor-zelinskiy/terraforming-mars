@@ -847,7 +847,7 @@
                  flight ever aims at it (`runPlayedDockReturn` is awaited ahead
                  of the settle). Recede/return, the same phrase the queue uses;
                  never a hide, never a `v-if`. -->
-            <ConsoleStartPlayedDock ref="playedDockEl" :playerView="playerView" :awayCard="embedSourceShown" :fit="shelfFit" />
+            <ConsoleStartPlayedDock ref="playedDockEl" :playerView="playerView" :awayCard="embedSourceShown" :called="shelfCalled" :fit="shelfFit" />
 
             <!-- EMBEDDED FOLLOW-UP: the shared reveal / the draw & select
                  surface teleports HERE (claim 'start') as an overlay LAYER of
@@ -2118,6 +2118,8 @@ const embedSourceShown = ref<CardName | undefined>(undefined);
  *  null, the emerge degraded, and the corp TELEPORTED into the seat on
  *  every first-action entry.) */
 const embedSourceIncoming = ref<CardName | undefined>(undefined);
+/** The card last called from «РАЗЫГРАНО» to the seat: the shelf keeps its strip under any pile, for the rise and for the way home. */
+const shelfCalled = ref<CardName | undefined>(undefined);
 /** The column slot is held empty (its card is still in flight). */
 const embedSourceArriving = ref(false);
 /** The source card PHYSICALLY stands in the column (the hero landed /
@@ -9551,6 +9553,7 @@ async function emergeFlight(source: CardName, say: SeatRise): Promise<void> {
       return;
     }
   }
+  shelfCalled.value = source;
   const face = await startShelfFaceOf(source, superseded);
   if (superseded()) {
     return;

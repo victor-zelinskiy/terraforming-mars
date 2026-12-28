@@ -119,7 +119,7 @@ import {PlayedCategoryKey, PLAYED_CATEGORY_LABEL} from '@/client/components/cons
 import {familyForCardType, zoneCards} from '@/client/console/played/receivingStageModel';
 import {playedHeroState, providePlayedHeroTarget} from '@/client/console/played/consolePlayedHero';
 import {HeroRect} from '@/client/console/played/playedHeroModel';
-import {shelfDesignZoom, shelfStackHeight, StartShelfLayout} from '@/client/console/startQueueLayout';
+import {shelfDesignZoom, shelfStackHeight, shelfStripsShown, StartShelfLayout} from '@/client/console/startQueueLayout';
 import ConsolePlayedCardLite from '@/client/components/console/played/ConsolePlayedCardLite.vue';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardModel} from '@/common/models/CardModel';
@@ -170,6 +170,8 @@ const props = defineProps({
    *  the embed step's source column) — its slot keeps geometry, the face
    *  hides REACTIVELY (an imperative class would be wiped by any patch). */
   awayCard: {type: String as PropType<CardName | undefined>, default: undefined},
+  /** The card a step last called from this shelf to its seat: it keeps its strip under any pile, there and back. */
+  called: {type: String as PropType<CardName | undefined>, default: undefined},
   /** THE SHELF'S FIT, solved by the deployment from its own height (`startShelfLayout`): the face zoom, and whether
    *  the shelf YIELDED to a low screen. `undefined` — the design's size. */
   fit: {type: Object as PropType<StartShelfLayout | undefined>, default: undefined},
@@ -230,6 +232,8 @@ const plan = computed((): {zoom: number, slotW: number, cardH: number, stripH: n
 });
 const families = computed((): ReadonlyArray<StartPlayedFamily> => {
   const incoming = incomingName.value;
+  // (The first actions still to come rise from this shelf too: their corporations keep a face from the moment they are covered.)
+  const called = [...(props.called === undefined ? [] : [props.called]), ...(props.playerView.pendingInitialActions ?? [])];
   const receivingKeyNow = receivingKey.value;
   const build = (key: PlayedCategoryKey): StartPlayedFamily => {
     // The incoming card is EXCLUDED from the lying set until its reveal —
@@ -276,10 +280,10 @@ const families = computed((): ReadonlyArray<StartPlayedFamily> => {
     // stack's HEAD (the promoted card's own key, no face). It stood on the promoted card's strip once — a hole in the
     // middle of a pile of merged corporations (the census, 4K).
     const strips = receiving && top !== undefined ?
-      [...rest.slice(Math.max(0, rest.length - (STRIP_CAP - 1))).map((name) => ({name, prev: false})), {name: top, prev: true}] :
+      [...shelfStripsShown(rest, STRIP_CAP - 1, called).map((name) => ({name, prev: false})), {name: top, prev: true}] :
       topAway && promoted !== undefined ?
-        [...(rest.length < STRIP_CAP ? [{name: promoted, prev: false, spacer: true}] : []), ...rest.slice(Math.max(0, rest.length - STRIP_CAP)).map((name) => ({name, prev: false}))] :
-        rest.slice(Math.max(0, rest.length - STRIP_CAP)).map((name) => ({name, prev: false}));
+        [...(rest.length < STRIP_CAP ? [{name: promoted, prev: false, spacer: true}] : []), ...shelfStripsShown(rest, STRIP_CAP, called).map((name) => ({name, prev: false}))] :
+        shelfStripsShown(rest, STRIP_CAP, called).map((name) => ({name, prev: false}));
     return {
       key,
       label: PLAYED_CATEGORY_LABEL[key],
