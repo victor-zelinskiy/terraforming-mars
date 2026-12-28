@@ -32,6 +32,8 @@ import {fakeCard} from '../TestingUtils';
 import {FloatingTradeHub} from '../../src/server/cards/prelude2/FloatingTradeHub';
 import {StormCraftIncorporated} from '../../src/server/cards/colonies/StormCraftIncorporated';
 import {ReprocessingPlant} from '../../src/server/cards/turmoilRedux/ReprocessingPlant';
+import {HartlanHeating} from '../../src/server/cards/turmoilRedux/HartlanHeating';
+import {LocalHeatTrapping} from '../../src/server/cards/base/LocalHeatTrapping';
 import {wildDialPlan, withDialCommitEffects} from '../../src/client/console/wildChoice/wildChoiceComposer';
 import {cardPlayPreview} from '../../src/server/models/cardPlayPreview';
 import {CardName} from '../../src/common/cards/CardName';
@@ -40,7 +42,8 @@ import {Phase} from '../../src/common/Phase';
 import {ActionPreviewBranch} from '../../src/common/models/ActionPreviewModel';
 import {RATING_RAIL_KEY} from '../../src/client/console/resourceTransfer/resourceTransferModel';
 import {
-  actionKnownRailMoves, actionRailTrSpecs, capsuleTimeline, commitKindForBranch, commitRailPlan, commitWaveSpecs, playRailTrSpecs, playSpendReward, spendLinkSpecs,
+  actionKnownRailMoves, actionRailTrSpecs, capsuleTimeline, commitKindForBranch, commitRailPlan, commitWaveSpecs, playRailTrSpecs, playSpendReward,
+  playTargetSpendSpecs, spendLinkSpecs,
 } from '../../src/client/console/consoleActionCommit';
 
 /**
@@ -304,21 +307,21 @@ describe('the action commit\'s rail rule — a DIRECT TR of a branch flies to th
   describe('the branch\'s known moves — what the diff check allows beside the reward', () => {
     it('UNMI: −3 M€ (the cost); Caretaker: −8 heat; Equatorial: −1 energy production', () => {
       const {p, cards} = table();
-      expect(actionKnownRailMoves(branchesOf(p, cards.unmi)[0])).deep.eq({'stock:megacredits': -3});
-      expect(actionKnownRailMoves(branchesOf(p, cards.caretaker)[0])).deep.eq({'stock:heat': -8});
-      expect(actionKnownRailMoves(branchesOf(p, cards.equatorial)[0])).deep.eq({'production:energy': -1});
+      expect(actionKnownRailMoves(branchesOf(p, cards.unmi)[0], {}, {})).deep.eq({'stock:megacredits': -3});
+      expect(actionKnownRailMoves(branchesOf(p, cards.caretaker)[0], {}, {})).deep.eq({'stock:heat': -8});
+      expect(actionKnownRailMoves(branchesOf(p, cards.equatorial)[0], {}, {})).deep.eq({'production:energy': -1});
     });
 
     it('a captured payment replaces the M€ cost it settles (Helion paying with heat)', () => {
       const {p, cards} = table();
       const branch = branchesOf(p, cards.unmi)[0];
-      expect(actionKnownRailMoves(branch, {0: {type: 'payment', payment: {megacredits: 1, heat: 2}}}))
+      expect(actionKnownRailMoves(branch, {0: {type: 'payment', payment: {megacredits: 1, heat: 2}}}, {}))
         .deep.eq({'stock:megacredits': -1, 'stock:heat': -2});
     });
 
     it('a card resource is not a rail row', () => {
       const {p, cards} = table();
-      expect(actionKnownRailMoves(branchesOf(p, cards.eac)[0])).deep.eq({});
+      expect(actionKnownRailMoves(branchesOf(p, cards.eac)[0], {}, {})).deep.eq({});
     });
   });
 
@@ -499,7 +502,7 @@ describe('the action commit\'s rail rule — a DIRECT TR of a branch flies to th
       const [branch] = cardPlayPreview(p, deal).branches;
       expect(branch.effects.map((e) => [e.direction, e.icon, e.amount])).deep.eq([['cost', 'tr', 1]]);
       expect(spendLinkSpecs(deal.name, branch)).deep.eq([loss(RATING_RAIL_KEY, 1)]);
-      const reward = playSpendReward(deal.name, branch, {}, undefined)!;
+      const reward = playSpendReward(deal.name, branch, {}, {}, undefined)!;
       expect(reward.cause).deep.eq([loss(RATING_RAIL_KEY, 1)]);
       expect(reward.known, 'the rating is the chain\'s own promise, never a «known» move beside it').deep.eq({});
       expect(playRailTrSpecs(branch, branch.effects), 'a LOSS is never the reward beat\'s TR').deep.eq([]);
@@ -631,7 +634,7 @@ describe('the heat price split over a card\'s floaters is the play\'s own move (
     expect(branch, 'the heat variant asks the split first').to.not.eq(undefined);
     const split = branch!.steps.findIndex((st) => st.kind === 'spendHeat');
     const answer = {type: 'and', responses: [{type: 'amount', amount: 1}, {type: 'amount', amount: 2}]};
-    const known = actionKnownRailMoves(branch!, {[split]: answer});
+    const known = actionKnownRailMoves(branch!, {[split]: answer}, {});
     expect(known['stock:heat'], 'the heat the split took off the row').eq(-1);
     expect(known[`card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`], 'the floaters it spent off the card the prompt names').eq(-2);
     // …and the price LEAVES as it was paid: one heat off the row, two floaters off Stormcraft. The chip's printed five left
@@ -644,5 +647,40 @@ describe('the heat price split over a card\'s floaters is the play\'s own move (
     const rail = commitRailPlan(CardName.REPROCESSING_PLANT, branch!, {[split]: answer}, []);
     expect(rail?.reward.known?.[`card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`], 'a link is the chain\'s own promise, never a known move beside it').eq(undefined);
     expect(rail?.reward.known?.['stock:heat']).eq(undefined);
+  });
+
+  /*
+   * A PRICE PRINTED ON THE CARD ITSELF is split BEFORE the branch (`preview.preSteps`), and the readings looked among the branch's steps alone: the impatient
+   * hands of 2026-12-28 paid Hartlan Heating's 12 heat with 10 and a floater, and the row that lost ten was told «−12».
+   */
+  it('Hartlan Heating\'s 12 heat, paid 10 and a floater — and a card PLAYED for heat the same way', () => {
+    const [game, p] = testGame(2, {coloniesExtension: true, turmoilReduxExpansion: true});
+    game.phase = Phase.ACTION;
+    const stormcraft = new StormCraftIncorporated();
+    p.playedCards.push(stormcraft);
+    stormcraft.resourceCount = 3;
+    const paid = (heat: number, floaters: number) => ({type: 'and', responses: [{type: 'amount', amount: heat}, {type: 'amount', amount: floaters}]});
+    const floaterRow = `card-resource:floater@${CardName.STORMCRAFT_INCORPORATED}`;
+    const links = (heat: number, floaters: number) => [
+      {channel: 'stock', resource: 'heat', amount: heat, direction: 'loss'},
+      {channel: 'card-resource', resource: 'floater', amount: floaters, targetCard: CardName.STORMCRAFT_INCORPORATED, direction: 'loss'},
+    ];
+
+    p.heat = 10;
+    const hartlan = new HartlanHeating();
+    p.playedCards.push(hartlan);
+    const action = actionPreview(p, hartlan);
+    expect(action.preSteps?.map((step) => step.kind), 'the split stands before the branch').deep.eq(['spendHeat']);
+    const cardLevel = {preSteps: action.preSteps, preResponses: {0: paid(10, 1)}};
+    expect(actionKnownRailMoves(action.branches[0], {}, cardLevel)).deep.eq({'stock:heat': -10, [floaterRow]: -1});
+    expect(spendLinkSpecs(hartlan.name, action.branches[0], {}, cardLevel)).deep.eq(links(10, 1));
+
+    p.heat = 3;
+    const play = cardPlayPreview(p, new LocalHeatTrapping());
+    expect(play.preSteps?.map((step) => step.kind)).deep.eq(['spendHeat']);
+    const played = {preSteps: play.preSteps, preResponses: {0: paid(3, 1)}};
+    expect(playSpendReward(CardName.LOCAL_HEAT_TRAPPING, play.branches[0], {}, played, undefined)?.cause, 'the row loses three, never the printed five')
+      .deep.eq(links(3, 1).slice(0, 1));
+    expect(playTargetSpendSpecs(CardName.LOCAL_HEAT_TRAPPING, play.branches[0], {}, played), 'and the floater leaves Stormcraft').deep.eq(links(3, 1).slice(1));
   });
 });

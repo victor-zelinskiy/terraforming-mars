@@ -10928,7 +10928,7 @@ function applyPlayPreview(name: CardName, preview: ActionPreview, position: numb
   const facts = playForecast?.facts;
   // THE START HOST (P66 · GJ): no field beat tells a scale step's rating under the start's cover — the hero does,
   // one token per step off the printed scale icons.
-  const rail = withRailAnswerTags(playRailReward(branch, branch.effects ?? [], {}, undefined,
+  const rail = withRailAnswerTags(playRailReward(branch, branch.effects ?? [], {}, {}, undefined,
     [...reactionRailSpecs(facts), ...ratingAnswerSpecs(facts)], {startHost: true}), railAnswerTags(facts));
   if (rewardVersion.value === version) {
     if (rail !== undefined) {

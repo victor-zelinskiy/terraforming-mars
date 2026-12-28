@@ -77,7 +77,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
   describe('the PLAN (pure)', () => {
     it('a direct TR is the cause; the play\'s price and the branch\'s own moves are KNOWN', () => {
-      const rail = playRailReward(domeBranch(), domeBranch().effects, {}, pay(5), greens(2));
+      const rail = playRailReward(domeBranch(), domeBranch().effects, {}, {}, pay(5), greens(2));
       expect(rail?.cause).deep.eq([{channel: 'stock', resource: RATING_RAIL_KEY, amount: 1}]);
       expect(rail?.reactions).deep.eq(greens(2));
       expect(rail?.known).deep.eq({'production:energy': -2, 'production:plants': 1, 'stock:megacredits': -5});
@@ -85,12 +85,12 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
     it('no direct TR and no answer: no rail half', () => {
       const noTr = {...domeBranch(), effects: domeBranch().effects.filter((e) => e.icon !== 'tr')};
-      expect(playRailReward(noTr, noTr.effects, {}, pay(5), [])).is.undefined;
+      expect(playRailReward(noTr, noTr.effects, {}, {}, pay(5), [])).is.undefined;
     });
 
     it('PL-035 — no direct TR but an answer of the table: the rail half holds the answer alone (no cause), the price and the branch\'s moves KNOWN', () => {
       const noTr = {...domeBranch(), effects: domeBranch().effects.filter((e) => e.icon !== 'tr')};
-      const rail = playRailReward(noTr, noTr.effects, {}, pay(5), [{channel: 'production', resource: 'megacredits', amount: 1}]);
+      const rail = playRailReward(noTr, noTr.effects, {}, {}, pay(5), [{channel: 'production', resource: 'megacredits', amount: 1}]);
       expect(rail?.cause).deep.eq([]);
       expect(rail?.reactions).deep.eq([{channel: 'production', resource: 'megacredits', amount: 1}]);
       expect(rail?.known).deep.eq({'production:energy': -2, 'production:plants': 1, 'stock:megacredits': -5});
@@ -98,20 +98,20 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
     it('a DRAW does not own a play\'s TR (UNMI Contractor) — an action\'s draw still does', () => {
       const branch = {...bribedBranch(), effects: [...bribedBranch().effects, {direction: 'gain', icon: 'cards', amount: 1, note: 'draw'}]} as ActionPreviewBranch;
-      expect(playRailReward(branch, branch.effects, {}, undefined, [])?.cause).deep.eq([{channel: 'stock', resource: RATING_RAIL_KEY, amount: 2}]);
+      expect(playRailReward(branch, branch.effects, {}, {}, undefined, [])?.cause).deep.eq([{channel: 'stock', resource: RATING_RAIL_KEY, amount: 2}]);
     });
 
     it('a scale or a placement owns the TR — nothing for the rail', () => {
       const scale = {...bribedBranch(), effects: [{direction: 'gain', icon: 'temperature', amount: 2, unit: '°C'}, ...bribedBranch().effects]} as ActionPreviewBranch;
-      expect(playRailReward(scale, scale.effects, {}, undefined, [])).is.undefined;
+      expect(playRailReward(scale, scale.effects, {}, {}, undefined, [])).is.undefined;
       const tile = {...bribedBranch(), steps: [{kind: 'boardPlacement'}]} as unknown as ActionPreviewBranch;
-      expect(playRailReward(tile, tile.effects, {}, undefined, [])).is.undefined;
+      expect(playRailReward(tile, tile.effects, {}, {}, undefined, [])).is.undefined;
     });
   });
 
   describe('SEED — in the apply block, against the two views', () => {
     it('Bribed Committee: the rating held (+2), the Greens\' answer held, the price ticks with the commit', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), greens(4))});
       // 60 − 7 (the price, known) + 4 (the Greens' answer): the row moved by −3.
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 57}));
       expect(heldStock(RATING_RAIL_KEY)).eq(2);
@@ -124,7 +124,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       armPlayedHero(DOME, false, {
         manualTableOpen: false,
         rewards: [{channel: 'production', resource: 'plants', amount: 1}],
-        rail: playRailReward(domeBranch(), domeBranch().effects, {}, pay(5), greens(2)),
+        rail: playRailReward(domeBranch(), domeBranch().effects, {}, {}, pay(5), greens(2)),
       });
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60, energyProd: 2}), view({tr: 21, mc: 57, plantProd: 1}));
       expect(heldProduction('plants')).eq(1);
@@ -141,7 +141,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
     it('the rail answer the views did not keep, and nobody held after its check: said untold at the apply block\'s end', () => {
       const noTr = {...domeBranch(), effects: domeBranch().effects.filter((e) => e.icon !== 'tr')};
       const answer = {channel: 'production' as const, resource: 'megacredits', amount: 1};
-      const arm = () => armPlayedHero(DOME, false, {manualTableOpen: false, rail: playRailReward(noTr, noTr.effects, {}, pay(5), [answer])});
+      const arm = () => armPlayedHero(DOME, false, {manualTableOpen: false, rail: playRailReward(noTr, noTr.effects, {}, {}, pay(5), [answer])});
       const said: Array<string> = [];
       const warn = console.warn;
       console.warn = (...args: Array<unknown>) => {
@@ -249,7 +249,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
     });
 
     it('a rating that moved by anything else holds NOTHING and names itself', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), greens(4))});
       const said: Array<string> = [];
       const warn = console.warn;
       console.warn = (...args: Array<unknown>) => {
@@ -269,7 +269,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
     });
 
     it('an answer that disagrees is dropped alone — the TR stays held', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), greens(4))});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 53}));
       expect(heldStock(RATING_RAIL_KEY)).eq(2);
       expect(heldStock('megacredits')).eq(0);
@@ -293,7 +293,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
     });
 
     it('seeded ONCE per transaction', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), [])});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), [])});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 53}));
       seedPlayedHeroRewardHold(view({tr: 22, mc: 53}), view({tr: 22, mc: 53}));
       expect(heldStock(RATING_RAIL_KEY)).eq(2);
@@ -453,7 +453,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
     it('reduced motion holds nothing', () => {
       reduceMotionOverrideState.enabled = true;
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), greens(4))});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 57}));
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
       expect(railRewardState.entries).is.empty;
@@ -468,7 +468,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
 
   describe('RELEASE — every ending lets go of what it seeded', () => {
     it('an abort ticks the held rows now', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), greens(4))});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), greens(4))});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 57}));
       abortPlayedHero();
       expect(heldStock(RATING_RAIL_KEY)).eq(0);
@@ -478,7 +478,7 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
     });
 
     it('a new arm never inherits the last transaction\'s promise', () => {
-      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, pay(7), [])});
+      armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(bribedBranch(), bribedBranch().effects, {}, {}, pay(7), [])});
       armPlayedHero(DOME, false, {manualTableOpen: false});
       seedPlayedHeroRewardHold(view({tr: 20, mc: 60}), view({tr: 22, mc: 53}));
       expect(heldStock(RATING_RAIL_KEY)).eq(0);

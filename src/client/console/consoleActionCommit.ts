@@ -673,7 +673,8 @@ export const PAYMENT_RAIL_ROWS: ReadonlyArray<keyof Payment> = ['megacredits', '
  */
 export function actionKnownRailMoves(
   branch: ActionPreviewBranch | undefined,
-  stepResponses: Readonly<Record<number, unknown>> = {},
+  stepResponses: Readonly<Record<number, unknown>>,
+  cardLevel: CardLevelAnswers,
   /** A payment made OUTSIDE the steps — a card play's own price, answered with the play itself. */
   paid?: Payment,
 ): Record<string, number> {
@@ -690,7 +691,7 @@ export function actionKnownRailMoves(
   const payments = Object.values(stepResponses)
     .map((r) => r as {type?: string, payment?: Payment} | undefined)
     .filter((r): r is {type: 'payment', payment: Payment} => r?.type === 'payment' && r.payment !== undefined);
-  const heatSplits = heatSplitsOf(branch, stepResponses);
+  const heatSplits = heatSplitsOf(branch, stepResponses, cardLevel);
   for (const e of [...(branch.effects ?? []), ...chosenStepEffects(branch, stepResponses)]) {
     if (e.unit !== undefined || e.amount <= 0 || (e.note !== undefined && e.note !== 'production')) {
       continue;
@@ -755,11 +756,23 @@ export function besideMoves<T extends RailReward | undefined>(reward: T, moves: 
   return reward === undefined ? reward : {...reward, known: addRailMoves(reward.known, moves)};
 }
 
-/** The answered heat-price splits of a branch's steps (Stormcraft's «heat + floaters at 2 heat each»), in step order. */
-function heatSplitsOf(branch: ActionPreviewBranch, stepResponses: Readonly<Record<number, unknown>>): Array<{heat: number, floaters: number, card?: string}> {
+/**
+ * WHAT STANDS BEFORE THE BRANCH in the composer: the card-level steps (`preview.preSteps`) with their answers, by index. REQUIRED of every reading of what a
+ * press moves on the rail: a price printed on the card itself is split there, not among the branch's steps — Hartlan Heating's 12 heat under Stormcraft, paid
+ * 10 and a floater, was told «−12» off a row that lost ten (the impatient hands, 2026-12-28).
+ */
+export type CardLevelAnswers = Pick<SpendContext, 'preSteps' | 'preResponses'>;
+
+/** The answered heat-price splits (Stormcraft's «heat + floaters at 2 heat each»): the card's own first, then the branch's, in step order. */
+function heatSplitsOf(branch: ActionPreviewBranch, stepResponses: Readonly<Record<number, unknown>>, cardLevel: CardLevelAnswers):
+  Array<{heat: number, floaters: number, card?: string}> {
   const out: Array<{heat: number, floaters: number, card?: string}> = [];
-  branch.steps.forEach((step, i) => {
-    const answer = stepResponses[i] as {type?: string, responses?: ReadonlyArray<{type?: string, amount?: number}>} | undefined;
+  const asked = [
+    ...(cardLevel.preSteps ?? []).map((step, i) => ({step, response: cardLevel.preResponses?.[i]})),
+    ...branch.steps.map((step, i) => ({step, response: stepResponses[i]})),
+  ];
+  asked.forEach(({step, response}) => {
+    const answer = response as {type?: string, responses?: ReadonlyArray<{type?: string, amount?: number}>} | undefined;
     if (step.kind !== 'spendHeat' || answer?.type !== 'and' || answer.responses === undefined) {
       return;
     }
@@ -891,7 +904,7 @@ export function spendLinkSpecs(
     .map((r) => r as {type?: string, payment?: Payment} | undefined)
     .filter((r): r is {type: 'payment', payment: Payment} => r?.type === 'payment' && r.payment !== undefined);
   let paymentSpent = false;
-  const heatSplits = heatSplitsOf(branch, stepResponses);
+  const heatSplits = heatSplitsOf(branch, stepResponses, ctx);
   let heatSpent = false;
   for (const e of branch.effects ?? []) {
     if (e.direction !== 'cost' || e.amount <= 0 || e.unit !== undefined ||
@@ -1103,7 +1116,7 @@ export function commitRailPlan(
   }
   // The rows the CHAIN now carries are its own promise, never a «known» move beside it: the result's gains and —
   // the rail-spend law — the prices that LEAVE a row (a loss link's row would otherwise be counted twice).
-  const known = withoutChainRows(actionKnownRailMoves(branch, stepResponses), [...result, ...spends]);
+  const known = withoutChainRows(actionKnownRailMoves(branch, stepResponses, spend), [...result, ...spends]);
   const vp = cause.map((spec) => causeVictoryPoints(spec, branch, stepResponses, spend));
   // Every card a link lands on or leaves holds its capsule while the token is in the air — the hero's, a composer
   // row's miniature (a spend's source, a gain's picked target — PL-162).
@@ -1137,6 +1150,7 @@ export function playRailReward(
   branch: ActionPreviewBranch | undefined,
   effects: ReadonlyArray<ActionEffect>,
   stepResponses: Readonly<Record<number, unknown>>,
+  cardLevel: CardLevelAnswers,
   paid: Payment | undefined,
   promisedReactions: ReadonlyArray<ResourceTransferSpec>,
   host: PlayRailHost = {},
@@ -1146,7 +1160,7 @@ export function playRailReward(
   if (cause.length === 0 && reactions.length === 0) {
     return undefined;
   }
-  return {cause, reactions: [...reactions], known: actionKnownRailMoves(branch, stepResponses, paid)};
+  return {cause, reactions: [...reactions], known: actionKnownRailMoves(branch, stepResponses, cardLevel, paid)};
 }
 
 /**
@@ -1336,8 +1350,9 @@ export function playTargetSpendSpecs(
   cardName: CardName,
   branch: ActionPreviewBranch | undefined,
   stepResponses: Readonly<Record<number, unknown>>,
+  cardLevel: CardLevelAnswers,
 ): Array<ResourceTransferSpec> {
-  return spendLinkSpecs(cardName, branch, stepResponses)
+  return spendLinkSpecs(cardName, branch, stepResponses, cardLevel)
     .filter((spec) => spec.channel === 'card-resource' && spec.targetCard !== undefined && spec.targetCard !== cardName);
 }
 
@@ -1345,13 +1360,14 @@ export function playSpendReward(
   cardName: CardName,
   branch: ActionPreviewBranch | undefined,
   stepResponses: Readonly<Record<number, unknown>>,
+  cardLevel: CardLevelAnswers,
   paid: Payment | undefined,
 ): RailReward | undefined {
-  const cause = spendLinkSpecs(cardName, branch, stepResponses).filter((spec) => spec.channel === 'stock');
+  const cause = spendLinkSpecs(cardName, branch, stepResponses, cardLevel).filter((spec) => spec.channel === 'stock');
   if (cause.length === 0) {
     return undefined;
   }
-  return {cause, reactions: [], known: withoutChainRows(actionKnownRailMoves(branch, stepResponses, paid), cause)};
+  return {cause, reactions: [], known: withoutChainRows(actionKnownRailMoves(branch, stepResponses, cardLevel, paid), cause)};
 }
 
 /** The rail rows a play's OWN price leaves as a TOKEN (PL-1841 ①): the alloys. M€ stays the row's delta chip. */
@@ -1368,6 +1384,7 @@ export const PLAY_PRICE_TOKEN_ROWS: ReadonlyArray<'steel' | 'titanium'> = ['stee
 export function playAlloyPriceReward(
   branch: ActionPreviewBranch | undefined,
   stepResponses: Readonly<Record<number, unknown>>,
+  cardLevel: CardLevelAnswers,
   paid: Payment | undefined,
   answers: ReadonlyArray<ResourceTransferSpec> = [],
 ): RailReward | undefined {
@@ -1380,7 +1397,7 @@ export function playAlloyPriceReward(
   if (cause.length === 0) {
     return undefined;
   }
-  const known = withoutChainRows(actionKnownRailMoves(branch, stepResponses, paid), cause);
+  const known = withoutChainRows(actionKnownRailMoves(branch, stepResponses, cardLevel, paid), cause);
   for (const spec of answers) {
     if (spec.channel === 'stock' || spec.channel === 'production') {
       const row = railRowKey(spec);
@@ -1404,7 +1421,7 @@ export function startPlaySpendReward(
   stepResponses: Readonly<Record<number, unknown>>,
   answers: ReadonlyArray<ResourceTransferSpec> = [],
 ): RailReward | undefined {
-  const reward = playSpendReward(cardName, branch, stepResponses, undefined);
+  const reward = playSpendReward(cardName, branch, stepResponses, {}, undefined);
   if (reward === undefined) {
     return undefined;
   }

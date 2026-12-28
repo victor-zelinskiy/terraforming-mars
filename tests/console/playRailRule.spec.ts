@@ -100,7 +100,7 @@ describe('the card play\'s rail rule — a DIRECT TR of a play flies to the rail
     const branch = preview.branches[0];
     const reactions = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
     expect(reactions, 'the Greens rule a fresh Redux table and pay 2 M€ for each TR step').deep.eq([{channel: 'stock', resource: 'megacredits', amount: 4}]);
-    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {megacredits: 7} as Payment, reactions);
+    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {}, {megacredits: 7} as Payment, reactions);
     expect(rail?.cause).deep.eq(trSpecs(2));
     expect(rail?.known).deep.eq({'stock:megacredits': -7});
   });
@@ -122,7 +122,7 @@ describe('the card play\'s rail rule — the price a play takes OFF THE RAIL is 
     p.tagsForTest = {earth: 2};
     const card = new ShipmentToEarth();
     const branch = cardPlayPreview(p, card).branches[0];
-    const spends = playSpendReward(card.name, branch, {}, {megacredits: 17} as Payment);
+    const spends = playSpendReward(card.name, branch, {}, {}, {megacredits: 17} as Payment);
     expect(spends?.cause).deep.eq([
       {channel: 'stock', resource: 'plants', amount: 3, direction: 'loss'},
       {channel: 'stock', resource: 'steel', amount: 3, direction: 'loss'},
@@ -131,7 +131,7 @@ describe('the card play\'s rail rule — the price a play takes OFF THE RAIL is 
     expect(spends?.known).deep.eq({'stock:megacredits': -17 + 4});
     expect(spends?.reactions).deep.eq([]);
     // …and the rail half still carries the TR alone, with the whole answer as its known moves.
-    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {megacredits: 17} as Payment, []);
+    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {}, {megacredits: 17} as Payment, []);
     expect(rail?.cause).deep.eq(trSpecs(3));
     expect(rail?.known).deep.eq({'stock:megacredits': -17 + 4, 'stock:plants': -3, 'stock:steel': -3});
   });
@@ -141,7 +141,7 @@ describe('the card play\'s rail rule — the price a play takes OFF THE RAIL is 
     p.plants = 2;
     const card = new Moss();
     const branch = cardPlayPreview(p, card).branches[0];
-    expect(playSpendReward(card.name, branch, {}, {megacredits: 4} as Payment)?.cause).deep.eq([
+    expect(playSpendReward(card.name, branch, {}, {}, {megacredits: 4} as Payment)?.cause).deep.eq([
       {channel: 'stock', resource: 'plants', amount: 1, direction: 'loss'},
     ]);
   });
@@ -149,7 +149,7 @@ describe('the card play\'s rail rule — the price a play takes OFF THE RAIL is 
   it('Bribed Committee: nothing leaves the rail — the price alone is no link', () => {
     const {p} = table();
     const branch = cardPlayPreview(p, new BribedCommittee()).branches[0];
-    expect(playSpendReward(CardName.BRIBED_COMMITTEE, branch, {}, {megacredits: 7} as Payment)).is.undefined;
+    expect(playSpendReward(CardName.BRIBED_COMMITTEE, branch, {}, {}, {megacredits: 7} as Payment)).is.undefined;
   });
 });
 
@@ -166,15 +166,15 @@ describe('PL-268 — the play\'s price off a card the composer CHOSE (TR52 Scien
 
   it('the 2 data leave the card the target step chose — ANY seat\'s (a rival\'s census here)', () => {
     const {census, branch} = attack();
-    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {0: {type: 'card', cards: [census.name]}})).deep.eq([
+    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {0: {type: 'card', cards: [census.name]}}, {})).deep.eq([
       {channel: 'card-resource', resource: 'data', amount: 2, targetCard: census.name, direction: 'loss'},
     ]);
   });
 
   it('nothing chosen yet → nothing to fly; the card\'s own capsule is never a target spend', () => {
     const {branch} = attack();
-    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {})).deep.eq([]);
-    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {0: {type: 'card', cards: [CardName.SCIENTIFIC_BREAKTHROUGH]}})).deep.eq([]);
+    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {}, {})).deep.eq([]);
+    expect(playTargetSpendSpecs(CardName.SCIENTIFIC_BREAKTHROUGH, branch, {0: {type: 'card', cards: [CardName.SCIENTIFIC_BREAKTHROUGH]}}, {})).deep.eq([]);
   });
 
   /*
@@ -190,7 +190,7 @@ describe('PL-268 — the play\'s price off a card the composer CHOSE (TR52 Scien
     p.playedCards.push(decomposers);
     const branch = cardPlayPreview(p, new SoilEnrichment()).branches[0];
     const pick = branch.steps.findIndex((st) => st.kind === 'input');
-    expect(playTargetSpendSpecs(CardName.SOIL_ENRICHMENT, branch, {[pick]: {type: 'card', cards: [decomposers.name]}})).deep.eq([
+    expect(playTargetSpendSpecs(CardName.SOIL_ENRICHMENT, branch, {[pick]: {type: 'card', cards: [decomposers.name]}}, {})).deep.eq([
       {channel: 'card-resource', resource: 'microbe', amount: 1, targetCard: decomposers.name, direction: 'loss'},
     ]);
   });
@@ -198,7 +198,7 @@ describe('PL-268 — the play\'s price off a card the composer CHOSE (TR52 Scien
   it('a play that takes nothing off a chosen card flies nothing (Moss: a stock price only)', () => {
     const {p} = table();
     p.plants = 2;
-    expect(playTargetSpendSpecs(CardName.MOSS, cardPlayPreview(p, new Moss()).branches[0], {})).deep.eq([]);
+    expect(playTargetSpendSpecs(CardName.MOSS, cardPlayPreview(p, new Moss()).branches[0], {}, {})).deep.eq([]);
   });
 });
 
@@ -254,7 +254,7 @@ describe('P66 · GJ — a scale step on the START HOST pays its rating off the p
     expect(playRailTrSpecs(branch, branch.effects, {}, {startHost: true})).deep.eq(born('venus', 3));
     const reactions = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
     expect(reactions, "the fresh table's Greens: 2 M€ for each of the three rating steps").deep.eq([{channel: 'stock', resource: 'megacredits', amount: 6}]);
-    const rail = playRailReward(branch, branch.effects, {}, undefined, reactions, {startHost: true});
+    const rail = playRailReward(branch, branch.effects, {}, {}, undefined, reactions, {startHost: true});
     expect(rail?.cause).deep.eq(born('venus', 3));
     expect(rail?.reactions, 'the cause is a rating of the chain — the scale-step beat takes no answer away').deep.eq(reactions);
   });
@@ -271,7 +271,7 @@ describe('P66 · GJ — a scale step on the START HOST pays its rating off the p
     const card = new VenusL1Shade();
     const preview = cardPlayPreview(p, card);
     const branch = preview.branches[0];
-    const rail = playRailReward(branch, branch.effects, {}, undefined, reactionRailSpecs(effectForecastForPlay(p, card, preview).facts), {startHost: true});
+    const rail = playRailReward(branch, branch.effects, {}, {}, undefined, reactionRailSpecs(effectForecastForPlay(p, card, preview).facts), {startHost: true});
     const view = (tr: number, mc: number) => ({id: 'p', thisPlayer: {terraformRating: tr, megacredits: mc, tableau: []}} as unknown as PlayerViewModel);
     const ok = verifyRailReward(rail!, view(20, 0), view(23, 6));
     expect(ok.mismatches).deep.eq([]);
@@ -338,7 +338,7 @@ describe('the card play\'s rail rule — a price and the table\'s answer on ONE 
     const branch = preview.branches[0];
     const reactions = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
     expect(reactions).deep.eq([{channel: 'stock', resource: 'titanium', amount: 1}]);
-    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {...Payment.EMPTY, titanium: 3}, reactions);
+    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {}, {...Payment.EMPTY, titanium: 3}, reactions);
     expect(rail?.known).deep.include({'stock:titanium': -3});
     const ok = verifyRailReward(rail!, view(5), view(3));
     expect(ok.mismatches).deep.eq([]);
@@ -351,14 +351,14 @@ describe('the card play\'s rail rule — a price and the table\'s answer on ONE 
     const preview = cardPlayPreview(p, card);
     const branch = preview.branches[0];
     const answers = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
-    const price = playAlloyPriceReward(branch, {}, {...Payment.EMPTY, titanium: 3}, answers);
+    const price = playAlloyPriceReward(branch, {}, {}, {...Payment.EMPTY, titanium: 3}, answers);
     expect(price?.cause).deep.eq([{channel: 'stock', resource: 'titanium', amount: 3, direction: 'loss'}]);
     expect(price?.known?.['stock:titanium'], 'the answer on the same row').eq(1);
     const ok = verifyRailReward(price!, view(5), view(3));
     expect(ok.mismatches).deep.eq([]);
     expect(ok.cause).length(1);
     expect(verifyRailReward(price!, view(5), view(2)).cause, 'a row that moved otherwise flies nothing').deep.eq([]);
-    expect(playAlloyPriceReward(branch, {}, {...Payment.EMPTY, megacredits: 7}, answers), 'M€ keeps the row chip').is.undefined;
+    expect(playAlloyPriceReward(branch, {}, {}, {...Payment.EMPTY, megacredits: 7}, answers), 'M€ keeps the row chip').is.undefined;
   });
 
   it('an unexplained difference on that row holds nothing and names itself', () => {
@@ -366,7 +366,7 @@ describe('the card play\'s rail rule — a price and the table\'s answer on ONE 
     const card = new ImportedGHG();
     const preview = cardPlayPreview(p, card);
     const branch = preview.branches[0];
-    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {...Payment.EMPTY, titanium: 3},
+    const rail = playRailReward(branch, heroRewardEffectsOf(branch), {}, {}, {...Payment.EMPTY, titanium: 3},
       reactionRailSpecs(effectForecastForPlay(p, card, preview).facts));
     const bad = verifyRailReward(rail!, view(5), view(2));
     expect(bad.reactions).deep.eq([]);

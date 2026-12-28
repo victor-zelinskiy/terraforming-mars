@@ -15,5 +15,7 @@ export function repeatedActionMoves(pick: ConsoleRepeatPickResult | undefined): 
   if (pick === undefined) {
     return {};
   }
-  return actionKnownRailMoves(previewBranchByIndex(actionPreviewMap().get(pick.chosenCard), pick.composed.branchIndex), {...pick.composed.stepResponses});
+  const preview = actionPreviewMap().get(pick.chosenCard);
+  return actionKnownRailMoves(previewBranchByIndex(preview, pick.composed.branchIndex), {...pick.composed.stepResponses},
+    {preSteps: preview?.preSteps, preResponses: {...pick.composed.preResponses}});
 }
