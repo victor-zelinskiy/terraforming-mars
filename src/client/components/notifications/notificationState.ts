@@ -482,7 +482,7 @@ export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: n
     const server = open ? serverHoldersOf(corrId) : [];
     const holders = open ? [...server, ...(clientHolders.get(corrId) ?? [])] : [];
     // WHO HOLDS IT DECIDES (freeze zero, stage 1 — a line's tier is decided by who owns the wait, never by a duration).
-    // A chain the server names as held ONLY by a player's prompt is not leaked: a seat is being asked a question INSIDE
+    // A chain the server names as held by a player's prompt is not leaked: a seat is being asked a question INSIDE
     // the action (the action menu never carries a chain — `Player.takeAction`), and the answer is that player's time.
     // Releasing its card would present half a story and FREEZE it — what the answer pays afterwards has no channel left
     // (the very loss the atomic gate exists against; the bottle's monkey, 2026-11-18 · `field-start-sbp-triton`: Ecology
@@ -494,7 +494,9 @@ export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: n
     // `view-behind`) holds it a moment longer was released by the ceiling as a leak, the player's minute and a half
     // counted against the view's second.
     // (The SERVER's word decides it — a view that lists the same chain open only echoes the question the server asks.)
-    if (server.length > 0 && server.every((holder) => holder.startsWith('prompt:'))) {
+    // …AND WHAT QUEUES BEHIND THE QUESTION WAITS FOR THE SAME PLAYER: the server's queue is one, and it stands while the question does. Read as «ONLY a
+    // prompt», Philares' second bonus, deferred behind the first, called the player's thinking a leak and froze the city's card half-told (314026).
+    if (server.some((holder) => holder.startsWith('prompt:'))) {
       notificationState.preparingSince.set(corrId, now);
       continue;
     }
