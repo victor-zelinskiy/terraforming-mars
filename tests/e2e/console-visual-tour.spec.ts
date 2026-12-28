@@ -472,11 +472,18 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
       } else {
         await journeyToEndgame(page, request, ids, raster.query);
       }
-      await expect(page.locator('.con-endgame'), 'the results stand').toHaveCount(1, {timeout: 90_000});
       const {note, stops} = stopsOf(page);
-      await note('the results, on their way');
-      // (A card still owed stands over the results of a game opened after its end, and takes every press first.)
       const owed = page.locator('.con-reveal');
+      // (A card still owed is the player's to take, and the finale waits for them however long it stands — `screenHandoff`.)
+      await expect(async () => {
+        if (await owed.count() > 0) {
+          await note('a card before the results');
+          await press(page, 'Enter', 1500);
+        }
+        expect(await page.locator('.con-endgame').count(), 'the results stand').toBe(1);
+      }).toPass({timeout: 120_000});
+      await note('the results, on their way');
+      // (…and one of a game opened after its end stands over them, and takes every press first.)
       // (A batch rises when the one before it has flown: between the two nothing stands, and the results are not the player's yet.)
       for (let i = 0, quiet = 0; i < 24 && quiet < 3; i++) {
         if (await owed.count() > 0) {
