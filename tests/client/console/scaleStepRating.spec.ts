@@ -160,7 +160,7 @@ describe('withoutScaleStepAnswers — the Greens\' TR answer comes after the sca
     } as unknown as ActionPreviewBranch);
     const overRating = walk([{to: 2, kind: 'tr'}, {to: 3, kind: 'influence'}]);
     expect(withoutAgendaWalkAnswers(overRating, [], [mc(2), mcProd(1)])).deep.eq([mcProd(1)]);
-    expect(playRailReward(overRating, [], {}, undefined, [mc(2)]), 'nothing left for the landing\'s rail — no dip, no early tick').is.undefined;
+    expect(playRailReward(overRating, [], {}, {}, undefined, [mc(2)]), 'nothing left for the landing\'s rail — no dip, no early tick').is.undefined;
     expect(withoutAgendaWalkAnswers(walk([{to: 7, kind: 'card'}, {to: 8, kind: 'influence'}]), [], [mc(2)]), 'no rating on the walk').deep.eq([mc(2)]);
     const rating: ResourceTransferSpec = {channel: 'stock', resource: RATING_RAIL_KEY, amount: 1};
     expect(withoutAgendaWalkAnswers(overRating, [rating], [mc(2)]), 'the chain flies its own rating').deep.eq([mc(2)]);
@@ -168,8 +168,8 @@ describe('withoutScaleStepAnswers — the Greens\' TR answer comes after the sca
 
   it('the play\'s rail half: a scale play with no direct TR hands the M€ answer over and keeps a production answer', () => {
     const branch = venusBranch();
-    expect(playRailReward(branch, branch.effects, {}, undefined, [mc(2)]), 'nothing left for the rail').is.undefined;
-    const rail = playRailReward(branch, branch.effects, {}, undefined, [mc(2), mcProd(1)])!;
+    expect(playRailReward(branch, branch.effects, {}, {}, undefined, [mc(2)]), 'nothing left for the rail').is.undefined;
+    const rail = playRailReward(branch, branch.effects, {}, {}, undefined, [mc(2), mcProd(1)])!;
     expect(rail.cause).deep.eq([]);
     expect(rail.reactions).deep.eq([mcProd(1)]);
   });

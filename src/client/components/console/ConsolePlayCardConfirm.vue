@@ -855,7 +855,7 @@ import {getResolution} from '@/client/parliament/ClientParliamentManifest';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {PARLIAMENT_MAX_POPULAR_SUPPORT} from '@/common/parliament/ParliamentTypes';
 import {cardResourceKey, extractPlayRewards} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {actionKnownRailMoves, addRailMoves, besideMoves, ownPoolMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
+import {actionKnownRailMoves, addRailMoves, CardLevelAnswers, besideMoves, ownPoolMoves, playAlloyPriceReward, playRailReward, playSpendReward, playTargetSpendSpecs, withRailAnswerTags} from '@/client/console/consoleActionCommit';
 import {preselectedDiscardsOf} from '@/client/console/cardDiscard/preselectedDiscards';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {answeredCardGains, playCardReactions, railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
@@ -3764,13 +3764,17 @@ function venusStepPress(verb: 'primary' | 'back' | 'prevSection' | 'nextSection'
   }
   sub.value = {...subNow, focus: venusInnerClamp(meta, result.parts, result.focus)};
 }
+/** What this composer asked before the branch, answered (`CardLevelAnswers`). */
+function cardLevelAnswers(): CardLevelAnswers {
+  return {preSteps: preview.value?.preSteps, preResponses: capturedPre.value};
+}
 /**
  * THE CELL BEAT'S PROMISE (PL-1437) for every pre-selected bonus the commit carries — armed at the press, with the
  * batch's other moves on the rail (#389 — the play's price, its chips, the table's answer ride the same response).
  */
 function armVenusPreselects(payment: Payment): void {
   const branch = selectedBranch.value;
-  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value, payment), ownPoolMoves(branch, props.cardName)),
+  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value, cardLevelAnswers(), payment), ownPoolMoves(branch, props.cardName)),
     reactionRailSpecs(armedForecastFacts.value));
   for (const {meta, parts} of venusAnswers()) {
     armVenusBonusCell(venusPreselectArm(meta, parts, known));
@@ -5732,7 +5736,7 @@ function submit(): void {
     // token on the landed card's tag, the row ticking on its touchdown — never a number changing a beat later.
     // …and the rating's CARD answers (TR81 Lotus Innovations' data on itself) ride the same half, after the TR.
     // (…checked with what a pre-selected Venus bonus moves on the same rows.)
-    rail: withRailAnswerTags(besideMoves(playRailReward(b, heroRewardEffectsOf(b), captured.value, payment, [
+    rail: withRailAnswerTags(besideMoves(playRailReward(b, heroRewardEffectsOf(b), captured.value, cardLevelAnswers(), payment, [
       ...reactionRailSpecs(armedForecastFacts.value),
       ...ratingAnswerSpecs(armedForecastFacts.value),
     ]), addRailMoves(venusPreselectMoves(venusAnswers()), copied)),
@@ -5745,16 +5749,16 @@ function submit(): void {
     // …and THE PRICE THE PLAY TAKES OFF THE RAIL (the rail-spend law at the play door — PL-107): the branch's
     // stock cost chips (X87's plants and steel), flown by the landing scene INTO the standing card before it
     // lifts, each row ticking on its token's departure. Never the card's own price (the payment panel's).
-    spends: besideMoves(playSpendReward(props.cardName, b, captured.value, payment), copied),
+    spends: besideMoves(playSpendReward(props.cardName, b, captured.value, cardLevelAnswers(), payment), copied),
     // …and THE CARD'S OWN PRICE IN ALLOYS (PL-1841 ①): the steel / titanium of the payment, a token off the row into
     // the standing card's printed cost before the lift — the table's answer on the same row a known move (Palladin).
-    alloyPrice: besideMoves(playAlloyPriceReward(b, captured.value, payment, reactionRailSpecs(armedForecastFacts.value)), copied),
+    alloyPrice: besideMoves(playAlloyPriceReward(b, captured.value, cardLevelAnswers(), payment, reactionRailSpecs(armedForecastFacts.value)), copied),
     // …and THE PLAY'S OWN MOVES on the rail's rows (its price, its chips) — a law that plays this card for a price of
     // its own (RX36's bill, PL-725) checks its token against them: the bill departs first, this price at the landing.
-    known: addRailMoves(addRailMoves(actionKnownRailMoves(b, captured.value, payment), venusPreselectMoves(venusAnswers())), copied),
+    known: addRailMoves(addRailMoves(actionKnownRailMoves(b, captured.value, cardLevelAnswers(), payment), venusPreselectMoves(venusAnswers())), copied),
     // …and the price taken off a card THIS composer's own step chose (PL-268 — TR52's 2 data off a rival's census):
     // born on the answered target row, absorbed into the standing card's printed icons before the lift.
-    targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value),
+    targetSpends: playTargetSpendSpecs(props.cardName, b, captured.value, cardLevelAnswers()),
     // …and WHAT THE ANSWERS TO THE TABLE LAID ON CARDS (#387 — EcoTec's microbe put on Decomposers as it is played): the
     // reactor shows it, the landing scene's check of the same capsule knows it.
     answeredGains: answeredCardGains(allChoices.value.filter((c) => c.scope === 'pre' && c.reaction !== undefined && c.index in capturedPreNow)
@@ -5807,7 +5811,7 @@ function submit(): void {
     // step's chip has touched the rail — a reaction never ticks before its reason.
     agendaWalkRail: agendaWalkOf(b) === undefined ? undefined : {
       reactions: reactionRailSpecs(armedForecastFacts.value),
-      known: addRailMoves(actionKnownRailMoves(b, captured.value, payment), copied),
+      known: addRailMoves(actionKnownRailMoves(b, captured.value, cardLevelAnswers(), payment), copied),
     },
     // «ДЕЛЕГАТЫ» (Turmoil Redux TR31): the branch's SHOW step — the rally of neutral delegates the play will
     // produce, with the play's own price as the rail's known move (the M€ row moves by the recount AND the
@@ -5852,7 +5856,7 @@ function neutralRallyOf(branch: ActionPreviewBranch | undefined, payment: Paymen
   }
   // The KNOWN moves are the response's OTHER moves on the rail — the price, the branch's other chips — never the
   // recount's own M€ (that is the held cause itself): the step's chips are taken out before the branch is read.
-  return {rally: step.rally, known: actionKnownRailMoves({...branch, effects: heroRewardEffectsOf(branch)}, captured.value, payment)};
+  return {rally: step.rally, known: actionKnownRailMoves({...branch, effects: heroRewardEffectsOf(branch)}, captured.value, cardLevelAnswers(), payment)};
 }
 /**
  * THE RALLY'S ROWS (TR31), from the server's plan alone: the stage's lead («Делегаты — нейтральные делегаты в

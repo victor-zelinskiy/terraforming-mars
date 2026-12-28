@@ -5161,7 +5161,7 @@ function venusAnswers(branch: ActionPreviewBranch): Array<{meta: VenusBonusPromp
 function armVenusPreselects(branch: ActionPreviewBranch): void {
   // (…with the batch's other moves on the rail — #389: the action's price and chips and the table's answer ride the
   // same response as the bonus.)
-  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value), ownPoolMoves(branch, sourceKey.value)),
+  const known = venusBatchKnown(addRailMoves(actionKnownRailMoves(branch, captured.value, {preSteps: props.preview?.preSteps, preResponses: capturedPre.value}), ownPoolMoves(branch, sourceKey.value)),
     reactionRailSpecs(forecastForFixedBranch(props.preview?.forecast, selectedPos.value ?? -1)?.facts));
   for (const {meta, parts} of venusAnswers(branch)) {
     armVenusBonusCell(venusPreselectArm(meta, parts, known));
