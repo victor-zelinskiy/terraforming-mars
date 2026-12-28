@@ -55,7 +55,7 @@ import {armColonyBuild, clearColonyBuildReceipt, colonyBuildAnswered, colonyBuil
 import {buildSiteOf, nextBuildSlot} from '@/client/console/colonyBuild/colonyBerths';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {ColonyName} from '@/common/colonies/ColonyName';
-import {ColonyModel} from '@/common/models/ColonyModel';
+import {ColonyModel, simpleColonyModel} from '@/common/models/ColonyModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -607,7 +607,9 @@ export function createColonyController(shell: ColonyPort) {
     if (shell.journalColonyInspect === undefined) {
       return undefined;
     }
-    return shell.game.colonies.find((c) => c.name === shell.journalColonyInspect);
+    // (A tile that is not in the game — the opening took it away, a replacement sent it back — is looked at as it lies in the box: the journal's entry
+    //  names it, X is lit, and a look marked open with nothing drawn owned the pad, B with it — #534.)
+    return shell.game.colonies.find((c) => c.name === shell.journalColonyInspect) ?? simpleColonyModel(shell.journalColonyInspect);
   });
 
   /** The colony workspace's FOCUS STAGE is open (browse grid parked) —
@@ -2055,13 +2057,13 @@ export function createColonyController(shell: ColonyPort) {
    *  scrolls its rules panel (↑/↓) and emits `cancel` on B; X — the verb
    *  that opened it — closes it too. (Pinned to its one colony — no paging,
    *  no trade bridge: history is read-only.) */
-  function handleColonyInspectIntent(intent: GamepadIntent): void {
+  function handleColonyInspectIntent(intent: GamepadIntent, handedTo: (dossier: ExposedOf<typeof ConsoleColonyInspect> | undefined) => void): void {
     if (intent.kind === 'press' && consoleActionOf(intent) === 'inspect') {
       closeColonyInspect();
       return;
     }
-    const dossier = shell.surfaces.at<ExposedOf<typeof ConsoleColonyInspect>>('journalInspect');
-    dossier?.handleIntent(intent);
+    // (The router hands it over: a dossier that is not there RECEIVES nothing, and the press is counted dropped by name.)
+    handedTo(shell.surfaces.at<ExposedOf<typeof ConsoleColonyInspect>>('journalInspect'));
   }
 
   /**
