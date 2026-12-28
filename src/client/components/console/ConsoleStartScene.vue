@@ -9426,6 +9426,7 @@ function startFaceWhyNot(card: CardName): string {
       `${verdict.visible ? 'visible' : `${verdict.why}${verdict.by !== undefined ? ` by ${verdict.by}` : ''}`}${buriedUnderAnotherCard(el) ? ', buried' : ''}`;
   };
   return [
+    `«${card}»`,
     say('seat', root?.querySelector<HTMLElement>(`.con-start__embedsource-card[data-start-seat-card="${esc}"]`) ?? null),
     say('shelf', startShelfFace(card) ?? null),
     `scene ${root === undefined ? 'unmounted' : props.yielded ? 'yielded' : mode.value}`,
