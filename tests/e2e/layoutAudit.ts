@@ -1348,6 +1348,12 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     if (own.display === 'inline' || !(framed(own) || /inset/.test(own.boxShadow)) || !visible(el) || through(el) < 0.5) {
       continue;
     }
+    // (A PICTURE THAT BLEEDS is no plate that is cut: a world set into the corner of its colony's tile runs out of it on purpose — a picture without
+    //  words, carried past the edge by a negative margin of its own or of what holds it, 2026-12-28.)
+    const pulled = (cs: CSSStyleDeclaration): boolean => [cs.marginTop, cs.marginRight, cs.marginBottom, cs.marginLeft].some((m) => parseFloat(m) < 0);
+    if ((el.textContent ?? '').trim() === '' && /url\(/.test(own.backgroundImage) && (pulled(own) || (el.parentElement !== null && pulled(getComputedStyle(el.parentElement))))) {
+      continue;
+    }
     // (A side a list scrolls to is that list's own: the frame around the list cuts the same row by the same edge — the layer of effects, 2026-12-26.)
     const scrolled = [false, false, false, false];
     for (const c of clippers(el, true)) {
