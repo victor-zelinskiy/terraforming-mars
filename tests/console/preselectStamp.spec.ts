@@ -9,6 +9,7 @@ import {buildPlayCardBatch} from '../../src/client/console/consolePlayCardCompos
 import {branchChoices, buildActionBatch, orderedPreResponses, orderedStepResponses, repeatActionResponses} from '../../src/client/console/consoleActionComposer';
 import {stepResponse} from '../../src/client/components/colonies/colonyTradePlan';
 import {armPostCommitWitness, checkPostCommitChoice, checkPreselectReask, notePreselectBatch, POST_COMMIT_CHOICE, resetPostCommitWitness, resetPreselectWitness} from '../../src/client/console/preselectWitness';
+import {forgetSeatAnswers, noteSeatAnswers} from '../../src/client/console/transport/seatElsewhere';
 import {ACTION_MENU_NEXT_TITLE} from '../../src/common/inputs/actionMenuTitles';
 import {NeptunianPowerConsultants} from '../../src/server/cards/promo/NeptunianPowerConsultants';
 import {Server} from '../../src/server/models/ServerModel';
@@ -225,6 +226,23 @@ describe('the «post-commit choice» witness (TR51 — strictly pre-select)', ()
     choiceContext: {source: {kind, card}, mode: 'effect-choice'},
   } as unknown as PlayerInputModel);
   afterEach(() => resetPostCommitWitness());
+
+  // The pilot's game 314017: Party Sanctions' staged door was open here, and the very same card was played on the seat's other device.
+  it('a play made on another device is not this page\'s commit', () => {
+    const answered = (answersTaken: number) => ({id: 'p1', runId: 'r1', answersTaken, game: {gameAge: answersTaken, undoCount: 0}}) as never;
+    const asked = {type: 'card', promptId: 36, title: 'Select a card', cards: [], choiceContext: {source: {kind: 'card', card: CardName.ARWIND_INC}}} as unknown as PlayerInputModel;
+    forgetSeatAnswers();
+    try {
+      noteSeatAnswers(answered(5), false);
+      armPostCommitWitness(CardName.PARTY_SANCTIONS, [CardName.ARWIND_INC], [], 'play');
+      expect(checkPostCommitChoice(asked), 'its own commit is judged').to.have.length(1);
+      armPostCommitWitness(CardName.PARTY_SANCTIONS, [CardName.ARWIND_INC], [], 'play');
+      noteSeatAnswers(answered(7), false);
+      expect(checkPostCommitChoice(asked), 'the other device\'s is not').to.have.length(0);
+    } finally {
+      forgetSeatAnswers();
+    }
+  });
 
   it('a choice of a table card the forecast named as asking, raised after the commit, is reported — once', () => {
     armPostCommitWitness(CardName.INFLUENTIAL_DISCOVERY, [CardName.OLYMPUS_CONFERENCE], []);
