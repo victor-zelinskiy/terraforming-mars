@@ -77,7 +77,7 @@ async function serverHolds(page: Page): Promise<() => void> {
 type SavedSeat = {
   id: string, color: string, playedCards: Array<{name: string, resourceCount: number, isDisabled?: boolean}>, cardsInHand: Array<string>,
   pendingInitialActions?: Array<string>, pickedCorporationCard?: string, canUseHeatAsMegaCredits: boolean,
-  megaCredits: number, steel: number, titanium: number, heat: number,
+  megaCredits: number, steel: number, titanium: number, energy: number, heat: number,
 };
 type SavedPile = {drawPile: Array<string>, discardPile: Array<string>};
 type SavedGame = {
@@ -892,6 +892,28 @@ test.describe('rare states · the sheets', () => {
     expect(await pressUntilGone(page, 'Enter', '.con-hydro', {tries: 2, settleMs: 5_000}), 'A claims it and leads back').toBe(true);
     await expectDrawn(page, {[`${ACTION} .con-composer__stagegains`]: 'what the claimed stage gives'});
     await look(page, 'the claimed stage in the composer');
+  });
+
+  test('an advance begun on another device: the bare dial names the energy, the steel and the steel of a card its steps are paid with', async ({page, request}) => {
+    test.setTimeout(240_000);
+    // THE ARRANGEMENT: one energy, one steel in the stock and one on Modular Floodgates — three steps take all three.
+    const [blue] = await loadFixtureSeats(request, 'scenario-delta', arranged((game) => {
+      const seat = seatOf(game, 'blue');
+      seat.pendingInitialActions = [];
+      seat.energy = 1;
+      seat.steel = 1;
+      seat.playedCards.find((card) => card.name === 'Modular Floodgates')!.resourceCount = 1;
+    }));
+    const menu = (await wireOf(request, blue)).waitingFor;
+    const index = (menu?.options ?? []).findIndex((option) => /^Advance on the Hydronetwork track$/.test(titleOf(option)));
+    expect(index, 'the table: the server offers the advance').toBeGreaterThanOrEqual(0);
+    await sendPlayerInput(request, blue, {type: 'or', index, response: {type: 'option'}, promptId: menu?.promptId} as never);
+    expect(await askedOf(request, blue), 'the premise: the server asks how far').toBe('deltaProject');
+    await openConsole(page, blue, TV);
+    await questionStands(page, '.con-task__stepper', 'the dial of the advance');
+    const paid = page.locator('.con-task__stepper-formula .action-effect-chip');
+    expect(await pressUntil(page, 'ArrowRight', async () => await paid.count() === 3, {tries: 6, settleMs: 500}), `the farthest step names three payments (${await paid.allTextContents()})`).toBe(true);
+    await look(page, 'an advance paid with three things');
   });
 });
 
