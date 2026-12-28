@@ -265,6 +265,11 @@ export type ParliamentStage = 'browse' | 'vote' | 'seat' | 'quest' | 'submitting
   /** THE ACCESS SCENE (2026-10-25): the vote landed the delegate that won a party's effect — the hall plays it. */
   'access';
 
+/** The stages that CHOOSE for a party question the server asks now (a vote, a support, a delegate, a banner): with no such question they answer nobody. */
+export function parliamentChooses(stage: ParliamentStage): boolean {
+  return stage === 'vote' || stage === 'support' || stage === 'delegate' || stage === 'banner';
+}
+
 /**
  * THE ACCESS SCENE's beat ('' — none): the bill's figures COUNT the threshold · the vote layer lets go of the hall ·
  * the party's seal TRAVELS from the delegate into «ВАШИ ЭФФЕКТЫ» · it LANDED (the tile, the head, the bench answer) and
