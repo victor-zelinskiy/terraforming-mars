@@ -1325,6 +1325,7 @@
     "The order of the placements is yours": "Порядок размещений — на ваш выбор",
     "Then discard 3 cards from your hand": "Затем сбросьте 3 карты из руки",
     "Order ${0} / ${1}": "Очерёдность ${0} / ${1}",
+    "Placement order": "Очерёдность",
     "Place this tile next": "Разместить следующим",
     "Not enough cards in hand to discard": "Не хватает карт в руке для сброса",
     "The discard needs ${0} more cards in hand, and nothing left to play draws them. Playing this prelude will lose its effect.": "Для сброса нужно ещё карт в руке: ${0}, а оставшиеся прологи их не дают. При розыгрыше пролога его эффект будет потерян.",

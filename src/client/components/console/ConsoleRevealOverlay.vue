@@ -627,7 +627,7 @@ import ConsoleRevealVerdict from '@/client/components/console/foundation/Console
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
 import {availabilityContextFor, buildCardAvailability, CardAvailabilityView} from '@/client/console/cardAvailability';
 import {focusKicker} from '@/client/console/consoleActionFlow';
-import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, setWorkspaceOutcomePhase, workspaceClaimsRevealBatch, workspaceOutcomeArrivalPending, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
+import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, workspaceOutcomeStageName, workspaceClaimsRevealBatch, workspaceOutcomeArrivalPending, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
 import {parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentDraw';
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import {
@@ -3530,13 +3530,10 @@ watch(() => veilSuppressed.value, (veiled: boolean): void => {
  * Only the RESULT publishes: the drawn stage's own name is already handed
  * up by its host (the composer's phase), and a second writer would fight it.
  */
+const stageName = workspaceOutcomeStageName();
 watch(() => resultEmbedPhase.value, (on: boolean): void => {
-  if (on) {
-    setWorkspaceOutcomePhase(focusKicker('reveal'));
-  } else if (workspaceOutcomeState.phaseKey === focusKicker('reveal')) {
-    // Only OUR key — the claim may already be naming another stage.
-    setWorkspaceOutcomePhase('');
-  }
+  // (Withdrawn only while it is OURS — the claim may already be naming another stage.)
+  stageName.publish(on ? focusKicker('reveal') : '');
 }, {immediate: true});
 
 onMounted(() => {
@@ -3607,9 +3604,7 @@ onBeforeUnmount(() => {
     releaseSettlementDeck();
   }
   // The stage name dies with the stage (the watcher does not fire on unmount).
-  if (resultEmbedPhase.value && workspaceOutcomeState.phaseKey === focusKicker('reveal')) {
-    setWorkspaceOutcomePhase('');
-  }
+  stageName.retract();
   abortResultFlight();
   teardownEmbedFit();
   stopRowObs?.();

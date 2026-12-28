@@ -151,7 +151,7 @@ import {
   EffectDecisionAction, EffectDecisionViewModel,
 } from '@/client/console/effectDecision/effectDecisionModel';
 import {effectDecisionState, rememberDecisionFocus} from '@/client/console/effectDecision/effectDecisionState';
-import {setWorkspaceOutcomePhase, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import {setWorkspaceOutcomePhase, workspaceOutcomeStageName} from '@/client/console/consoleWorkspaceOutcome';
 import ConsolePromptHead from '@/client/components/console/foundation/ConsolePromptHead.vue';
 import {PromptTone, promptCommitLabelKey, promptToneOf} from '@/client/console/promptTone';
 import {promptSequenceKey} from '@/client/console/promptSequence';
@@ -203,6 +203,7 @@ const triggerText = computed((): string => {
   return textOf(props.vm.trigger);
 });
 /** The crumb tail this stage hands UP while embedded ('' = not ours). */
+const stageName = workspaceOutcomeStageName();
 const stagePhase = computed((): string => {
   return props.embedded ? props.vm.stageKey : '';
 });
@@ -319,9 +320,7 @@ function handleIntent(intent: GamepadIntent): void {
     // RT — the deliberate refusal. Nothing follows it, so an embedded stage hands on an EMPTY tail.
     rememberDecisionFocus(focusIdx.value);
     submitting.value = true;
-    if (props.embedded) {
-      setWorkspaceOutcomePhase('');
-    }
+    stageName.retract();
     emit('submit', orOptionResponse(press.optionIndex));
     return;
   case 'handPick':
@@ -414,7 +413,7 @@ watch(() => focusIdx.value, (now: number): void => {
  */
 watch(() => stagePhase.value, (key: string): void => {
   if (key !== '') {
-    setWorkspaceOutcomePhase(key);
+    stageName.publish(key);
   }
 }, {immediate: true});
 onMounted(() => {
@@ -430,9 +429,7 @@ onBeforeUnmount(() => {
   // and the shell publishes «СБРОС КАРТЫ» before we go. Clearing
   // unconditionally would blank the crumb's tail for that whole step, i.e.
   // step BACKWARDS through a flow that only moves forward.
-  if (stagePhase.value !== '' && workspaceOutcomeState.phaseKey === stagePhase.value) {
-    setWorkspaceOutcomePhase('');
-  }
+  stageName.retract();
 });
 // What the shell's pad router reaches through the surface registry (`surfaces.at('effectDecision')` → `handedTo`):
 // the pad's entry — and nothing else.
