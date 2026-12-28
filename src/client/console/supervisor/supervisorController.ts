@@ -209,6 +209,7 @@ export function createSupervisorController(shell: SupervisorPort) {
   /** A STATUS WITH NO BEAT (`statusWithoutBeat.ts`) — the spell it was said of (`<question>|<top>`; one line per spell). */
   let statusSpellTold = '';
   let noButtonSince = 0;
+  const litShut = new Map<string, {n: number, words: string}>();
   let noButtonWhy: Record<string, number> = {};
   let noButtonWhere = '';
   /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
@@ -621,6 +622,24 @@ export function createSupervisorController(shell: SupervisorPort) {
     // heartbeat (which every gate reads) must not call it a stall.
     const quietMs = pageNow() - livenessStateSnapshot().progressAt;
     const bar = barVerbs();
+    {
+      const words = (document.querySelector('.con-cmdbar')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const lit = bar.some((v) => v.enabled !== false && (v.control === 'confirm' || v.control === 'back'));
+      const shut = lit ? inputAbsorbSnapshot().active : [];
+      for (const [gate, was] of [...litShut]) {
+        if (!shut.includes(gate)) {
+          if (was.n >= 3) {
+            console.warn(`[no-button] LIT-SHUT ${gate} ${was.n}s · ${was.words}`);
+          }
+          litShut.delete(gate);
+        }
+      }
+      for (const gate of shut) {
+        const was = litShut.get(gate);
+        const take = document.querySelector('.con-reveal')?.getAttribute('data-take') ?? '-';
+        litShut.set(gate, {n: (was?.n ?? 0) + 1, words: was?.words ?? `bar «${words}» · top ${topWord()} · take ${take} · claim ${workspaceOutcomeState.host ?? '-'}/${workspaceOutcomeState.stage} · ${flightsInTheAir().slice(0, 160)}`});
+      }
+    }
     const statusFacts = {
       asked: wf !== undefined && wf.optional !== true,
       bar,
