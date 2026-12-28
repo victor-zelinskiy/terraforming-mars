@@ -64,4 +64,43 @@ describe('replay · the opening was answered on another device', function() {
       }
     });
   }
+
+  /*
+   * …AND THE WHOLE GENERATION WAS (the monkey with a life elsewhere, 2026-12-28 — `valley-trust-burn`): the first action was begun on this page, and its
+   * pick, the turns after it and the pass were made on another. The server asked the second generation's purchase, and the opening stood over it
+   * with «A Play now» for as long as anybody looked: its stage ended only at the turn's menu, and every other question counted as its own. No net
+   * named it — B was open.
+   */
+  it('the first action begun here, the generation ended there: the opening leaves by itself, and the question asked stands on the screen', async () => {
+    const server = bottleServer();
+    const table = await server.bootFixture('valley-trust-burn');
+    const viewer = table.seats[0].id;
+    const live = await bootBottle(table, {layout: 'synthetic'});
+    await live.advance(4_000);
+    const offered = (): string => live.offered().find((verb) => verb.key === 'Enter')?.label ?? '';
+    for (let i = 0; i < 6 && !/Take first action/i.test(offered()); i++) {
+      await live.advance(1_000);
+    }
+    expect(offered(), 'the premise: the corporation owes its first action').to.match(/Take first action/i);
+    for (let i = 0; i < 4 && server.seatTruth(viewer).waitingFor !== 'card'; i++) {
+      await live.press('Enter');
+      await live.advance(1_500);
+    }
+    expect(server.seatTruth(viewer).waitingFor, 'the premise: the action asks its pick').to.equal('card');
+    // The rest of the generation on the other device, between two looks of this page: whatever is asked is answered, a pass wherever one is offered.
+    const bought = (): boolean => server.seatTruth(viewer).phase === 'research' && server.seatTruth(viewer).waitingFor === 'card';
+    for (let i = 0; i < 60 && !bought(); i++) {
+      for (const seat of table.seats) {
+        if (!bought() && server.seatTruth(seat.id).waitingFor !== undefined) {
+          await server.seatAnswersRandomly(seat.id, 100 + i, 1);
+        }
+      }
+    }
+    await live.advance(4_000);
+    expect({generation: live.view()?.game.generation, asked: live.view()?.waitingFor?.type}, 'the premise: the second generation asks its purchase').to.deep.equal({generation: 2, asked: 'card'});
+    expect(await live.until(() => !live.frames().some((frame) => frame.startsWith('start:')), 15_000, 100), `the opening has left — frames ${live.frames().join('>')}, bar «${live.bar()}»`).to.equal(true);
+    expect(await live.until(() => live.frames().some((frame) => frame.startsWith('draft:')) || /Open/.test(live.bar()), 15_000, 100), `the purchase, or its plate — frames ${live.frames().join('>')}, bar «${live.bar()}»`)
+      .to.equal(true);
+    expect(live.liveness().defects.map((defect) => defect.cls).filter((cls) => !/board-glide|board-fit|board-geometry/.test(cls))).to.deep.equal([]);
+  });
 });

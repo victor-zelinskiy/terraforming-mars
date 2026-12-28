@@ -47,6 +47,7 @@ import {noteLooked} from '@/client/console/supervisor/shadowBook';
 import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
+import {initialOutlivedSpell, observeOutlived} from '@/client/console/supervisor/outlivedWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {pageLeaves} from '@/client/console/loadingScreenState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -74,7 +75,7 @@ import {consoleStartState, releaseStartScene} from '@/client/console/consoleStar
 import {isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetConsoleActionComposerUi} from '@/client/console/consoleActionComposerUi';
 import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
-import {ConsoleTask, taskFor} from '@/client/console/consoleTaskRouter';
+import {ConsoleTask, corpFirstActionInStartFlow, taskFor} from '@/client/console/consoleTaskRouter';
 import {leakDetectorState, runScreenCure} from '@/client/console/consoleLeakDetector';
 import {expectedScreenOwners, ScreenCurePlan} from '@/client/console/screenDirector';
 import {workspaceOutcomeClaimed, workspaceOutcomeBeatPending, claimWorkspaceOutcome, releaseWorkspaceOutcome, workspaceOutcomeState, workspaceOutcomeZone, workspaceClaimsRevealBatch} from '@/client/console/consoleWorkspaceOutcome';
@@ -221,6 +222,7 @@ export function createSupervisorController(shell: SupervisorPort) {
   let crumbSpell = initialCrumbSpell();
   /** Where the flow of the standing frame landed (`landingWitness.ts`) — the same. */
   let landingSpell = initialLandingSpell();
+  let outlivedSpell = initialOutlivedSpell();
   /** One surface painted twice (`twinWitness.ts`) — the same. */
   let twinSpell = initialTwinSpell();
   /** A card left hidden (`hiddenCardWitness.ts`) — the same. */
@@ -762,6 +764,16 @@ export function createSupervisorController(shell: SupervisorPort) {
       }
       if (landingLook.say !== undefined) {
         lawBroken(`flow-landing:${landingLook.say.cls}`, landingLook.say.what);
+      }
+      //  · NO OPENING OUTLIVES ITS GENERATION (`outlivedWitness.ts` — stage 9): the start at rest past the server's word that it is over.
+      const outlivedLook = observeOutlived(outlivedSpell, {
+        frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView),
+        // (Whoever has the pad: the plate of the next question was already up under the dead opening, and every other law read «the pad is elsewhere».)
+        rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0,
+      });
+      outlivedSpell = outlivedLook.state;
+      if (outlivedLook.say !== undefined) {
+        lawBroken('opening-outlived', outlivedLook.say);
       }
       //  · ONE STAGE, ONE INSTANCE (`twinWitness.ts` — stage 9): a surface of the stack painted more often than it has frames.
       const kinds = [...new Set(workspaceStackState.frames.map((frame) => frame.kind))];
