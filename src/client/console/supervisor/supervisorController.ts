@@ -36,7 +36,7 @@ import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/wa
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
 import {holdsJudgedStill, observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
 import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
-import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
+import {barIsStatusOnly, BarVerb, barWords, initialStatusStanding, observeStatusStanding, statusFlight, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
@@ -208,6 +208,9 @@ export function createSupervisorController(shell: SupervisorPort) {
   let unanswerableTold = '';
   /** A STATUS WITH NO BEAT (`statusWithoutBeat.ts`) — the spell it was said of (`<question>|<top>`; one line per spell). */
   let statusSpellTold = '';
+  let noButtonSince = 0;
+  let noButtonWhy: Record<string, number> = {};
+  let noButtonWhere = '';
   /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
   let statusStanding = initialStatusStanding();
   /** A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts`) — the broken promise standing, and the one said. */
@@ -618,7 +621,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // heartbeat (which every gate reads) must not call it a stall.
     const quietMs = pageNow() - livenessStateSnapshot().progressAt;
     const bar = barVerbs();
-    const statusOnly = statusWithoutBeat({
+    const statusFacts = {
       asked: wf !== undefined && wf.optional !== true,
       bar,
       beat: beat !== undefined,
@@ -630,7 +633,22 @@ export function createSupervisorController(shell: SupervisorPort) {
       stackOffStage: workspaceStackCollapsed() || stackYieldedToBoard() || shell.placementActive,
       padOwnedElsewhere: document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) !== null,
       barStands: workspaceStackTop() !== undefined && document.querySelector('.con-cmdbar') !== null,
-    });
+    };
+    const statusOnly = statusWithoutBeat(statusFacts);
+    // PROBE (never to land): how long a question stands with no enabled verb, and what excuses it.
+    if (statusFacts.asked && !statusFacts.stackOffStage && !statusFacts.padOwnedElsewhere && barIsStatusOnly(bar, statusFacts.barStands)) {
+      noButtonSince = noButtonSince === 0 ? pageNow() : noButtonSince;
+      const why = (statusFlight(statusFacts) || 'NOTHING').replace(/\d+/g, 'N').slice(0, 160) + (statusFacts.holds ? ` {${activeAnimationHoldLabels().join('+')}}` : '');
+      noButtonWhy[why] = (noButtonWhy[why] ?? 0) + 1;
+      noButtonWhere = `${topWord()} · «${barWords(bar)}» · asked ${taskFor(shell.playerView)?.kind ?? 'none'}`;
+    } else if (noButtonSince !== 0) {
+      const stood = Math.round((pageNow() - noButtonSince) / 1000);
+      if (stood >= 5) {
+        console.warn(`[no-button] ${stood}s · ${noButtonWhere} · ${Object.entries(noButtonWhy).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${n}s ${w}`).join(' ¦ ')}`);
+      }
+      noButtonSince = 0;
+      noButtonWhy = {};
+    }
     // (The grace is the STATUS's own standing, never the picture's stillness before it: a player who thought for a
     //  minute on an enabled bar must not have the first second of a status judged — `observeStatusStanding`.)
     const statusStood = observeStatusStanding(statusStanding, pageNow(), statusOnly, signature);
