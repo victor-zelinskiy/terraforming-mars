@@ -261,7 +261,8 @@ test('the tail of the feed over a line of the screen is no collision — over it
   const overlaid = async (html: string): Promise<Array<string>> => {
     await page.setContent(html);
     const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
-    return judgeLayout(read).filter((f) => f.cls.startsWith('text/overlap/')).map((f) => f.cls);
+    // (Two words of one tile are named by the cover, two of the screen by the overlap: either is a word laid over a word.)
+    return judgeLayout(read).filter((f) => f.kind === 'overlap' || f.kind === 'covered').map((f) => f.cls);
   };
   expect(await overlaid(tailed('con-notifq', ''))).toEqual([]);
   expect(await overlaid(tailed('chip', '')), 'CONTROL — a chip that is no notice').toHaveLength(1);
