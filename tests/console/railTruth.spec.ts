@@ -11,6 +11,7 @@ import {TestPlayer} from '../TestPlayer';
 import {CardName} from '@/common/cards/CardName';
 import {Dirigibles} from '../../src/server/cards/venusNext/Dirigibles';
 import {Pets} from '../../src/server/cards/base/Pets';
+import {Splice} from '../../src/server/cards/promo/Splice';
 
 /**
  * WHAT THE SCENES SHOW IS NEVER MORE THAN WHAT WAS PAID (`railTruth.ts`) — the server's running count of every gain, and
@@ -52,6 +53,13 @@ describe('the rail\'s truth', () => {
     expect(railLies(before, after, NONE, held(0, 9))).to.deep.eq([{row: 'stock:megacredits', side: 'loss', held: 9, paid: 8}]);
     expect(railLies(before, after, NONE, sides({'production:plants': 1, 'stock:rating': 1}))).to.deep.eq([
       {row: 'production:plants', side: 'gain', held: 1, paid: 0}, {row: 'stock:rating', side: 'gain', held: 1, paid: 0}]);
+  });
+
+  it('…a corporation\'s capital among them: a fee taken in the same answer lowers nothing of it (#414)', () => {
+    const was = railGainsOf(player)['stock:megacredits'] ?? 0;
+    player.playCorporationCard(new Splice());
+    player.stock.deduct(Resource.MEGACREDITS, 42);
+    expect((railGainsOf(player)['stock:megacredits'] ?? 0) - was, 'the 44 of the card, and the 4 its own tag wakes').to.eq(48);
   });
 
   it('a pool set outright is read by what it moved, and a server that loaded the game anew is no witness', () => {
