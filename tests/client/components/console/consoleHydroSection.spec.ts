@@ -93,6 +93,17 @@ describe('ConsoleHydroSection — the console\'s Hydronetwork workspace', () => 
     expect(consoleHydroUi.commands.length, 'the command contract is published — the bar never guesses').to.be.greaterThan(0);
   });
 
+  /* The owner's word, 2026-12-28: «до реально премиум восприятия». Nine closed cells stood empty, and where to stop could be read only by walking over them. */
+  it('every stage that pays says so in its own cell — one picture, or two with an «or» between them; the finish has its points', async () => {
+    const wrapper = mount(ConsoleHydroSection, {props: {playerView: playerView()}, global: GLOBAL});
+    await nextTick();
+    const peek = (at: number) => wrapper.find(`[data-hydro-stop="${at}"] [data-hydro-peek]`);
+    expect(Array.from({length: 12}, (_, at) => at).filter((at) => peek(at).exists())).to.deep.eq([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect([1, 2, 3].map((at) => peek(at).element.children.length), 'a choice shows both sides and its word').to.deep.eq([3, 3, 1]);
+    expect(peek(1).find('.con-hydro__stop-peek-or').exists()).to.eq(true);
+    wrapper.unmount();
+  });
+
   it('the shell\'s surface registry reaches EXACTLY what the section exposes — and each member answers', async () => {
     const closed: Array<true> = [];
     const collapsed: Array<true> = [];

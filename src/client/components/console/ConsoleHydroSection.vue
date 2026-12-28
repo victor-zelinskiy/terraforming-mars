@@ -102,6 +102,14 @@
                  the cursor is already pointing at (the ✓/⇢/↷ badges of 2026-08-31 and the ✕/⛔/⚡ grade glyphs are
                  the same mistake at two sizes). -->
           </div>
+          <!-- WHAT THE STAGE PAYS, AT A GLANCE (the couch): a closed cell stood tall and empty, and the choice of where to stop asked for a walk over
+               nine of them. The pictures alone, on a layer of their own: it lets go as the cell opens, and no width ever depends on it. -->
+          <div v-if="stop.vm.stage.rewardOptions.length > 0" class="con-hydro__stop-peek" :data-hydro-peek="stop.position" aria-hidden="true">
+            <template v-for="(chips, oi) in stop.vm.stage.rewardOptions" :key="'peek-' + oi">
+              <span v-if="oi > 0" class="con-hydro__stop-peek-or">{{ $t('or') }}</span>
+              <HydroReward :chips="chips" :compact="true" />
+            </template>
+          </div>
           <!-- The magnified stop's own content CROSSFADES with the cell's
                growth (a bare v-if pop is the one thing this rail may never
                do): it enters a beat AFTER the box has mostly opened, at its
