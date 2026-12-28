@@ -297,6 +297,8 @@ export const STEP_MAX_LINE_SHARE = 0.75;
 export const TINY_MAX_SHARE = 0.8;
 /** `text/faint`: the least a word's ink stands out of its ground — WCAG's 3 : 1 of large print (every word of the couch is one). */
 export const FAINT_UNDER = 3;
+/** …and under so little there is no word on the screen at all: a pose before its entry — whether it ever comes is another class's question. */
+export const FAINT_IS_INK = 1.25;
 /** `text/column`: from so many lines on, a run's column is asked to hold at least so many of its own letters' heights. */
 export const COLUMN_MIN_LINES = 4;
 export const COLUMN_MIN_EMS = 5;
@@ -360,7 +362,7 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
     }
-    if (t.contrast !== undefined && t.contrast < FAINT_UNDER) {
+    if (t.contrast !== undefined && t.contrast < FAINT_UNDER && t.contrast >= FAINT_IS_INK) {
       findings.push({
         cls: `text/faint/${t.sig}`, kind: 'faint', sig: t.sig, label: t.label, px: 0,
         detail: `«${t.text}» is only ${t.contrast} times as light as its ground — large print asks for ${FAINT_UNDER}`,

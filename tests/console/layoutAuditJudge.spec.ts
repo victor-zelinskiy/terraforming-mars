@@ -39,6 +39,7 @@ describe('e2e layout-honesty judge', () => {
     const said = (contrast: number | undefined) => judgeLayout(screen([text({contrast, sig: 'span.con-infovp__line'})])).map((f) => [f.kind, f.cls]);
     expect(said(1.8), '«Пока без очков» on a tile that steps back whole').to.deep.equal([['faint', 'text/faint/span.con-infovp__line']]);
     expect(said(3), 'a quiet voice').to.deep.equal([]);
+    expect(said(1.1), 'not painted yet').to.deep.equal([]);
     expect(said(undefined)).to.deep.equal([]);
   });
 
