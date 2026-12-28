@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {declareStory} from '@/client/console/story/storyBook';
 import {
   answersGivenElsewhere, forgetSeatAnswers, noteAnswerSent, noteAnswerTakenBack, noteSeatAnswers, openingAnsweredElsewhere, opensAnewFor, seatAnsweredElsewhereSince, setOpeningMarks, WENT_ON_ANSWERS,
 } from '@/client/console/transport/seatElsewhere';
@@ -71,6 +72,24 @@ describe('a handful of the seat\'s answers came from elsewhere', () => {
     expect(look(22, true), 'a frame that outran the answer').to.eq(false);
     expect(look(22), 'and the answer behind it').to.eq(false);
     expect(look(22)).to.eq(false);
+  });
+
+  it('a story whose stage the other device walked away from is nobody\'s defect — and one this page lost by itself is', () => {
+    const story = declareStory('token:ruling-rating', {says: 'a rating the sitting tells', witness: 'touchdown', measured: true});
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    try {
+      look(0);
+      clock.advance(60_000);
+      story.untold('host-gone', 'ticked', 'the sitting was over');
+      expect(said.at(-1), 'this page lost it by itself').to.not.contain('planned');
+      look(3);
+      story.untold('host-gone', 'ticked', 'the sitting was over');
+      expect(said.filter((line) => line.includes('ruling-rating')).length, 'the seat went on elsewhere: counted, and no line').to.eq(1);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('an opening answered elsewhere: a page with marks of its own opens anew, one with none follows — and its own answer is its own', () => {
