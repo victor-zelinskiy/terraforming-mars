@@ -126,6 +126,21 @@ describe('ConsoleTaskHost', () => {
     });
   }
 
+  /* The pilot's game 315205, 2026-12-28: Inventors' Guild bought a card for three M€, and the only figure on the page that named the pool was another action's «+1». */
+  it('a purchase names the pool it takes from: nothing before a pick, the wallet\'s «now → then» after it', async () => {
+    const cards = [CardName.ANTS, CardName.BIRDS].map((name) => ({name}));
+    const wrapper = mountHost({type: 'card', title: 'Select card(s) to buy', buttonLabel: 'Buy', promptId: 22, cards, min: 0, max: 2} as unknown as PlayerInputModel,
+      {kind: 'cardSelect', mode: 'buy'} as unknown as ConsoleTask);
+    await nextTick();
+    const promised = (): Array<Array<string | undefined>> => wrapper.findAll('[data-chip-pool]').map((el) => ['data-chip-pool', 'data-chip-now', 'data-chip-then'].map((name) => el.attributes(name)));
+    expect(promised()).to.deep.eq([]);
+    const host = wrapper.vm as unknown as {picks: Array<CardName>, megacreditsOnHand: number, buyCostPerCard: number};
+    host.picks = [CardName.ANTS];
+    await nextTick();
+    expect(promised()).to.deep.eq([['stock/megacredits', `${host.megacreditsOnHand}`, `${host.megacreditsOnHand - host.buyCostPerCard}`]]);
+    wrapper.unmount();
+  });
+
   it('the COMMIT never leaves the bar — a one-unit distribution keeps «X» beside A and B (the bottle\'s Philares, the handheld bar)', async () => {
     const gain = {type: 'resources', title: 'Gain 1 standard resource', buttonLabel: 'Confirm', promptId: 9, count: 1} as unknown as PlayerInputModel;
     const wrapper = mountHost(gain, {kind: 'distribute', mode: 'resources'});
