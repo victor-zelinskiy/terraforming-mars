@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       seeds:
-        description: 'Seeds, space-separated — each is another 606 walks (the baseline is a union over fz0 fz1; a NEW seed finds new classes)'
+        description: 'Seeds, space-separated — each is another 606 walks (the baseline is a union over fz0 fz1; a NEW seed finds new classes; mash<n> — impatient hands, mashg<n> — impatient and guided)'
         required: false
         default: 'fz0 fz1'
       only:
@@ -46,7 +46,8 @@ jobs:
           GIVEN: ${{ inputs.seeds }}
         run: |
           # On a schedule: the baseline's seeds, the seed that found the last classes, and the seed of the day.
-          SEEDS="${GIVEN:-fz0 fz1 fz3 d$(date -u +%Y%m%d)}"
+          # (…and the impatient hands' two, each night another.)
+          SEEDS="${GIVEN:-fz0 fz1 fz3 d$(date -u +%Y%m%d) mash$(date -u +%Y%m%d) mashg$(date -u +%Y%m%d)}"
           LIST=$(printf '%s\n' $SEEDS | grep -E '^[A-Za-z0-9_-]+$' | sed 's/.*/"&"/' | paste -sd, -)
           [ -n "$LIST" ] || { echo "no valid seed in '$SEEDS'"; exit 1; }
           echo "seeds=[$LIST]" >> "$GITHUB_OUTPUT"
@@ -76,10 +77,13 @@ jobs:
       - name: The freeze gate (seed ${{ matrix.seed }})
         env:
           ONLY: ${{ inputs.only }}
+          # A SEED SAYS WHOSE HANDS WALK IT: `mash…` — impatient (bursts, held buttons, one rolling into the next); `mashg…` — impatient and guided by the bar.
+          # (The replays of the closed classes are the ordinary seeds' part.)
+          HANDS: ${{ startsWith(matrix.seed, 'mashg') && '--impatient --guided --skip-replays' || startsWith(matrix.seed, 'mash') && '--impatient --skip-replays' || '' }}
           # Two bottles side by side hold two whole applications and the game server each.
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
-          ARGS="--seed ${{ matrix.seed }} --shards 8 --parallel 2"
+          ARGS="--seed ${{ matrix.seed }} --shards 8 --parallel 2 $HANDS"
           if [ -n "$ONLY" ]; then ARGS="$ARGS --only $ONLY"; fi
           node scripts/freeze-gate.mjs $ARGS
       # WHAT THE RUN FOUND, in the one shape every workflow speaks (scripts/ci/findings.mjs): a NEW cause class, a stall
@@ -89,11 +93,12 @@ jobs:
         run: |
           mkdir -p ci-findings
           REPORT=.e2e-remote/bottle-gate/monkey-report.json
+          HANDS="${{ startsWith(matrix.seed, 'mashg') && '--impatient --guided' || startsWith(matrix.seed, 'mash') && '--impatient' || '' }}"
           RED=""
           if [ "${{ job.status }}" != "success" ]; then RED="--gate-red"; fi
           if [ -f "$REPORT" ]; then
             node scripts/ci/findings.mjs from-monkey "$REPORT" --source freeze-gate --context "seed ${{ matrix.seed }}" $RED \
-              --repro "npm run gate:freeze -- --seed <seed> --only '^<table>\$' --skip-replays" --out ci-findings/freeze-gate-${{ matrix.seed }}.json
+              --repro "npm run gate:freeze -- --seed <seed> --only '^<table>\$' --skip-replays $HANDS" --out ci-findings/freeze-gate-${{ matrix.seed }}.json
           elif [ "${{ job.status }}" != "success" ]; then
             node scripts/ci/findings.mjs broken --source freeze-gate --context "seed ${{ matrix.seed }}" \
               --what "The gate ended before its report (the replays of the closed classes, the bundle, or a shard that died)" --out ci-findings/freeze-gate-${{ matrix.seed }}.json
