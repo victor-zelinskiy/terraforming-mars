@@ -3,6 +3,7 @@ import {
   commandKey,
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, PilotCommand, PilotFirstFocus, PilotPickSlot, PilotStepSlot, refusedFirstFocus, refusedPickPress,
   startPickDisplacesTarget, startTargetPress, steppedLayoutPress, stickExitsOfBar, turnEndKey, unfinishedPress,
+  rivalThinkMs,
 } from '../testing/autopilotHands';
 
 /*
@@ -205,6 +206,14 @@ describe('autopilotHands — the rules of a layout both pilots share', () => {
       expect(refusedFirstFocus(focus('Miranda', false, 5), 6), 'an earlier question').to.eq(undefined);
       expect(refusedFirstFocus(focus('Miranda', false, 6, 0), 6), 'takes nothing').to.eq(undefined);
       expect(refusedFirstFocus(undefined, 6), 'no grid landed yet').to.eq(undefined);
+    });
+  });
+
+  describe('a rival thinks before it moves', () => {
+    it('a third at once, most within five seconds, some long after — and never more than ten', () => {
+      expect([rivalThinkMs(0, 0.9), rivalThinkMs(0.299, 0.9)]).to.deep.equal([0, 0]);
+      expect([rivalThinkMs(0.3, 0), rivalThinkMs(0.84, 1)]).to.deep.equal([200, 5_000]);
+      expect([rivalThinkMs(0.85, 0), rivalThinkMs(1, 1)]).to.deep.equal([5_000, 10_000]);
     });
   });
 });

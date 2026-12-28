@@ -317,3 +317,12 @@ export function refusedFirstFocus(focus: PilotFirstFocus | undefined, promptId: 
   return `the colony pick #${promptId} opened on ${focus.tile === '' ? 'no tile' : `«${focus.tile}»`}, which it refuses, while it takes ` +
     `${focus.takes} tile(s) — the first A on the screen is a dead press`;
 }
+
+/**
+ * HOW LONG A RIVAL THINKS over one question. The pilot's game 314035 found its defect because one rival happened to move while the viewer's trade was closing;
+ * a person moves then every other turn. A third at once (a card already decided on), most within five seconds — the length of our endings, our flights and our
+ * reading pauses — and some long after everything has come to rest.
+ */
+export function rivalThinkMs(roll: number, spread: number): number {
+  return Math.round(roll < 0.3 ? 0 : roll < 0.85 ? 200 + spread * 4_800 : 5_000 + spread * 5_000);
+}
