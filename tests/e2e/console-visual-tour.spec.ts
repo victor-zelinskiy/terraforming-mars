@@ -480,7 +480,7 @@ test.describe('THE VISUAL TOUR — the states no other pass stands on', () => {
           await note('a card before the results');
           await press(page, 'Enter', 1500);
         }
-        expect(await page.locator('.con-endgame').count(), 'the results stand').toBe(1);
+        await expect(page.locator('.con-endgame'), 'the results stand').toHaveCount(1, {timeout: 3_000});
       }).toPass({timeout: 120_000});
       await note('the results, on their way');
       // (…and one of a game opened after its end stands over them, and takes every press first.)
