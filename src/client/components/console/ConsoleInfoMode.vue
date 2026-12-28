@@ -928,26 +928,38 @@ function closePlayedRoute(): void {
   infoModeState.route = 'summary';
   infoModeState.summaryFocus = 'played';
 }
+/** The route's page is not up and another page still stands: that one is leaving, and the next mounts only behind it (`out-in`). Read at the press. */
+function anotherPageStands(): boolean {
+  return document.querySelector('.con-info [data-insp-slide]:not(.con-info__meta)') !== null;
+}
+/**
+ * The pad goes to the page of the route — when the participant HAS one. «Not applicable» stands in its place for a seat that has not (the bot's effects): it
+ * is a page with no verbs of its own, B and the bumpers are the shell's, and any other press ends on it. Handed to the page that is not there, every such
+ * press was a surface gone missing (the freeze gate's random presses over the bot, 2026-12-28).
+ */
+function handToPage<A>(page: {handleIntent?: (intent: GamepadIntent) => A} | null | undefined, name: string, intent: GamepadIntent): A | undefined {
+  return presentation.value === 'fallback' ? undefined : handPadTo(page, name, intent, anotherPageStands() ? 'the page before it is leaving' : '');
+}
 /** The shell forwards the pad to the embedded «Разыграно» table while
  *  the played route is up (LB/RB and Y are handled globally first). */
 function handlePlayedIntent(intent: GamepadIntent): void {
-  handPadTo(playedView.value, 'infoPlayed', intent);
+  handToPage(playedView.value, 'infoPlayed', intent);
 }
 /** …and to the score explorer while a vp route is up (same contract). */
 function handleScoreIntent(intent: GamepadIntent): void {
-  handPadTo(scoreView.value, 'infoScore', intent);
+  handToPage(scoreView.value, 'infoScore', intent);
 }
 /** …and to the extras explorer while the extras route is up. */
 function handleExtrasIntent(intent: GamepadIntent): void {
-  handPadTo(extrasView.value, 'infoExtras', intent);
+  handToPage(extrasView.value, 'infoExtras', intent);
 }
 /** …and to the «Действия» gallery while the actions route is up (TR60). */
 function handleActionsIntent(intent: GamepadIntent): void {
-  handPadTo(actionsView.value, 'infoActions', intent);
+  handToPage(actionsView.value, 'infoActions', intent);
 }
 /** …and to the effects explorer while the effects route is up. */
 function handleEffectsIntent(intent: GamepadIntent): void {
-  handPadTo(effectsView.value, 'infoEffects', intent);
+  handToPage(effectsView.value, 'infoEffects', intent);
 }
 /** B consumes the effects explorer's open detail before walking the tree. */
 function consumeEffectsBack(): boolean {
@@ -957,7 +969,7 @@ function consumeEffectsBack(): boolean {
  *  Returns false when the overview did not consume it (B at its base
  *  layer — the shell then walks the route tree back to the summary). */
 function handleCampaignIntent(intent: GamepadIntent): boolean {
-  return handPadTo(campaignView.value, 'infoCampaign', intent) === true;
+  return handToPage(campaignView.value, 'infoCampaign', intent) === true;
 }
 /** A satellite cell press routed by the shell (mouse/touch): select
  *  the type inside the live explorer. */
