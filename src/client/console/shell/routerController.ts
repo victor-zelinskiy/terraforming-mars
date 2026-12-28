@@ -8,6 +8,8 @@ import type {UnwrapRef} from 'vue';
 import {addressed} from '@/common/inputs/preselectAddress';
 import {computed, ref, shallowRef} from 'vue';
 import {promptReceiveArmed, promptReceiveState} from '@/client/console/cardReceive/promptReceive';
+import {payoutPickLandsInPlace} from '@/client/console/parliament/consoleResolutionPayout';
+import {tableLayoutLandsInPlace} from '@/client/console/parliament/tableAnswerBeat';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {isReduxParty, ReduxParty} from '@/common/parliament/ParliamentTypes';
 import {Payment} from '@/common/inputs/Payment';
@@ -446,9 +448,14 @@ export function createRouterController(shell: RouterPort) {
     return transportState.requestInProgress;
   });
 
-  /** The answer on its way is played IN PLACE by its own surface — an armed live-pick receive (`presenceOutlivesAnswer`). */
+  /**
+   * The answer on its way is played IN PLACE by its own surface (`presenceOutlivesAnswer`) — ALL of them: an armed live «on which card» pick, a law's payout
+   * onto the chosen cards, the units of a layout of the table. (The last two were not here: a viewer closing beside the answer took the pick off the screen
+   * thirty milliseconds before the law's tokens asked where the card stood — #512.)
+   */
   const answerPlaysInPlace = computed((): boolean => {
-    return promptReceiveState.card !== undefined;
+    const wf = shell.playerView.waitingFor;
+    return promptReceiveState.card !== undefined || payoutPickLandsInPlace(wf) || tableLayoutLandsInPlace(wf);
   });
 
   const promptPresenceEntries = computed((): string => {
