@@ -615,6 +615,8 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   // row it holds is told when they do (the party's steel under a drawn card, 12.1 s of a test reading the screen).
   // (…and behind a PICK of cards: the Hydronetwork's «+2» waited 12 s for a card to be chosen, 2026-12-27.)
   const theirTake = document.querySelector('.con-reveal[data-take="ready"], .con-deckpick[data-flow="choosing"]') !== null;
+  // (…and so is the time under a card the player opened over the game — the system menu, the settings: a payout waits for it to be closed.)
+  const theirLook = document.querySelector('.con-sys') !== null;
   for (const r of reads) {
     if (r.shown === r.applied) {
       continue;
@@ -625,7 +627,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     const was = s.apart[r.instrument];
     // (Another figure or a newer view begins the difference anew: the instrument is following, not standing.)
     const at = was !== undefined && was.shown === shown && was.applied === applied && was.n === truth.n ? was : {shown, applied, n: truth.n, stood: -stretch, busy: 0, said: false};
-    at.stood += theirTake && r.instrument.startsWith('held/') ? 0 : stretch;
+    at.stood += (theirTake && r.instrument.startsWith('held/')) || (theirLook && /^(?:held|face)\//.test(r.instrument)) ? 0 : stretch;
     const playing = ready().holds ?? [];
     at.busy = Math.min(Math.max(0, at.stood), at.busy + (playing.length > 0 && !playing.some((hold) => hold.startsWith('resource-transfer')) ? stretch : 0));
     s.apart[r.instrument] = at;
@@ -633,7 +635,9 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
     //  counting down a search of forty cards: 4.1 and 4.2 s measured in honest ones. It is a lie when it outlives any.)
     // (…and so is the face of a card A PLACED TILE IS PAYING: the card rises and stands with the count it had until the
     //  tokens land, 4.1 s on the couch's 4K — the scene says so itself, for as long as it plays.)
-    const paidOnBoard = r.instrument.startsWith('face/') && document.querySelector('[data-city-payout]') !== null;
+    // (…and of the one a COLONY'S TRADE pays, on the trade's own stage: the track goes first, then the tokens.)
+    const paidOnBoard = r.instrument.startsWith('face/') && (document.querySelector('[data-city-payout]') !== null ||
+      (r.by === 'con-colfocus__landcard' && holds().some((hold) => hold.startsWith('colony-trade'))));
     const need = beat !== undefined ? SITTING_BEAT_MS : r.instrument.startsWith('held/') || paidOnBoard || moving ? 3 * args.standMs : args.standMs;
     // (A ROW KEPT BACK WAITS ITS TURN behind another's scene, and that is not its time — but never longer than a hold may stand at all.)
     const behind = r.instrument.startsWith('held/') ? Math.min(at.busy, HOLD_STANDS_MS) : 0;
