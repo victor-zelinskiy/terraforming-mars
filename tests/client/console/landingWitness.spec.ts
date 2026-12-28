@@ -5,7 +5,7 @@ import {initialLandingSpell, LANDING_LOOKS, LandingLook, observeLanding} from '@
  * A FINISHED FLOW LANDS WHERE IT SAYS (FREEZE ZERO, stage 9): past its commit a workspace leaves — it does not stand on its own list again.
  */
 describe('where a finished flow lands', () => {
-  const LIST: LandingLook = {frame: 'card-actions#1', kind: 'card-actions', phase: 'browse', ofPhase: false, free: true, rest: true};
+  const LIST: LandingLook = {frame: 'card-actions#1', kind: 'card-actions', phase: 'browse', ofPhase: false, lent: false, free: true, rest: true};
   const said = (looks: ReadonlyArray<Partial<LandingLook>>): Array<string> => {
     let spell = initialLandingSpell();
     return looks.flatMap((look) => {
@@ -32,5 +32,9 @@ describe('where a finished flow lands', () => {
     expect(said([DONE, ...times(10, {rest: false})]), 'its conclusion still plays').to.deep.equal([]);
     expect(said([DONE, ...times(10, {ofPhase: true})]), 'the sitting, the opening').to.deep.equal([]);
     expect(said([DONE, ...times(10, {frame: 'card-actions#2'})]), 'the player opened it again').to.deep.equal([]);
+  });
+
+  it('a look of the player\'s lent to a question comes back to them as their look', () => {
+    expect(said([{}, ...times(5, {phase: 'committed', lent: true}), ...times(10)])).to.deep.equal([]);
   });
 });

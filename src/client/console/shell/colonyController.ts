@@ -25,7 +25,7 @@ import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/c
 import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
-import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
+import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, colonyActStandsOn, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {armSettlementTable, clearSettlementTable, settlementPairOf, settlementStageText, settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
@@ -736,6 +736,7 @@ export function createColonyController(shell: ColonyPort) {
       entryAwaiting: colonyBonusEntry.awaiting,
       cycleAwaiting: colonyBonusSequence.awaiting,
       claimedByColonies: workspaceOutcomeState.host === 'colonies',
+      actColony: colonyActStandsOn(),
     };
   });
 
@@ -1445,7 +1446,8 @@ export function createColonyController(shell: ColonyPort) {
     }
     const idx = coloniesForRail.value.findIndex((c) => c.name === colonyName);
     consoleState.colonyIndex = idx !== -1 ? idx : 0;
-    if (!colonyFocusState.open) {
+    if (!colonyFocusState.open || colonyFocusState.colonyName !== colonyName) {
+      // (…and over another colony's dossier the player was reading: the bonus is answered on the page of the colony that pays it.)
       // THE BONUS COMPOSITION, not the trade dossier: the player did not come
       // to weigh an action here — somebody else's trade owes them one thing.
       // (`inspect` put the whole trade screen up and hid the actual decision
@@ -1967,7 +1969,8 @@ export function createColonyController(shell: ColonyPort) {
     // completion, nothing goes home while the viewer still owes a Pluto
     // follow-up (a pending discard, a flight, a parked batch). The gate has
     // one owner (colonyResolutionLive); this is its enforcement here.
-    if (colonyResolutionLive.value) {
+    // (A bonus no flow owns is no follow-up of the one that completes: a rival's trade paid it while this page was closing — it is asked on its own.)
+    if (colonyResolutionLive.value && colonyOwnerBonusUnownedFor(colonyResolutionSignals.value, shell.viewerAskedOffTurn) === undefined) {
       return;
     }
     // A colony step of the STD-PROJECTS flow. The completion signal fires for

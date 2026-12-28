@@ -23,6 +23,8 @@ export type LandingLook = {
   phase: string,
   /** The frame is a PHASE's own (the start, the sitting, the draft): it does not leave with a flow. */
   ofPhase: boolean,
+  /** The player's own look, lent to a question (a rival's trade paid a colony bonus into it): its commit is the question's, and the look comes back. */
+  lent: boolean,
   /** The server asks the free turn's menu, or nothing: no question holds the workspace open. */
   free: boolean,
   rest: boolean,
@@ -38,6 +40,9 @@ const PAST_COMMIT: ReadonlyArray<string> = ['committed', 'verdict', 'completing'
 
 export function observeLanding(spell: LandingSpell, look: LandingLook): {state: LandingSpell, say?: {cls: string, what: string}} {
   const on: LandingSpell = look.frame === spell.frame ? spell : {...initialLandingSpell(), frame: look.frame};
+  if (look.lent) {
+    return {state: {...on, past: '', looks: 0}};
+  }
   if (PAST_COMMIT.includes(look.phase)) {
     return {state: {...on, past: look.phase, looks: 0}};
   }
