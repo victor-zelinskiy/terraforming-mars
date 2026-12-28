@@ -947,6 +947,7 @@
                               :playerView="playerView"
                               :mode="revealOverlayMode ?? 'drawn'"
                               :parked="revealOverlayMode === undefined"
+                              :padHere="consoleRevealMode !== undefined"
                               :embedded="revealEmbedTarget !== undefined"
                               :sourceSeat="revealSourceSeatStands"
                               @dismiss-result="onDismissRevealResult"

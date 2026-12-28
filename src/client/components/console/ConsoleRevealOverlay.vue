@@ -807,6 +807,12 @@ const props = defineProps({
    * shell routes nothing here: its reveal mode is undefined).
    */
   parked: {type: Boolean, default: false},
+  /**
+   * THE PAD COMES HERE — the shell's own routing condition, word for word (`padRouterController`: a reveal mode stands). A
+   * parked table keeps its instance while the hand answers a question, and its gate must not read shut then: nobody presses
+   * here, and a driver, or a judge, would wait for a gate the player never meets (the pilot's game 315327).
+   */
+  padHere: {type: Boolean, default: true},
 });
 const emit = defineEmits(['dismiss-result', 'discard-pick', 'drawn-complete', 'result-detached']);
 
@@ -2611,8 +2617,7 @@ function handleIntent(intent: GamepadIntent): void {
   // the same reason one level earlier: until every card has landed and the
   // flight proxies have handed over, the slots under this surface are
   // still empty, and a press there would act on a card that is not there.
-  if (props.mode === 'drawn' &&
-      (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked)) {
+  if (props.mode === 'drawn' && takesNoPress()) {
     noteInputAbsorbed(REVEAL_BUSY_ABSORBER);
     return;
   }
@@ -2644,6 +2649,10 @@ function handleIntent(intent: GamepadIntent): void {
     onPress(action);
   }
 }
+/** The gate `reveal-busy`, in one place: the swallow and its registered predicate are one condition (`inputAbsorb` § ONE CONDITION PER GATE). */
+function takesNoPress(): boolean {
+  return arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked;
+}
 function onNav(dir: NavDirection): void {
   if (dir !== 'left' && dir !== 'right') {
     return;
@@ -2651,7 +2660,7 @@ function onNav(dir: NavDirection): void {
   // Navigation is between AVAILABLE cards only; while the batch is still
   // arriving, a take turn plays or the final collection runs, the frame
   // stays where it is (there is nothing under it to move between yet).
-  if (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value) {
+  if (props.mode === 'drawn' && takesNoPress()) {
     noteInputAbsorbed(REVEAL_BUSY_ABSORBER);
     return;
   }
@@ -2687,7 +2696,7 @@ function onPress(action: ConsoleAction): void {
     // through the beat). Same swallow for the take-in-place turn and the
     // final collection: `taking`/`collecting` absorb EVERY verb, so a
     // near-simultaneous A+B is exactly one transaction by construction.
-    if (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked) {
+    if (takesNoPress()) {
       noteInputAbsorbed(REVEAL_BUSY_ABSORBER);
       return;
     }
@@ -3531,9 +3540,8 @@ watch(() => resultEmbedPhase.value, (on: boolean): void => {
 }, {immediate: true});
 
 onMounted(() => {
-  absorbOff = registerInputAbsorber(REVEAL_BUSY_ABSORBER, () => props.mode === 'drawn' &&
-    (arrivalPending.value || takingIdx.value !== undefined || stagingTake.value || collecting.value || placeTurnBusy.value || props.parked),
-  {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
+  absorbOff = registerInputAbsorber(REVEAL_BUSY_ABSORBER, () => props.mode === 'drawn' && props.padHere && takesNoPress(),
+    {moves: {by: 'unproven', why: 'nobody has read yet what moves under it'}, scope: 'all'});
   // THE TAKE THIS REVEAL OFFERS, said where only the player's time may be excused (a first presentation's bound —
   // `announceWhoseTime.ts`): its own `takeState` is `ready` and a card is still to take.
   takeOfferOff = registerRevealTakeOffer(() => {
