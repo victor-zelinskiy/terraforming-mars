@@ -214,7 +214,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         /** (Asked after every press, and of a page about to be replaced: it takes its lines with it.) */
         const sayWhatIsNew = (): void => {
           // THE READING AID, as it happens (a page that is replaced takes its lines with it): what the page has named since the last press, after which event, and what stood.
-          const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[(screen-shadow|invariant)\]/.test(line)), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
+          const named = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[(screen-shadow|invariant|no-button)\]/.test(line)), ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lieSaid(lie)}`)];
           for (const word of named.filter((one) => !namedSoFar.has(one))) {
             namedSoFar.add(word);
             const asked = bottleServer().seatStory(viewer);
