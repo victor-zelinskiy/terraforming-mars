@@ -2079,6 +2079,9 @@ export class Player implements IPlayer {
     // …and SAY it: the capital is a gain like the steel beside it. Added past the stock it left no event, and the journal's line of a
     // corporation read as a pure loss — «сыграл Teractor −6 M€», sixty M€ unsaid. (Recorded, never `stock.add`ed: no effect answers it.)
     this.game.events.recordResourceDelta(this, Resource.MEGACREDITS, corporationCard.startingMegaCredits, /* production */ false, undefined, undefined, this.megaCredits);
+    // …and the count of what the seat was PAID holds it: beside the fee of a merge taken in the same answer, «+44» read as a «+2» that was
+    // forty-six short, and what the merged card woke was called untold before the server had paid it (#414, the browser's game 351013).
+    this.stock.noteGain(Resource.MEGACREDITS, corporationCard.startingMegaCredits);
     // (The campaign comeback bonus is NOT granted here anymore: «Бонус
     // кампании» is its own deployment press right after the base — see
     // runCampaignDeploymentChain / grantCampaignBonus.)

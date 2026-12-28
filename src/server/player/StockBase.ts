@@ -26,7 +26,8 @@ export abstract class BaseStock {
     this.minMegacredits = minMegacredits;
   }
 
-  protected noteGain(resource: Resource | StandardResource, delta: number): void {
+  /** (Called by whoever writes a gain past the stock's own `add`, too: a corporation's capital — `Player.playCorporationCard`.) */
+  public noteGain(resource: Resource | StandardResource, delta: number): void {
     if (delta > 0) {
       this.gained[resource] += delta;
     }
