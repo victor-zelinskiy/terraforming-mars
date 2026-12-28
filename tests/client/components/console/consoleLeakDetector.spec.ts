@@ -73,6 +73,22 @@ describe('consoleLeakDetector — stranded-guard debounce', () => {
     expect(leakDetectorState.stranded?.taskKind).to.eq('handSelect');
   });
 
+  // The one function names the scene that stands before the question (`servingOwnerOf`): the draft's closing beat, over a question the seat had been answered
+  // up to on another device (the pilot's game 314024). A hold of another kind is still this guard's to see.
+  it('a question that waits its turn behind a scene the function names is no strand; one that waits for nobody is', () => {
+    const view = handSelectView();
+    for (let i = 0; i < 4; i++) {
+      runLeakDetection(view, 'scene:concluding:draft');
+    }
+    expect(leakDetectorState.stranded, 'the scene ends, and the question comes').to.eq(undefined);
+    for (const heldBy of ['', 'owner:hand', 'claim:colonies']) {
+      runLeakDetection(undefined);
+      runLeakDetection(view, heldBy);
+      runLeakDetection(view, heldBy);
+      expect(leakDetectorState.stranded, `«${heldBy}» is no scene`).to.not.eq(undefined);
+    }
+  });
+
   it('a served / absent pass in between RESETS the streak (a transient never builds up)', () => {
     const view = handSelectView();
     runLeakDetection(view); // streak 1
