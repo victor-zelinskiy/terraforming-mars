@@ -20,6 +20,7 @@ on:
   workflow_run:
     workflows:
       - 'CI'
+      - 'Campaign pilot'
       - 'Release Electron App'
       - 'Reactive census'
       - 'Land ci-fix'
