@@ -130,7 +130,27 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
           await disposeLiveBottle();
           bottle = await bootBottle(table, {seat: table.seats.findIndex((seat) => seat.id === yourPlayerId), query: 'coverage=1'});
           await bottle.advance(3_000);
-          played = await autopilotGame(bottle, table.seats, seed, {rivalThinks: true, finalePresses: final ? 60 : 8});
+          const named = new Set<string>();
+          /** THE READING AID, as it happens: what the page has named since the last press, and what stood — a finding of the fourth mission is an hour away from its replay. */
+          const sayWhatIsNew = (page: ConsoleBottle, press: string): void => {
+            const words = [...page.liveness().defects.map((row) => `${row.cls} — ${row.text}`), ...page.lines().filter((line) => /\[invariant\]/.test(line)),
+              ...page.truth().lies.map((lie) => `truth/${lie.instrument} — ${lie.shown} / ${lie.applied} — ${lie.where}${lie.pressed === undefined ? '' : ` · pressed ${lie.pressed}`}${lie.by === undefined ? '' : ` · by ${lie.by}`}`)];
+            for (const word of words.filter((one) => !named.has(one))) {
+              named.add(word);
+              const asked = server.seatStory(yourPlayerId);
+              const view = page.view();
+              console.log([`      ── NAMED in campaign ${n}.${slot + 1} at ${press} — ${word.replace(/\s+/g, ' ').slice(0, 1_200)}`,
+                `         stands ${page.frames().join('>') || 'the board'} · «${page.bar().replace(/\s+/g, ' ').slice(0, 140)}» · holds ${page.ready().holds.join(' ') || 'none'} · g${view?.game.generation} · ` +
+                `${view?.thisPlayer.megacredits} M€ · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ').slice(0, 500)}`,
+                `         the question «${asked.title}» · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
+                ...page.lines().slice(-6).map((line) => `         ${line.replace(/\s+/g, ' ').slice(0, 400)}`)].join('\n'));
+            }
+          };
+          const mission = bottle;
+          played = await autopilotGame(mission, table.seats, seed, {rivalThinks: true, finalePresses: final ? 60 : 8, afterPress: () => {
+            sayWhatIsNew(mission, 'the mission');
+            return Promise.resolve();
+          }});
           if (played.end === 'stuck') {
             records.push(filed(`autopilot/stuck/${played.phase}`, 'defect', 1, `${played.stuckWhy ?? 'nobody was asked and nothing moved for minutes'} — ${tableWord}, generation ${played.generation}, phase ${played.phase}`));
           }
@@ -158,6 +178,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
                 // (Out by the player's own hand — the main menu, another page: they come back to the table they left.)
                 take(bottle);
                 walk.push('[OPENED ANEW]');
+                named.clear();
                 bottle = await bottle.reload();
                 await bottle.advance(3_000);
               }
@@ -175,6 +196,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
               const echo = await bottle.press(key);
               await bottle.advance(rng() < 0.7 ? 250 + rng() * 600 : 1_500 + rng() * 2_500);
               walk.push(`${key}:${echo}`);
+              sayWhatIsNew(bottle, `press ${i} of the interlude (${key} under «${said}»)`);
               if (DEBUG) {
                 console.log(`      ~ ${i} ${key}:${echo} under «${said}»`);
               }
