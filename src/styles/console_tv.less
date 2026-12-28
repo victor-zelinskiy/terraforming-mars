@@ -2588,6 +2588,7 @@ html.con-profile-tv {
     /* (In the information's own band the blocks stand side by side and the cards take the room: two corporations, two projects, three certificates to
        a line at a card's size one reads. A block that does not fit goes under the others; it never folds them into columns of one.) */
     .con-cmpov .cleg__grid { flex-wrap: wrap; justify-content: center; }
+    .con-cmpov .cleg { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; }
     .con-cmpov .cleg__card { width: 9.2rem; height: 13.25rem; > :is(.card-container, .pcard) { zoom: calc(0.571 * var(--con-ui-scale, 1)); } }
     .con-cmpov .cleg__tcard { width: 9.2rem; > .con-tender { --tender-w: 9.2rem; } }
     .con-cmpov .cleg__zone--corps .cleg__cards, .con-cmpov .cleg__zone--carried .cleg__cards { max-width: 18.9rem; }
