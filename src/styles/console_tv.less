@@ -995,13 +995,13 @@ html.con-profile-tv {
             justify-content: center;
             gap: .28rem;
             pointer-events: none;
-            transition: opacity calc(160ms * var(--motion-scale, 1)) ease calc(60ms * var(--motion-scale, 1));
+            transition: opacity calc(160ms * var(--motion-scale, 1)) linear calc(60ms * var(--motion-scale, 1));
             .hydro-reward { zoom: calc(1.08 * var(--con-ui-scale, 1)); flex-wrap: nowrap; }
             &:not(:has(> .con-hydro__stop-peek-or)) .hydro-reward { zoom: calc(1.4 * var(--con-ui-scale, 1)); } /* (one picture has the cell to itself) */
         }
         &__stop-peek-or { font-size: var(--con-t-floor); line-height: 1; text-transform: uppercase; letter-spacing: .04rem; color: @con-text-dim; }
         &__stop--completed .con-hydro__stop-peek { opacity: @con-stepped-back; }
-        &__stop--focused .con-hydro__stop-peek { opacity: 0; transition-delay: 0s; }
+        &__stop-peek.con-hydro__stop-peek--open { opacity: 0; transition-delay: 0s; } /* (its cell has opened and says it whole) */
         /* THE PLATE IS A TABLE OF THREE LINES: what the stage asks, what it gives, what it costs — their words on one axis, their values on the next. */
         &__layer--preview .con-hydro__section-label { flex: 0 0 9rem; font-size: .9rem; }
         &__stage-pos { font-size: 1rem; }
@@ -2344,6 +2344,15 @@ html.con-profile-tv {
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */
     .con-botattack__head .con-prompt-head__ask, .con-botattack__ask, .con-botattack__limit { max-width: 44rem; }
+    /* (The cards the attack may take from are what the player looks at: in the desk's box they stood at seven rem of a screen of ninety-six.) */
+    .con-botattack__stage { height: 21.5rem; }
+    /* «ОЧЕРЁДНОСТЬ»: one prelude and its three tiles are the whole screen — the card at a size it is read at, the rows at its measure. */
+    .con-start__orderhero, .con-task__orderhero { zoom: calc(1.1 * var(--con-ui-scale, 1)); }
+    :is(.con-start__orderchoice, .con-task__orderstep--hosted) .con-pvariant--order {
+        gap: 1.1rem;
+        .con-vchoice { --vchoice-print-zoom: 2.3; gap: 1rem; }
+        .con-vchoice__opt { min-height: 6rem; padding-inline: 1.5rem; gap: 1.2rem; }
+    }
 
     /* The purchase's ledger in the start's head: its captions stood at .58rem beside figures of .95, with half the head free. */
     .con-start__ledger-cap { font-size: var(--con-t-floor); }
@@ -2542,7 +2551,7 @@ html.con-profile-tv {
         min-width: 100%;
         overflow: visible;
         opacity: 0;
-        transition: opacity calc(140ms * var(--motion-scale, 1)) ease;
+        transition: opacity calc(140ms * var(--motion-scale, 1)) linear;
     }
     .cm-item__badge { align-self: flex-start; }
     /* A word with no second line stands in the middle of its row, and rises as the line comes in under it. */
