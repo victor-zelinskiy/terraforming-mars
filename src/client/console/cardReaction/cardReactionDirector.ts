@@ -80,7 +80,7 @@ import {waitRewardPayoutQuiet} from '@/client/console/rewardPayoutQuiet';
 import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {declareStory, pageIsLaidOut} from '@/client/console/story/storyBook';
+import {declareStory} from '@/client/console/story/storyBook';
 import {FlightStage, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {netEnded} from '@/client/diagnostics/netEnded';
 import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
@@ -2190,8 +2190,9 @@ function* waitDecisionClear(run: ReactionRun): RunBody<void> {
  * its satellite is painted — the satellite stands with the board alone, so any workspace takes it away.
  */
 function landsNowhere(entry: Standalone): boolean {
-  // (A page that lays nothing out paints no place at all: the wait would stand as long as anything covers the board — the bottle's opening, game 315012.)
-  return pageIsLaidOut() && entry.held.length > 0 && entry.held.every((spec) => spec.channel === 'card-resource') &&
+  // (A page that lays nothing out paints no place at all: the wait would stand as long as anything covers the board — the bottle's opening, game 315012. Asked
+  // of the page itself: a replay with a layout of its own has places, and the wait for them is what it proves.)
+  return document.body.getBoundingClientRect().width > 0 && entry.held.length > 0 && entry.held.every((spec) => spec.channel === 'card-resource') &&
     entry.held.some((spec) => !transferHomePainted(spec));
 }
 
