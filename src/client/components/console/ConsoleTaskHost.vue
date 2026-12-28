@@ -687,7 +687,7 @@ import {
 } from '@/client/console/surfaceMotion/promptHandoffMotion';
 import {VariantChoiceOption} from '@/client/console/variantChoiceModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {GrantSeries, PlayerInputModel, OrOptionsModel, AndOptionsModel, CardResourceDistributionMeta, SelectAmountModel, SelectOptionModel, OptionMetadata, SelectCardModel, SelectPaymentModel, SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
+import {DeltaAdvancePayment, DeltaProjectInputModel, GrantSeries, PlayerInputModel, OrOptionsModel, AndOptionsModel, CardResourceDistributionMeta, SelectAmountModel, SelectOptionModel, OptionMetadata, SelectCardModel, SelectPaymentModel, SelectProjectCardToPlayModel} from '@/common/models/PlayerInputModel';
 import {
   pourRemaining, spreadBlocked, spreadCardReading, spreadComplete, spreadFromPicks, spreadOn, spreadRemaining, SpreadState, spreadToPicks,
   spreadTotal, spreadVictoryPointsShift, stepSpread,
@@ -789,7 +789,7 @@ import {
   activeTask as activeTaskOf, adjust as adjustOf, amountMax as amountMaxOf, amountMin as amountMinOf, amountValidValues as amountValidValuesOf,
   baseKey as baseKeyOf, buyCostPerCard as buyCostPerCardOf, buyPayStage as buyPayStageOf, buyPaymentPrompt as buyPaymentPromptOf,
   buyPaysByPrompt as buyPaysByPromptOf, buyRest as buyRestOf, buyTotal as buyTotalOf, choiceEntries as choiceEntriesOf,
-  choiceOnePress as choiceOnePressOf, declineOnRt as declineOnRtOf, directNested as directNestedFn, footCommands as footCommandsOf,
+  choiceOnePress as choiceOnePressOf, declineOnRt as declineOnRtOf, deltaPaymentChips, directNested as directNestedFn, footCommands as footCommandsOf,
   handNames as handNamesFn, megacreditsAfterPurchase as megacreditsAfterPurchaseOf, megacreditsOnHand as megacreditsOnHandOf,
   nestedIsDirect as nestedIsDirectOf, parentWf as parentWfOf, pickTakesPress, placementOrderFocusRow as placementOrderFocusRowOf,
   placementOrderVariant as placementOrderVariantOf, resourceGainAmount as resourceGainAmountOf, resourcePaletteOptions as resourcePaletteOptionsOf,
@@ -1707,6 +1707,11 @@ const conversionWatchKey = computed((): string => {
   const to = vm.to.production ? '' : vm.to.icon;
   return from === '' && to === '' ? '' : `${from}|${to}`;
 });
+/** The Hydronetwork's bare question: what the dialled count of steps is paid with — the server's word, sent with the answer and shown beside the dial. */
+const deltaPayment = computed((): DeltaAdvancePayment | undefined => {
+  const model = wf.value;
+  return model?.type === 'deltaProject' ? (model as DeltaProjectInputModel).payments?.[(model as DeltaProjectInputModel).validSteps.indexOf(value.value)] : undefined;
+});
 /**
  * What the CURRENT dial value SPENDS — the pool it comes out of, with
  * `current → resulting`. A `conversion`/`amountResult` dial counts the thing
@@ -1715,6 +1720,10 @@ const conversionWatchKey = computed((): string => {
  * genuinely has no direction, e.g. "how many delegates").
  */
 const amountCostChips = computed((): ReadonlyArray<ActionEffect> => {
+  const advance = deltaPayment.value;
+  if (advance !== undefined) {
+    return deltaPaymentChips(advance, props.playerView.thisPlayer);
+  }
   const m = amountModel.value;
   if (m === undefined) {
     return [];
@@ -3816,7 +3825,7 @@ function onConfirm(): void {
     submitResponse( activeTask.value.flavor === 'delta' ?
       (wf.value?.type === 'deltaStageReward' ?
         {type: 'deltaStageReward' as const, position: value.value} :
-        deltaProjectResponse(value.value)) :
+        deltaProjectResponse(value.value, deltaPayment.value)) :
       amountResponse(value.value));
     return;
   case 'resource': {

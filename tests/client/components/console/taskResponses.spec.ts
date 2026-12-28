@@ -25,6 +25,9 @@ describe('taskResponses (submission byte-parity)', () => {
     expect(playerResponse('red' as Color)).to.deep.eq({type: 'player', player: 'red'});
     expect(amountResponse(7)).to.deep.eq({type: 'amount', amount: 7});
     expect(deltaProjectResponse(3)).to.deep.eq({type: 'deltaProject', amount: 3});
+    // …the steel of the mix the question states for that count, where there is any (the pilot's game 315203).
+    expect(deltaProjectResponse(3, {energy: 3, steel: 0, cardSteel: 0})).to.deep.eq({type: 'deltaProject', amount: 3});
+    expect(deltaProjectResponse(3, {energy: 1, steel: 1, cardSteel: 1})).to.deep.eq({type: 'deltaProject', amount: 3, steel: 1, cardSteel: 1});
     expect(resourceResponse('heat')).to.deep.eq({type: 'resource', resource: 'heat'});
   });
 

@@ -3597,7 +3597,8 @@ export class Player implements IPlayer {
           // The input is kept by reference: `waiveReward` (the conscious
           // decline of a pos 7/9 target reward) is set on it by process()
           // BEFORE this callback runs.
-          const input = new DeltaProjectInput(DeltaProjectExpansion.getValidAdvanceSteps(this));
+          const input = new DeltaProjectInput(DeltaProjectExpansion.getValidAdvanceSteps(this),
+            (steps) => DeltaProjectExpansion.plainPayment(this, steps));
           return input.andThen((amount) => {
             DeltaProjectExpansion.advance(this, amount, undefined, {
               waiveTargetReward: input.waiveReward,

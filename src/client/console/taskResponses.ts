@@ -8,6 +8,7 @@
 import {Units} from '@/common/Units';
 import {Color} from '@/common/Color';
 import {Payment} from '@/common/inputs/Payment';
+import {DeltaAdvancePayment} from '@/common/models/PlayerInputModel';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
 
@@ -50,9 +51,11 @@ export function amountResponse(amount: number): {type: 'amount', amount: number}
   return {type: 'amount', amount};
 }
 
-/** The Hydronetwork stepper variant of the amount family. */
-export function deltaProjectResponse(amount: number): {type: 'deltaProject', amount: number} {
-  return {type: 'deltaProject', amount};
+/** The Hydronetwork stepper variant of the amount family: the count of steps, and the steel of the mix the question states for it (`DeltaProjectInputModel.payments`). */
+export function deltaProjectResponse(amount: number, payment?: DeltaAdvancePayment): {type: 'deltaProject', amount: number, steel?: number, cardSteel?: number} {
+  return {type: 'deltaProject', amount,
+    ...(payment !== undefined && payment.steel > 0 ? {steel: payment.steel} : {}),
+    ...(payment !== undefined && payment.cardSteel > 0 ? {cardSteel: payment.cardSteel} : {})};
 }
 
 export function resourceResponse(resource: keyof Units): {type: 'resource', resource: keyof Units} {
