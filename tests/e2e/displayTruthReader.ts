@@ -575,7 +575,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   }
   s.told = told;
   const holds = (): Array<string> => (ready().holds ?? []).slice(0, 5);
-  /** Read only when a held figure is said: the scenes of the moment, in the page's own words. */
+  /** Read only when a held figure or a card's own is said: the scenes of the moment, in the page's own words. */
   const story = (): string => {
     const r = ready();
     const on = (name: string, phase: string | undefined): string => phase === undefined || phase === '' || phase === 'idle' ? '' : `${name}:${phase}`;
@@ -625,7 +625,7 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
         where: w.__tmTruthWhere?.() ?? `${window.innerWidth}×${window.innerHeight} |  |  | `,
         ...(r.by === undefined ? {} : {by: r.by}),
         ...(holds().length > 0 ? {holds: holds()} : {}),
-        ...(r.instrument.startsWith('held/') && story() !== '' ? {story: story()} : {}),
+        ...(/^(?:held|face)\//.test(r.instrument) && story() !== '' ? {story: story()} : {}),
         ...(profile !== undefined ? {profile} : {}),
       };
     }
