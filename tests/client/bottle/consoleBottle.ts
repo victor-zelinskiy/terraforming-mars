@@ -51,6 +51,7 @@ import {fileStories, isStoryRead, StoriesFiled, StoryRead} from '../../testing/s
 import type {DiagEntry} from '@/common/diagnostics/DiagnosticModel';
 import type {ConsoleReadinessSnapshot} from '@/client/console/e2eReadiness';
 import type {FlowCoverageReport} from '@/client/console/flowCoverageProbe';
+import {commandKey} from '../../testing/autopilotHands';
 import {BottleTruth, takeTruth} from './bottleTruth';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 
@@ -416,10 +417,6 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
     document.dispatchEvent(new PageEvent('visibilitychange'));
   };
   const bar = (): string => (document.querySelector('.con-cmdbar, .con-bar, [data-command-bar]')?.textContent ?? '').replace(/\s+/g, ' ').trim();
-  /** The Xbox glyph set's labels (`gamepad/glyphSets.ts`) → the key of the same control (`CONSOLE_KEY_BUTTON`). */
-  const GLYPH_KEY: Readonly<Record<string, BottleKey>> = {
-    'A': 'Enter', 'B': 'Escape', 'X': 'KeyX', 'Y': 'KeyY', 'LB': 'KeyQ', 'RB': 'KeyE', 'LT': 'Comma', 'RT': 'Period', 'L3': 'KeyC', 'R3': 'KeyV', '⧉': 'KeyR',
-  };
   const offered = (): Array<{key: BottleKey, hot: boolean, label: string}> => {
     const out: Array<{key: BottleKey, hot: boolean, label: string}> = [];
     for (const cmd of document.querySelectorAll('.con-cmdbar__cmd')) {
@@ -427,8 +424,8 @@ export async function bootBottle(table: BottleTable, options: BottleOptions = {}
         continue;
       }
       const label = (cmd.querySelector('.con-cmdbar__label')?.textContent ?? '').trim();
-      for (const glyph of cmd.querySelectorAll('.gp-glyph')) {
-        const key = GLYPH_KEY[(glyph.textContent ?? '').trim()];
+      for (const nth of [...cmd.querySelectorAll('.gp-glyph')].keys()) {
+        const key = commandKey(cmd.getAttribute('data-cmd'), nth);
         if (key !== undefined) {
           out.push({key, hot: cmd.classList.contains('con-cmdbar__cmd--hot'), label});
         }

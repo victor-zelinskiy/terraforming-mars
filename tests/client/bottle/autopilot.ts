@@ -26,6 +26,7 @@ import {createDoorRun} from '../../testing/autopilotDoor';
 import {RIVAL_TRADES} from '../../testing/rivalSeat';
 import {cardsTheDoorPlayed, CardsBy} from '../../testing/cardProvenance';
 import {
+  commandKey,
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
   refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, SYSTEM_CARD, turnEndKey, unfinishedPress, TURN_SECTION_SHARE, TURN_SECTIONS,
 } from '../../testing/autopilotHands';
@@ -112,11 +113,6 @@ export type AutopilotResult = {
 };
 
 const ARROWS: ReadonlyArray<BottleKey> = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-/** The Xbox glyph set's labels → the key of the same control (the bottle's own map, `consoleBottle.ts`). */
-const GLYPH_KEY: Readonly<Record<string, BottleKey>> = {
-  'A': 'Enter', 'B': 'Escape', 'X': 'KeyX', 'Y': 'KeyY', 'LB': 'KeyQ', 'RB': 'KeyE', 'LT': 'Comma', 'RT': 'Period', 'L3': 'KeyC', 'R3': 'KeyV', '⧉': 'KeyR',
-};
-
 /** The keys that open a LOOK (a viewer, the journal, a dossier) — a player reads it and closes it; a walk that is going somewhere seldom opens one. */
 const LOOK_KEYS: ReadonlySet<ScriptedKey> = new Set<ScriptedKey>(['KeyX', 'KeyR', 'KeyC', 'KeyV']);
 /** The presses one question may spend WAITING a flow's own beat out (a committed frame offering neither A nor RT). */
@@ -217,7 +213,7 @@ export function pageBarCommands(): Array<PilotCommand> {
   return [...pageDoc().querySelectorAll('.con-cmdbar__cmd')].flatMap((cmd) => {
     const label = (cmd.querySelector('.con-cmdbar__label')?.textContent ?? '').trim();
     const lit = !cmd.classList.contains('con-cmdbar__cmd--disabled');
-    return [...cmd.querySelectorAll('.gp-glyph')].map((glyph) => GLYPH_KEY[(glyph.textContent ?? '').trim()] ?? PILOT_DPAD_KEYS[(glyph.textContent ?? '').trim()])
+    return [...cmd.querySelectorAll('.gp-glyph')].map((glyph, nth) => commandKey(cmd.getAttribute('data-cmd'), nth) ?? PILOT_DPAD_KEYS[(glyph.textContent ?? '').trim()])
       .filter((key) => key !== undefined).map((key) => ({key, label, lit}));
   });
 }
@@ -479,10 +475,9 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
 
   /** THE PASS, AS A PLAYER MAKES IT: the board home, the basic wheel (LT), its ↓ slot, the confirm (`createPassGesture`). */
   const sees = pageSees;
-  /** A command the bar shows GREY (its glyph's label, «RT») — the commit still to come. */
-  const barGreys = (glyph: string): boolean => [...(globalThis as unknown as {window: {document: {querySelectorAll(q: string): Iterable<{textContent: string | null}>}}})
-    .window.document.querySelectorAll('.con-cmdbar__cmd--disabled .gp-glyph')].some((el) => (el.textContent ?? '').trim() === glyph);
   const barCommands = pageBarCommands;
+  /** A command the bar shows GREY (by its key: «RT») — the commit still to come. */
+  const barGreys = (key: BottleKey): boolean => barCommands().some((command) => command.key === key && !command.lit);
   const {walkHome, passByWheel} = createPassGesture(bottle, viewer, press, result.log);
   /** The colony questions whose refused first focus is filed already (see «A PICK OPENS ON A CANDIDATE IT TAKES»). */
   const firstFocusFiled = new Set<number>();
@@ -843,7 +838,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     const aNow = offeredNow.find((o) => o.key === 'Enter')?.label ?? '';
     const rtCommits = offeredNow.some((o) => o.key === 'Period' && !/^Actions/.test(o.label));
     if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) && bottle.frames().length > 0 &&
-        !sees('dialog.con-zoom[open]') && !sees('.con-quick') && (rtCommits || barGreys('RT')) && aNow !== '') {
+        !sees('dialog.con-zoom[open]') && !sees('.con-quick') && (rtCommits || barGreys('Period')) && aNow !== '') {
       // (…the card under the cursor READ as a player reads it — its slot taken (the hand's «✓», a slot's band) or refused —
       // never off A's label: a multi pick's A reads «Select / Deselect» whatever stands under it, and the thumb took one
       // card on and off until the door answered (the Reds' «discard 2», CI's bottle on `4d74b4f9a0`, game 538).)
@@ -933,7 +928,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // game 540: the pilot's own R3 widened the board, the cursor stood on a cell the tile cannot take, the arrows walked
     // the board until the door answered): R3 «Available only» narrows it back, and the cursor lands on the nearest.
     if (asked.type === 'space' && bottle.frames().length === 0 && !sees('dialog.con-zoom[open]') && !sees('.con-quick') &&
-        barGreys('A') && offeredNow.some((o) => o.key === 'KeyV' && o.label === 'Available only')) {
+        barGreys('Enter') && offeredNow.some((o) => o.key === 'KeyV' && o.label === 'Available only')) {
       result.log.push('[LEGAL-CELLS]');
       // PILOT-RULE legal-cells
       await press('KeyV', pause());
