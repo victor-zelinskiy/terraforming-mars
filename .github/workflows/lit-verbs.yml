@@ -16,7 +16,7 @@ on:
       presses:
         description: 'Presses per table'
         required: false
-        default: '140'
+        default: '160'
   push:
     branches: ['fz/lit-*']
 
@@ -52,7 +52,7 @@ jobs:
           TM_LIT: '1'
           TM_LIT_SHARD: ${{ matrix.shard }}/16
           TM_LIT_IN_ONLY: ${{ inputs.only }}
-          TM_LIT_PRESSES: ${{ inputs.presses || '140' }}
+          TM_LIT_PRESSES: ${{ inputs.presses || '160' }}
           NODE_ENV: development
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
