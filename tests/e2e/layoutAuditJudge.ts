@@ -44,6 +44,10 @@
  *                        list of the screens it may stand on falls to its desktop size on the next one — the chips that
  *                        told a prelude's variants apart were 13 px of a 4K screen (2026-12-12), and every class asked
  *                        whether the words were whole, none whether they were words. A miniature is not asked;
+ *   · `text/faint`     — A WORD OF THE COUCH STANDS OUT OF ITS GROUND: the ink of a run, through every opacity it stands in, is under three
+ *                        times as light as what is painted under it — the least that is asked of LARGE print. A tile that holds nothing steps
+ *                        back whole, and the sentence that says so stepped back with it: «Пока без очков» stood at 1.8 (found by an eye,
+ *                        2026-12-28), and every class asked how large the words are, none whether they can be told from the dark;
  *   · `text/column`    — A SENTENCE HAS A LINE TO STAND ON: a run of four lines or more in a column narrower than five of its own
  *                        letters' height is read by the syllable («До-бавьте 1 аэро-стат на л…» — a tile enlarged at the cost of
  *                        the rule beside its formula, 4K, 2026-12-25). The cut at its end was named and accepted as a class;
@@ -115,6 +119,9 @@ export type TextMeasure = {
   /** The size its letters are painted at, px on the screen (absent — a profile with no floor, a miniature, or a read
    *  older than the question). */
   em?: number,
+  /** How many times lighter than its ground the ink is, WCAG's ratio (absent — 4.5 and more, or nobody can tell: a picture under it, an ink darker
+   *  than its ground, a miniature, a profile with no floor). */
+  contrast?: number,
   /** The translation's own notation standing in the run — an unfilled slot, an unresolved group of word forms (absent — none). */
   template?: string,
   /** A mark of the run stands alone at the edge of a line: a separator with nothing after it, or a sign of punctuation with
@@ -206,7 +213,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'unscaled' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'faint' | 'unscaled' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -288,6 +295,8 @@ export const STEP_MAX_LINE_SHARE = 0.75;
 /** A run is TINY under this share of the couch's type floor: a notch under it is a design's quiet voice. (It was two thirds: captions of
  *  .575rem — 23 px of a 4K screen, a size made for another one — stood a hair over it.) */
 export const TINY_MAX_SHARE = 0.8;
+/** `text/faint`: the least a word's ink stands out of its ground — WCAG's 3 : 1 of large print (every word of the couch is one). */
+export const FAINT_UNDER = 3;
 /** `text/column`: from so many lines on, a run's column is asked to hold at least so many of its own letters' heights. */
 export const COLUMN_MIN_LINES = 4;
 export const COLUMN_MIN_EMS = 5;
@@ -350,6 +359,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     }
     if (hiddenOnPurpose(t) || underAnotherLayer(t)) {
       continue;
+    }
+    if (t.contrast !== undefined && t.contrast < FAINT_UNDER) {
+      findings.push({
+        cls: `text/faint/${t.sig}`, kind: 'faint', sig: t.sig, label: t.label, px: 0,
+        detail: `«${t.text}» is only ${t.contrast} times as light as its ground — large print asks for ${FAINT_UNDER}`,
+      });
     }
     if (read.floor !== undefined && t.em !== undefined && t.em > 0 && t.em < TINY_MAX_SHARE * read.floor - 0.1) {
       findings.push({
