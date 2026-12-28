@@ -4,7 +4,7 @@ import {SpaceModel} from '@/common/models/SpaceModel';
 import {TileType} from '@/common/TileType';
 import {
   abortRemotePlacements, isRemotePlacementActive, registerBoardCoveredByLook, remoteLandingLeadIn, remoteLandingOwed, remotePlacementState,
-  stageRemotePlacements,
+  REMOTE_LANDING_MAX_MS, stageRemotePlacements,
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {clearRemoteRevealHolds, isRemoteRevealHeld} from '@/client/console/tilePlacement/remoteRevealHold';
 import {BOARD_GEOMETRY_CEILING_MS, registerBoardGeometryProbe, resetBoardSpaceGeometry} from '@/client/console/boardSpaceGeometry';
@@ -136,6 +136,7 @@ describe('another seat\'s landing waiting for a CALM board holds nothing — the
     const covered = ref(false);
     registerBoardCoveredByLook(() => covered.value);
     try {
+      expect(WAIT_ADMISSION_BOUND_MS['remote-landing'], 'and its bound on a landing covers both of the landing\'s own ceilings').to.be.at.least(REMOTE_LANDING_MAX_MS);
       expect(WAIT_ADMISSION_BOUND_MS['landing-lead-in'], 'the graph\'s bound covers the wait\'s ceiling at the slowest motion setting')
         .to.be.at.least(BOARD_GEOMETRY_CEILING_MS * 2);
       stageRemotePlacements([space('42')], [space('42', {tileType: TileType.CITY, color: 'blue'})], {gamePhase: 'action'});

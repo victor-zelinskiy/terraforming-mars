@@ -199,6 +199,9 @@ const BOARD_WAIT_MAX_MS = 20000;
  */
 const BOARD_WAIT_KEPT_MAX_MS = 60000;
 
+/** The longest ONE landing may be owed by its own ceilings: the wait for a board, and then its flight. Whoever is held by it counts no less. */
+export const REMOTE_LANDING_MAX_MS = BOARD_WAIT_MAX_MS + REMOTE_STAGE_SAFETY_MS;
+
 /** The screen was handed over while a landing waited behind the player's own (`handRemoteLandingsOver`). */
 let handedOver = false;
 
