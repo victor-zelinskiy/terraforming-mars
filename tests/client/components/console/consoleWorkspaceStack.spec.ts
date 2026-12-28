@@ -3,6 +3,7 @@ import {computed, nextTick} from 'vue';
 import {advanceQuestion, resetQuestionScope} from '@/client/console/session/questionScope';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {ceilingStats, resetCeilingStats} from '@/client/console/waitGraph/ceilingWait';
+import {announceSubmitTicket, SubmitSettle} from '@/client/console/transport/submitTicket';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
 import {
@@ -71,6 +72,8 @@ import {
   workspaceFrameIsLookBesidePark,
   workspaceStackAwaitsZone,
   workspaceHostForStep,
+  yieldedStackHosts,
+  yieldedStackIsALook,
   workspaceHostYieldsScene,
   workspaceKindSpec,
   workspaceSurfacesFor,
@@ -1155,7 +1158,49 @@ describe('consoleWorkspaceStack — the ONE depth model of a workspace', () => {
     // can never reach — it would render nowhere, forever.
     expect(workspaceHostForStep(), 'a BROWSE hand hosts nothing, and hides the start').to.eq(undefined);
     descendWorkspaceFrame('hand', 'Trading Colony', 'Playing');
-    expect(workspaceHostForStep(), 'now the card-play step owns the follow-up').to.eq('hand');
+    expect([workspaceHostForStep(), workspaceHostForStep('player')], 'the card is being laid out: a step the player opens is its own, a question is nobody\'s').to.deep.eq([undefined, 'hand']);
+    announceSubmitTicket({accepted: true, id: 'submit#1', settled: Promise.resolve({id: 'submit#1', status: 'applied'})});
+    expect(workspaceHostForStep(), 'the play is sent: now the card-play step owns the follow-up').to.eq('hand');
+  });
+
+  /*
+   * A PAGE BEING LAID OUT IS NOBODY'S HOST (the monkey with a life elsewhere, 2026-12-28 — `parliament-results-colonial-three`): the vote stood open with no
+   * delegate sent, and the colony a card on another device asked for was pushed into it, where no place for one is published.
+   */
+  it('a question belongs to the flow whose press was SENT — and to none whose press did not land, or whose flow is over', async () => {
+    enterWorkspace('parliament');
+    setWorkspaceFramePhase('parliament', 'configure');
+    expect(workspaceHostForStep(), 'the vote is open, nothing sent').to.eq(undefined);
+    let settle: (end: SubmitSettle) => void = () => {};
+    const send = (id: string): void => announceSubmitTicket({accepted: true, id, settled: new Promise((resolve) => {
+      settle = resolve;
+    })});
+    announceSubmitTicket({accepted: false, id: '', settled: Promise.resolve({id: '', status: 'rejected'})});
+    expect(workspaceHostForStep(), 'a press the funnel did not take is no press').to.eq(undefined);
+    send('submit#1');
+    expect(workspaceHostForStep()).to.eq('parliament');
+    settle({id: 'submit#1', status: 'refused'});
+    await nextTick();
+    expect(workspaceHostForStep(), 'the server refused it: the page is being laid out again').to.eq(undefined);
+    send('submit#2');
+    settle({id: 'submit#2', status: 'applied'});
+    await nextTick();
+    expect(workspaceHostForStep(), 'it landed: what is asked next is its step').to.eq('parliament');
+    setWorkspaceFramePhase('parliament', 'browse');
+    setWorkspaceFramePhase('parliament', 'configure');
+    expect(workspaceHostForStep(), 'the next vote has sent nothing yet').to.eq(undefined);
+  });
+
+  it('what stands aside for the board is only a look — unless a press of it was sent, or it is a phase\'s own', () => {
+    enterWorkspace('parliament');
+    setWorkspaceFramePhase('parliament', 'configure');
+    expect(yieldedStackIsALook(), 'nothing is aside').to.eq(false);
+    expect(yieldStackToBoard()).to.eq(true);
+    expect([yieldedStackIsALook(), yieldedStackHosts('colony')]).to.deep.eq([true, false]);
+    expect(resumeStackFromBoard()).to.eq(true);
+    announceSubmitTicket({accepted: true, id: 'submit#3', settled: Promise.resolve({id: 'submit#3', status: 'applied'})});
+    expect(yieldStackToBoard()).to.eq(true);
+    expect([yieldedStackIsALook(), yieldedStackHosts('colony')], 'its own flow').to.deep.eq([false, true]);
   });
 
   /*
