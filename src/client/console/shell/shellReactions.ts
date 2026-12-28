@@ -156,8 +156,8 @@ export function installShellReactions(shell: Shell): void {
   watch(() => shell.startExcursionEngage, (now) => shell.whenStartExcursionEngageChanges(now));
   watch(() => shell.hydroBonusReturnSignal, () => shell.whenHydroBonusReturnSignalChanges());
   watch(() => shell.hydroBonusDoorSignal, () => shell.whenHydroBonusDoorSignalChanges());
-  watch(() => shell.espionagePromptDoorSignal, (open) => shell.whenEspionagePromptDoorSignalChanges(open), {immediate: true});
-  watch(() => shell.blockadePromptDoorSignal, (open) => shell.whenBlockadePromptDoorSignalChanges(open), {immediate: true});
+  watch(() => shell.espionagePromptDoorSignal, (door) => shell.whenEspionagePromptDoorSignalChanges(door), {immediate: true});
+  watch(() => shell.blockadePromptDoorSignal, (door) => shell.whenBlockadePromptDoorSignalChanges(door), {immediate: true});
   watch(() => shell.startExcursionQuietNow, (now) => shell.whenStartExcursionQuietNowChanges(now));
   watch(() => shell.bonusActionLedgerOwed, (owed) => shell.whenBonusActionLedgerOwedChanges(owed));
   watch(() => shell.startSceneServes, (now) => shell.whenStartSceneServesChanges(now));
