@@ -33738,7 +33738,7 @@ html.console-mode {
         .con-small(.7rem); color: @con-text-dim;
         b { .con-small(.68rem); font-weight: 800; color: @con-text; }
         &--active { background: fade(@con-cyan, 16%); box-shadow: inset 0 0 0 .075rem @con-cyan; color: @con-text; b { color: @con-cyan; } }
-        &--empty { opacity: 0.4; }
+        &--empty { opacity: @con-stepped-back; }
     }
 
     /* ── The stage wrap: the BROWSE layer and the ACTION FOCUS stage share
