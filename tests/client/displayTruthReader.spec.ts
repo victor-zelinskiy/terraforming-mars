@@ -156,6 +156,29 @@ describe('the display-truth reader — a figure on the screen against the server
     expect(run(8_000).map((l) => [l.instrument, l.shown, l.applied])).to.deep.equal([['face/Fighters', '0', '2']]);
   });
 
+  /* The pilot's game 315327, 2026-12-28: Enceladus paid two microbes to a card, its track went first, and the player had opened the settings over it. */
+  it('…and so does the card a COLONY\'S TRADE pays, on the trade\'s own stage; what stands under the player\'s own system card waits for them', () => {
+    const page = window as unknown as {__conReady?: () => unknown};
+    const own = page.__conReady;
+    const face = '<div class="con-colfocus__landcard"><div class="pcard"><div class="pcard__res" data-res-of="Fighters"><span class="pcard__res-count">0</span></div></div></div>';
+    const said = (html: string, holds: ReadonlyArray<string>, ms: number): Array<string> => {
+      served(view({tableau: [{name: 'Fighters', resources: 2}]}));
+      document.body.innerHTML = html;
+      page.__conReady = () => ({holds});
+      return run(ms).map((l) => l.instrument);
+    };
+    try {
+      expect(said(face, ['colony-trade[blocking]'], 8_000), 'the track goes first').to.deep.equal([]);
+      expect(run(8_000).map((l) => l.instrument), 'a wave that never came').to.deep.equal(['face/Fighters']);
+      expect(said(face, [], 8_000), 'CONTROL: no trade stands').to.deep.equal(['face/Fighters']);
+      expect(said(`${face}<div class="con-sys"></div>`, ['colony-trade[blocking]'], 60_000), 'a minute in the settings').to.deep.equal([]);
+      document.querySelector('.con-sys')!.remove();
+      expect(run(16_000).map((l) => l.instrument), 'closed: the scene has its own time').to.deep.equal(['face/Fighters']);
+    } finally {
+      page.__conReady = own;
+    }
+  });
+
   it('THE RACES: a count of a milestone or an award is the server\'s — and a count it never told is a lie of its own', () => {
     const races = (scores: ReadonlyArray<{color: string, score: number}>) => view({}, {milestones: [{name: 'Gardener', scores}], awards: [{name: 'Banker', scores: [{color: 'red', score: 4}]}]});
     const told = [{color: 'blue', score: 3}, {color: 'red', score: 0}];
