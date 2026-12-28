@@ -35,8 +35,7 @@ import {reactive} from 'vue';
 import {CardDrawRevealSource, CardIntakeBatchRef, intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import type {ZoomOrigin} from '@/client/console/consoleCardZoom';
 import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
-import {registerActionTaken, workspaceFrameKnown, workspaceFrameScope} from '@/client/console/consoleWorkspaceStack';
-import {surfaceMotionState} from '@/client/console/surfaceMotion/surfaceMotionState';
+import {workspaceFrameKnown, workspaceFrameScope} from '@/client/console/consoleWorkspaceStack';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {sessionChild, sessionState} from '@/client/console/session/consoleSession';
 import {FlowActor, startFlowActor} from '@/client/console/kernel/flowMachine';
@@ -1216,6 +1215,3 @@ export function workspaceSourceZoomOrigin(name: string): ZoomOrigin {
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass
 // (architecture v2 — PLAN §10 · C5; the number is its place in that pass — `leaveConsoleSession`).
 sessionState('workspace-outcome', resetWorkspaceOutcome, 370);
-
-// An action was taken from «Действия карт»: its answer is awaited, or its outcome is claimed (`consoleWorkspaceStack.registerActionTaken`).
-registerActionTaken(() => workspaceOutcomeState.host === 'card-actions' || surfaceMotionState.awaiting !== undefined);

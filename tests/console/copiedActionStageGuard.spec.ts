@@ -102,7 +102,7 @@ describe('copied-action stage guard (every artifact declares its stance)', () =>
       // prompt opens its own standalone screen over the flow that caused it.
       for (const kind of WORKSPACE_FRAME_KINDS) {
         const spec = workspaceKindSpec(kind);
-        expect(['always', 'inFlow', 'ofItsPress', undefined], `${kind} declares its hosting`)
+        expect(['always', 'inFlow', undefined], `${kind} declares its hosting`)
           .to.include(spec.hosts);
       }
       // Anti-vacuous: the flows a copied action can run inside must host.
