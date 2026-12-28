@@ -1859,6 +1859,41 @@ export function endWorkspaceStep(kind: WorkspaceFrameKind, by: string): void {
   }
 }
 
+/** A step its flow has pushed and will end itself — known by IDENTITY: the same kind may stand under it as well. */
+export type OwnStep = {readonly frame: object, readonly kind: WorkspaceFrameKind};
+
+/** Push a step the flow keeps the end of (`endOwnStep`). */
+export function pushOwnStep(frame: NewWorkspaceFrame): OwnStep {
+  return {frame: toRaw(workspaceStackState.frames[pushWorkspaceFrame(frame)]), kind: frame.kind};
+}
+
+/**
+ * …AND ITS ENDING TAKES THAT VERY FRAME, wherever it lives — on the live stack, in the park, aside for the board — and whatever stands on it. By
+ * identity, for a pick that borrows a screen as an instrument stands ON a frame of the same kind: «the hydro on top» was the flow's own when the
+ * instrument had gone already, and with the hand open over the pick there was none on top at all: the pick was let go, its empty frame
+ * stayed, and every press went to it (the pilot's game 600426). A frame that is gone already takes nothing.
+ */
+export function endOwnStep(step: OwnStep | undefined, by: string): void {
+  if (step === undefined) {
+    return;
+  }
+  const at = (home: ReadonlyArray<WorkspaceFrame>): number => home.findIndex((frame) => toRaw(frame) === step.frame);
+  const live = at(workspaceStackState.frames);
+  if (live !== -1) {
+    truncateWorkspaceStack(live, `${by} › endOwnStep:${step.kind}`);
+    return;
+  }
+  for (const home of [workspaceStackState.parked, boardYielded]) {
+    const away = at(home);
+    if (away !== -1) {
+      traceVerb(`${by} › endOwnStep:${step.kind} (off the stage)`);
+      home.splice(away);
+      syncFrameLifetimes();
+      return;
+    }
+  }
+}
+
 /**
  * THIS WORKSPACE IS OVER — it goes, and takes everything standing inside it.
  *
