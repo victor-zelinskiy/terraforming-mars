@@ -294,6 +294,7 @@
   "src/client/components/console/menu/ConsoleLobbyScreen.vue",
   "src/client/components/console/menu/ConsoleMainMenu.vue",
   "src/client/components/console/menu/ConsoleMapDeck.vue",
+  "src/client/components/console/menu/ConsoleMenuIcon.vue",
   "src/client/components/console/menu/ConsoleMenuZoomHost.vue",
   "src/client/components/console/menu/ConsoleOptionsPanel.vue",
   "src/client/components/console/menu/ConsoleParticipantEditor.vue",
