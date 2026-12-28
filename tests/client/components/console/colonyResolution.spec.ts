@@ -52,6 +52,7 @@ const IDLE: ColonyResolutionSignals = {
   entryAwaiting: false,
   cycleAwaiting: false,
   claimedByColonies: false,
+  actColony: '',
 };
 
 /** The entry as the shell arms it: context + the wait it is allowed to hold. */
@@ -69,6 +70,26 @@ const meta = (index: number, total: number) =>
   ({colonyName: ColonyName.PLUTO, index, total});
 
 describe('colonyResolution', () => {
+  // The pilot's game 314035: a rival's trade paid a bonus while the page of the player's own act was still closing.
+  it('a bonus of ANOTHER colony is no step of the act whose page stands — it is owed on its own', () => {
+    const page = {...IDLE, actColony: 'Callisto', entryColony: '', claimedByColonies: false};
+    for (const owed of [{cardPickColony: 'Titan'}, {discardMeta: meta(1, 1)}]) {
+      const s = {...page, ...owed};
+      const colony = owed.cardPickColony ?? 'Pluto';
+      expect(colonyResolutionLiveFor(s), 'the finished page is held by nothing').to.eq(false);
+      expect(colonyResolutionColony(s)).to.eq('');
+      expect(colonyResolutionPhaseFor(s)).to.eq('idle');
+      expect(colonyOwnerBonusUnownedFor(s, true)?.colonyName).to.eq(colony);
+      const running = {...s, tradeActive: true, tradeColony: 'Callisto', claimedByColonies: true};
+      expect(colonyResolutionColony(running), 'the running trade keeps its own name').to.eq('Callisto');
+      expect(colonyOwnerBonusUnownedFor(running, true)?.colonyName).to.eq(colony);
+      // …and the SAME colony's bonus is the act's own, as ever.
+      const own = {...running, tradeColony: colony, actColony: colony};
+      expect(colonyOwnerBonusUnownedFor(own, true)).to.eq(undefined);
+      expect(colonyResolutionLiveFor({...own, tradeActive: false})).to.eq(true);
+    }
+  });
+
   beforeEach(() => {
     clearColonyBonusEntry();
     resetColonyResolutionUi();
