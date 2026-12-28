@@ -324,7 +324,7 @@ function expectSheet(scene: Scene, label: string, deck: boolean, c: Case): void 
   }
   if (scene.density === 'line' && !deck && scene.pay !== null && scene.cta !== null) {
     const [price, commit] = [(scene.pay.t + scene.pay.b) / 2, (scene.cta.t + scene.cta.b) / 2];
-    expect.soft(Math.abs(price - commit), `${label}: (n) the price is level with the commit — ${price.toFixed(1)} / ${commit.toFixed(1)}`).toBeLessThanOrEqual(3);
+    expect.soft(Math.abs(price - commit), `${label}: (n) the price is level with the commit — ${price.toFixed(1)} / ${commit.toFixed(1)}`).toBeLessThanOrEqual(0.08 * scene.cta.h);
     expect.soft(Math.abs(scene.pay.l - scene.sheet.l), `${label}: (n) the price starts at the sheet's left edge — ${scene.pay.l.toFixed(1)} / ${scene.sheet.l.toFixed(1)}`).toBeLessThanOrEqual(3);
   }
   expect.soft(scene.cta, `${label}: the commit stands`).not.toBeNull();

@@ -202,6 +202,12 @@ test('a panel cut by its stage is named, though none of its words is — one tha
   const centred = 'position: absolute; left: 0; top: 50%; transform: translateY(-50%);';
   expect(await out(staged(`${centred} height: 340px`))).toEqual(['div.con-panel ← div.con-stage']);
   expect(await out(staged(`${centred} height: 260px`)), 'CONTROL — it fits').toEqual([]);
+  // (A picture set into the tile's corner: the same box, the same clip — with words on it, or with no hand that moved it, it is a plate that is cut.)
+  const world = (style: string, words = ''): string => `<html><body style="margin: 0; font: 20px/24px sans-serif"><div class="con-stage" style="margin: 60px; width: 400px; height: 300px;
+    overflow: hidden; display: flex; justify-content: flex-end; align-items: flex-start"><div class="con-world" style="flex: none; width: 200px; height: 200px; box-shadow: inset 0 0 0 1px #abc;
+    background: rgb(90, 60, 40) url(data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=); ${style}">${words}</div></div></body></html>`;
+  expect(await out(world('margin: -40px -40px 0 0')), 'CONTROL — a picture that bleeds').toEqual([]);
+  expect(await out(world('margin: -40px -40px 0 0', 'Каллисто'))).toEqual(['div.con-world ← div.con-stage']);
   expect(await out(staged(`${centred} height: 340px; background: radial-gradient(circle, rgba(230, 190, 90, .24), transparent 68%)`)),
     'CONTROL — a light that fades to nothing has no edge to be cut').toEqual([]);
   expect(await out(staged('height: 340px', 'overflow-y: auto')), 'CONTROL — the list scrolls to its foot').toEqual([]);
