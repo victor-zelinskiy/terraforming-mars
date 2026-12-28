@@ -268,6 +268,22 @@ test('the tail of the feed over a line of the screen is no collision — over it
   expect(await overlaid(tailed('con-notifq', '<p style="margin: 10px 20px">Карта сыграна</p>')), 'CONTROL — over its own card').toHaveLength(1);
 });
 
+/** THE INK OF A WORD OVER ITS GROUND: what counts is what is painted — its colour through every opacity it stands in. */
+const INKS = `<!doctype html><html class="con-profile-tv" style="font-size: 20px; --con-t-floor: .8rem"><body style="margin: 0; font: 24px/32px sans-serif; width: 1200px; height: 700px; background: rgb(8, 12, 20); color: rgb(150, 165, 180)">
+  <p class="quiet">Призовых мест: 2</p>
+  <div style="opacity: .42"><p class="stepped-back" style="opacity: .6">Пока без очков</p></div>
+  <p class="through" style="color: rgba(150, 165, 180, .2)">Городов нет</p>
+  <p class="on-amber" style="background: rgb(230, 170, 60); color: rgb(30, 20, 5)">Подтвердить</p>
+  <p class="on-grey" style="background: linear-gradient(rgb(110, 120, 130), rgb(130, 140, 150)); color: rgb(160, 170, 180)">Недоступно</p>
+  <p class="on-a-picture" style="background: url(data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=); color: rgb(40, 45, 50)">Марс</p>
+</body></html>`;
+
+test('a word whose ink hardly differs from its ground is read off the page — a quiet one, dark letters on a bright plate and a word over a picture are not', async ({page}) => {
+  await page.setContent(INKS);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect(judgeLayout(read).filter((f) => f.kind === 'faint').map((f) => f.sig)).toEqual(['p.stepped-back', 'p.through', 'p.on-grey']);
+});
+
 /** A ROW ON ITS WAY OUT is read by nobody: the length of a leave, its words are asked nothing. The same row standing there is cut. */
 const leaving = (cls: string): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif"><div class="list" style="width: 300px; height: 40px; overflow: hidden">
   <p style="margin: 0; height: 30px">Банкир</p><p class="row ${cls}" style="margin: 0">Теплотехник</p></div></body></html>`;

@@ -35,6 +35,13 @@ describe('e2e layout-honesty judge', () => {
     expect(said(kicker, ask({text: 'Выберите клетку'}))).to.deep.equal([]);
   });
 
+  it('A WORD OF THE COUCH STANDS OUT OF ITS GROUND: an ink under three times as light as what is under it is FAINT — a quiet voice, and one nobody can tell, are not', () => {
+    const said = (contrast: number | undefined) => judgeLayout(screen([text({contrast, sig: 'span.con-infovp__line'})])).map((f) => [f.kind, f.cls]);
+    expect(said(1.8), '«Пока без очков» on a tile that steps back whole').to.deep.equal([['faint', 'text/faint/span.con-infovp__line']]);
+    expect(said(3), 'a quiet voice').to.deep.equal([]);
+    expect(said(undefined)).to.deep.equal([]);
+  });
+
   it('A WORD OF THE COUCH IS READ FROM THE COUCH: well under the profile\'s type floor is TINY — a notch under it, a profile with no floor and a miniature are not', () => {
     // The couch at 4K: the floor .8rem is 32 px; the prelude's variants told themselves apart in chips of 13 px.
     const couch = (em: number | undefined, floor: number | undefined = 32) => screen([text({em, sig: 'span.action-effect-chip__amount'})], {viewport: [3840, 2160], page: [3840, 2160], floor});
