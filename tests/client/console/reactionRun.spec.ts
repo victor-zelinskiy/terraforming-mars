@@ -159,6 +159,20 @@ describe('reactionRun — a body resumes only in a turn its run is asked in', ()
     expect(started).eq(false);
   });
 
+  it('a cut leaves its REASON on the run\'s signal: what the run handed its tokens to can tell a skip of the player from any other end (#535)', async () => {
+    const runs = reactionRuns();
+    const run = runs.begin('chain');
+    const wait = settled(undefined);
+    void run.play(function* (): RunBody<void> {
+      yield wait.promise;
+    });
+    await Promise.resolve();
+    expect(run.signal.aborted, 'the run stands').eq(false);
+    runs.cut('press:again');
+    expect(run.signal.aborted).eq(true);
+    expect(run.signal.reason).to.match(/press:again$/);
+  });
+
   it('a run cut before its first body never opens and never plays it', async () => {
     const runs = reactionRuns();
     const run = runs.begin('chain');

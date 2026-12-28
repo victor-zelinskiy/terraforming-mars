@@ -81,7 +81,7 @@ import {beginCeilingWait, CeilingWait, endedByBudget} from '@/client/console/wai
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {declareStory} from '@/client/console/story/storyBook';
-import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
+import {FlightStage, runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
 import {netEnded} from '@/client/diagnostics/netEnded';
 import {ReactionRun, RunBody, reactionRuns} from '@/client/console/cardReaction/reactionRun';
 import {boardSceneMemberBusy, boardSceneOwedBusy} from '@/client/console/boardSceneMembers';
@@ -319,6 +319,8 @@ let faceSeq = 0;
 /** THE HURRY: a press / a navigation while the chain plays. Reset when the chain goes idle. */
 let hurried = false;
 let hurriedEpoch = -1;
+/** How a cut made by the PLAYER ends its reason: the second press over a risen face (`hurryCardReactions`). */
+const SKIPPED = ':again';
 let hurriedAt = 0;
 /** The cut generation a press was last IGNORED in (nothing on stage) — the trail names it once per chain. */
 let hurryIgnoredEpoch = -1;
@@ -941,6 +943,11 @@ function* recede(run: ReactionRun, risen: Risen): RunBody<void> {
   unseatReactor(risen.key);
   noteReactorSettled(risen.key);
   checkReactionIdentity(`settle:${risen.group.card}`);
+}
+
+/** The stage of a reaction's tokens: the chain they are of may be SKIPPED by the player while they wait to leave (`hurryCardReactions`, the second press). */
+function reactionStage(run: ReactionRun): FlightStage {
+  return {coveredByPlayer: playersOwnScreen, takenDown: () => run.signal.aborted && String(run.signal.reason).endsWith(SKIPPED) ? 'hurry' : undefined};
 }
 
 /**
@@ -1590,7 +1597,7 @@ function runStep(run: ReactionRun, entry: Standalone, slot: number, t: ReactionT
           counted();
         },
         onDegrade: run.hook((spec: ResourceTransferSpec, why: string) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`)),
-      }));
+      }, reactionStage(run)));
       // Whatever the wave left held (it never does — the framework releases every spec) ticks now.
       entry.held.splice(0).forEach((spec) => releasePanelRewardHold(spec));
       // The settle: the counter's delta lands under the eye before the card lets go — a beat of the RUN: a cut inside it
@@ -2311,7 +2318,7 @@ function* riseAndPayRival(run: ReactionRun, entry: Rival, t: ReactionTempo): Run
         }
       }),
       onDegrade: run.hook((spec: ResourceTransferSpec, why: string) => noteDegrade(`${entry.group.card}: ${spec.resource} ${why}`)),
-    }));
+    }, reactionStage(run)));
     return risen;
   } finally {
     // (A release: the plaque this run opened folds into its chip — after its tokens, or at the cut.)
@@ -2369,7 +2376,7 @@ export function hurryCardReactions(reason = 'press'): void {
     if (now - hurriedAt < HURRY_REPEAT_WINDOW_MS) {
       return; // the same gesture (a press that opened a sheet reports twice)
     }
-    cutCardReactions(`${reason}:again`);
+    cutCardReactions(`${reason}${SKIPPED}`);
     return;
   }
   hurried = true;
