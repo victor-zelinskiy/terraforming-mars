@@ -19,7 +19,7 @@
            shown when it is not 1 (M€ never carries a rate badge). -->
       <span v-if="row.rate > 1" class="con-payrow__rate">×{{ row.rate }}</span>
       <!-- WHOSE units (К-P1): a card-bound lane names the card they leave — the quiet second word, the first to yield. -->
-      <span v-if="row.sourceCard !== undefined" class="con-payrow__source" :data-pay-source="row.sourceCard">· {{ $t(row.sourceCard) }}</span>
+      <span v-if="row.sourceCard !== undefined" class="con-payrow__source" :data-pay-source="row.sourceCard">{{ row.sourceAdds === true ? '+' : '·' }} {{ $t(row.sourceCard) }}</span>
       <span v-if="row.reserved" class="con-payrow__reserved">{{ $t('reserved') }}</span>
     </span>
 
@@ -137,7 +137,7 @@ const ariaLabel = computed((): string => {
   const r = props.row;
   const unit = props.costUnit === 'megacredits' ? 'M€' : translateText(paymentUnitLabel(props.costUnit));
   const parts = [
-    r.sourceCard === undefined ? translateText(r.labelKey) : `${translateText(r.labelKey)} · ${translateText(r.sourceCard)}`,
+    r.sourceCard === undefined ? translateText(r.labelKey) : `${translateText(r.labelKey)} ${r.sourceAdds === true ? '+' : '·'} ${translateText(r.sourceCard)}`,
     `${translateText(usedCapKey.value)}: ${r.used}`,
     `${translateText('Remaining')}: ${r.remaining} ${translateText('of')} ${r.available}`,
     `${translateText('Contribution')}: ${r.contribution} ${unit}`,
