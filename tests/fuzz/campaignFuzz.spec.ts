@@ -4,7 +4,8 @@ import * as path from 'path';
 import {CampaignManager} from '../../src/server/campaign/CampaignManager';
 import {SerializedCampaign} from '../../src/server/campaign/Campaign';
 import {addCampaign, newReport, silenceEvictionNotes} from './engineFuzz';
-import {campaignDraw, CampaignResult, playCampaign} from './campaignFuzz';
+import {campaignDraw} from './campaignDraw';
+import {CampaignResult, playCampaign} from './campaignFuzz';
 
 /*
  * WHOLE CAMPAIGNS (`campaignFuzz.ts`), from the creator's campaign to its finale: what a player does between missions

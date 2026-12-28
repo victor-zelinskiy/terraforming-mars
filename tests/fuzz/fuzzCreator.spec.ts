@@ -8,7 +8,7 @@ import {RandomMAOptionType} from '../../src/common/ma/RandomMAOptionType';
 import {CAMPAIGN_MISSION_COUNTS} from '../../src/common/campaign/CampaignTypes';
 import {CAMPAIGN_MODIFIER_CHANCES} from '../../src/common/campaign/missionModifiers';
 import {CampaignCreateOptions} from '../../src/server/campaign/CampaignManager';
-import {campaignDraw} from './campaignFuzz';
+import {campaignDraw} from './campaignDraw';
 import {FuzzConfig, fuzzConfig, FuzzGameOptions} from './engineFuzz';
 
 /*

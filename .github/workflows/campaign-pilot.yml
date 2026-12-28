@@ -1,0 +1,76 @@
+name: Campaign pilot
+
+# WHOLE CAMPAIGNS THROUGH THE REAL CONSOLE (FREEZE ZERO, stage 6): every mission and what stands between two of them, by the pad, in the bottle
+# (`tests/client/bottle/campaignPilot.bottle.ts`). One job is one campaign — three to six whole games, an hour or two. No browser: deterministic by its
+# seed, so what it names replays on a laptop (`TM_BOTTLE_CAMPAIGN=1 TM_BOTTLE_CAMPAIGN_SEEDS=<seed> …`).
+on:
+  workflow_dispatch:
+    inputs:
+      seeds:
+        description: 'Campaigns, space-separated — each is one job'
+        required: false
+        default: '1 2 3 4 5 6 7 8'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: campaign-pilot-${{ github.event_name }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Campaigns
+    runs-on: ubuntu-latest
+    outputs:
+      seeds: ${{ steps.m.outputs.seeds }}
+    steps:
+      - id: m
+        env:
+          GIVEN: ${{ inputs.seeds }}
+        run: |
+          LIST=$(printf '%s\n' ${GIVEN:-1 2 3 4 5 6 7 8} | grep -E '^[0-9]+$' | sed 's/.*/"&"/' | paste -sd, -)
+          [ -n "$LIST" ] || { echo "no valid seed in '$GIVEN'"; exit 1; }
+          echo "seeds=[$LIST]" >> "$GITHUB_OUTPUT"
+
+  campaign:
+    name: Campaign ${{ matrix.seed }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run make:static
+      - run: npm run make:cards
+      - name: Campaign ${{ matrix.seed }}, every mission of it
+        env:
+          TM_BOTTLE_CAMPAIGN: '1'
+          TM_BOTTLE_CAMPAIGN_SEEDS: ${{ matrix.seed }}
+          TM_BOTTLE_CAMPAIGN_DEBUG: '1'
+          NODE_ENV: development
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          mkdir -p .e2e-remote/bottle-campaign
+          set -o pipefail
+          node scripts/client-tests.mts tests/client/bottle/campaignPilot.bottle.ts 2>&1 | tee .e2e-remote/bottle-campaign/campaign.log
+      - name: The report
+        if: ${{ !cancelled() }}
+        run: node scripts/monkey-report.mjs .e2e-remote/bottle-campaign
+      - name: Upload the campaign
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: campaign-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}
+          path: .e2e-remote/bottle-campaign
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

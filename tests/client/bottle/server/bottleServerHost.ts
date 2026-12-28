@@ -13,6 +13,7 @@
  * (the unit suite's fake of `tests/testing/setup.ts` — nothing is persisted, so UNDO is not served), the WebSocket
  * (`onInvalidate` hands the hub's wake to the bottle instead).
  */
+import {campaignDraw, campaignGameConfig} from '../../../fuzz/campaignDraw';
 import {AtlasPage, MENU_KIND, questionAtlas, tableAfter} from '../../../fuzz/questionAtlas';
 import '../../../testing/setup';
 import * as fs from 'fs';
@@ -750,6 +751,12 @@ export function reset(): void {
 export function tableOfGame(gameId: string): BottleTable | undefined {
   const game = loader.games.get(gameId as GameId);
   return game === undefined ? undefined : tableOf(game);
+}
+
+/** What the creator sends for the campaign of a seed (`tests/fuzz/campaignDraw.ts` — the engine's fuzz plays the same one): the body of `/api/campaign/create`. */
+export function campaignBody(seed: number): {config: object, options: object} {
+  const {table, options} = campaignDraw(seed);
+  return {config: campaignGameConfig(table), options};
 }
 
 /** `Math.random` of the whole process, seeded — ids, shuffles a spec did not seed, the client's cosmetic rolls. */
