@@ -26,12 +26,12 @@
                 :r="markerR" :style="{fill: s.hex}" />
       </g>
 
-      <!-- the d-pad cursor: guide + ringed markers -->
+      <!-- the d-pad cursor: guide + ringed markers (`--cursor` is the word its witness reads: supervisor/cursorWitness.ts) -->
       <g v-if="cursorX !== undefined">
         <line class="con-ovchart__guide" :x1="cursorX" :x2="cursorX" :y1="padT" :y2="height - padB" />
         <template v-for="s in plotted" :key="'c' + s.key">
           <circle v-if="cursor !== undefined && cursor < s.points.length && !s.dim"
-                  class="con-ovchart__dot"
+                  class="con-ovchart__dot con-ovchart__dot--cursor"
                   :cx="s.points[cursor].x" :cy="s.points[cursor].y" :r="markerR + ringPx"
                   :style="{fill: s.hex}" />
         </template>
