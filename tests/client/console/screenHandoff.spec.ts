@@ -209,7 +209,7 @@ describe('screenHandoff — what the player is still owed before the next screen
    * 45 seconds later the final scoring stood up UNDER them, «Затенение планеты» over the leader's points). The ceiling is a safety against a
    * story of the console's own that never ends; a batch on the screen with cards to take ends on the player's press, whenever that is.
    */
-  it('a batch the player is READING stops the clock; one that never reached the screen, or stands beside a story of the console\'s, does not', async () => {
+  it('a batch the player is READING stops the clock; whatever waits beside it; one that never reached the screen does not', async () => {
     const batch = (id: number) => ({id, actionId: 1, source: {type: 'card', cardName: CardName.ALGAE}, cards: [{name: CardName.ALGAE}]}) as never;
     const waited = async (id: string, meanwhile: () => void) => {
       let outcome: string | undefined;
@@ -240,7 +240,9 @@ describe('screenHandoff — what the player is still owed before the next screen
       reconcileDrawnCards([batch(903)]);
       markRevealPresented(903);
       const hold = beginAnimationHold('spec-wedge');
-      expect(await waited('spec-wedge', () => {}), 'a story of the console\'s beside it runs on its own bound').to.deep.eq(['degraded', 'degraded']);
+      // (The visual tour of 2026-12-27: the finale stood up over a card being read, 44 s after it, for something small that waited beside it.)
+      expect(await waited('spec-wedge', () => reconcileDrawnCards([])), 'a story of the console\'s beside it runs on its own bound once the cards are taken')
+        .to.deep.eq([undefined, 'degraded']);
       hold.release();
     } finally {
       console.warn = original;
