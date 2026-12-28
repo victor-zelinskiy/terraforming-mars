@@ -3317,6 +3317,22 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      - *«−12» for ten heat and a floater* (impatient hands): a heat price printed on the card is split before the branch, and the rail read the branch alone;
      - of the network's minute: a notice told by halves, its silence taken for a leak (315213).
      **Read the pass's artifact before a replay**: each job's `autopilot.log` holds, for every finding, the event before it, what stood and the page's last lines.
+  28. *Three passes nobody had walked, and a campaign by the pad* (28 December, evening; forty-eight games 315300–315347 to their ends — two findings where the
+     morning's forty-eight had nine):
+     - **the brink** (`--brink`, seeds `brink…`): every saved table one step short of what its scales pay. Three seeds, 1,944 walks, two causes: *an answer of the
+       table paid in part was held whole* — a card over 0 °C pays for its steps now and for the ocean once it is placed, and the rail read two less than the
+       player ever had (`answersStillToCome`); *the step a scale makes by itself was told by nobody in the opening* — oxygen over 8 %, +2 promised, +3 paid
+       (`scaleStepsMade`, one arithmetic for the field and the played card);
+     - **the seat goes on on another device** (`--elsewhere <n>`, seeds `else…`): one to six moves of the seat between two looks of the page. 109 walks and 702 such
+       events at home named one judge's error: an outcome in line behind another take was called overdue at twenty seconds of the player's reading;
+     - **the measure «no lit button»** and its mirror, **a lit button over a shut gate**: once a second, by the page itself. Over sixteen games the longest question
+       with nothing lit stood six seconds, each time under a named scene. The mirror found a real one: a deal whose scene gave up never told the claim its cards had
+       arrived, «A Take card» stood lit for five seconds over a stage that took no press. And two gates that read shut where no pad comes (`padHere`);
+     - **whole campaigns by the pad** (`campaignPilot.bottle.ts`, the workflow «Campaign pilot»): the bidding, the cards carried on, the map, the launch, every
+       mission founded on merged corporations. In its first hour: the deal of the tenders and the stamp of a rival's pick waited for the end of an animation and
+       for nothing else — one that never came kept the pad for thirty-five seconds.
+     **A name a judge does not know is a judge that throws**: the wait graph's source threw at every look, its class (`wait-graph/source-threw`) was in the walk's
+     file, and a reading that looked for other words took the walk for green. A walk is read by its classes, never by a search for the class one hopes is gone.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
