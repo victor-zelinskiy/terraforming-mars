@@ -77,7 +77,7 @@ describe('placementOrderStep', () => {
       expect(step.rows.map((r) => r.tileType)).deep.eq([TileType.OCEAN, TileType.CITY, TileType.GREENERY]);
       expect(step.rows.every((r) => r.available && r.print !== undefined && r.print.length === 1)).is.true;
       expect(firstAvailableRow(step)).eq(0);
-      expect(preludePreStepStage(step)).eq('Order');
+      expect(preludePreStepStage(step)).eq('Placement order');
       expect(placementOrderStageParams(step)).deep.eq(['1', '3']);
     });
 

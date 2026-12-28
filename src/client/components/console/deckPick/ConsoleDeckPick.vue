@@ -287,7 +287,7 @@ import {noteTransferTrail} from '@/client/console/resourceTransfer/consoleResour
 import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {promptSourceView, PromptSourceView} from '@/client/console/promptSource';
 import {cardsResponse} from '@/client/console/taskResponses';
-import {markWorkspaceOutcomeArrivalDone, setWorkspaceOutcomePhase, workspaceOutcomeArrivalFlown, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
+import {markWorkspaceOutcomeArrivalDone, workspaceOutcomeStageName, workspaceOutcomeArrivalFlown, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
 import {
   armDeckPickFlight, beginDeckPickChoosing, beginDeckPickClearing, beginDeckPickDeal,
   beginDeckPickSend, clearDeckPickFlight, deckPickProxyEls, deckPickState, disownDeckPickDeal,
@@ -1892,13 +1892,14 @@ watch(() => footCommands.value, (cmds: Array<ConsoleCommand>): void => {
 }, {immediate: true, deep: true});
 /** The stage name goes UP to the host's breadcrumb, never onto a kicker
  *  of our own. Retracted the moment we stop being embedded. */
+const stageName = workspaceOutcomeStageName();
 watch(() => stageKey.value, (key: string): void => {
   if (props.embedded) {
-    setWorkspaceOutcomePhase(key);
+    stageName.publish(key);
   }
 }, {immediate: true});
 watch(() => props.embedded, (on: boolean): void => {
-  setWorkspaceOutcomePhase(on ? stageKey.value : '');
+  stageName.publish(on ? stageKey.value : '');
 });
 // THE FIT FOLLOWS THE STAGE'S OWN FOOT, not only its cards and its host's box. The row's budget is the frame less the
 // chrome MEASURED (`rowBudgetPx` — the head, the status, the verdict's rows or the payment in their place). When the
@@ -1931,9 +1932,7 @@ onBeforeUnmount((): void => {
   }
   clearPanelCommands('deckPick');
   releasePreludeBurn('unmount');
-  if (props.embedded) {
-    setWorkspaceOutcomePhase('');
-  }
+  stageName.retract();
   handle?.kill();
   handle = undefined;
   // The deal's ceiling may not hand over into a torn-down tree — it only lets the flow go (R13).
