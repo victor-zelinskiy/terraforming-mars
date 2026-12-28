@@ -383,6 +383,11 @@ type PageVerdict = {page: StoryPage, planned?: string};
  * THE SEAT WAS ANSWERED FROM ANOTHER DEVICE since the promise (`transport/seatElsewhere.ts`): the view that came carries those moves beside this
  * page's own, and no promise of one press can be held to it. Whoever made them saw them where they made them.
  */
+/**
+ * WHAT ANOTHER DEVICE OF THE SEAT DOES TO A STORY: its answers bring rows this page did not promise (`mismatch`), and they walk the game out of the stage the
+ * story waits on (`host-gone` — a sitting closed over there took the ruling's rating with it here: the pilot's game 315119).
+ */
+const GONE_ON_ELSEWHERE: ReadonlySet<UntoldReason> = new Set<UntoldReason>(['mismatch', 'host-gone']);
 const ELSEWHERE: PageVerdict = Object.freeze({page: 'cover', planned: 'the seat was answered from another device meanwhile'});
 /** A promise made and ended in one call is judged in the beats of the view it is about. */
 const DOOR_ELSEWHERE_MS = 15_000;
@@ -827,7 +832,7 @@ class StoryRecord implements Story {
     if (blindHere(this.cls.traits, reason, on)) {
       return {page: 'blind'};
     }
-    if (reason === 'mismatch' && seatAnsweredElsewhereSince(this.promisedAt)) {
+    if (GONE_ON_ELSEWHERE.has(reason) && seatAnsweredElsewhereSince(this.promisedAt)) {
       return ELSEWHERE;
     }
     const starved = (this.tellingWatch ?? this.life).starved();
@@ -1046,7 +1051,7 @@ function doorPage(cls: StoryClass, reason: UntoldReason, stage: StoryStage | und
   if (blindHere(cls.traits, reason, on)) {
     return {page: 'blind'};
   }
-  if (reason === 'mismatch' && seatAnsweredElsewhereSince(flowClock().now() - DOOR_ELSEWHERE_MS)) {
+  if (GONE_ON_ELSEWHERE.has(reason) && seatAnsweredElsewhereSince(flowClock().now() - DOOR_ELSEWHERE_MS)) {
     return ELSEWHERE;
   }
   const starved = pageStarvedNow();
