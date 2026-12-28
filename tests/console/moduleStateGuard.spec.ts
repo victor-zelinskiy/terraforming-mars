@@ -69,7 +69,6 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
     openingMarked: 'filled at import: the opening\'s own state registers how it says whether anything is marked (`setOpeningMarks`) — a function, never a game\'s fact; the marks are its own',
   },
   'src/client/console/consoleWorkspaceStack.ts': {
-    actionTaken: 'filled at import: the outcome\'s module registers how it says whether an action was taken from the list (`registerActionTaken`) — a function; the claim and the handoff it reads are their own modules\' state',
     boardWheelClose: 'filled at import: the router registers how the board\'s wheel is closed (`registerBoardWheel`) — a function, never a game\'s fact; the wheel itself is the router\'s state and goes with it',
   },
   'src/client/console/session/consoleSession.ts': {
