@@ -53,6 +53,22 @@ describe('the cursor of a standing screen', () => {
     expect(said(times(CURSOR_MOVING_LOOKS, FADING)).length).to.eq(1);
   });
 
+  /* The monkey, 2026-12-27 (#549): B on a card's stage, and its flight home lasts longer than three looks on a page of one frame a second. */
+  it('one on a place whose card is on loan is on its way: the hand holds the slot empty until the card is home', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<div class="con-hand__slot con-hand__slot--selected" data-on-loan="" style="opacity: 0"></div>';
+    document.body.append(root);
+    const slot = root.querySelector<HTMLElement>('.con-hand__slot')!;
+    root.getBoundingClientRect = slot.getBoundingClientRect = () => new DOMRect(10, 10, 100, 100);
+    try {
+      expect(readCursors(root).unseen).to.include({why: 'faded', moving: true});
+      slot.removeAttribute('data-on-loan');
+      expect(readCursors(root).unseen?.moving, 'the same slot, the card home and unseen').to.eq(undefined);
+    } finally {
+      root.remove();
+    }
+  });
+
   it('a screen that never had one owes none; a screen that moves is not judged; a cursor back in time starts the count again', () => {
     expect(said(times(20, NONE)), 'a verdict to read').to.deep.eq([]);
     expect(said([{}, ...times(20, {...NONE, rest: false})]), 'its list is being dealt').to.deep.eq([]);

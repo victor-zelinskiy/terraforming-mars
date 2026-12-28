@@ -15,7 +15,9 @@
  * A LAW of the screen since 2026-12-26 (`[invariant] cursor-lost:…`), measured as a shadow first: over 9 156 looks at rest of a
  * whole E2E it spoke twice, and both times of a panel still FADING IN on a page whose frames took seconds; as a law it spoke once, of a
  * page of the hand's album still SLIDING IN on another such page. What is being moved, by itself or with its place, is no loss yet: it
- * has the looks of the longest motion before it is called stuck (`CURSOR_MOVING_LOOKS`).
+ * has the looks of the longest motion before it is called stuck (`CURSOR_MOVING_LOOKS`). So has a cursor on a place whose card is ON LOAN
+ * (`data-on-loan`: composed, on its way home): the place is empty by the hand's own word, and the card in the air is what the player
+ * follows (the monkey, 2026-12-27, #549: a flight home on a page of one frame a second, three walks of 98).
  *
  * The rule is pure (`observeCursor`); `readCursors` reads one surface's DOM, `supervisorController` asks once a second.
  */
@@ -96,8 +98,11 @@ function beingMoved(el: Element): boolean {
     (el.getAnimations?.() ?? []).some((animation) => animation.playState === 'running');
 }
 
-/** …or anything it stands in: a strip that slides carries its slots, a panel that opens carries its rows. */
+/** …or anything it stands in: a strip that slides carries its slots, a panel that opens carries its rows — or its card is on loan. */
 function movedWithItsPlace(el: Element): {moving?: true} {
+  if (el.closest('[data-on-loan]') !== null) {
+    return {moving: true};
+  }
   for (let n: Element | null = el; n !== null; n = n.parentElement) {
     if (beingMoved(n)) {
       return {moving: true};
