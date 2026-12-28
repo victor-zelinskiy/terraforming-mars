@@ -504,6 +504,19 @@ describe('the display-truth reader — a figure on the screen against the server
       expect((await press(after(13, 'blue'), before)).map((l) => l.applied), 'the viewer\'s own raise is the press\'s').to.deep.equal(['-7']);
     });
 
+    it('…and so is what ANOTHER seat\'s tile paid the owner of the tile beside it', async () => {
+      // (The pilot's game 351000: no card bought, «+0» — and the bot's corporation laid a city beside the viewer's tile in the same answer.)
+      const grant = (placerColor: string, megacredits: number, seq = 2) => ({seq, spaceId: '47', placerColor, grants: [], ownerPayouts: [{sourceSpaceId: '19', ownerColor: 'blue', megacredits}]});
+      const before = view({}, {aresAdjacencyGrants: [grant('red', 1, 1)]});
+      const after = (megacredits: number, placer: string) => view({megacredits}, {aresAdjacencyGrants: [grant('red', 1, 1), grant(placer, 1)]});
+      chips([['stock/megacredits', 20, 20]]);
+      expect(await press(after(21, 'red'), before), 'nothing spent, and one for the tile').to.deep.equal([]);
+      chips([['stock/megacredits', 20, 20]]);
+      expect((await press(after(22, 'red'), before)).map((l) => l.applied), 'one more than that is still a lie').to.deep.equal(['+1']);
+      chips([['stock/megacredits', 20, 20]]);
+      expect((await press(after(21, 'blue'), before)).map((l) => l.applied), 'the viewer\'s own tile is the press\'s').to.deep.equal(['+1']);
+    });
+
     it('a stage still unfolding is held to nothing: its price waits at nought under the reward that already stands', async () => {
       const stage = (opacity: string): void => {
         document.body.innerHTML = '<div class="con-colfocus"><em data-unfold-late style="opacity: 1" data-chip-pool="stock/megacredits" data-chip-now="11" data-chip-then="12"></em>' +
