@@ -463,6 +463,10 @@ test.describe('P58 — Project Eden: three placements in the player\'s order, th
     const anywhere = '[data-prelude-variant-kind="placement-order"]';
     await expect(page.locator(inHand), 'the first order step stands in the HAND (never the effect-decision modal)').toBeVisible({timeout: 30_000});
     await expect.poll(() => page.locator('.con-decision').count(), {message: 'no effect decision took it'}).toBe(0);
+    // The crumb names THIS question. The prelude pick, leaving, used to blank the name the order step had already written, and
+    // the line fell back to «ДОБОР КАРТ» for as long as the player thought.
+    await expect.poll(async () => (await crumbText(page)).toUpperCase(), {message: 'the crumb\'s tail: ОЧЕРЁДНОСТЬ'}).toContain('ОЧЕРЁДНОСТЬ');
+    await expect(page.locator(`.con-hand [data-task-order-hero="${CARD}"]`), 'the prelude that asks stands beside its rows').toBeVisible();
     await shoot(page, 'C-01-order-in-hand');
     // THE PLAYER THINKS. The hand's conclusion is owed while the step stands in its zone, and the owed conclusion's
     // ghost test did not know the claim was SERVING that step: past the escalation (eight seconds owed, two and a
