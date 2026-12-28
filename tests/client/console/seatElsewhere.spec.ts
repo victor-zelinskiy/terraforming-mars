@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  answersGivenElsewhere, forgetSeatAnswers, noteAnswerSent, noteAnswerTakenBack, noteSeatAnswers, opensAnewFor, seatAnsweredElsewhereSince, WENT_ON_ANSWERS,
+  answersGivenElsewhere, forgetSeatAnswers, noteAnswerSent, noteAnswerTakenBack, noteSeatAnswers, openingAnsweredElsewhere, opensAnewFor, seatAnsweredElsewhereSince, setOpeningMarks, WENT_ON_ANSWERS,
 } from '@/client/console/transport/seatElsewhere';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
@@ -71,6 +71,27 @@ describe('a handful of the seat\'s answers came from elsewhere', () => {
     expect(look(22, true), 'a frame that outran the answer').to.eq(false);
     expect(look(22), 'and the answer behind it').to.eq(false);
     expect(look(22)).to.eq(false);
+  });
+
+  it('an opening answered elsewhere: a page with marks of its own opens anew, one with none follows — and its own answer is its own', () => {
+    let marked = true;
+    setOpeningMarks(() => marked);
+    try {
+      const asked = {...view(0), waitingFor: {type: 'initialCards'}} as never;
+      const gone = (answersTaken: number) => ({...view(answersTaken), waitingFor: {type: 'or'}}) as never;
+      expect(openingAnsweredElsewhere(asked, gone(1)), 'the first view: nothing is counted yet').to.eq(undefined);
+      look(0);
+      expect(openingAnsweredElsewhere(asked, gone(1))).to.contain('answered elsewhere');
+      expect(openingAnsweredElsewhere(asked, asked), 'it is still asked').to.eq(undefined);
+      expect(openingAnsweredElsewhere(gone(1), gone(2)), 'another question').to.eq(undefined);
+      marked = false;
+      expect(openingAnsweredElsewhere(asked, gone(1)), 'no marks: it follows').to.eq(undefined);
+      marked = true;
+      noteAnswerSent();
+      expect(openingAnsweredElsewhere(asked, gone(1)), 'the answer this page sent').to.eq(undefined);
+    } finally {
+      setOpeningMarks(() => false);
+    }
   });
 
   it('one that is not is heard, beside the page\'s own or alone — and once', () => {

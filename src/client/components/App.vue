@@ -313,7 +313,7 @@ import {consoleModeState, requestConsoleFullscreen} from '@/client/console/conso
 import {showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import ConsoleLoadingScreen from '@/client/components/console/ConsoleLoadingScreen.vue';
 import {beginLoading, consumeBootFlags, dismissStaticBootCurtain, failLoading, loadingScreenState, navigateWithCurtain, noteScreenResolved, reloadWithCurtain} from '@/client/console/loadingScreenState';
-import {noteSeatAnswers, opensAnewFor} from '@/client/console/transport/seatElsewhere';
+import {noteSeatAnswers, openingAnsweredElsewhere, opensAnewFor} from '@/client/console/transport/seatElsewhere';
 import {submitInFlight} from '@/client/console/session/pressState';
 import TurnHandoffLayer from '@/client/components/overview/TurnHandoffLayer.vue';
 import EffectDetailOverlay from '@/client/components/notifications/EffectDetailOverlay.vue';
@@ -588,7 +588,8 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
       // THE SEAT WENT ON ELSEWHERE while this page stood, or THE SERVER CAME BACK ON ITS LAST SAVE (`transport/seatElsewhere.ts`): the page
       // opens anew on the table as it is. (Said in this very task: every page-side witness goes with the old document. And once: the poll
       // goes on asking under the curtain.)
-      const anew = opensAnewFor(playerView.value as PlayerViewModel | undefined, model as PlayerViewModel);
+      const shownNow = playerView.value as PlayerViewModel | undefined;
+      const anew = opensAnewFor(shownNow, model as PlayerViewModel) ?? openingAnsweredElsewhere(shownNow, model as PlayerViewModel);
       if (anew !== undefined) {
         if (navigateWithCurtain(window.location.href, 'sync')) {
           console.warn(`[transport] reload — ${anew}`);
