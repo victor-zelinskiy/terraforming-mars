@@ -1266,7 +1266,7 @@
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomReceiveLabel) }}</span>
           </button>
-          <button v-else-if="zoomSelectable" class="con-zoom__btn con-zoom__btn--select" data-cmd="confirm" :data-cmd-label="zoomSelected ? zoomDeselectLabel : zoomSelectLabel" @click="zoomToggleSelect">
+          <button v-else-if="zoomSelectable" class="con-zoom__btn con-zoom__btn--select" :aria-disabled="!zoomSelectTakes" data-cmd="confirm" :data-cmd-label="zoomSelected ? zoomDeselectLabel : zoomSelectLabel" @click="zoomToggleSelect">
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomSelected ? zoomDeselectLabel : zoomSelectLabel) }}</span>
           </button>
@@ -1811,7 +1811,7 @@ const {
   zoomDiscardVerdict, zoomExecuteAction, zoomFlight, zoomHasRules, zoomOpenProxy, zoomParliamentAnnotations,
   zoomPartyAccess, zoomPartyOpen, zoomProvenance, zoomReasons, zoomReceivedCount, zoomReceiveLabel,
   zoomRejectedTagClasses, zoomResolutionContextKey, zoomResolutionId, zoomResolutionParty, zoomResolutionSupport,
-  zoomResolutionTier, zoomRulesCardName, zoomSelectable, zoomSelected, zoomSelectLabel, zoomSendVote, zoomSideVisible,
+  zoomResolutionTier, zoomRulesCardName, zoomSelectable, zoomSelected, zoomSelectLabel, zoomSelectTakes, zoomSendVote, zoomSideVisible,
   zoomSourceInfo, zoomStatusLabel, zoomSwapLabel, zoomSwapOtherName, zoomTakeAllLabel, zoomTakeReceived,
   zoomTargetDossier, zoomTenderAnnotations, zoomToggleSelect, zoomVerdictTagName, zoomVerdictTagStyle,
   zoomVoteDetailLines, zoomVoteNudge, zoomVoteVerb,

@@ -113,7 +113,7 @@
                               variant="inline"
                               data-zoom-career />
           <span v-if="zoomSelected" class="con-zoom__state">✓ {{ $t('Card selected') }}</span>
-          <button v-if="zoomSelectable" type="button" class="con-zoom__btn con-zoom__btn--select" @click="zoomToggleSelect">
+          <button v-if="zoomSelectable" type="button" class="con-zoom__btn con-zoom__btn--select" :aria-disabled="!zoomSelectTakes" @click="zoomToggleSelect">
             <GamepadGlyph control="confirm" />
             <span>{{ $t(zoomSelected ? zoomDeselectLabel : zoomSelectLabel) }}</span>
           </button>
@@ -228,6 +228,11 @@ let offZoomIntent: (() => void) | undefined;
 
 const zoomSelectable = computed((): boolean => {
   return consoleCardZoom.select !== undefined && consoleCardZoom.card !== undefined;
+});
+/** A would change the pick (`ConsoleZoomSelect.takes`) — else the verb is dim, and the press does nothing. */
+const zoomSelectTakes = computed((): boolean => {
+  const z = consoleCardZoom;
+  return z.select !== undefined && z.card !== undefined && z.select.takes(z.card.name as CardName);
 });
 const zoomSelected = computed((): boolean => {
   const z = consoleCardZoom;
@@ -403,7 +408,7 @@ function onCardZoomNavigate(card: ZoomCard, pos: number): void {
 }
 function zoomToggleSelect(): void {
   const z = consoleCardZoom;
-  if (z.select !== undefined && z.card !== undefined) {
+  if (z.select !== undefined && z.card !== undefined && zoomSelectTakes.value) {
     z.select.toggle(z.card.name as CardName);
   }
 }

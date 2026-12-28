@@ -33,6 +33,11 @@ export type ConsoleZoomSelect = {
   isSelected: (name: CardName) => boolean,
   /** Toggle the pick — must be a pure selection-state flip, NEVER a submit. */
   toggle: (name: CardName) => void,
+  /**
+   * WOULD A CHANGE ANYTHING for this card? `false` — the seats are full, the price is not covered, nothing may be chosen at all: the viewer's A is dim
+   * then, as the strip's is under it. (Every opener answers: a toggle that returns in silence lit the A of seven viewers — the pilot's game 314046.)
+   */
+  takes: (name: CardName) => boolean,
   /** The A-hint verb (i18n key); defaults to Select / Deselect. */
   selectLabel?: string,
   deselectLabel?: string,

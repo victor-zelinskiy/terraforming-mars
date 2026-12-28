@@ -460,6 +460,12 @@ export function createViewerController(shell: ViewerPort) {
     return consoleCardZoom.select !== undefined && consoleCardZoom.card !== undefined;
   });
 
+  /** A would change the pick (`ConsoleZoomSelect.takes`) — else the verb is dim, and the press says nothing it cannot keep. */
+  const zoomSelectTakes = computed((): boolean => {
+    const z = consoleCardZoom;
+    return z.select !== undefined && z.card !== undefined && z.select.takes(z.card.name as CardName);
+  });
+
   const zoomSelected = computed((): boolean => {
     const z = consoleCardZoom;
     return z.select !== undefined && z.card !== undefined && z.select.isSelected(z.card.name as CardName);
@@ -877,7 +883,7 @@ export function createViewerController(shell: ViewerPort) {
 
   function zoomToggleSelect(): void {
     const z = consoleCardZoom;
-    if (z.select !== undefined && z.card !== undefined) {
+    if (z.select !== undefined && z.card !== undefined && zoomSelectTakes.value) {
       z.select.toggle(z.card.name as CardName);
     }
   }
@@ -1147,6 +1153,7 @@ export function createViewerController(shell: ViewerPort) {
     zoomAvailabilityView,
     zoomRulesCardName,
     zoomSelectable,
+    zoomSelectTakes,
     zoomSelected,
     zoomSelectLabel,
     zoomDeselectLabel,

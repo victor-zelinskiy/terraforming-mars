@@ -791,7 +791,7 @@ import {
   buyPaysByPrompt as buyPaysByPromptOf, buyRest as buyRestOf, buyTotal as buyTotalOf, choiceEntries as choiceEntriesOf,
   choiceOnePress as choiceOnePressOf, declineOnRt as declineOnRtOf, directNested as directNestedFn, footCommands as footCommandsOf,
   handNames as handNamesFn, megacreditsAfterPurchase as megacreditsAfterPurchaseOf, megacreditsOnHand as megacreditsOnHandOf,
-  nestedIsDirect as nestedIsDirectOf, parentWf as parentWfOf, placementOrderFocusRow as placementOrderFocusRowOf,
+  nestedIsDirect as nestedIsDirectOf, parentWf as parentWfOf, pickTakesPress, placementOrderFocusRow as placementOrderFocusRowOf,
   placementOrderVariant as placementOrderVariantOf, resourceGainAmount as resourceGainAmountOf, resourcePaletteOptions as resourcePaletteOptionsOf,
   resourceReadings as resourceReadingsOf, resourceUnits as resourceUnitsOf, submitBuyBatch as submitBuyBatchOf, taskDecline as taskDeclineOf,
   taskKey as taskKeyOf, wf as wfOf,
@@ -2280,9 +2280,13 @@ const confirmReady = computed((): boolean => {
  * (the verdict line says which). The surface has always refused the press; the bar offered «A Выбрать» over it all the same, taken and answered by
  * nothing (the census of the asides, question 105: Scientific Breakthrough, Habitat Science with too little on it).
  */
+/** Would A change the pick for this card — the one rule of the toggle, of the bar's A and of the viewer's (`pickTakesPress`). */
+function takesPick(entry: {card: CardModel, disabled: boolean}): boolean {
+  return pickTakesPress({disabled: entry.disabled, picked: isPicked(entry.card.name)}, picks.value.length, cardMax.value);
+}
 const focusRefused = computed((): boolean => {
   const entry = focusedCardEntry.value;
-  return entry !== undefined && (entry.disabled || (cardMax.value > 1 && picks.value.length >= cardMax.value && !isPicked(entry.card.name)));
+  return entry !== undefined && !takesPick(entry);
 });
 const footCommands = computed(() => footCommandsOf(port));
 const baseFootCommands = computed((): Array<ConsoleCommand> => {
@@ -2836,6 +2840,7 @@ function zoomFocusedCard(): void {
   openConsoleCardZoom(cards, focusIdx.value, {
     isSelected: (name) => isPicked(name),
     toggle: (name) => toggleCardPickByName(name),
+    takes: (name) => cardEntries.value.some((e) => e.card.name === name && takesPick(e)),
   }, undefined, {origin, availability});
 }
 /** Read-only browse of the already-drafted cards (LB/RB page, B closes) —
@@ -3251,8 +3256,8 @@ function togglePick(): void {
  *  A-on-picked confirm is gone — Y is the one confirm). */
 function toggleCardPickByName(name: CardName): void {
   const entry = cardEntries.value.find((e) => e.card.name === name);
-  if (entry === undefined || entry.disabled) {
-    return;
+  if (entry === undefined || !takesPick(entry)) {
+    return; // (a disabled candidate, full seats, no seat at all: the bar's A is dim and the verdict bar says why)
   }
   const at = picks.value.indexOf(name);
   if (at !== -1) {
@@ -3262,9 +3267,6 @@ function toggleCardPickByName(name: CardName): void {
   if (cardMax.value === 1) {
     picks.value = [name]; // single-slot: the new pick replaces
     return;
-  }
-  if (picks.value.length >= cardMax.value) {
-    return; // slots full — the verdict bar explains (deselect first)
   }
   picks.value.push(name);
 }

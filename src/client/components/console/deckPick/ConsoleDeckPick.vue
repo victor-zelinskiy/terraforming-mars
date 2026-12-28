@@ -1363,6 +1363,7 @@ function inspectFocused(): void {
   openConsoleCardZoom(cards, focusIdx.value, {
     isSelected: (name) => isPicked(name),
     toggle: (name) => toggleByName(name),
+    takes: (name) => isPicked(name) || playMode.value || picks.value.length < bounds.value.max,
   }, undefined, {
     origin: slotZoomOrigin(
       () => root.value ?? undefined,
