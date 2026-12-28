@@ -70,6 +70,8 @@ const BLIND = ['network', 'error500', 'malformed', 'silent'].includes(env.TM_BOT
 /** How a request that carries no answer breaks (a refusal by the rules is an answer's). */
 const ASKED_FAULTS: ReadonlyArray<WireFault> = ['network', 'error500', 'malformed', 'silent'];
 const OF_THE_WEATHER = /transport\/server-silent|caught by [^:]*: SyntaxError|not a waiting-for model|Error getting game data/;
+/** The rivals think before they move (`TM_BOTTLE_AUTOPILOT_RIVAL=0` — every move at once, as the games before 2026-12-28 were played: one of those is replayed so). */
+const RIVAL_THINKS = env.TM_BOTTLE_AUTOPILOT_RIVAL !== '0';
 const LAYOUT: 'none' | 'synthetic' = env.TM_BOTTLE_AUTOPILOT_LAYOUT === 'synthetic' ? 'synthetic' : 'none';
 /** The untouched spell after a game: past the arbiter's grace and the loop's twenty looks — the page's last word. */
 const IDLE_MS = 25_000;
@@ -389,6 +391,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
             }
           },
           maxPresses: PRESSES,
+          rivalThinks: RIVAL_THINKS,
           targets,
           startTargets,
           // THE SOAK: what a page that leaks would grow by, counted at the board home once a generation.
