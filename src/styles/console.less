@@ -4045,7 +4045,7 @@ html.con-reduced-motion {
             scale calc(420ms * var(--motion-scale, 1)) @con-ease-standard,
             background-color calc(300ms * var(--motion-scale, 1)) ease;
 
-        &--muted { opacity: .4; }
+        &--muted { opacity: @con-stepped-back; }
         /* NOTHING COLLECTED YET is a PAINT state, never a layout one: the
            draft always takes the same known number of cards, so the rack
            stands at its full, final size from the first frame — 0/4 states
@@ -37598,12 +37598,12 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
         padding: .1em .3em; border-radius: .4em;
         transition: opacity calc(160ms * var(--motion-scale, 1)) ease, box-shadow calc(160ms * var(--motion-scale, 1)) ease;
         &--lit { box-shadow: inset 0 0 0 .06rem fade(@con-cyan, 80%); background: fade(@con-cyan, 14%); }
-        &--dim { opacity: .5; }
+        &--dim { opacity: @con-stepped-back; }
     }
     /* A PARLIAMENT count's resolution (TRP0): the party's emblem and «own / all» — one short of the threshold stays
        NAMED and recedes by opacity (its words say «не считается» to the reader); a kant, never a light. */
     &__res { gap: .28em; }
-    &__res--out { opacity: .5; }
+    &__res--out { opacity: @con-stepped-back; }
     &__emblem { width: 1.6em; height: 1.6em; flex: none; object-fit: contain; }
     &__of { color: @con-text-dim; font-weight: 700; font-size: .9em; }
     &__result { display: inline-flex; align-items: center; gap: .25em; color: fade(@con-mint, 96%); }
@@ -37922,8 +37922,8 @@ body.con-zoom-open .con-ptlink { opacity: 0; }
     &__resulthero--muted {
         background: linear-gradient(160deg, rgba(18, 32, 28, 0.26) 0%, rgba(11, 20, 28, 0.3) 100%);
         box-shadow: inset 0 0 0 .05rem fade(@con-mint, 12%);
-        color: rgba(196, 216, 236, 0.45);
-        .con-composer__sub-title--result { color: fade(@con-mint, 42%); }
+        color: rgba(196, 216, 236, 0.55);
+        .con-composer__sub-title--result { color: fade(@con-mint, 56%); }
     }
 
     /* The explicit «Разыграть» CTA — a FOCUSABLE row with the Ⓐ glyph. A plays
