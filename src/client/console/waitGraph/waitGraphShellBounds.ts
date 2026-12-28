@@ -22,7 +22,10 @@ export const WAIT_ADMISSION_BOUND_MS: Readonly<Record<Exclude<AdmissionBlock, 'r
   'card-discard': 35_000,
   'presentation': 35_000,
   'animation': 35_000,
-  'remote-landing': 20_000,
+  // BOTH of the landing's own ceilings (`REMOTE_LANDING_MAX_MS`): twenty seconds of a board that is not its stage — a drawn batch the player
+  // reads over it — and then the landing itself. Counted by the first alone, seven of 1 296 walks named a landing that was landing (the tile
+  // laid on another device, the cards read here; the monkeys of 2026-12-28).
+  'remote-landing': 35_000,
   // The landing's wait for a calm board: its motion ceiling (`BOARD_GEOMETRY_CEILING_MS`, 3 980 ms) at the slowest
   // motion setting there is (`?motion=2`), rounded up — `remoteLandingGeometryHold.spec` keeps the two together.
   'landing-lead-in': 8_000,
