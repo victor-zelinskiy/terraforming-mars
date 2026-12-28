@@ -997,6 +997,7 @@ html.con-profile-tv {
             pointer-events: none;
             transition: opacity calc(160ms * var(--motion-scale, 1)) ease calc(60ms * var(--motion-scale, 1));
             .hydro-reward { zoom: calc(1.08 * var(--con-ui-scale, 1)); flex-wrap: nowrap; }
+            &:not(:has(> .con-hydro__stop-peek-or)) .hydro-reward { zoom: calc(1.4 * var(--con-ui-scale, 1)); } /* (one picture has the cell to itself) */
         }
         &__stop-peek-or { font-size: var(--con-t-floor); line-height: 1; text-transform: uppercase; letter-spacing: .04rem; color: @con-text-dim; }
         &__stop--completed .con-hydro__stop-peek { opacity: @con-stepped-back; }
@@ -2823,6 +2824,10 @@ html.con-profile-tv {
     .con-start__hudprev-label { font-size: .85rem; }
     .con-start__hudprev-ready { font-size: .95rem; }
     .con-start__summary .con-start__beginline { padding: .85rem 1rem; font-size: 1.2rem; }
+    /* (…and the plate that waits for the others stands where the launch did, at its size.) */
+    .con-start__summary .con-start__wait { gap: .7rem; padding: .9rem 1.1rem .85rem; }
+    .con-start__summary .con-start__wait-title { font-size: 1.05rem; }
+    .con-start__summary :is(.con-start__await-line, .con-start__mate-name, .con-start__mate-state) { font-size: .95rem; }
     /* (The vote panel's reading is ZOOMED into its frame by a measured fit, ×.85 … ×1.8: the least it prints is divided by it. Raised to the floor
        inside the zoom, a note that was over it already outgrew the numbers beside it — «Ни одна карта не хранит данные / или микробы».) */
     .con-parl__info-readings { --con-t-least: calc(var(--con-t-floor) / var(--con-parl-reading-fit, 1)); }
