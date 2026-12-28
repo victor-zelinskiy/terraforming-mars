@@ -334,8 +334,14 @@ async function mainMenuAnswers(page: Page): Promise<boolean> {
   if (before === null) {
     return false;
   }
-  await page.keyboard.press('ArrowDown');
-  return expect.poll(cursor, {timeout: 1_500}).not.toBe(before).then(() => true, () => false);
+  // (The list has two ends: down from its last plate moves nothing, up does.)
+  for (const step of ['ArrowDown', 'ArrowUp']) {
+    await page.keyboard.press(step);
+    if (await expect.poll(cursor, {timeout: 1_500}).not.toBe(before).then(() => true, () => false)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 test.describe('THE MONKEY OF THE MENUS — a seeded random walk from every plate of the main menu', () => {
