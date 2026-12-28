@@ -1626,6 +1626,21 @@ export async function reloadMenu(page: Page): Promise<void> {
   });
 }
 
+/**
+ * …AND FOR A WALK THAT GOES WHERE IT LIKES: a random player finishes the game, presses «Main menu» on its results and walks on over the menu, the
+ * creator, the campaigns. A page outside a game has no console to wait for; whatever screen it is, it stands when the boot veil has gone (#539).
+ */
+export async function reloadWhereItStands(page: Page): Promise<void> {
+  if (new URL(page.url()).pathname.endsWith('/player')) {
+    await reloadConsole(page);
+    return;
+  }
+  await timed('reload', async () => {
+    await page.reload();
+    await page.waitForSelector('.boot-loader', {state: 'detached', timeout: 60_000});
+  });
+}
+
 /** {@link pressUntil} with the overwhelmingly common witness: a selector. */
 export async function pressUntilVisible(
   page: Page,
