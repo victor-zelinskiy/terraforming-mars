@@ -68,6 +68,24 @@ describe('a flight caught up in the air says whether the page gave it its time',
     expect(met?.behindTheWall, 'said with the page\'s own numbers').to.match(/^the page gave the motion \d+ of \d+ ms/);
   });
 
+  // A page of one frame a second (the crawling observer of a two-seat walk, #551 · #552): the token's birth waits for a frame too, and the safety
+  // finds it still on its source. The wait's own line said «the page gave the motion 181 of 2019 ms»; the story beside it called it a defect.
+  it('a token whose birth the page never painted: absorbed where it stands, with the page\'s own numbers', async () => {
+    const gate = createTransferWaveGate();
+    const handles = runTransferFlight({chip, beat: undefined}, {...FLIGHT, wave: {gate, index: 1, staggerMs: 0}});
+    await motion.advance(48);
+    releaseWaveSlot(gate, 0);
+    releaseLandingSlot(gate, 0);
+    // (Four seconds with no frame: the safety comes due in them, and the birth has had none of its own.)
+    setFlowClock({...motion.flow, nextFrame: () => () => {}});
+    motion.flow.advance(4_000);
+    setFlowClock(motion.flow);
+    await motion.drive(handles.touched, 'the safety\'s end', 20_000);
+    expect(handles.report.caughtUp).to.equal('unflown');
+    expect(handles.report.behindTheWall).to.match(/^the page gave the motion \d+ of \d+ ms/);
+    expect(transferTouchdown(handles.report, false)).to.deep.include({untold: 'safety', starved: handles.report.behindTheWall});
+  });
+
   it('THE CONTROL: a token that waited for its turn until its budget was nearly spent, on a page that paints — no proof', async () => {
     // (WHEN its turn comes is found, never written down: later and later, until the safety meets the token in the air.)
     let met: TransferFlightReport | undefined;
