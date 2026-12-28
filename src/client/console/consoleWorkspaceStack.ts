@@ -193,13 +193,14 @@ type WorkspaceKindSpec = {
    * does it publish a `[data-embed-slot]` zone? `'inFlow'` means only while it
    * is genuinely inside one (the hand's zone IS its card-play stage; at its
    * browse layer there is no flow for a follow-up to belong to, so the
-   * follow-up is a screen of its own). Absent = never a host.
+   * follow-up is a screen of its own). `'ofItsPress'` — the same, for the list whose
+   * phase cannot say it is in a flow (`registerActionTaken`). Absent = never a host.
    *
    * This is «the host is the NEAREST live unfinished step, never the outermost
    * root» stated once, for every workspace, instead of a depth-first `if`
    * chain that had to be re-authored each time a new host appeared.
    */
-  hosts?: 'always' | 'inFlow',
+  hosts?: 'always' | 'inFlow' | 'ofItsPress',
   /**
    * The workspace's IDENTITY SYMBOL (a `BarButtonIcon` name) and, when that
    * symbol is a wheel flight's landing anchor, its `data-wheel-anchor` id.
@@ -293,7 +294,7 @@ type WorkspaceKindSpec = {
 const WORKSPACE_KINDS: Record<WorkspaceFrameKind, WorkspaceKindSpec> = {
   'card-actions': {
     root: 'Card actions', rootSelector: '.con-cardactions', sheet: 'cardActions',
-    serves: [], hosts: 'always',
+    serves: [], hosts: 'ofItsPress',
     emblem: 'actions',
     wheelAnchor: 'card-actions',
   },
@@ -1133,7 +1134,19 @@ export function workspaceHostForStep(): WorkspaceFrameKind | undefined {
 /** May a step of its own flow be pushed onto this frame now? */
 function hostsAStep(frame: WorkspaceFrame): boolean {
   const hosts = WORKSPACE_KINDS[frame.kind].hosts;
-  return hosts === 'always' || (hosts === 'inFlow' && frame.phase !== 'browse');
+  return hosts === 'always' || (hosts !== undefined && frame.phase !== 'browse') || (hosts === 'ofItsPress' && actionTaken());
+}
+
+/**
+ * HAS AN ACTION BEEN TAKEN FROM THE LIST THAT STANDS? «Действия карт» stays at its `browse` while the composer sends and while the answer plays (its phase moves
+ * for the staged doors alone), so the phase cannot say it. What can: the press waits for its handoff, or the outcome of it is claimed. A list that is only READ
+ * publishes no place for a step, and a question that comes while it stands was asked by somebody else's press — the seat's own, on another device: the colonies
+ * were pushed into the list, rendered nowhere, and the pilot's game 315113 stood twenty-five seconds with no button lit.
+ */
+let actionTaken: () => boolean = () => true;
+/** The outcome's module hands the stack its word on that (the claim and the handoff — the stack can import neither). */
+export function registerActionTaken(read: () => boolean): void {
+  actionTaken = read;
 }
 
 // ── the breadcrumb ──────────────────────────────────────────────────────────
