@@ -761,14 +761,12 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     const v = c[i] / 255;
     return sum + share * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   }, 0);
-  /** The stops of a gradient as one colour (each by its own opacity). */
-  const averageOf = (image: string): Rgba | undefined => {
-    const stops = (image.match(/(?:rgba?|color)\([^)]*\)/g) ?? []).map(rgbaOf);
-    const alpha = stops.reduce((sum, c) => sum + c[3], 0);
-    return alpha === 0 ? undefined : [0, 1, 2].map((i) => stops.reduce((sum, c) => sum + c[i] * c[3], 0) / alpha).concat(alpha / stops.length) as Rgba;
-  };
+  /** A gradient by its DARKEST stop that paints at all: where a word stands on it nobody asks, and the ratio said is the best it can have. */
+  const darkestOf = (image: string): Rgba | undefined =>
+    (image.match(/(?:rgba?|color)\([^)]*\)/g) ?? []).map(rgbaOf).filter((c) => c[3] > 0).sort((a, b) => lightOf(a) * a[3] - lightOf(b) * b[3])[0];
   for (const {el, m} of runs) {
-    if (m.em === undefined || !/[\p{L}\p{N}]/u.test(m.text)) {
+    // (A button's own sign is no word: a verb that is off keeps its sign and its name, and the name is asked.)
+    if (m.em === undefined || !/[\p{L}\p{N}]/u.test(m.text) || el.closest('.gp-glyph') !== null) {
       continue;
     }
     const chain: Array<Element> = [];
@@ -783,11 +781,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       const cs = getComputedStyle(a);
       share *= Number(cs.opacity);
       const own = rgbaOf(cs.backgroundColor);
-      const average = /gradient\(/.test(cs.backgroundImage) ? averageOf(cs.backgroundImage) : undefined;
+      const shade = /gradient\(/.test(cs.backgroundImage) ? darkestOf(cs.backgroundImage) : undefined;
       clipped = clipped || (a === el && cs.backgroundClip.includes('text'));
-      pictured = (pictured || /url\(/.test(cs.backgroundImage)) && own[3] * share < 0.9 && (average?.[3] ?? 0) * share < 0.9;
+      pictured = (pictured || /url\(/.test(cs.backgroundImage)) && own[3] * share < 0.9 && (shade?.[3] ?? 0) * share < 0.9;
       ground = laid(own, share, ground);
-      ground = average === undefined ? ground : laid(average, share, ground);
+      ground = shade === undefined ? ground : laid(shade, share, ground);
     }
     const letters = getComputedStyle(el);
     const ink = laid(rgbaOf(letters.webkitTextFillColor === '' ? letters.color : letters.webkitTextFillColor), share, ground);
