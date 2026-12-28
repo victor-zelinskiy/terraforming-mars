@@ -1087,7 +1087,8 @@ export function createHandController(shell: HandPort) {
     // bridge, whose surface below hides itself); a stack idling at its browse
     // layer is a lateral move — overlaying it painted TWO live workspaces
     // side by side (the reported hand + colonies split screen).
-    const host = opts?.overlay === true ? undefined : workspaceHostForStep();
+    // (`overlay: false` — a pick of the PLAYER's own flow asks to stand inside it: nothing was sent for it.)
+    const host = opts?.overlay === true ? undefined : workspaceHostForStep(opts?.overlay === false ? 'player' : 'question');
     const top = workspaceStackTop();
     if (host === undefined && opts?.overlay !== true &&
         (top === undefined || top.phase === 'browse')) {
