@@ -167,6 +167,15 @@ export function observeStartQueueBox(el: Element | undefined, onResize: () => vo
   return true;
 }
 
+/**
+ * THE ROW'S GROUPS THAT STAND — the bought projects, the campaign's bonus, legacy and compensation: whatever takes the queue cards' width beside
+ * them. A group on its way OUT is no longer one of them: it left the flow with its first frame, and its box is measured all the same.
+ */
+export function standingQueueGroups(queueBox: HTMLElement): Array<HTMLElement> {
+  return Array.from(queueBox.querySelectorAll<HTMLElement>(':scope > .con-start__queue-row > :not(.con-start__qcard)'))
+    .filter((el) => !el.classList.contains('con-start-shift-leave-active'));
+}
+
 /** The queue box under observation (the one the zoom is solved from) — `undefined` while there is none. */
 export function observedStartQueueBox(): HTMLElement | undefined {
   return queueBoxObserved as HTMLElement | undefined;

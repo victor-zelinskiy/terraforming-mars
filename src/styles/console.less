@@ -29819,6 +29819,8 @@ body.con-start-barshold .con-status {
            (`.con-deal-hold` — its hero proxy is born over a card at rest) closes the gate: no ring, no scale. */
         transform-origin: 50% 100%;
         .con-cursor-shadow(@transform: ~"scale(calc(1 + .06 * var(--con-cursor-on)))"; @z: 2);
+        /* A NEW SIZE IS GROWN INTO once a group of the row has given its room back (`data-queue-yielded`); the first solve is instant. */
+        transition+: zoom var(--con-qcard-resize-ms, 0ms) @con-ease-standard;
         box-shadow:
             0 0 0 calc(.12rem * var(--con-cursor-on)) fade(@con-cyan, 85%),
             0 .6rem 1.4rem rgba(0, 0, 0, calc(.45 * var(--con-cursor-on)));
@@ -30033,6 +30035,7 @@ body.con-start-barshold .con-status {
        (#373, the stand's second reading: the lines FIT their box — what did not was what hangs over them). There the
        room is the box's own padding: the lines are laid out under it, and what a low box cannot hold goes down. */
     &__queue[data-queue-tight] { padding-top: .8rem; }
+    &__queue[data-queue-yielded] { --con-qcard-resize-ms: calc(340ms * var(--motion-scale, 1)); }
     /* A VERDICT NEVER LEAVES ITS CARD'S COLUMN. The reading line is a root-rem word hung under its card, out of flow;
        a card of a low queue is narrower than «Можно разыграть», and two neighbours' lines stood over each other —
        «Можно разыграМожно разыграть» (the Deck's tight queue and the 720p frame, 2026-12-08: it came with the queue's
@@ -40189,7 +40192,7 @@ html.con-profile-large {
 }
 /* The prelude cards SLIDE into their new spots (transition-group FLIP). */
 .con-start-shift-move {
-    transition: transform calc(340ms * var(--motion-scale, 1)) @con-ease-standard;
+    transition: transform calc(340ms * var(--motion-scale, 1)) @con-ease-standard, zoom var(--con-qcard-resize-ms, 0ms) @con-ease-standard;
 }
 .con-start-shift-leave-active {
     /* A leaving prelude (drawn-pick resolution) frees its slot instantly. */
