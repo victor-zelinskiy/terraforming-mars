@@ -4,6 +4,9 @@ import {beginConsoleSession, resetConsoleSession} from '@/client/console/session
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
+import {registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 
 /*
  * A TOKEN WITH NOWHERE TO LAND WHILE THE PLAYER READS A CARD (the Autopilot's browser, game 306020 — Eden Alliance's rating under the card
@@ -26,6 +29,7 @@ describe('a wave under a look the player opened', () => {
   afterEach(() => {
     console.warn = warn;
     document.body.innerHTML = '';
+    registerPlayersScreenProbe(undefined);
     resetConsoleSession();
     setFlowClock(undefined);
   });
@@ -49,5 +53,55 @@ describe('a wave under a look the player opened', () => {
     unlanded();
     expect(row()?.untold).to.have.property('no-destination@painted');
     expect(said.join('\n')).to.contain('[story] untold token:spec-look — no-destination, shown ticked — Eden Alliance — nowhere on screen to land');
+  });
+
+  /*
+   * …AND EVERY SCREEN OF THEIR OWN, AT EVERY MOMENT OF THE FLIGHT (the owner, 2026-12-26: an animation the player left for another screen is
+   * skipped by their choice). Three of a night's records were none: the quick wheel opened as the tokens condensed (#532), «Information»
+   * opened over an award's points in the air (#528) — and the hand, which the decision names.
+   */
+  const degraded = (why: TransferDegradeReason, detail?: string): void => {
+    const story = WAVE.open({units: 1});
+    story.telling();
+    const units = waveUnits(story, [spec], 'a step');
+    units.degraded(spec, why, detail);
+    units.close();
+  };
+
+  it('the quick wheel over the row the token was going to: the player\'s cut (#532)', () => {
+    document.body.innerHTML = '<div class="con-quick"></div>';
+    degraded('no-destination', '.con-res-aux__cell (covered by con-quick)');
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 1, said: []});
+  });
+
+  it('a look opened over a token in the air: its place went under it, and it is the player\'s cut (#528)', () => {
+    document.body.innerHTML = '<div class="con-info"></div>';
+    degraded('destination-gone');
+    const story = WAVE.open({units: 1});
+    story.telling();
+    const units = waveUnits(story, [spec], 'Landlord');
+    units.touchedDown(spec, {end: 'lost', resolvedBy: 'touchdown'} as unknown as TransferFlightReport, false);
+    // …or it came down under the wheel they had opened meanwhile.
+    document.body.innerHTML = '<div class="con-quick"></div>';
+    const under = WAVE.open({units: 1});
+    under.telling();
+    waveUnits(under, [spec], 'Landlord').touchedDown(spec, {end: 'landed', resolvedBy: 'touchdown', paintedUnder: [{at: 'touchdown', under: 'con-quick'}]} as unknown as TransferFlightReport, false);
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 3, said: []});
+  });
+
+  it('their hand over the place on the board, by the shell\'s word: the same', () => {
+    registerPlayersScreenProbe(() => 'hand browse');
+    degraded('no-destination', '.board-cell (covered by con-hand)');
+    degraded('no-source', '.con-scale__marker (covered by con-hand)');
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 2, said: []});
+  });
+
+  it('CONTROLS: a place that is missing with nothing over it is the game\'s, whatever the player reads beside it — and so is a surface of the game\'s', () => {
+    registerPlayersScreenProbe(() => 'hand browse');
+    degraded('no-destination', '.con-res__row (faded)');
+    registerPlayersScreenProbe(undefined);
+    degraded('no-source', '.con-start__played (covered by con-composer.con-composer--play)');
+    degraded('stalled');
+    expect({cut: row()?.cut ?? 0, untold: Object.values(row()?.untold ?? {}).reduce((sum, n) => sum + n, 0)}).to.deep.equal({cut: 0, untold: 3});
   });
 });

@@ -7,12 +7,27 @@
  * hands its run these three — the order the engine speaks in is known here alone.
  */
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
-import {PLAYER_LOOK_SELECTOR} from '@/client/console/consoleLiveness';
+import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
+import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {Story} from '@/client/console/story/storyBook';
 import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/client/console/story/storyWitness';
+
+const PLACE_LOST: ReadonlySet<TransferDegradeReason> = new Set(['no-source', 'no-destination', 'source-gone', 'destination-gone']);
+
+/**
+ * Is it a screen of the PLAYER's own that hides the place? One painted over the whole interface (a look, the quick wheel) hides every place;
+ * a workspace they opened and may close (`playersOwnScreen`, the shell's word) hides what it COVERS — a row of the rail beside it that is not
+ * there is the game's defect. `detail` — the engine's words for what hid the end (`undefined`: it was lost in the air, and nothing says by what).
+ */
+function hiddenByPlayer(detail: string | undefined): boolean {
+  if (typeof document !== 'undefined' && document.querySelector(PLAYER_SCREEN_SELECTOR) !== null) {
+    return true;
+  }
+  return playersOwnScreen() !== undefined && (detail === undefined || detail.includes('covered by'));
+}
 
 /**
  * THE WAVE's UNITS — each spec of the wave ends the story's unit ONCE, by the engine's own word: TOLD only by its own
@@ -21,8 +36,8 @@ import {isTold, StoryVerdict, transferDegraded, transferTouchdown} from '@/clien
  * handler (the report is the truer word — a token its catch-up absorbed before it left its source is reported lost
  * AND unflown). A safety that fired and the late touchdowns behind it: the first word stands. The run resolved and a
  * unit no word reached: it is ended now — never left standing.
- * A token with nowhere to land while a full-screen look of the PLAYER's stands (a card in the viewer, a dossier) is skipped by their choice
- * (`cut look`), whoever tells it: the rule was `runToldTransfers`' alone, and Eden Alliance's rating under a card being read was a defect.
+ * A TOKEN WHOSE PLACE WENT UNDER A SCREEN THE PLAYER OPENED is skipped by their choice (the owner, 2026-12-26 — `cut look`), whoever tells it
+ * and whenever it happened: before the birth, at it, in the air (`hiddenByPlayer`).
  * `subject` — whose tokens they are (a card, a seat): an untold unit's words begin with it, or the line names a wave of
  * nobody's.
  */
@@ -52,21 +67,33 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
       story.unit(subject === '' || isTold(verdict) ? verdict : {...verdict, what: `${subject} — ${verdict.what ?? verdict.untold}`});
     }
   };
+  /** The player's cut ends the whole story: what the rest of the wave says after it is nobody's. */
+  const cutByPlayer = (spec: ResourceTransferSpec): void => {
+    ended.add(spec);
+    pending.delete(spec);
+    story.cut('look');
+  };
   return {
     degraded: (spec, why, detail) => {
-      if (why === 'source-gone' || why === 'destination-gone') {
-        pending.set(spec, why);
+      if (PLACE_LOST.has(why) && !over && !ended.has(spec) && hiddenByPlayer(detail)) {
+        cutByPlayer(spec);
         return;
       }
-      if (why === 'no-destination' && !over && typeof document !== 'undefined' && document.querySelector(PLAYER_LOOK_SELECTOR) !== null) {
-        ended.add(spec);
-        story.cut('look');
+      if (why === 'source-gone' || why === 'destination-gone') {
+        pending.set(spec, why);
         return;
       }
       const verdict = transferDegraded(why);
       end(spec, detail === undefined || isTold(verdict) ? verdict : {...verdict, what: `${verdict.what ?? verdict.untold} (${detail.slice(0, 220)})`});
     },
-    touchedDown: (spec, report, safetyFired) => end(spec, transferTouchdown(report, safetyFired)),
+    touchedDown: (spec, report, safetyFired) => {
+      const under = report.paintedUnder?.[0]?.under;
+      if ((report.end === 'lost' || under !== undefined) && !safetyFired && !over && !ended.has(spec) && hiddenByPlayer(under && `covered by ${under}`)) {
+        cutByPlayer(spec);
+        return;
+      }
+      end(spec, transferTouchdown(report, safetyFired));
+    },
     close: (inFlight) => {
       for (const spec of specs) {
         if (inFlight?.has(spec) === true) {
