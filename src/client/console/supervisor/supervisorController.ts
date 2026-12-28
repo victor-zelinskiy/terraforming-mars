@@ -76,7 +76,7 @@ import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState
 import {ConsoleTask, taskFor} from '@/client/console/consoleTaskRouter';
 import {leakDetectorState, runScreenCure} from '@/client/console/consoleLeakDetector';
 import {expectedScreenOwners, ScreenCurePlan} from '@/client/console/screenDirector';
-import {workspaceOutcomeClaimed, workspaceOutcomeBeatPending, claimWorkspaceOutcome, releaseWorkspaceOutcome, workspaceOutcomeState, workspaceOutcomeZone} from '@/client/console/consoleWorkspaceOutcome';
+import {workspaceOutcomeClaimed, workspaceOutcomeBeatPending, claimWorkspaceOutcome, releaseWorkspaceOutcome, workspaceOutcomeState, workspaceOutcomeZone, workspaceClaimsRevealBatch} from '@/client/console/consoleWorkspaceOutcome';
 import {releaseDiscardExchange} from '@/client/console/cardDiscard/discardExchangeBeat';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
 import {isSurfaceAwaitingHandoff, surfaceMotionState} from '@/client/console/surfaceMotion/surfaceMotionState';
@@ -1388,15 +1388,19 @@ export function createSupervisorController(shell: SupervisorPort) {
       // the player left the discard for the board, and the bound ran over the plate).
       const hostAside = awaiting && !answered && !onTheWire && workspaceOutcomeState.host !== undefined &&
         workspaceFrameParked(workspaceOutcomeState.host);
+      // …and a claim whose outcome stands IN LINE behind cards that are not its own, open for the player to take (the monkey's `else9:field-hydro-terminal`: a card
+      // played on another device drew two, a rival's trade paid a colony's bonus after it — and the bonus was «overdue» at twenty seconds of the player's reading).
+      const inLineBehind = awaiting && !onTheWire ? currentRevealEvent() : undefined;
+      const behindAnotherTake = inLineBehind !== undefined && !workspaceClaimsRevealBatch(inLineBehind) && document.querySelector('.con-reveal') !== null;
       out.push({
         id: `claim:${workspaceOutcomeState.host}`, family: 'claim', owner: 'consoleWorkspaceOutcome',
-        targets: hostAside ? [{kind: 'player', what: `bring the ${workspaceOutcomeState.host} back (its plate)`}] :
+        targets: behindAnotherTake ? [{kind: 'player', what: 'take the cards that stand before it', accepts: true}] : hostAside ? [{kind: 'player', what: `bring the ${workspaceOutcomeState.host} back (its plate)`}] :
           hostGone ? [{kind: 'node', id: `surface:${workspaceOutcomeState.host}`}] :
             askedOfThePlayer ? [{kind: 'node', id: questionId}] :
               answered ? [{kind: 'motion', what: 'the claimed outcome presents (or the reconciler lets it go)'}] :
                 onTheWire ? [{kind: 'node', id: 'transport:submit'}] :
                   awaiting ? [{kind: 'server', what: 'the claimed answer'}] : [{kind: 'player', what: 'take the claimed outcome'}],
-        ...(awaiting && !onTheWire && !askedOfThePlayer && !hostAside ? {boundMs: 20_000} : {}), recovery: 'workspace-outcome',
+        ...(awaiting && !onTheWire && !askedOfThePlayer && !hostAside && !behindAnotherTake ? {boundMs: 20_000} : {}), recovery: 'workspace-outcome',
         detail: `${workspaceOutcomeState.sourceCard} [${workspaceOutcomeState.kinds.join(',')}] ${workspaceOutcomeState.stage}`,
       });
     }
