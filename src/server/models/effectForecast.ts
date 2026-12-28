@@ -1050,6 +1050,16 @@ export function ownTilesOf(tiles: ReadonlyArray<EffectForecastTile>, shared: Rea
   return own;
 }
 
+/**
+ * A TILE THAT ASKS NO CELL LANDS WITH THE CARD (Luna Metropolis, Ganymede Colony — `EffectForecastTile.space`): what answers it is paid in the play's own
+ * answer, not «after the tile is placed», a moment the player never sees. Tharsis Republic's 3 M€ for such a city stood under that heading, and the price
+ * beside it said what the purse would NOT come to (autopilot 315514, 2026-12-29). An answer that reads the cell (no figures) or asks keeps its own words.
+ */
+function landsWithTheCard(fact: EffectForecastFact, tile: EffectForecastTile): EffectForecastFact {
+  return tile.space === undefined || fact.certainty !== 'deferred' || fact.timing !== 'after-placement' || fact.effects.length === 0 ? fact :
+    {...fact, certainty: 'exact', timing: 'immediate'};
+}
+
 function tileFacts(player: IPlayer, card: ICard, tiles: ReadonlyArray<EffectForecastTile>, ctx: EffectForecastContext): Array<EffectForecastFact> {
   const facts: Array<EffectForecastFact> = [];
   if (tiles.length === 0) {
@@ -1063,7 +1073,8 @@ function tileFacts(player: IPlayer, card: ICard, tiles: ReadonlyArray<EffectFore
           continue;
         }
         const own = effectCard.tilePlacedForecast?.(owner, player, tile, ctx);
-        facts.push(...(own ?? [unknownFor(effectCard, owner, player, 'tile-placed', 'This card reacts to the tile placement, but its result is not described', 'after-placement')]));
+        facts.push(...(own?.map((fact) => landsWithTheCard(fact, tile)) ??
+          [unknownFor(effectCard, owner, player, 'tile-placed', 'This card reacts to the tile placement, but its result is not described', 'after-placement')]));
       }
     }
   }

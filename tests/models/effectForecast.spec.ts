@@ -28,6 +28,9 @@ import {ViralEnhancers} from '../../src/server/cards/base/ViralEnhancers';
 import {NitriteReducingBacteria} from '../../src/server/cards/base/NitriteReducingBacteria';
 import {MartianRepository} from '../../src/server/cards/pathfinders/MartianRepository';
 import {SaturnSystems} from '../../src/server/cards/corporation/SaturnSystems';
+import {TharsisRepublic} from '../../src/server/cards/corporation/TharsisRepublic';
+import {GanymedeColony} from '../../src/server/cards/base/GanymedeColony';
+import {DomedCrater} from '../../src/server/cards/base/DomedCrater';
 import {IoMiningIndustries} from '../../src/server/cards/base/IoMiningIndustries';
 import {MediaGroup} from '../../src/server/cards/base/MediaGroup';
 import {MeatIndustry} from '../../src/server/cards/promo/MeatIndustry';
@@ -233,6 +236,22 @@ describe('effectForecast (engine)', () => {
     const bushes = new Bushes();
     player.cardsInHand.push(bushes);
     expect(playForecast(player, bushes).paymentValues).to.deep.eq([]);
+  });
+
+  it('A CITY THAT ASKS NO CELL IS PAID WITH THE CARD: what it brings the purse is said beside its price, never «after the tile is placed» (autopilot 315514)', () => {
+    const [game, player] = testGame(2);
+    player.playedCards.push(new TharsisRepublic());
+    player.megaCredits = 60;
+    const cash = (card: GanymedeColony | DomedCrater) => playForecast(player, card).facts.filter((f) => f.source.name === CardName.THARSIS_REPUBLIC && f.effects[0]?.note === undefined)
+      .map((f) => [f.certainty, f.timing, f.effects.map((e) => e.amount)]);
+    setOxygenLevel(game, 0);
+    expect(cash(new GanymedeColony()), 'its own reserved place').to.deep.eq([['exact', 'immediate', [3]]]);
+    expect(cash(new DomedCrater()), 'the player chooses the cell').to.deep.eq([['deferred', 'after-placement', [3]]]);
+    // …and the live answer agrees: it is in the purse when the play has run.
+    const before = player.megaCredits;
+    new GanymedeColony().play(player);
+    runAllActions(game);
+    expect(player.megaCredits - before).to.eq(3);
   });
 
   it('runs the tile pass for a city the play will place — every seat\'s trigger, the played card included, as `deferred`', () => {
