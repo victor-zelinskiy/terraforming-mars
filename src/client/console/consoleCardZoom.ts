@@ -26,9 +26,18 @@ import {Color} from '@/common/Color';
 import {ParliamentModel} from '@/common/models/ParliamentModel';
 import {WinnerRewardTable} from '@/common/parliament/winnerReward';
 import type {DrawDiscardVerdict} from '@/client/console/deckDraw/drawSearchReading';
+import type {FlowScope} from '@/client/console/kernel/flowScope';
+
+/**
+ * WHOSE THE VERB IS — required of every bridge that lets a press of the viewer DO something. The viewer outlives the surface it was opened from: the
+ * opening was finished on another device while a prelude stood full-screen, the scene left, and «A Play now» stood on over it and played a card for a
+ * scene that was gone (the monkey, 2026-12-28 — `space-lanes-start`). The run is the owner's own (`useFlowScope`): when it ends, its verbs are taken
+ * back at once (`lendVerbs`), the card stays to be read, and what was on its way to be executed is not (`zoomExecuteAction`).
+ */
+type LentVerb = {owner: FlowScope};
 
 /** A SAFE selection bridge from the opening context (P15). */
-export type ConsoleZoomSelect = {
+export type ConsoleZoomSelect = LentVerb & {
   /** Is the given card currently picked in the source context? */
   isSelected: (name: CardName) => boolean,
   /** Toggle the pick — must be a pure selection-state flip, NEVER a submit. */
@@ -51,7 +60,7 @@ export type ConsoleZoomSelect = {
  * off to the EXISTING flow (the play confirm) — the viewer itself never
  * submits anything.
  */
-export type ConsoleZoomAction = {
+export type ConsoleZoomAction = LentVerb & {
   /** The A-verb (i18n key) for the given card, or undefined → not actionable. */
   labelFor: (name: CardName) => string | undefined,
   /** Translated "why not" lines for a non-actionable card (empty → silent). */
@@ -92,7 +101,7 @@ export type ConsoleZoomVoteVerb = {
   door?: 'grant' | 'card';
 };
 
-export type ConsoleZoomVote = {
+export type ConsoleZoomVote = LentVerb & {
   /** The verb for the card at viewer `index` — undefined hides it (no vote can concern this card). */
   verbAt: (index: number) => ConsoleZoomVoteVerb | undefined;
   /** Send the delegate to the card at `index` (the viewer is already closed). */
@@ -108,7 +117,7 @@ export type ConsoleZoomVote = {
  * card, and closes the viewer + releases the batch when the last card is taken.
  * The take LOGIC is the opener's — the viewer only routes the button.
  */
-export type ConsoleZoomReceive = {
+export type ConsoleZoomReceive = LentVerb & {
   /** The A-verb (i18n key), e.g. «Take card». */
   takeLabel: string,
   /** Take the card currently at fullscreen `index` in the viewer's list. */
@@ -417,7 +426,27 @@ export const consoleCardZoom = reactive({
   parliament: undefined as ConsoleZoomParliament | undefined,
   /** The target dossier resolver (index → dossier), when the cards are targets of a step. */
   targetAt: undefined as ((index: number) => PlayedTargetDossier | undefined) | undefined,
+  /** Stops listening for the end of whoever lent the verbs. */
+  offOwner: undefined as (() => void) | undefined,
 });
+
+/** The verbs stand for as long as their owner does (`LentVerb`); a viewer that was held for a take nobody can serve any more may be closed. */
+function lendVerbs(owner: FlowScope | undefined): void {
+  consoleCardZoom.offOwner?.();
+  consoleCardZoom.offOwner = undefined;
+  if (owner !== undefined) {
+    consoleCardZoom.offOwner = owner.onEnd(() => {
+      consoleCardZoom.offOwner = undefined;
+      consoleCardZoom.select = undefined;
+      consoleCardZoom.action = undefined;
+      consoleCardZoom.vote = undefined;
+      consoleCardZoom.receive = undefined;
+      consoleCardZoom.swap = undefined;
+      consoleCardZoom.discards = undefined;
+      consoleCardZoom.mandatory = false;
+    });
+  }
+}
 
 /** The provenance plate for the card currently on screen (undefined = the
  *  viewer was not opened from the played table). */
@@ -456,6 +485,7 @@ export function openConsoleCardZoom(cards: ReadonlyArray<ZoomCard>, index: numbe
   consoleCardZoom.counterInFooter = extra?.counterInFooter === true;
   consoleCardZoom.parliament = extra?.parliament;
   consoleCardZoom.targetAt = extra?.target;
+  lendVerbs((select ?? action ?? extra?.vote ?? extra?.receive)?.owner);
 }
 
 /** Switch the inspect dossier tab (LB/RB). No-op outside an inspect context. */
@@ -521,4 +551,5 @@ export function closeConsoleCardZoom(): void {
   consoleCardZoom.counterInFooter = false;
   consoleCardZoom.parliament = undefined;
   consoleCardZoom.targetAt = undefined;
+  lendVerbs(undefined);
 }

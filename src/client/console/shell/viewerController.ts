@@ -978,7 +978,12 @@ export function createViewerController(shell: ViewerPort) {
         .finally(unwindZoomFlight());
       return;
     }
-    void closeZoomViewer().then(() => action.execute(card.name as CardName));
+    // (Asked again once the card is home: the owner may have left, or the question gone, while it flew.)
+    void closeZoomViewer().then(() => {
+      if (action.owner.ended === undefined && action.labelFor(card.name as CardName) !== undefined) {
+        action.execute(card.name as CardName);
+      }
+    });
   }
 
   /**
@@ -1003,7 +1008,11 @@ export function createViewerController(shell: ViewerPort) {
       return;
     }
     const index = z.index;
-    void closeZoomViewer().then(() => vote.execute(index));
+    void closeZoomViewer().then(() => {
+      if (vote.owner.ended === undefined) {
+        vote.execute(index);
+      }
+    });
   }
 
   /**

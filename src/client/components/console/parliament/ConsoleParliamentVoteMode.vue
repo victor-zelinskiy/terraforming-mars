@@ -348,6 +348,7 @@ import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {partyAccent, partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {delegateFigurePx} from '@/client/components/playerToken/delegateFigureSize';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -454,6 +455,7 @@ const props = defineProps({
   stagedFlow: {type: String as PropType<'play' | 'action'>, default: 'play'},
 });
 const emit = defineEmits(['notice', 'inspect', 'send', 'flow-complete']);
+const run = useFlowScope('parliament-vote-mode');
 
 const root = useTemplateRef<HTMLElement>('root');
 const supportKicker = SUPPORT_KICKER;
@@ -1201,6 +1203,7 @@ function inspect(): void {
     },
     onBrowse: (index) => selectVoteSlot(index),
     vote: {
+      owner: run,
       verbAt: (index) => voteVerbAt(index),
       execute: (index) => sendVoteFromInspector(index),
     },

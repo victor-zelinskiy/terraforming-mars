@@ -1361,6 +1361,7 @@ function inspectFocused(): void {
     return;
   }
   openConsoleCardZoom(cards, focusIdx.value, {
+    owner: flowScope,
     isSelected: (name) => isPicked(name),
     toggle: (name) => toggleByName(name),
     takes: (name) => isPicked(name) || playMode.value || picks.value.length < bounds.value.max,

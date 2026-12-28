@@ -3,6 +3,7 @@ import {closeConsoleCardZoom, consoleCardZoom, navigateConsoleCardZoom, openCons
 import {ActionInspectHistory} from '@/client/components/actions/actionInspectHistory';
 import {CardModel} from '@/common/models/CardModel';
 import {CardName} from '@/common/cards/CardName';
+import {FlowScope, openFlowRoot} from '@/client/console/kernel/flowScope';
 
 /**
  * P15: the console fullscreen viewer's module state — the select CONTEXT
@@ -16,7 +17,43 @@ function card(name: CardName): CardModel {
 }
 
 describe('consoleCardZoom (P15)', () => {
-  afterEach(() => closeConsoleCardZoom());
+  let owner: FlowScope;
+  beforeEach(() => {
+    owner = openFlowRoot('session', 'the surface that opened it');
+  });
+  afterEach(() => {
+    closeConsoleCardZoom();
+    owner.end();
+  });
+
+  /*
+   * WHOSE THE VERB IS (the monkey, 2026-12-28 — `space-lanes-start`): the opening was finished on another device while a prelude stood full-screen,
+   * and «A Play now» stood on over a scene that was gone.
+   */
+  it('the surface that lent the viewer its verbs has left: every one of them is taken back, and the card stays to be read', () => {
+    const lend: ReadonlyArray<() => void> = [
+      () => openConsoleCardZoom([card(CardName.ANTS)], 0, {owner, isSelected: () => false, takes: () => true, toggle: () => {}}),
+      () => openConsoleCardZoom([card(CardName.ANTS)], 0, undefined, {owner, labelFor: () => 'Play now', reasonsFor: () => [], execute: () => {}}),
+      () => openConsoleCardZoom([card(CardName.ANTS)], 0, undefined, undefined, {vote: {owner, verbAt: () => undefined, execute: () => {}}}),
+      () => openConsoleCardZoom([card(CardName.ANTS)], 0, undefined, undefined, {mandatory: true, receive: {owner, takeLabel: 'Take card', takeAt: () => {}}}),
+    ];
+    const verbs = () => [consoleCardZoom.select, consoleCardZoom.action, consoleCardZoom.vote, consoleCardZoom.receive].filter((verb) => verb !== undefined).length;
+    for (const open of lend) {
+      open();
+      expect(verbs(), 'lent').to.eq(1);
+      owner.end();
+      expect({verbs: verbs(), card: consoleCardZoom.card?.name, held: consoleCardZoom.mandatory}).to.deep.eq({verbs: 0, card: CardName.ANTS, held: false});
+      owner = openFlowRoot('session', 'the next one');
+    }
+    // CONTROL: closed and opened by another, the first one's end is nobody's news.
+    lend[1]();
+    closeConsoleCardZoom();
+    const first = owner;
+    owner = openFlowRoot('session', 'another surface');
+    lend[1]();
+    first.end();
+    expect(verbs()).to.eq(1);
+  });
 
   it('open clamps the index and stores the list', () => {
     openConsoleCardZoom([card(CardName.ANTS), card(CardName.BIRDS)], 5);
@@ -33,6 +70,7 @@ describe('consoleCardZoom (P15)', () => {
   it('a select context rides along and drives the toggle', () => {
     const picked: Array<CardName> = [];
     openConsoleCardZoom([card(CardName.ANTS)], 0, {
+      owner,
       isSelected: (name) => picked.includes(name),
       takes: () => true,
       toggle: (name) => {
@@ -53,6 +91,7 @@ describe('consoleCardZoom (P15)', () => {
 
   it('navigate re-points the mirror; close clears EVERYTHING incl. the context', () => {
     openConsoleCardZoom([card(CardName.ANTS), card(CardName.BIRDS)], 0, {
+      owner,
       isSelected: () => false,
       takes: () => true,
       toggle: () => {},
@@ -70,6 +109,7 @@ describe('consoleCardZoom (P15)', () => {
     let tookAll = false;
     openConsoleCardZoom([card(CardName.ANTS), card(CardName.BIRDS)], 0, undefined, undefined, {
       receive: {
+        owner,
         takeLabel: 'Take card',
         takeAt: (idx) => taken.push(idx),
         takeAllLabel: 'Take all cards',
@@ -103,7 +143,7 @@ describe('consoleCardZoom (P15)', () => {
     let swapped = 0;
     let peeked = 0;
     openConsoleCardZoom([card(CardName.ANTS)], 0, undefined, undefined, {
-      receive: {takeLabel: 'Take card', takeAt: () => {}, departFromFullscreen: true},
+      receive: {owner, takeLabel: 'Take card', takeAt: () => {}, departFromFullscreen: true},
       swap: {label: 'Source', otherName: CardName.BIRDS, swap: () => swapped++},
       sourceInfo: {label: 'Source', name: 'Tile bonus'},
       discards: () => peeked++,
@@ -137,7 +177,7 @@ describe('consoleCardZoom (P15)', () => {
 
   it('repoint flips the role (received → source) WITHOUT re-opening — card defined throughout, receive cleared, count/source preserved', () => {
     openConsoleCardZoom([card(CardName.ANTS)], 0, undefined, undefined, {
-      receive: {takeLabel: 'Take card', takeAt: () => {}, departFromFullscreen: true},
+      receive: {owner, takeLabel: 'Take card', takeAt: () => {}, departFromFullscreen: true},
       swap: {label: 'Source', otherName: CardName.BIRDS, swap: () => {}},
       discards: () => {},
       receivedCount: 1,
@@ -164,6 +204,7 @@ describe('consoleCardZoom (P15)', () => {
   it('P17: the ACTION context (play-from-hand parity) rides along and clears on close', () => {
     const played: Array<CardName> = [];
     openConsoleCardZoom([card(CardName.ANTS), card(CardName.BIRDS)], 0, undefined, {
+      owner,
       labelFor: (name) => (name === CardName.ANTS ? 'Play now' : undefined),
       reasonsFor: (name) => (name === CardName.BIRDS ? ['Not enough M€'] : []),
       execute: (name) => played.push(name),

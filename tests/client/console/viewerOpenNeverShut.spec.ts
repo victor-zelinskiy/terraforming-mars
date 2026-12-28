@@ -10,6 +10,7 @@
  * without its flight, and a dialog that will not show at all closes the viewer (never an open-but-empty one).
  */
 import {expect} from 'chai';
+import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {mount} from '@vue/test-utils';
 import {defineComponent, nextTick} from 'vue';
 import {createViewerController, ViewerController, ViewerPort} from '@/client/console/shell/viewerController';
@@ -100,7 +101,7 @@ describe('the card viewer · a step of the opening that throws never leaves the 
   /** The single revealed card: taken with A, never closed. */
   function openMandatory(card: CardModel = CARD): void {
     openConsoleCardZoom([card], 0, undefined, undefined,
-      {mandatory: true, receive: {takeLabel: 'Take card', takeAt: (index) => taken.push(index)}});
+      {mandatory: true, receive: {owner: consoleSessionScope(), takeLabel: 'Take card', takeAt: (index) => taken.push(index)}});
     viewer.whenConsoleCardZoomCardChanges(card, undefined);
   }
 

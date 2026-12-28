@@ -103,4 +103,36 @@ describe('replay · the opening was answered on another device', function() {
       .to.equal(true);
     expect(live.liveness().defects.map((defect) => defect.cls).filter((cls) => !/board-glide|board-fit|board-geometry/.test(cls))).to.deep.equal([]);
   });
+
+  /*
+   * …AND THE PLAYER WAS READING ONE OF ITS CARDS (the monkey with a life elsewhere, 2026-12-28 — `space-lanes-start`): a prelude stood full-screen with
+   * «A Play now» while the opening was finished on another device. The start left with its last look at the table; its verb stood on in the viewer, and
+   * A pressed a scene that was gone: the card's flight was armed with nobody to send it, and brought the start back over the question asked now.
+   */
+  it('a card of the opening read full-screen while it is finished there: its verb goes with the opening, and A plays nothing', async () => {
+    const server = bottleServer();
+    const table = await server.bootFixture('space-lanes-start');
+    const viewer = table.seats[0].id;
+    const live = await bootBottle(table, {layout: 'synthetic'});
+    await live.advance(4_000);
+    const offered = (): string => live.offered().find((verb) => verb.key === 'Enter')?.label ?? '';
+    await live.press('Enter');
+    await live.advance(9_000);
+    await live.press('KeyX');
+    await live.advance(3_000);
+    expect({viewer: (globalThis as unknown as {window: {document: Document}}).window.document.querySelector('dialog, .con-zoom, .card-zoom-container') !== null, a: offered()}, 'the premise: a prelude is read, and A plays it from there').to.deep.equal({viewer: true, a: 'Play now'});
+    // …all of it between two looks of this page: the last prelude, two cards, an aquifer — whose cell is what this page finds asked.
+    for (const seed of [493781299, 1642013901, 1591350920, 683608576, 889082241]) {
+      await server.seatAnswersRandomly(viewer, seed, 0.05);
+    }
+    await live.advance(4_000);
+    expect({asked: live.view()?.waitingFor?.type, start: live.frames().some((frame) => frame.startsWith('start:'))}, 'the premise: a cell is asked, and the opening is not on the screen')
+      .to.deep.equal({asked: 'space', start: false});
+    expect(offered(), 'nobody is there to play it').to.not.equal('Play now');
+    const age = server.seatTruth(viewer).gameAge;
+    await live.press('Enter');
+    await live.advance(6_000);
+    expect({age: server.seatTruth(viewer).gameAge, start: live.frames().some((frame) => frame.startsWith('start:'))}).to.deep.equal({age, start: false});
+    expect(live.liveness().defects.map((defect) => defect.cls).filter((cls) => !/board-glide|board-fit|board-geometry/.test(cls))).to.deep.equal([]);
+  });
 });

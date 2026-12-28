@@ -7,6 +7,7 @@ import type {UnwrapRef} from 'vue';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardModel} from '@/common/models/CardModel';
 import {CardName} from '@/common/cards/CardName';
@@ -151,6 +152,7 @@ export type HandPort = {
 };
 
 export function createHandController(shell: HandPort) {
+  const flow = useFlowScope('hand-controller');
   // ── state ────────────────────────────────────────────────────────────────────────────────────────────────────────
   /** The hand is ending WITH a hosted step that was its whole screen — its one leave is a dissolve (`handLeaveHook`). */
   const handDissolveArmed = scopedState('hand-dissolve-armed', false);
@@ -1305,6 +1307,7 @@ export function createHandController(shell: HandPort) {
       // own selection state stays the authoritative layer — availability
       // never gates the pick.
       openConsoleCardZoom(handEntries.value.map((e) => e.card), consoleState.handIndex, {
+        owner: flow,
         isSelected: (name: CardName) => consoleState.sale.selected.includes(name),
         toggle: (name: CardName) => shell.toggleSalePick(name),
         takes: () => true, // (a sale has no ceiling: any card, any number)
@@ -1326,6 +1329,7 @@ export function createHandController(shell: HandPort) {
       const giveAvailability = availabilityContextFor('hand-give');
       if (shell.handSelectSingle) {
         openConsoleCardZoom(handEntries.value.map((e) => e.card), consoleState.handIndex, undefined, {
+          owner: flow,
           labelFor: (name: CardName) => (selectable(name) ? verb : undefined),
           reasonsFor: (name: CardName) => {
             const r = shell.handSelectReasons[name];
@@ -1335,6 +1339,7 @@ export function createHandController(shell: HandPort) {
         }, {origin, availability: giveAvailability});
       } else {
         openConsoleCardZoom(handEntries.value.map((e) => e.card), consoleState.handIndex, {
+          owner: flow,
           isSelected: (name: CardName) => shell.handSelectPicked.includes(name),
           toggle: (name: CardName) => {
             if (selectable(name)) {
@@ -1347,6 +1352,7 @@ export function createHandController(shell: HandPort) {
       return;
     }
     openConsoleCardZoom(handEntries.value.map((e) => e.card), consoleState.handIndex, undefined, {
+      owner: flow,
       labelFor: (name: CardName) => {
         const entry = handEntries.value.find((e) => e.card.name === name);
         return entry?.playable === true ? 'Play now' : undefined;
