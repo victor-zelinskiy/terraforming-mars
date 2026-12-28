@@ -1409,7 +1409,7 @@ const payLanes = computed((): Array<PaymentLane> => {
 });
 const megacreditsOnHand = computed((): number => {
   // A play THROUGH A LAW (RX36 — the play pick bridge): the law's bill is paid out of the same M€ FIRST, so the
-  // card's payment reads the rail less it (the bill asks no payment of its own here — the promise says so).
+  // card's payment may take the rail less it (the bill asks no payment of its own here — the sheet says it is kept back).
   return Math.max(0, payableMegacredits(paymentPrompt.value, thisPlayer.value) - activePlayPickReserve());
 });
 /**
@@ -1434,7 +1434,7 @@ const paymentView = computed((): PaymentView => {
     lanes: payLanes.value,
     counts: payCounts.value,
     mcAvailable: megacreditsOnHand.value,
-    keep: playKeep(card.value),
+    keep: playKeep(card.value, activePlayPickReserve()),
   });
 });
 /** WHAT THE DIALLED PAYMENT TAKES FROM THE STOCK — the price leaves first: every «now → then» of the sheet is counted from

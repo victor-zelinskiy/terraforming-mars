@@ -381,6 +381,7 @@ describe('ConsolePaymentPanel — the line density (P81)', () => {
   it('eligible only with ONE lane and an exact mix', () => {
     expect(paymentLineEligible(mcOnly(11, 15)), 'M€ only, affordable').is.true;
     expect(paymentLineEligible(mcOnly(11, 5)), 'a shortfall keeps the ledger').is.false;
+    expect(paymentLineEligible({...mcOnly(11, 15), keep: {amount: 3, labelKey: 'to place its tile'}}), 'a kept sum has to be said').is.false;
     expect(paymentLineEligible(view({cost: 21, lanes: [STEEL], counts: {steel: 2}, mcAvailable: 30})), 'an alternative lane keeps the ledger').is.false;
   });
 
