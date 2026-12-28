@@ -21,6 +21,7 @@ import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {VictoryPointsBreakdown} from '@/common/game/VictoryPointsBreakdown';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {infoModeState} from '@/client/console/infoModeState';
+import {takeUnreceivedPress} from '@/client/console/inputEcho';
 import {consolePanelUi} from '@/client/console/consolePanelUi';
 import ConsoleInfoMode from '@/client/components/console/ConsoleInfoMode.vue';
 
@@ -313,5 +314,27 @@ describe('ConsoleInfoMode — the information workspace', () => {
     expect(wrapper.find('.con-info__na-body').text()).to.eq($t('This section exists only for the bot'));
     expect(hosted(), 'only the bumpers\' glyphs').to.deep.eq(['GamepadGlyph', 'GamepadGlyph']);
     expect(wrapper.find('.con-wshead__step').text()).to.eq($t('MarsBot screen'));
+  });
+
+  // The bot has no effects: «Not applicable» stands on the route, and it is the page the press ends on — never a surface that has gone missing
+  // (`padHandOver`: two such presses in a row are a broken contract, and the freeze gate read two of them over the bot).
+  it('a press over «Not applicable» ends on it: nobody is called missing', async () => {
+    const {wrapper, reach} = mountUnderHost();
+    infoModeState.route = 'botScreen';
+    await nextTick();
+    expect(wrapper.find('.con-info__na').exists()).to.eq(true);
+    takeUnreceivedPress(); // (a note another row of this file left)
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (...args: Array<unknown>) => said.push(args.map(String).join(' '));
+    try {
+      for (let i = 0; i < 3; i++) {
+        reach().handleEffectsIntent(press);
+      }
+    } finally {
+      console.warn = warn;
+    }
+    expect(said.filter((line) => /\[pad\]|\[invariant\]/.test(line))).to.deep.eq([]);
+    expect(takeUnreceivedPress()).to.eq(undefined);
   });
 });
