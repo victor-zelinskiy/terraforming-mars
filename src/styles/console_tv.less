@@ -1061,6 +1061,35 @@ html.con-profile-tv {
            its 32/46 slot fraction is shared with the build hero's flying proxy
            — see console.less — and already scales via the ui-scale zoom.) */
     }
+    /* THE WORLD IS THE TILE'S SUBJECT. On the couch a colony was a form with a coin in its corner, and half the stage stood empty over and
+       under two rows of them. The tile grows into that room and the room is the planet's: a disc that runs out of the tile's upper corner, the
+       name set large against it, the berths, the track and the two cells under them as they were. The box is a token (`--coltile-base-h` — the
+       grid's own fit reads it), so every grid stays whole; three rows (nine, the catalogue) keep the compact tile. The berth and the dock keep
+       their elements: the fleet's flight and the descent into the colony measure them where they stand. */
+    .con-colonies:is(.con-colonies--solo, .con-colonies--duo, .con-colonies--trio, .con-colonies--seven, .con-colonies--eight) {
+        --coltile-base-h: 16.4rem; /* one row, or two of four: the width binds, the height is free */
+        --coltile-head: 8.9rem;
+        --coltile-disc: 9.8rem;
+        --coltile-ship: 1.9rem;
+    }
+    .con-colonies:is(.con-colonies--four, .con-colonies--five, .con-colonies--six) {
+        --coltile-base-h: 12.7rem; /* two rows of three: both bind */
+        --coltile-head: 5.2rem;
+        --coltile-disc: 6.8rem;
+        --coltile-ship: 1.6rem;
+    }
+    .con-colonies:not(.con-colonies--nine, .con-colonies--catalog) .con-coltile {
+        --coltile-bleed: 1rem; /* how far the disc runs out of the tile's corner */
+        &__head { position: relative; height: var(--coltile-head); align-items: flex-start; }
+        &__name { top: 0; padding-top: .15rem; font-size: 1.3rem; line-height: 1.12; letter-spacing: .05rem; white-space: normal; }
+        &__planet-berth { margin: calc(-.5rem - var(--coltile-bleed) * .7) calc(-.7rem - var(--coltile-bleed)) 0 0; }
+        &__planet { --con-planet-size: var(--coltile-disc); opacity: 1; }
+        /* The ship lies on the disc's lower-left limb — the one part of it that is always inside the tile. */
+        &__dock { left: 8%; bottom: 10%; width: var(--coltile-ship); height: var(--coltile-ship); }
+        &__dock .colony-fleet-icon { width: var(--coltile-ship); height: var(--coltile-ship); }
+        /* The city's seat stands between the words and the disc, over the berths' legend: out of the name's way. */
+        &__head > .con-colcity { position: absolute; right: calc(var(--coltile-disc) - var(--coltile-bleed) - .7rem + .25rem); bottom: 1.25rem; }
+    }
     /* The header fleet dock (all players' fleets) — the berths and ships
        were near-invisible marks on the panel. */
     .con-colonies {
