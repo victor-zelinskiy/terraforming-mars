@@ -56,6 +56,8 @@ export type PaymentLane = {
   available: number,
   /** Units the card itself needs (desktop `reserved` flag — display only). */
   reserved: boolean,
+  /** The card whose own resources are counted INTO a stock lane (Stormcraft's floaters among the heat): the lane is more than the rail shows. */
+  withCard?: CardName,
 };
 
 const STANDARD_UNIT_KEYS: ReadonlyArray<keyof Units> =
@@ -112,6 +114,7 @@ export function paymentLanes(prompt: PaymentPromptLike, player: PublicPlayerMode
       rate: rateFor(unit, player, prompt.paymentOptions),
       available: amount,
       reserved: reservedHere,
+      ...(unit === 'heat' && available.heat > (player.heat ?? 0) ? {withCard: CardName.STORMCRAFT_INCORPORATED} : {}),
     });
   }
   return lanes;
@@ -529,6 +532,8 @@ export type PaymentSourceRow = {
   labelKey: string;
   /** The card a card-bound lane's units leave — drawn beside the name (`paymentLaneSource`). */
   sourceCard?: CardName;
+  /** The units of `sourceCard` are counted on TOP of the stock («Heat + Stormcraft Incorporated»), not instead of it. */
+  sourceAdds?: true;
   /** M€ bought by ONE unit (1 for M€, `steelValue` for steel, …). */
   rate: number;
   /** Owned before this payment (already net of a subtracted card reserve). */
@@ -556,10 +561,11 @@ export type PaymentSourceRow = {
 
 /**
  * What a payment row promises the viewer's stock, checkable (`poolPromise`). A row the card itself keeps units from
- * (`reserved`) counts less than the rail shows — its «now» is no figure of the rail, so it promises nothing.
+ * (`reserved`) counts less than the rail shows, and a row with a card's units counted in shows more — its «now» is no
+ * figure of the rail, so it promises nothing.
  */
-export function paymentRowAttrs(row: Pick<PaymentSourceRow, 'unit' | 'available' | 'remaining' | 'reserved'>): Record<string, string | number> {
-  return row.reserved ? {} : promiseAttrs(poolPromise(row.unit, row.available, row.remaining));
+export function paymentRowAttrs(row: Pick<PaymentSourceRow, 'unit' | 'available' | 'remaining' | 'reserved' | 'sourceAdds'>): Record<string, string | number> {
+  return row.reserved || row.sourceAdds === true ? {} : promiseAttrs(poolPromise(row.unit, row.available, row.remaining));
 }
 
 /**
@@ -705,7 +711,7 @@ export function buildPaymentView(args: {
     return {
       unit: lane.unit,
       labelKey: sourceCard !== undefined ? paymentUnitLabel(lane.unit) : paymentLaneLabel(lane.unit, lanes),
-      ...(sourceCard !== undefined ? {sourceCard} : {}),
+      ...(sourceCard !== undefined ? {sourceCard} : lane.withCard !== undefined ? {sourceCard: lane.withCard, sourceAdds: true as const} : {}),
       rate: lane.rate,
       available: lane.available,
       used,

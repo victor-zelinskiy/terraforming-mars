@@ -4,6 +4,7 @@
  * the price's denomination, the pulse nonce. It emits nothing and exposes nothing (the host owns every input). The
  * rows are the real `buildPaymentView`'s; the unit runner renders the English keys.
  */
+import {CardName} from '@/common/cards/CardName';
 import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
 import {globalConfig} from '../getLocalVue';
@@ -113,6 +114,11 @@ describe('ConsolePaymentSourceRow — one source of a payment', () => {
     expect(w.attributes('aria-label')).to.contain(`Floaters · ${floaters.sourceCard}, Used: 2`);
     expect(w.classes()).to.include('con-payrow--reserved');
     expect(w.find('.con-payrow__reserved').text()).to.eq('reserved');
+
+    // …and a card counted on TOP of the stock is an addition, never the owner of it.
+    const added = mountRow({...mixedRows()[0], sourceCard: CardName.STORMCRAFT_INCORPORATED, sourceAdds: true});
+    expect(added.find('.con-payrow__source').text()).to.eq(`+ ${CardName.STORMCRAFT_INCORPORATED}`);
+    expect(added.attributes('aria-label')).to.contain(` + ${CardName.STORMCRAFT_INCORPORATED}`);
 
     const plain = mountRow(mixedRows()[0]);
     expect(plain.find('.con-payrow__source').exists()).to.eq(false);

@@ -5,7 +5,7 @@ import {
   paymentCovers, paymentFromCounts, PaymentLane,
   paymentLanes, paymentOverpay, paymentTotal, PaymentPromptLike, projectCardPaymentOptions,
   projectCardPaymentPrompt, paymentUnitIcon, paymentUnitLabel, paymentLaneLabel, paymentLaneSource, buildPaymentView,
-  billKeep, payableMegacredits, playKeep, rateFor,
+  billKeep, payableMegacredits, paymentRowAttrs, playKeep, rateFor,
 } from '@/client/console/paymentPlan';
 import {buildStandardProjectPaymentOptions, GENERIC_PAYMENT_ORDER} from '@/client/components/payment/paymentModelUtils';
 import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SPENDABLE_RESOURCES} from '@/common/inputs/Spendable';
@@ -368,6 +368,17 @@ describe('paymentPlan (T3 native payment math)', () => {
       ]);
       // 2 + 3 mechs × 5 = 25: the sum covers the price, each lane spends its own.
       expect(view.rows.slice(0, 2).map((r) => r.used)).to.deep.eq([2, 3]);
+    });
+
+    it('HEAT WITH A CARD\'S UNITS COUNTED IN says whose, and promises nothing of the rail (campaign 10.5: «11» beside a rail of 9)', () => {
+      const heat = {...projectCardPaymentPrompt(5, [], {heat: true}, undefined, undefined)};
+      const rows = (over: Partial<Record<string, unknown>>) => {
+        const lanes = paymentLanes(heat, player({heat: 9, ...over}));
+        return buildPaymentView({cost: 5, lanes, counts: initialCounts(5, lanes, 20), mcAvailable: 20}).rows.filter((row) => row.unit === 'heat');
+      };
+      const said = (over: Partial<Record<string, unknown>>) => rows(over).map((row) => [row.labelKey, row.available, row.sourceCard, row.sourceAdds, paymentRowAttrs(row)['data-chip-pool']]);
+      expect(said({tableau: [{name: CardName.STORMCRAFT_INCORPORATED, resources: 1}]})).to.deep.eq([['Heat', 11, CardName.STORMCRAFT_INCORPORATED, true, undefined]]);
+      expect(said({tableau: [{name: CardName.STORMCRAFT_INCORPORATED, resources: 0}]}), 'nothing on it: the player\'s own heat').to.deep.eq([['Heat', 9, undefined, undefined, 'stock/heat']]);
     });
 
     it('a lone mech lane keeps the plain resource word', () => {
