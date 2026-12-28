@@ -841,10 +841,10 @@ function answerRailReward(key: string, answer?: RailAnswerFlight): Promise<void>
  * ceiling): every row the reward still holds ticks at once, honestly late and
  * never lost. A token already in the air lands on a row that has ticked. Idempotent.
  */
-export function releaseRailReward(key: string, why: RailRelease): void {
+export function releaseRailReward(key: string, why: RailRelease): string {
   const entry = entryOf(key);
   if (entry === undefined) {
-    return;
+    return '';
   }
   const pending = reactionCalls.get(key);
   reactionCalls.delete(key);
@@ -857,25 +857,26 @@ export function releaseRailReward(key: string, why: RailRelease): void {
   pending?.settle();
   if (left.length > 0) {
     noteTransferTrail('rail:released', {key, why, phase, rows: left.map(railRowKey)});
-    sayReleased(key, why, phase, left);
+    return sayReleased(key, why, phase, left);
   }
+  return '';
 }
 
 /** The rows ticked with no token of their own (or ahead of the one in the air): the reward's story, by the word's own row. */
-function sayReleased(key: string, why: RailRelease, phase: Entry['phase'], left: ReadonlyArray<ResourceTransferSpec>): void {
+function sayReleased(key: string, why: RailRelease, phase: Entry['phase'], left: ReadonlyArray<ResourceTransferSpec>): string {
   const {reason, said} = RAIL_RELEASES[why];
   if (said === 'left') {
-    return;
+    return '';
   }
   if (said === 'net') {
     // (A net over the game's own state waited for nothing a page must paint; the wait for a PRINTED place did — on a page with no
     // layout it ends on its ceiling by itself: the bottle's 135 milestone prices of one gate, 2026-12-25.)
-    RAIL_REWARD_STORY.tail(reason === 'safety' ? 'safety' : 'ceiling', 'ticked',
+    return RAIL_REWARD_STORY.tail(reason === 'safety' ? 'safety' : 'ceiling', 'ticked',
       {units: left.length, on: reason === 'no-destination' ? 'measured' : 'logical'});
-    return;
   }
   RAIL_REWARD_STORY.untold(reason, 'ticked', `${key}: ${left.map(describe).join(', ')} — let go while ${phase} (${why})`,
     {units: left.length, stage: REWARD_STAGE});
+  return '';
 }
 
 export type RailRewardDiag = {

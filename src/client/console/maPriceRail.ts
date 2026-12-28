@@ -139,7 +139,9 @@ async function awaitPriceEnd(maxMs: number): Promise<TransferEnd | undefined> {
   // The wait has to wait: a node of the wait graph, its ceiling ending it said (`ceilingWait.ts`).
   // Which printed price is awaited, and whether it is in the DOM at all — a missing face and an unpainted one are two causes.
   const standing = (): string => `«.con-mafocus [data-ma-price-target]» · ${document.querySelectorAll('.con-mafocus [data-ma-price-target]').length} in the DOM, none painted`;
-  const wait = beginCeilingWait({id: 'ma-price:price-end', owner: 'maPriceRail', what: 'the printed price painted on the face', maxMs, detail: standing()});
+  const wait = beginCeilingWait({id: 'ma-price:price-end', owner: 'maPriceRail', what: 'the printed price painted on the face', maxMs, detail: standing(),
+    // (The ceiling lets the rows go, and its line names their story: counted with no line it was a red walk nobody could read — #554, #556.)
+    story: {of: {untoldBy: () => releaseRailReward(KEY, 'no printed price painted')}, shown: 'ticked'}});
   const result = await consoleSessionScope().wait(polled('the printed price painted on the face', () => priceEnd(), PRICE_END_LOOK_MS),
     {bound: {ms: maxMs, quiet: 'said by the ceiling line'}});
   if (result.status === 'met') {
