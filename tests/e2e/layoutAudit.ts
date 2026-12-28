@@ -740,6 +740,66 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   };
   const viewArea = Math.max(1, window.innerWidth * window.innerHeight);
 
+  // ── A WORD'S INK STANDS OUT OF ITS GROUND ────────────────────────────────
+  // Read off the styles: the ink's own colour through every opacity it stands in, over what its ancestors paint under it. A ground nobody can
+  // average (a picture with nothing opaque over it) is not asked, nor is an ink DARKER than its ground: a plate drawn by a sibling or a
+  // pseudo-element is not seen from here, and dark letters on a bright one would read as dark letters on the dark screen.
+  type Rgba = [number, number, number, number];
+  const rgbaOf = (color: string): Rgba => {
+    const parts = (/\(([^)]+)\)/.exec(color)?.[1] ?? '').replace(/^srgb\s+/, '').split(/[,/\s]+/).filter((v) => v !== '').map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : Number(v)));
+    if (parts.length < 3 || parts.some((v) => Number.isNaN(v))) {
+      return [0, 0, 0, 0];
+    }
+    const unit = color.startsWith('color(') ? 255 : 1;
+    return [parts[0] * unit, parts[1] * unit, parts[2] * unit, parts[3] ?? 1];
+  };
+  const laid = (over: Rgba, share: number, under: Rgba): Rgba => {
+    const a = Math.min(1, over[3] * share);
+    return [over[0] * a + under[0] * (1 - a), over[1] * a + under[1] * (1 - a), over[2] * a + under[2] * (1 - a), 1];
+  };
+  const lightOf = (c: Rgba): number => [0.2126, 0.7152, 0.0722].reduce((sum, share, i) => {
+    const v = c[i] / 255;
+    return sum + share * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  /** The stops of a gradient as one colour (each by its own opacity). */
+  const averageOf = (image: string): Rgba | undefined => {
+    const stops = (image.match(/(?:rgba?|color)\([^)]*\)/g) ?? []).map(rgbaOf);
+    const alpha = stops.reduce((sum, c) => sum + c[3], 0);
+    return alpha === 0 ? undefined : [0, 1, 2].map((i) => stops.reduce((sum, c) => sum + c[i] * c[3], 0) / alpha).concat(alpha / stops.length) as Rgba;
+  };
+  for (const {el, m} of runs) {
+    if (m.em === undefined || !/[\p{L}\p{N}]/u.test(m.text)) {
+      continue;
+    }
+    const chain: Array<Element> = [];
+    for (let a: Element | null = el; a !== null; a = a.parentElement) {
+      chain.unshift(a);
+    }
+    let ground: Rgba = [8, 12, 20, 1];
+    let share = 1;
+    let pictured = false;
+    let clipped = false;
+    for (const a of chain) {
+      const cs = getComputedStyle(a);
+      share *= Number(cs.opacity);
+      const own = rgbaOf(cs.backgroundColor);
+      const average = /gradient\(/.test(cs.backgroundImage) ? averageOf(cs.backgroundImage) : undefined;
+      clipped = clipped || (a === el && cs.backgroundClip.includes('text'));
+      pictured = (pictured || /url\(/.test(cs.backgroundImage)) && own[3] * share < 0.9 && (average?.[3] ?? 0) * share < 0.9;
+      ground = laid(own, share, ground);
+      ground = average === undefined ? ground : laid(average, share, ground);
+    }
+    const letters = getComputedStyle(el);
+    const ink = laid(rgbaOf(letters.webkitTextFillColor === '' ? letters.color : letters.webkitTextFillColor), share, ground);
+    const [up, down] = [lightOf(ink), lightOf(ground)];
+    if (!pictured && !clipped && up >= down) {
+      const contrast = Math.round((up + 0.05) / (down + 0.05) * 10) / 10;
+      if (contrast < 4.5) {
+        m.contrast = contrast;
+      }
+    }
+  }
+
   // ── NOTHING STANDS OUTSIDE ITS TILE ──────────────────────────────────────
   for (const {el, m} of runs) {
     // (From the run's OWN element: a chip that draws its ground is its word's tile — a connector that sits on the edge
