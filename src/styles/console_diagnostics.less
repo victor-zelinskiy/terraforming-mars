@@ -53,7 +53,7 @@
 /* The tab band stays MOUNTED on every step — unmounting it would lift the body by its height. Past the browse step
    it only steps back in paint (the filters are not what the player is doing). */
 .con-diag__tabs--away {
-    opacity: .28;
+    opacity: @con-stepped-back;
     pointer-events: none;
     .con-visual-transition(160ms);
 }
