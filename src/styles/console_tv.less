@@ -984,6 +984,26 @@ html.con-profile-tv {
         /* «You will gain» deltas — the outcome numbers lead. */
         &__delta-img { width: 1.7rem; height: 1.7rem; }
         &__beforeafter b { font-size: 1.2rem; }
+        /* THE TRACK READS WHOLE: what every stage pays, in the closed cell under its tag — pictures alone, quieter than the open cell's own print. It is a
+           layer of the cell (no width, no height), it lets go as the cell opens, and a stage behind the marker steps back with it. */
+        &__stop-peek {
+            position: absolute;
+            inset: 3.9rem .2rem 1.4rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: .28rem;
+            pointer-events: none;
+            transition: opacity calc(160ms * var(--motion-scale, 1)) ease calc(60ms * var(--motion-scale, 1));
+            .hydro-reward { zoom: calc(1.08 * var(--con-ui-scale, 1)); flex-wrap: nowrap; }
+        }
+        &__stop-peek-or { font-size: var(--con-t-floor); line-height: 1; text-transform: uppercase; letter-spacing: .04rem; color: @con-text-dim; }
+        &__stop--completed .con-hydro__stop-peek { opacity: @con-stepped-back; }
+        &__stop--focused .con-hydro__stop-peek { opacity: 0; transition-delay: 0s; }
+        /* THE PLATE IS A TABLE OF THREE LINES: what the stage asks, what it gives, what it costs — their words on one axis, their values on the next. */
+        &__layer--preview .con-hydro__section-label { flex: 0 0 9rem; font-size: .9rem; }
+        &__stage-pos { font-size: 1rem; }
         &__plus { font-size: var(--con-t-secondary); }
         &__zero { font-size: var(--con-t-caption); }
         /* The abstract reward chips (draw-4-keep-2 «Посмотреть 4 карты…»,
