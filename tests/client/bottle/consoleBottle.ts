@@ -156,11 +156,6 @@ export const LAYOUT_BLIND: ReadonlyArray<LayoutBlindRow> = [
     evidence: 'the box monkey\'s baseline, 456 walks (2026-11-14): none of the 116 tables · CI Autopilot 46199406607 – 46285440233: the bottle named it in every pass, the browser twins of those games never · CI E2E 46279736924 (1 564 tests): not once'},
   {cls: /^wait-graph\/ceiling\/played-hero:reward-place$/, why: '«a place for the reward» of a played card — a measured slot, the sibling of `played-hero:target`',
     evidence: 'the box monkey\'s baseline, 456 walks (2026-11-14) named nothing · CI Autopilot 46199406607 – 46285440233: the bottle named it in every pass (5 – 14 games), the browser twins never · CI E2E 46279736924 (1 564 tests): not once'},
-  // (2026-11-24 — jsdom runs NO CSS animation: the take-in-place turn's `animationend` cannot come here, and the turn
-  // ends on its declared ceiling. Before that wait existed the bottle stood on such a reveal for good and said
-  // nothing — the autopilot's sixth game. The whole e2e suite takes cards in place in a real browser.)
-  {cls: /^wait-graph\/ceiling\/reveal:take-turn$/, why: '«the end of a card\'s take turn» is the `animationend` of a CSS animation (`con-take-turn`) — jsdom has no animation clock, the turn commits at its ceiling',
-    evidence: 'the whole e2e suite takes cards in place in a real browser · CI Autopilot 46199406607 – 46285440233: the bottle named it in every pass (10 – 27 games), the browser twins never · CI E2E 46279736924 (1 564 tests): not once'},
   // (2026-11-23 — the autopilot's first whole games: the monkey's fixtures never stand on a fresh table's start, the
   // autopilot always does. The whole e2e suite walks that start in a real browser and has never named it.)
   {cls: /^invariant\/broken\/start-flight:no-source$/, why: '«the corporation is carried from its source» — the source is a measured face of the start (`transferEndVerdict`); a 0×0 rect is no source, the card is revealed in place',

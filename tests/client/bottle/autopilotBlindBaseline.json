@@ -16,12 +16,6 @@
       "recordsInGame": 1,
       "linesInGame": 1
     },
-    "wait-graph/ceiling/reveal:take-turn": {
-      "per1000": 0.527,
-      "linesPer1000": 1.511,
-      "recordsInGame": 4,
-      "linesInGame": 11
-    },
     "invariant/broken/start-emerge:no-geometry": {
       "per1000": 0.281,
       "linesPer1000": 0.296,

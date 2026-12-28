@@ -22,7 +22,7 @@ const NAMES_THE_BROWSER = /\bbrowsers?\b/i;
 /** Evidence that a browser DID name the class is no evidence for a border: by the law of stage M the row falls. */
 const A_BROWSER_NAMED_IT = /\b(?:a real |the )?browsers?\b[^·;]{0,40}\bnamed (?:it|the class)\b/i;
 /** THE BORDER ONLY SHRINKS: its row count (audit A8 — 6 → 13 → 14 rows grew unnoticed). A fall is locked in here. */
-const LAYOUT_BLIND_ROWS = 13;
+const LAYOUT_BLIND_ROWS = 12;
 
 describe('the bottle\'s blind border carries its evidence', () => {
   it('the table is read (a guard with nothing to guard is no guard)', () => {

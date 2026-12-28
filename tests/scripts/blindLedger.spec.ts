@@ -272,6 +272,6 @@ describe('the blind ledger — the bottle\'s border judged by the browser of the
     const patterns = lib.borderPatterns(source);
     expect(patterns.length, 'every row of LAYOUT_BLIND').to.be.greaterThan(5);
     expect(patterns.every((p) => new RegExp(p) instanceof RegExp)).to.eq(true);
-    expect(patterns.some((p) => new RegExp(p).test(TAKE)), 'a known row').to.eq(true);
+    expect(patterns.some((p) => new RegExp(p).test(FLIGHT)), 'a known row').to.eq(true);
   });
 });
