@@ -914,6 +914,17 @@ export function createHandSelectController(shell: HandSelectPort) {
   }
 
   /** Multi-select toggle (respects `max` — a full set ignores a new pick). */
+  /**
+   * WOULD A CHANGE THE PICK for this card — the one rule of the toggle, of the bar's A and of the viewer's (a multi pick): a picked card is given back,
+   * a candidate is taken while a seat is free. (The bar asked only «is it a candidate», and A stood lit over full seats, taken and answered with nothing.)
+   */
+  function handSelectTakes(name: string): boolean {
+    const pickMode = handPickActive.value;
+    const picked = pickMode ? consoleHandPickState.selected : consoleState.select.selected;
+    const max = pickMode ? (consoleHandPickState.request?.max ?? 1) : (handSelectModel.value?.max ?? 1);
+    return handSelectSelectableNames.value.includes(name) && (picked.includes(name as CardName) || picked.length < max);
+  }
+
   function toggleHandSelectPick(name: string): void {
     const pickMode = handPickActive.value;
     const picked = pickMode ? consoleHandPickState.selected : consoleState.select.selected;
@@ -1349,6 +1360,7 @@ export function createHandSelectController(shell: HandSelectPort) {
     discardSourceRect,
     inspectContextualSource,
     toggleHandSelectPick,
+    handSelectTakes,
     togglePickSelectAll,
     toggleSelectAllTask,
     confirmHandSelect,

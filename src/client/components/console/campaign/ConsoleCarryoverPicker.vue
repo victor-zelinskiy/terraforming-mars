@@ -1010,6 +1010,7 @@ function openZoom(at: number): void {
   zoomOpenedHere.value = true;
   openConsoleCardZoom(list, index, {
     isSelected: (name) => props.selected.includes(name),
+    takes: (name) => !props.submitting && (props.selected.includes(name) || (!unavailable.value.includes(name) && !full.value)),
     toggle: (name) => {
       const i = props.eligible.indexOf(name);
       if (i >= 0) {
@@ -1041,6 +1042,7 @@ function openPreludeZoom(at: number): void {
   zoomOpenedHere.value = true;
   openConsoleCardZoom(list, index, {
     isSelected: (name) => props.selectedPreludes.includes(name),
+    takes: (name) => !props.submitting && (props.selectedPreludes.includes(name) || !preludeFull.value),
     toggle: (name) => {
       const i = props.eligiblePreludes.indexOf(name);
       if (i >= 0) {

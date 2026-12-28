@@ -426,6 +426,7 @@ function openZoom(names: ReadonlyArray<CardName>, at: number): void {
   zoomOpenedHere.value = true;
   openConsoleCardZoom(list, at, {
     isSelected: (name) => chosenNames.value.has(name),
+    takes: (name) => chosenNames.value.has(name) || gateOf(name) === undefined,
     toggle: (name) => {
       if (!chosenNames.value.has(name) && gateOf(name) !== undefined) {
         return;
