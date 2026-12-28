@@ -29,6 +29,7 @@ import {
   commandKey,
   boardModeExitKey, composerLayoutPress, FIRST_FOCUS_REFUSED_CLASS, LAYOUT_COMMIT_KEYS, OFF_TURN_LOOK_SHARE, OFF_TURN_LOOKS, PILOT_DPAD_KEYS, PilotCommand, PilotLayoutRow, PilotPickSlot, PilotWheelSlot,
   refusedFirstFocus, refusedPickPress, startPickDisplacesTarget, startTargetPress, steppedLayoutPress, SYSTEM_CARD, turnEndKey, unfinishedPress, TURN_SECTION_SHARE, TURN_SECTIONS,
+  rivalThinkMs,
 } from '../../testing/autopilotHands';
 
 export type AutopilotOptions = {
@@ -116,15 +117,6 @@ export type AutopilotResult = {
   /** WHO PLAYED THE VIEWER's CARDS (`tests/testing/cardProvenance.ts`): the tableau at the first look, and what each door answer brought into play. */
   cardsBy: CardsBy,
 };
-
-/**
- * HOW LONG A RIVAL THINKS over one question. The pilot's game 314035 found its defect because one rival happened to move while the viewer's trade was closing;
- * a person moves then every other turn. A third at once (a card already decided on), most within five seconds — the length of our endings, our flights and our
- * reading pauses — and some long after everything has come to rest.
- */
-export function rivalThinkMs(roll: number, spread: number): number {
-  return Math.round(roll < 0.3 ? 0 : roll < 0.85 ? 200 + spread * 4_800 : 5_000 + spread * 5_000);
-}
 
 const ARROWS: ReadonlyArray<BottleKey> = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 /** The keys that open a LOOK (a viewer, the journal, a dossier) — a player reads it and closes it; a walk that is going somewhere seldom opens one. */
