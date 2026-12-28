@@ -39,6 +39,11 @@ export type StartCommand = {
 export type StartSceneCommandState = {
   /** The deal cinematic is running — any press only skips it. */
   dealActive: boolean,
+  /**
+   * The start has done its work and lets go (`flow` completing / releasing): the scene still stands, and takes no press any more. Its verbs keep their places
+   * and are not lit — three seconds of «Select» over a scene that was leaving (the pilots' measure of 2026-12-28).
+   */
+  leaving?: boolean,
   mode: 'wizard' | 'ceremony',
   /** Wizard: on the final summary (no live card step). */
   onSummary: boolean,
@@ -200,6 +205,10 @@ function tenderDoorHint(door: {ready: number}): StartCommand {
  * Order follows the console convention: A · X · LB · RB · B.
  */
 export function startSceneCommands(s: StartSceneCommandState): Array<StartCommand> {
+  const verbs = verbsOfTheStart(s);
+  return s.leaving === true ? verbs.map((verb) => ({...verb, enabled: false, highlight: false})) : verbs;
+}
+function verbsOfTheStart(s: StartSceneCommandState): Array<StartCommand> {
   // While the deal cinematic runs, selection is NOT interactive yet — the
   // bar advertises only the skip (any button skips).
   if (s.dealActive) {
