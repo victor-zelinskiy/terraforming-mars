@@ -760,14 +760,14 @@
                        data-tender-compensation
                        :class="{
                          'con-start__bonusplate--focused': isFocused('compensation', COMPENSATION_KEY),
-                         'con-start__bonusplate--awaiting': compensationPrompt === undefined,
+                         'con-start__bonusplate--awaiting': compensationPrompt === undefined && !startBuyoutStands(),
                        }">
                     <span class="con-start__bonusplate-cap">{{ $t('Tender compensation') }}</span>
                     <span class="con-start__bonusplate-amount">+{{ compensationAmount }}<i class="resource_icon resource_icon--megacredits con-start__mc" aria-hidden="true"></i></span>
                     <span class="con-start__bonusplate-sub" data-tender-compensation-sub>{{ compensationSubText }}</span>
                     <div class="con-start__bonusplate-row" data-buyout-row>
                       <ConsoleTenderChip v-for="t in heldTenderEntries" :key="t.instance" :id="t.id" :status="t.status"
-                                         :class="{'con-tchip--cashing': cashing.has(t.instance)}" :data-buyout-card="t.instance" />
+                                         :class="{'con-tchip--cashing': buyoutCashing(t.instance)}" :data-buyout-card="t.instance" />
                     </div>
                     <div v-if="isFocused('compensation', COMPENSATION_KEY) && pressOffered" class="con-start__slot-a con-start__slot-a--inline">
                       <GamepadGlyph control="confirm" /><span>{{ $t('Receive') }}</span>
@@ -1576,6 +1576,7 @@ import {reactionTempo} from '@/client/console/cardReaction/cardReactionModel';
 import {holderFaceModel} from '@/client/console/resourceTransfer/holderFace';
 import {centreEndOf, iconMatches} from '@/client/console/consoleActionCommitMotion';
 import {flyCampaignBonus, flyStartCompensation} from '@/client/console/startPayoutFlights';
+import {buyoutCashing, buyoutCertificates, buyTendersOut, startBuyoutStands} from '@/client/console/startBuyout';
 import {
   armBonusGainClaim, askBonusGainTurn, bonusGainRewardState, bonusGainStands, registerBonusGainStage,
 } from '@/client/console/startBonusGain';
@@ -2041,7 +2042,6 @@ const tenderLanding = ref<{instance: string, step: StartWizardStepId | undefined
 const dockStamped = ref<string | undefined>(undefined);
 let dockStampTimer: (() => void) | undefined;
 /** The BUYOUT's chips whose coins are leaving right now. */
-const cashing = ref(new Set<string>());
 /** Per rail position: the deal NAMES already on the table — a grown deal flies only its new cards. */
 const landedDealNames = new Map<number, Set<string>>();
 /** The strip indices the armed deal lands on (a subset when the deal grew in place). */
@@ -3100,6 +3100,8 @@ const DEPLOYMENT_SETTLE_TERMS: ReadonlyArray<[string, () => boolean]> = [
   // ran its own release over the shelf the chips were to come out of. The gain's story ends by its own word (told ·
   // covered · its due).
   ['bonusGainStands()', () => !bonusGainStands()],
+  // …nor while the tenders are being bought back, one certificate after another.
+  ['startBuyoutStands()', () => !startBuyoutStands()],
   ['queueCards.length === 0', () => queueCards.value.length === 0],
   ['payProjects.length === 0', () => payProjects.value.length === 0],
   ['queueArriving.size === 0', () => queueArriving.value.size === 0],
@@ -4955,14 +4957,16 @@ const tenderModeFacts = computed((): {kind: 'review' | 'restructure', commitLabe
   }
   return undefined;
 });
-/** The holdings still HELD in the ceremony — the BUYOUT's chips. */
+/** The holdings still HELD in the ceremony — the BUYOUT's chips; the ones being cashed stand until the last has paid (`startBuyout.ts`). */
 const heldTenderEntries = computed((): ReadonlyArray<{instance: string, id: TenderId, status: 'held' | 'executed' | 'cashed'}> => {
+  const paying = buyoutCertificates();
+  if (paying !== undefined) {
+    return paying.map((t) => ({...t, status: 'held'}));
+  }
   return (props.playerView.campaignTenders ?? []).filter((t) => t.status === 'held').map((t) => ({instance: t.instance, id: t.id as TenderId, status: t.status}));
 });
 // ── «КОМПЕНСАЦИЯ» — the «Тендеры» mode's last deployment stage ──
-const heldTenderCount = computed((): number => {
-  return (props.playerView.campaignTenders ?? []).filter((t) => t.status === 'held').length;
-});
+const heldTenderCount = computed((): number => heldTenderEntries.value.length);
 const compensationPrompt = computed((): {tenders: number, megaCredits: number} | undefined => {
   return mode.value === 'ceremony' ? startFlowCompensationPrompt(props.playerView) : undefined;
 });
@@ -4970,13 +4974,12 @@ const compensationAmount = computed((): number => {
   return compensationPrompt.value?.megaCredits ?? heldTenderCount.value * TENDER_COMPENSATION_MC;
 });
 /** The plate stands PRE-LAID while any tender is still held in the ceremony, and leaves with its press (the
- *  statuses turn «cashed» in the same answer). */
+ *  statuses turn «cashed» in the same answer) — once the certificates have paid, each in its turn. */
 const compensationPlateShown = computed((): boolean => {
   return mode.value === 'ceremony' && (compensationPrompt.value !== undefined || heldTenderCount.value > 0);
 });
 const compensationSubText = computed((): string => {
-  const held = (props.playerView.campaignTenders ?? []).filter((t) => t.status === 'held');
-  const count = compensationPrompt.value?.tenders ?? held.length;
+  const count = compensationPrompt.value?.tenders ?? heldTenderCount.value;
   // (The tenders are named by their own chips under this line: named here too, the line ran out of the plate — «… · Рес…».)
   return translateTextWithParams('Unexecuted tenders: ${0} × ${1} M€', [String(count), String(TENDER_COMPENSATION_MC)]);
 });
@@ -7663,20 +7666,9 @@ function launchCompensationFlight(): void {
     }
     return;
   }
-  // THE BUYOUT (§16.4): the certificates in turn — each takes its stamp and its coins leave FROM its own chip into
-  // the rail (the counter ticks on every touchdown); the run resolves when the last has landed.
-  void (async () => {
-    for (const t of held) {
-      cashing.value.add(t.instance);
-      cashing.value = new Set(cashing.value);
-      await flyStartCompensation(String(t.instance), {
-        specs: [{channel: 'stock', resource: 'megacredits', amount: TENDER_COMPENSATION_MC}],
-        source: {selectors: [`[data-buyout-card="${t.instance}"]`, '[data-tender-compensation]']},
-        arrival: 'auto',
-      });
-    }
-    cashing.value = new Set<string>();
-  })();
+  // THE BUYOUT (§16.4): the certificates in turn — each takes its stamp and its coin leaves FROM its own chip into
+  // the rail (the counter ticks on every touchdown); the plate and the start stand until the last has landed.
+  void buyTendersOut(held);
 }
 /** X: the focused legacy card fullscreen — lifting out of (and returning
  *  into) its STAGE seat; LB/RB browse the whole legacy set and the seat

@@ -48,13 +48,13 @@ describe('replay · the campaign\'s other shapes (pilot rule campaign-shape)', f
     return {gameId: body.gameId, viewer: String(body.yourPlayerId)};
   }
   /** The viewer's page on the mission, the other seats answered by the door whenever they are asked. */
-  async function open(gameId: string, viewer: string): Promise<{live: ConsoleBottle, others: () => Promise<void>, seats: number}> {
+  async function open(gameId: string, viewer: string, layout: 'none' | 'synthetic' = 'none'): Promise<{live: ConsoleBottle, others: () => Promise<void>, seats: number}> {
     const table = bottleServer().tableOfGame(gameId);
     expect(table, 'the mission\'s game stands in the server').to.not.equal(undefined);
     const seats = table?.seats ?? [];
     const seat = seats.findIndex((s) => s.id === viewer);
     expect(seat, 'the viewer sits at the mission').to.be.greaterThan(-1);
-    const live = await bootBottle({gameId, seats}, {seat});
+    const live = await bootBottle({gameId, seats}, {seat, layout, ...(layout === 'synthetic' ? {onscreen: ['[data-tender-compensation]', '.con-res__row--megacredits']} : {})});
     await live.advance(4_000);
     let seed = 7;
     const others = async (): Promise<void> => {
@@ -81,10 +81,13 @@ describe('replay · the campaign\'s other shapes (pilot rule campaign-shape)', f
   }
 
   /** The opening by the pilots' hands (a card taken, RT on, the launch), then every question answered until the first move's menu stands. */
-  async function throughTheOpening(live: ConsoleBottle, viewer: string, between: () => Promise<void>): Promise<boolean> {
+  async function throughTheOpening(live: ConsoleBottle, viewer: string, between: () => Promise<void>, until: () => boolean = () => false): Promise<boolean> {
     const start = live.pageModules.consoleStartState.consoleStartState;
     for (let i = 0; i < 160 && !(bottleServer().seatPlayed(viewer).length > 0 && bottleServer().seatTruth(viewer).waitingFor === 'or'); i++) {
       await between();
+      if (until()) {
+        return false;
+      }
       const offered = live.offered();
       const a = offered.find((o) => o.key === 'Enter')?.label ?? '';
       const opening = start.stepIds.length > 0 && start.stepIdx < start.stepIds.length;
@@ -162,5 +165,42 @@ describe('replay · the campaign\'s other shapes (pilot rule campaign-shape)', f
     // WALKS PILOT-RULE campaign-shape
     expect(await throughTheOpening(live, viewer, others), `the finale is founded and the first move asked (bar «${live.bar()}»)`).to.equal(true);
     expect(await passLands(live, viewer), `the pass lands (bar «${live.bar()}»)`).to.equal(true);
+  });
+
+  /*
+   * THE LAST PRESS OF A FINALE's OPENING BUYS THE UNEXECUTED TENDERS BACK (the visual tour of 2026-12-27: `token:start-compensation` untold for the
+   * second certificate and the third). One answer cashes them all; the certificates pay in turn, so the plate stands until the last has paid,
+   * and the rail lets the sum go coin by coin (`startBuyout.ts`).
+   */
+  it('the finale with several tenders never executed: each certificate pays from its own chip, and only then does the plate leave', async () => {
+    const id = await createCampaign(campaignNewGameConfig(), {rewardMode: 'tenders', missionCount: 3});
+    await devCommit(id, {lineages: {0: ['Ecoline'], 1: ['Helion']}});
+    await devCommit(id, {lineages: {0: ['Ecoline', 'Mining Guild'], 1: ['Helion', 'Saturn Systems']}, tenders: {0: ['preludeReview', 'projectReview', 'openCall']}});
+    const {gameId, viewer} = await launch(id);
+    const {live, others} = await open(gameId, viewer, 'synthetic');
+    const plate = (): Element | null => doc().querySelector('[data-tender-compensation]');
+    const asked = (): boolean => plate() !== null && !(plate()?.classList.contains('con-start__bonusplate--awaiting') ?? true);
+    const cashed = (): number => (live.view()?.campaignTenders ?? []).filter((t) => t.status === 'cashed').length;
+    await throughTheOpening(live, viewer, others, asked);
+    expect(asked(), `the premise: the Committee offers to buy them back (bar «${live.bar()}»)`).to.equal(true);
+    const all = (live.view()?.campaignTenders ?? []).filter((t) => t.status === 'held').length;
+    expect(all, 'the premise: several of them').to.be.above(2);
+    await live.press('Enter');
+    const states: Array<string> = [];
+    for (let ms = 0; ms < 12_000; ms += 40) {
+      const stamped = doc().querySelectorAll('[data-buyout-card].con-tchip--cashing').length;
+      const now = `${cashed()} cashed · ${plate() === null ? 'no plate' : `${doc().querySelectorAll('[data-buyout-card]').length} certificates, ${stamped} paying`} · ` +
+        `held back ${live.pageModules.consoleResourceTransfer.heldStock('megacredits')}`;
+      if (now !== states.at(-1)) {
+        states.push(now);
+      }
+      await live.advance(40);
+    }
+    const said = states.join('\n  ');
+    const answered = states.filter((state) => state.startsWith(`${all} cashed`));
+    expect(answered.length, `the premise: the answer cashed them all:\n  ${said}`).to.be.above(0);
+    expect(answered.filter((state) => state.includes('no plate') && !state.endsWith('held back 0')), `the plate stands while a coin is owed:\n  ${said}`).to.deep.equal([]);
+    expect(answered.some((state) => state.includes(`${all} certificates, ${all} paying`)), `the last pays from its own chip too:\n  ${said}`).to.equal(true);
+    expect(answered.at(-1), `…and then it leaves:\n  ${said}`).to.equal(`${all} cashed · no plate · held back 0`);
   });
 });
