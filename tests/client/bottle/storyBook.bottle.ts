@@ -94,7 +94,7 @@ describe('THE BOTTLE READS THE STORY BOOK — the page\'s tally, in a world its 
     expect(layoutBlind(DUE, {owner: 'startBonusGain'}), 'its story booked blind — the record names none').to.eq(true);
     expect(layoutBlind(DUE, {story: 'token:start-bonus', untold: 'ceiling', instead: 'ticked'}), 'the game\'s own state — judged').to.eq(false);
     expect(layoutBlind('presentation-ledger/story-due/board-beat-park', {}), 'a row is its class\'s alone').to.eq(false);
-    expect(layoutBlind('wait-graph/ceiling/reveal:take-turn', {story: 'card:x'}), 'a row that is not `unstoried` is its class whatever it carries').to.eq(true);
+    expect(layoutBlind('invariant/broken/start-flight:no-source', {story: 'card:x'}), 'a row that is not `unstoried` is its class whatever it carries').to.eq(true);
   });
 
   it('3 · A SYNTHETIC LAYOUT IS NO LAYOUT: a rect made up is not a rect measured', async () => {
