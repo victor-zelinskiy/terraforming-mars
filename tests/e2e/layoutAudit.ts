@@ -1001,8 +1001,10 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
           continue;
         }
         // …AND A NOTICE OVER THE LINE IT HANGS BEFORE: the corner's card stands a few seconds over whatever line runs under
-        // that corner — its glass covers the line, its own keys answer it. Two words of ONE card still collide.
-        if (upper.closest('.con-notif') !== null && upper.closest('.con-notif') !== lower.closest('.con-notif')) {
+        // that corner — its glass covers the line, its own keys answer it. Two words of ONE card still collide. (The queue's tail under
+        // the card, «Дальше +1», is a part of the same notice: it stands and goes with the card.)
+        if ((upper.closest('.con-notif') !== null && upper.closest('.con-notif') !== lower.closest('.con-notif')) ||
+          (upper.closest('.con-notifq') !== null && lower.closest('.notifications-layer') === null)) {
           continue;
         }
         // (Once a pair, on the run that comes first in the document; the widest meeting of a run is the one kept.)

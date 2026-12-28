@@ -250,6 +250,24 @@ test('a card of the feed over the plate that asks is named by the word it covers
   expect(await beneath(noticed('con-mandatory', 130)), 'CONTROL — hung under the plate').toEqual([]);
 });
 
+/** THE QUEUE'S TAIL UNDER A NOTICE («Дальше +1») is a part of the notice: over a line of the screen it is no collision, over its own card it is. */
+const tailed = (cls: string, under: string): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px">
+  <p class="line" style="position: absolute; left: 300px; top: 200px; margin: 0; width: 700px">Наибольшее количество меток энергии в игре</p>
+  <div class="notifications-layer" style="position: fixed; left: 400px; top: 60px; width: 320px"><div class="con-notif" style="height: 120px; background: rgb(12, 18, 28); color: #fff">${under}</div>
+    <div class="${cls}" style="position: absolute; left: 20px; top: ${under === '' ? 140 : 10}px; color: #fff"><span class="tail">Дальше</span></div></div>
+</body></html>`;
+
+test('the tail of the feed over a line of the screen is no collision — over its own card, or a word of nobody, it is', async ({page}) => {
+  const overlaid = async (html: string): Promise<Array<string>> => {
+    await page.setContent(html);
+    const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+    return judgeLayout(read).filter((f) => f.cls.startsWith('text/overlap/')).map((f) => f.cls);
+  };
+  expect(await overlaid(tailed('con-notifq', ''))).toEqual([]);
+  expect(await overlaid(tailed('chip', '')), 'CONTROL — a chip that is no notice').toHaveLength(1);
+  expect(await overlaid(tailed('con-notifq', '<p style="margin: 10px 20px">Карта сыграна</p>')), 'CONTROL — over its own card').toHaveLength(1);
+});
+
 /** A ROW ON ITS WAY OUT is read by nobody: the length of a leave, its words are asked nothing. The same row standing there is cut. */
 const leaving = (cls: string): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif"><div class="list" style="width: 300px; height: 40px; overflow: hidden">
   <p style="margin: 0; height: 30px">Банкир</p><p class="row ${cls}" style="margin: 0">Теплотехник</p></div></body></html>`;
