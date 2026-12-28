@@ -42,6 +42,15 @@ describe('the cursor of a standing screen', () => {
     }
   });
 
+  /* The pilot's game 315103, 2026-12-28: the chronology of a finished game in a page that measures nothing. */
+  it('one a chart has no box to draw in yet is put by — the chart says so, and says it no more once it is measured', () => {
+    const root = document.createElement('div');
+    root.innerHTML = '<div class="con-ovchart" data-cursor-unmeasured=""></div>';
+    expect(readCursors(root)).to.deep.eq({marked: 0, painted: 0, putBy: true});
+    root.querySelector('.con-ovchart')!.removeAttribute('data-cursor-unmeasured');
+    expect(readCursors(root)).to.deep.eq({marked: 0, painted: 0});
+  });
+
   it('one that nobody can see is said even where none was seen before', () => {
     expect(said(times(5, BELOW))).to.deep.eq(['unseen hand:browse · div.con-hand__slot--focused carries it (clipped)']);
   });

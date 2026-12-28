@@ -127,6 +127,7 @@ describe('ConsoleOvChart — the endgame overview\'s line chart', () => {
     const w = chart();
     await nextTick();
     expect(w.find('.con-ovchart__guide').exists(), 'no cursor handed — no guide').to.eq(false);
+    expect(w.find('[data-cursor-unmeasured]').exists(), '…and none owed').to.eq(false);
     expect(w.findAll('.con-ovchart__xtick--hot')).to.have.length(0);
 
     await w.setProps({cursor: 1});

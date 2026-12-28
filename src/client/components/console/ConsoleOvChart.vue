@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="con-ovchart" :class="{'con-ovchart--drawn': drawn}">
+  <div ref="root" class="con-ovchart" :class="{'con-ovchart--drawn': drawn}" :data-cursor-unmeasured="cursor !== undefined && width === 0 ? '' : undefined">
     <svg v-if="width > 0" :width="width" :height="height" :viewBox="'0 0 ' + width + ' ' + height"
          class="con-ovchart__svg" role="img" aria-hidden="true">
       <!-- grid: solid hairlines, one shade off the surface -->
@@ -84,7 +84,8 @@ const props = defineProps({
   points: {type: Number, required: true},
   maxY: {type: Number, required: true},
   unit: {type: String, default: ''},
-  /** 0-based cursor column (host-driven d-pad); undefined = no cursor. */
+  /** 0-based cursor column (host-driven d-pad); undefined = no cursor. (Handed with no box to draw it in yet, the root says so —
+   *  `data-cursor-unmeasured`, read by the witness of a lost cursor.) */
   cursor: {type: Number as PropType<number | undefined>, default: undefined},
   /** Area wash under the emphasised series. */
   fill: {type: Boolean, default: false},
