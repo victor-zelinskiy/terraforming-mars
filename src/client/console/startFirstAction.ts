@@ -23,6 +23,7 @@ import {
   startFlowCorpPrompt,
 } from '@/client/components/startGameFlow/startGameFlowState';
 import {isActionMenuTitle} from '@/common/inputs/actionMenuTitles';
+import {corpFirstActionInStartFlow} from '@/client/console/consoleTaskRouter';
 import {actionLabelForPlayer, liveWaitingSignal} from '@/client/components/overview/playerLabels';
 import {presentPlayerStatus} from '@/client/components/overview/playerStatusPresenter';
 import {Color} from '@/common/Color';
@@ -101,7 +102,10 @@ export function startFlowOtherPromptStands(
   }
   if (opts.allowActionMenu === true) {
     const title = wf.title;
-    return !isActionMenuTitle(typeof title === 'string' ? title : title?.message);
+    // …OR THE OPENING IS BEHIND THE SEAT, whatever is asked: its pass, the turns' end, a later generation (`corpFirstActionInStartFlow` — the one
+    // word of it). A generation finished on another device brought the next one's purchase to a page that had never seen the menu: the stage took
+    // the question for its own, and the opening stood over it for good (the monkey with a life elsewhere, 2026-12-28).
+    return corpFirstActionInStartFlow(view) && !isActionMenuTitle(typeof title === 'string' ? title : title?.message);
   }
   return true;
 }
