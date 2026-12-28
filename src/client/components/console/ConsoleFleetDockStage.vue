@@ -321,11 +321,11 @@ function payIconClass(icon: string): string {
 const CARD_W = 320;
 const CARD_H = 460;
 /**
- * THE HERO CARD'S WIDTH, per profile (rem — the colony stage's hero column holds it with its air: 12rem / 16.5rem).
+ * THE HERO CARD'S WIDTH, per profile (rem — the colony stage's hero column holds it with its air: 12rem / 19rem).
  * The size is SOLVED, never re-fitted after the mount: the descend FLIPs the tile's face into this box in the very
  * task the stage is inserted, so a box that re-sized a frame later was the «карта причала скачет» of the owner's walk.
  */
-const HERO_CARD_W_REM: Readonly<Record<string, number>> = {tv: 15.2, handheld: 8.6};
+const HERO_CARD_W_REM: Readonly<Record<string, number>> = {tv: 17.6, handheld: 8.6};
 const HERO_CARD_W_REM_DEFAULT = 11;
 /** What the hero column holds under the card (the laconic line, the verdict, the gaps, the surface's padding), rem. */
 const HERO_RESERVE_REM = 8.4;
