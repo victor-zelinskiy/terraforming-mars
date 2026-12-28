@@ -436,7 +436,8 @@ test('colony dossier: the composition holds at 1080p and on the Deck', async ({p
 
   const profiles: Array<{name: string, w: number, h: number, minPlanet: number}> = [
     {name: 'tv-1080', w: 1920, h: 1080, minPlanet: 380},
-    {name: 'deck', w: 1280, h: 800, minPlanet: 120},
+    // (The Deck is a profile, not a window: a census pass that holds the couch's — `TM_E2E_CENSUS_PROFILE` — has none to show.)
+    ...((process.env.TM_E2E_CENSUS_PROFILE ?? '') === '' ? [{name: 'deck', w: 1280, h: 800, minPlanet: 120}] : []),
   ];
   for (const p of profiles) {
     await page.setViewportSize({width: p.w, height: p.h});
