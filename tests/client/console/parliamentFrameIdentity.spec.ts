@@ -63,9 +63,9 @@ describe('the Parliament\'s flow records are their frame\'s — the stage, the c
   beforeEach(resetAll);
   afterEach(resetAll);
 
-  it('the four records are declared frame-owned, each by the module that keeps it', () => {
+  it('the five records are declared frame-owned, each by the module that keeps it', () => {
     expect(frameOwnedRecords('parliament').map((record) => record.label).sort())
-      .to.deep.equal(['agenda-walk', 'chairman-quest', 'neutral-rally', 'parliament-stage']);
+      .to.deep.equal(['agenda-walk', 'chairman-quest', 'neutral-rally', 'parliament-stage', 'table-answer']);
   });
 
   it('GAME 632 — the rally ends on its stage, its frame leaves, the plate\'s A pushes a fresh frame: the records on stage are ANOTHER frame\'s', () => {
