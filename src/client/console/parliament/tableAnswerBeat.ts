@@ -539,6 +539,11 @@ export type TableAnswerPayoutEvent = {
   targets: ReadonlyArray<TableAnswerPayoutTarget>;
 };
 
+/** THE LAYOUT IS THE STAGE OF ITS OWN ANSWER (pure): the units fly onto the capsules it stands on — `detectTableAnswerPayout`'s ask, by the server's markers. */
+export function tableLayoutLandsInPlace(wf: PlayerInputModel | undefined): boolean {
+  return wf?.type === 'and' && agendaReactionOf(wf) !== undefined && (wf as AndOptionsModel).cardResourceDistributionPrompt !== undefined;
+}
+
 /**
  * DETECT (pure): the viewer answered a walk's LAYOUT (the family's distribution, asked by a card of the table —
  * `agendaWalkPrompt` on the standing `and`) and the response RECORDED the asker's reaction with the landed units —
@@ -548,11 +553,8 @@ export type TableAnswerPayoutEvent = {
 export function detectTableAnswerPayout(before: PlayerViewModel | undefined, after: PlayerViewModel): TableAnswerPayoutEvent | undefined {
   const wf = before?.waitingFor;
   const meta = agendaReactionOf(wf);
-  if (wf === undefined || wf.type !== 'and' || meta === undefined) {
-    return undefined;
-  }
-  const layout = (wf as AndOptionsModel).cardResourceDistributionPrompt;
-  if (layout === undefined) {
+  const layout = tableLayoutLandsInPlace(wf) ? (wf as AndOptionsModel).cardResourceDistributionPrompt : undefined;
+  if (layout === undefined || meta === undefined) {
     return undefined;
   }
   const viewer = after.thisPlayer?.color;
