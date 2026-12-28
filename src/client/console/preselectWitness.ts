@@ -23,6 +23,8 @@
  *
  * Pure — no Vue, no DOM: the server runner tests it.
  */
+import {flowClock} from '@/client/console/kernel/flowClock';
+import {seatAnsweredElsewhereSince} from '@/client/console/transport/seatElsewhere';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {isActionMenuTitle} from '@/common/inputs/actionMenuTitles';
 import {AddressableInput, PreselectAddress, promptAddressOf, reaskedBy, sameSource} from '@/common/inputs/preselectAddress';
@@ -159,6 +161,8 @@ type CommitWatch = {
   source: string, askers: ReadonlySet<string>, honest: ReadonlyArray<HonestFollowUp>,
   /** WHO armed it (`play` / `action`) and what the watch has passed through since — the report names its own road (#395). */
   by: string, views: number, prompts: Array<number>,
+  /** …and when (the flow clock's). */
+  at: number,
 };
 
 let commitWatch: CommitWatch | undefined;
@@ -171,7 +175,7 @@ const CHOICE_TYPES: ReadonlySet<string> = new Set(['or', 'card', 'amount', 'play
  * `askers` — the cards the commit's forecast named as asking (`asks`); `honest` — what the composer handed on, named.
  */
 export function armPostCommitWitness(source: string, askers: ReadonlyArray<string>, honest: ReadonlyArray<HonestFollowUp>, by = 'a composer'): void {
-  commitWatch = {source, askers: new Set(askers), honest, by, views: 0, prompts: []};
+  commitWatch = {source, askers: new Set(askers), honest, by, views: 0, prompts: [], at: flowClock().now()};
 }
 
 /** A title as the router reads it (a `Message`'s own text too). */
@@ -191,6 +195,12 @@ export function checkPostCommitChoice(waitingFor: PlayerInputModel | undefined):
   // (The action menu read as the router reads it — a title that is a `Message` included: the watch ends there whatever
   // shape the title came in.)
   if (waitingFor.type === 'or' && isActionMenuTitle(titleWords(waitingFor.title))) {
+    commitWatch = undefined;
+    return [];
+  }
+  // THE COMMIT WAS NOT MADE HERE: a staged play arms the watch at its door, and the seat went on from another device before the answer (the pilot's game
+  // 314017 — the very card whose composer stood open was played over there). What its questions could have been asked before is that device's to answer for.
+  if (seatAnsweredElsewhereSince(watch.at)) {
     commitWatch = undefined;
     return [];
   }
