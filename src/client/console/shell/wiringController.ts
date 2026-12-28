@@ -132,6 +132,7 @@ import type {SeatController} from '@/client/console/shell/seatController';
 export type WiringPort = {
   $nextTick(fn?: () => void): Promise<void>,
   admissionSignals: UnwrapRef<RouterController['admissionSignals']>,
+  taskHostHeldBy: UnwrapRef<RouterController['taskHostHeldBy']>,
   applyHandFilterChange: UnwrapRef<HandSelectController['applyHandFilterChange']>,
   armDiscardScene: UnwrapRef<HandSelectController['armDiscardScene']>,
   boardBeatsWatchable: UnwrapRef<PlacementController['boardBeatsWatchable']>,
@@ -1440,7 +1441,7 @@ ${ownerEdge.facts}`;
     // immediate handler runs at setup, before there is a shell to enter a
     // workspace from.
     shell.syncHydroBonusDoor();
-    startConsoleLeakDetector(() => shell.playerView);
+    startConsoleLeakDetector(() => shell.playerView, () => shell.taskHostHeldBy);
     // THE LID: a machine that slept in the middle of a scene opens anew (`session/sessionSleep.ts`).
     watchSleep();
     // THE BEAT STALL GUARD: a machine beat with nothing in flight is a stall, whatever its cause (the R&D Funding freeze).

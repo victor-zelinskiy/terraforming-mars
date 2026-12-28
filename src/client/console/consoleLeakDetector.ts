@@ -951,7 +951,7 @@ function warnOnce(key: string, message: string): void {
 }
 
 /** One detection pass (exported for tests; DOM-dependent parts no-op under JSDOM). */
-export function runLeakDetection(view: PlayerViewModel | undefined): void {
+export function runLeakDetection(view: PlayerViewModel | undefined, heldBy: string = heldByNow()): void {
   if (typeof document === 'undefined') {
     return;
   }
@@ -1030,7 +1030,10 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
   }
   // Every reason a live question may legitimately stand with no surface (`promptHeldReason` — ONE list with the
   // screen shadow; here any animation hold counts).
-  if (promptHeldReason(view, task, {anyHold: true}) !== '') {
+  // …AND A SCENE THE ONE FUNCTION NAMES (`servingOwnerOf` — `scene:concluding:draft`, a hand-over): the question's owner stands in turn behind it, by a hold
+  // with an end of its own. The list above was written before the function and did not know its scenes: a draft's closing beat over a question answered
+  // up to on another device was called a question with no screen (the pilot's game 314024).
+  if (promptHeldReason(view, task, {anyHold: true}) !== '' || heldBy.startsWith('scene:')) {
     clearStranded();
     return;
   }
@@ -1074,18 +1077,22 @@ export function runLeakDetection(view: PlayerViewModel | undefined): void {
       `STRANDED PROMPT: waitingFor "${stranded.inputType}" (task kind "${stranded.taskKind}") has NO serving surface in console mode` +
         // WHO LET IT GO — the stack's own verb trail (CI #224: a stranded question whose frame left with no word; the class
         // is read off the head of the line, the trail rides behind it).
-        ` · verbs: ${workspaceVerbTrail() || 'none'}`);
+        // …and WHAT KEEPS ITS SURFACE OFF, in the shell's own word (`taskHostHeldBy` — the hold, or the owner the function names instead).
+        ` · held by ${heldBy || 'nobody'} · verbs: ${workspaceVerbTrail() || 'none'}`);
   }
   leakDetectorState.stranded = stranded;
 }
 
 /** The detector's stop — an owned tick of the session. */
 let timer: (() => void) | undefined;
+/** The shell's word on what keeps the question's own surface off (given with the start, taken back with the stop). */
+let heldByNow: () => string = () => '';
 
-export function startConsoleLeakDetector(getView: () => PlayerViewModel | undefined): void {
+export function startConsoleLeakDetector(getView: () => PlayerViewModel | undefined, heldBy: () => string = () => ''): void {
   if (timer !== undefined || typeof window === 'undefined') {
     return;
   }
+  heldByNow = heldBy;
   runLeakDetection(getView());
   timer = consoleSessionScope().every(1000, 'the leak detector\'s tick', () => runLeakDetection(getView()));
 }
@@ -1095,6 +1102,7 @@ export function stopConsoleLeakDetector(): void {
     timer();
     timer = undefined;
   }
+  heldByNow = () => '';
   clearStranded();
   leakDetectorState.covered = undefined;
   coveredKey = '';
