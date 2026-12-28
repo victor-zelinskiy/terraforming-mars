@@ -3299,6 +3299,24 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
        is on its way, and a pick goes with its question (`replayBlockadeAnsweredOnce.bottle.ts`);
      - of the instruments': a token whose birth the page never painted, a price's ceiling whose line named no story (the two-seat walks of a page of one frame a
        second, #551 – #556); a reaction waiting for a place to land on a page that lays nothing out (315012).
+  27. *What the thinking rivals and the impatient hands named first* (28 December: forty-eight games 315200–315247, five gates of impatient walks):
+     - **two screens that waited for each other for thirty seconds, unnamed** (behind 315247): Venus L1 Shade played off the directors' verdict paid the scale's
+       card. The workspace held on «a card is on its way», the board whose card it was waited for the workspace to leave — «Performing…» with no button lit. The
+       hold asked whether a batch EXISTS, not whose it is (`batchAskedWhoseItIs.spec`). And no judge had a word for it: both said they waited for the player, and
+       the board's covered story passed for a motion in the air. It waits for the screen that covers it now, and the defect put back is named at ten seconds
+       (`status-without-beat`) and cured by the ladder (`replayVerdictThenScaleCard`);
+     - *an advance on the Hydronetwork nobody could answer* (315203): begun on another device, its bare question offered steps payable with steel and sent the
+       count alone — twenty refusals. The question states what each count is paid with, the dial shows it, the answer says it (`replayAdvancePaidWithSteel`);
+     - *a walk of the Agenda track owed to a folded sitting that was dropped with its phase* (315210): the rating and every notice behind it for thirty-five
+       seconds. A record says which frame it waits for, and goes with it (`frameOwnedRecords.owedTo`, `replayWalkOwedToADroppedSitting`);
+     - *a question of the listed actions pushed into a list that was only read* (315113), and its first cure's own regression — a party's action was not seen as
+       taken, the Reds' discard stood outside. The stack reads the phase a surface REALLY stands in (`surfacePhaseOf`), and the routing brings a live question
+       back from under any workspace (`replayQuestionComesBack`);
+     - *three quick presses into a change of pages took the milestones down* under a player who was reading (impatient hands, seven tables): the presses went to
+       nobody and were counted as a deaf screen five seconds later. The change of pages is a gate over its own motion (`replayPressesIntoAPageChange`);
+     - *«−12» for ten heat and a floater* (impatient hands): a heat price printed on the card is split before the branch, and the rail read the branch alone;
+     - of the network's minute: a notice told by halves, its silence taken for a leak (315213).
+     **Read the pass's artifact before a replay**: each job's `autopilot.log` holds, for every finding, the event before it, what stood and the page's last lines.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
