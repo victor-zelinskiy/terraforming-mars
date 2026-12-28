@@ -45,7 +45,7 @@
             <span v-for="badge in embeddedBadges" :key="badge.key" class="con-ws-stage-badge"
                   :class="{'con-ws-stage-badge--warn': badge.warn}">
               <span class="con-ws-stage-badge__label">{{ badge.label }}</span>
-              <b class="con-ws-stage-badge__num">{{ badge.value }}</b>
+              <b class="con-ws-stage-badge__num" v-bind="badge.key === 'wallet' ? buyPromise : {}">{{ badge.value }}</b>
               <i v-if="badge.coin" class="resource_icon resource_icon--megacredits con-ws-stage-badge__coin" aria-hidden="true"></i>
             </span>
             <ConsoleDeclinePlate v-if="taskDecline !== undefined" class="con-task__decline"
@@ -85,7 +85,7 @@
                    baseline — the "crooked coin"). -->
               <span class="con-task__buywallet">
                 <span class="con-task__buywallet-item">{{ $t('You have') }}: <b>{{ megacreditsOnHand }}</b><i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i></span>
-                <span v-if="picks.length > 0" class="con-task__buywallet-after">{{ $t('After purchase') }}: <b>{{ megacreditsAfterPurchase }}</b></span>
+                <span v-if="picks.length > 0" class="con-task__buywallet-after">{{ $t('After purchase') }}: <b v-bind="buyPromise">{{ megacreditsAfterPurchase }}</b></span>
                 <span v-if="buyRestText !== ''" class="con-task__buywallet-item" data-purchase-rest>{{ buyRestText }}</span>
               </span>
             </template>
@@ -468,7 +468,7 @@
                              number is what BUYING it to hand costs (the research
                              cost, discounts included server-side). -->
                         <span class="con-cards__verdict con-cards__verdict--price">
-                          <span>{{ $t('Purchase') }}: <b>{{ buyCostPerCard }}</b></span>
+                          <span>{{ $t('Purchase') }}: <b v-bind="promiseAttrs(poolStep('megacredits', -buyCostPerCard))">{{ buyCostPerCard }}</b></span>
                           <i class="resource_icon resource_icon--megacredits con-task__buysum-mc" aria-hidden="true"></i>
                         </span>
                         <span v-if="isPicked(focusedCardEntry.card.name)" class="con-cards__verdict con-cards__verdict--picked">
@@ -638,7 +638,7 @@
  * (This comment opened the template; the template starts with its root now.)
  */
 
-import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {poolPromise, poolStep, promiseAttrs} from '@/client/components/actions/poolPromise';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {pressState} from '@/client/console/session/pressState';
 import {computed, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
@@ -2100,6 +2100,9 @@ const buyPriceHint = computed((): string => {
 const buyTotal = computed(() => buyTotalOf(port));
 const megacreditsOnHand = computed(() => megacreditsOnHandOf(port));
 const megacreditsAfterPurchase = computed(() => megacreditsAfterPurchaseOf(port));
+/** What the picks will take, checkable (`poolPromise`): the purchase was the one price of the console that named no pool. */
+const buyPromise = computed((): Record<string, string | number> =>
+  picks.value.length === 0 ? {} : promiseAttrs(poolPromise('megacredits', megacreditsOnHand.value, megacreditsAfterPurchase.value)));
 /** The part of the price the M€ do not cover — said beside what is left of them (`buyRest`). */
 const buyRestText = computed((): string => {
   const rest = buyRestOf(port);
