@@ -181,7 +181,14 @@ function handleIntent(intent: GamepadIntent): boolean {
   // A fullscreen stand owns the pad while it is up.
   if (open.value !== undefined) {
     const standNow = stand.value;
-    return handPadTo(standNow, 'playgroundStand', intent, 'its chunk is on its way') ?? true;
+    if (standNow === null || standNow.handleIntent === undefined) {
+      // Its chunk is on its way: B takes the choice back, and no other press has anybody to go to yet.
+      if (consoleActionOf(intent) === 'back') {
+        open.value = undefined;
+      }
+      return true;
+    }
+    return handPadTo(standNow, 'playgroundStand', intent) ?? true;
   }
   const action = consoleActionOf(intent);
   if (intent.kind === 'nav' && (intent.dir === 'up' || intent.dir === 'down')) {

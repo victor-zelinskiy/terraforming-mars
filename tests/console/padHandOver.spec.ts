@@ -2,6 +2,7 @@ import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
 import {handPadTo} from '@/client/console/padHandOver';
+import {beginInputDispatch, endInputDispatch} from '@/client/console/inputAbsorb';
 import {resetInputEchoForTest, takeUnreceivedPress} from '@/client/console/inputEcho';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 
@@ -48,13 +49,13 @@ describe('the pad is handed over through one door', () => {
     expect(said.filter((line) => line.includes('[invariant] pad:owner-not-mounted:spec'))).length(1);
   });
 
-  it('a surface that may lawfully be on its way is held, never «not mounted»; a direction counts no press', () => {
-    handPadTo({}, 'spec', A, 'its chunk is on its way');
-    handPadTo({}, 'spec', A, 'its chunk is on its way');
-    expect(said.filter((line) => line.includes('held (its chunk is on its way)'))).length(1);
-    expect(said.filter((line) => line.includes('[invariant]'))).deep.eq([]);
-    handPadTo({handleIntent: () => true}, 'spec', A);
-    said.length = 0;
+  it('a surface a gate lawfully keeps away: the press is that gate\'s, never dropped, never «not mounted»; a direction counts no press', () => {
+    beginInputDispatch();
+    handPadTo({}, 'spec', A, 'spec-gate');
+    handPadTo({}, 'spec', A, 'spec-gate');
+    expect(endInputDispatch(), 'taken by the gate, by its name').deep.eq(['spec-gate']);
+    expect(takeUnreceivedPress(), 'nobody counts it dropped').eq(undefined);
+    expect(said).deep.eq([]);
     handPadTo(undefined, 'spec', {kind: 'nav', dir: 'down', repeat: false} as GamepadIntent);
     expect(said).deep.eq([]);
   });

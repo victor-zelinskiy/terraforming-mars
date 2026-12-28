@@ -284,8 +284,10 @@ import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
-import {motionMs} from '@/client/components/motion/motionTokens';
+import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {handPadTo} from '@/client/console/padHandOver';
+import {registerInputAbsorber} from '@/client/console/inputAbsorb';
+import {FlowScope, motion} from '@/client/console/kernel/flowScope';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {seatScoreOpen} from '@/client/console/seatScore';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
@@ -928,17 +930,20 @@ function closePlayedRoute(): void {
   infoModeState.route = 'summary';
   infoModeState.summaryFocus = 'played';
 }
-/** The route's page is not up and another page still stands: that one is leaving, and the next mounts only behind it (`out-in`). Read at the press. */
-function anotherPageStands(): boolean {
-  return document.querySelector('.con-info [data-insp-slide]:not(.con-info__meta)') !== null;
+/** THE PAGE BEFORE LETS GO — the run of its leave (`detailZoneLeave`): the route's page mounts only behind it (`out-in`), and a press for that page is this gate's. */
+let pageLeaves: FlowScope | undefined;
+const PAGE_LEAVES_GATE = 'info-page-leaves';
+function pageLeaving(): boolean {
+  return pageLeaves?.isLive() === true;
 }
+let absorbOff: (() => void) | undefined;
 /**
  * The pad goes to the page of the route — when the participant HAS one. «Not applicable» stands in its place for a seat that has not (the bot's effects): it
  * is a page with no verbs of its own, B and the bumpers are the shell's, and any other press ends on it. Handed to the page that is not there, every such
  * press was a surface gone missing (the freeze gate's random presses over the bot, 2026-12-28).
  */
 function handToPage<A>(page: {handleIntent?: (intent: GamepadIntent) => A} | null | undefined, name: string, intent: GamepadIntent): A | undefined {
-  return presentation.value === 'fallback' ? undefined : handPadTo(page, name, intent, anotherPageStands() ? 'the page before it is leaving' : '');
+  return presentation.value === 'fallback' ? undefined : handPadTo(page, name, intent, pageLeaving() ? PAGE_LEAVES_GATE : '');
 }
 /** The shell forwards the pad to the embedded «Разыграно» table while
  *  the played route is up (LB/RB and Y are handled globally first). */
@@ -1081,7 +1086,6 @@ function detailZoneEnter(el: Element, done: () => void): void {
     {opacity: 1, y: 0, duration: motionMs(180) / 1000, ease: 'power2.out', clearProps: 'transform,opacity', onComplete: done});
 }
 function detailZoneLeave(el: Element, done: () => void): void {
-  const to = infoModeState.route;
   const host = el as HTMLElement;
   // Every zone's box, measured while the summary still stands — the door
   // geometry both ways (the enter hook runs after this node detached).
@@ -1098,6 +1102,16 @@ function detailZoneLeave(el: Element, done: () => void): void {
     void Promise.resolve().then(done); // see detailZoneEnter — never sync
     return;
   }
+  const letsGo = pageLeaveMotion(host, infoModeState.route);
+  void flow.run('the page before lets go', async (run) => {
+    pageLeaves = run;
+    await run.wait(motion('the page before lets go', letsGo), {bound: {ms: motionCeilingMs(PAGE_LEAVE_MAX_MS)}});
+  }).then(done);
+}
+/** Above every leave below (the longest folds for 280 ms). */
+const PAGE_LEAVE_MAX_MS = 1_000;
+/** How the page that leaves lets go, on its way `to` the next route. */
+function pageLeaveMotion(host: HTMLElement, to: typeof infoModeState.route): gsap.core.Timeline | gsap.core.Tween {
   // Arm the shared-element handoff on the two zones that exchange the
   // total + bar: the summary leaving FOR the explorer, and the explorer
   // leaving BACK to the summary. The proxies bridge the out-in gap, so
@@ -1115,12 +1129,12 @@ function detailZoneLeave(el: Element, done: () => void): void {
       zoneRects.has(pressed)) {
     const zone = host.querySelector<HTMLElement>(`[data-zone="${pressed}"]`);
     const others = Array.from(host.querySelectorAll<HTMLElement>('.con-dossier__zone')).filter((z) => z !== zone);
-    const tl = gsap.timeline({onComplete: done});
+    const tl = gsap.timeline();
     tl.to(others, {opacity: 0, duration: motionMs(110) / 1000, ease: 'power1.in'}, 0);
     if (zone !== null) {
       tl.to(Array.from(zone.children), {opacity: 0, duration: motionMs(100) / 1000, ease: 'power1.in'}, 0);
     }
-    return;
+    return tl;
   }
   // B FROM A ZONE'S DETAIL: the rows let go, the plate comes back, and
   // the detail folds INTO the zone's rect (stable geometry — the captured
@@ -1133,28 +1147,28 @@ function detailZoneLeave(el: Element, done: () => void): void {
     host.style.setProperty('--con-unfold-plate', '0');
     void host.offsetWidth;
     host.style.setProperty('--con-unfold-plate', '1');
-    const tl = gsap.timeline({onComplete: done});
+    const tl = gsap.timeline();
     descendCascadeOut(tl, detailRows(host), motionMs(90) / 1000, 0);
     if (!descendFold(tl, host, into, motionMs(240) / 1000, motionMs(40) / 1000, zoneRadiusPx())) {
       tl.to(host, {autoAlpha: 0, duration: motionMs(120) / 1000}, 0);
     }
-    return;
+    return tl;
   }
   // THE EXTRAS EXIT (B): the content FOLDS BACK INTO the satellite
   // column it grew out of — the reverse of the entry phrase, same
   // anchor, while the summary rises behind it.
   if (host.classList.contains('con-info__exrhost')) {
     const satRect = descendRectOf(document.querySelector<HTMLElement>('.con-res-aux'));
-    const tl = gsap.timeline({onComplete: done});
+    const tl = gsap.timeline();
     descendCascadeOut(tl, extrasRows(host), motionMs(90) / 1000, 0);
     if (!descendFold(tl, host, satRect, motionMs(230) / 1000, motionMs(30) / 1000)) {
       tl.to(host, {autoAlpha: 0, duration: motionMs(120) / 1000}, 0);
     }
-    return;
+    return tl;
   }
   const depth = infoRouteDepth(to);
   const rising = depth >= lastDepth.value;
-  gsap.to(el, {opacity: 0, y: (rising ? -6 : 5) * conUiScale(), duration: motionMs(95) / 1000, ease: 'power1.in', onComplete: done});
+  return gsap.to(host, {opacity: 0, y: (rising ? -6 : 5) * conUiScale(), duration: motionMs(95) / 1000, ease: 'power1.in'});
 }
 function detailZoneCancelled(el: Element): void {
   gsap.killTweensOf(el);
@@ -1208,6 +1222,7 @@ watch(() => footCommands.value, (cmds: ReadonlyArray<ConsoleCommand>) => {
 }, {immediate: true, deep: true});
 
 onMounted(() => {
+  absorbOff = registerInputAbsorber(PAGE_LEAVES_GATE, pageLeaving, {moves: {by: 'run', scope: () => pageLeaves}, scope: 'all'});
   warmExtrasArt();
   // Campaign missions: prefetch the campaign document at panel open, so
   // the «Кампания» zone fills its personal half and the full overview
@@ -1219,6 +1234,7 @@ onMounted(() => {
   }
 });
 onBeforeUnmount(() => {
+  absorbOff?.();
   clearPanelCommands('infoMode');
   disposeScoreHandoff();
 });
