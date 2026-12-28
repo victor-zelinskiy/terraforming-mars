@@ -500,6 +500,12 @@ export function takePreparedModels(openCorrelations: ReadonlySet<number>, now: n
       notificationState.preparingSince.set(corrId, now);
       continue;
     }
+    // …AND A HOLD UNTIL THE EVENTS ARE READ IS BOUNDED BY THE READS (`notificationIngest.skewBook`: two more settle it), never by the clock: with the
+    // network out nothing is read, and the first pass after it called the outage a leak — one read before the chain's own events came (314010).
+    if (holders.length > 0 && holders.every((holder) => holder === 'skew')) {
+      notificationState.preparingSince.set(corrId, now);
+      continue;
+    }
     const since = notificationState.preparingSince.get(corrId) ?? now;
     const overdue = now - since >= PREPARING_MAX_MS;
     if (open && !overdue) {
