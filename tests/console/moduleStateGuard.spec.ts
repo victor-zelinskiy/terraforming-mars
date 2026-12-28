@@ -65,6 +65,9 @@ const PAGE_LIFETIME: Readonly<Record<string, Readonly<Record<string, string>>>> 
   'src/client/utils/previewFetch.ts': {
     lookers: 'the number of the last looker: it only grows, so that one of a game that has left is told from this one\'s',
   },
+  'src/client/console/transport/seatElsewhere.ts': {
+    openingMarked: 'filled at import: the opening\'s own state registers how it says whether anything is marked (`setOpeningMarks`) — a function, never a game\'s fact; the marks are its own',
+  },
   'src/client/console/consoleWorkspaceStack.ts': {
     boardWheelClose: 'filled at import: the router registers how the board\'s wheel is closed (`registerBoardWheel`) — a function, never a game\'s fact; the wheel itself is the router\'s state and goes with it',
   },
