@@ -41207,7 +41207,7 @@ dialog.con-zoom {
         box-shadow: inset 0 0 0 .06rem fade(@con-mint, 46%);
     }
     /* Three one-word rows alone on the couch's screen: the words take the size of what they are — the whole choice. */
-    html.con-profile-tv &--order .con-vchoice__opt .con-vchoice__text .con-vchoice__title { font-size: 1.15rem; }
+    html.con-profile-tv &--order .con-vchoice__opt .con-vchoice__text .con-vchoice__title { font-size: 1.5rem; }
 
     &__chips {
         display: flex;
@@ -41240,6 +41240,25 @@ dialog.con-zoom {
         color: fade(@con-text-dim, 94%);
         letter-spacing: .04em;
     }
+}
+
+/* …and the same step in a workspace's zone (`ConsoleTaskHost`, embedded): the asking card beside its rows, both on the middle of
+   the zone — the start's own composition. In the band the box is not there: the band draws the card as its source. */
+.con-task__orderstep { display: contents; }
+.con-task__orderstep--hosted {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3rem;
+
+    .con-pvariant { flex: 0 1 34rem; margin: 0; }
+}
+.con-task__orderhero {
+    flex: none;
+    zoom: calc(.62 * var(--con-ui-scale, 1));
+    > :is(.card-container, .pcard) { margin: 0; }
 }
 
 /* ── A WAIVED MILESTONE / AWARD PRICE (PC01 Nirgal Enterprises · ledger GO) — `foundation/ConsoleMaWaivedPrice.vue`.

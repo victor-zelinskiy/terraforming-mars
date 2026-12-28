@@ -216,8 +216,11 @@ const RESOURCE_TITLE: Readonly<Record<string, string>> = {
 
 /** The host's crumb stage of a pre-step: «› ВАРИАНТ» (a branch) · «› РЕСУРС» (a resource) · «› ОЧЕРЁДНОСТЬ» (P58). */
 export function preludePreStepStage(variant: PreludeVariant): string {
-  return variant.kind === 'resource' ? 'Resource' : variant.kind === 'placement-order' ? 'Order' : 'Variant';
+  return variant.kind === 'resource' ? 'Resource' : variant.kind === 'placement-order' ? PLACEMENT_ORDER_STAGE_NAME : 'Variant';
 }
+
+/** The crumb's stage of a placement-order step where no count is carried — the same word as the counted one's. */
+export const PLACEMENT_ORDER_STAGE_NAME = 'Placement order';
 
 /** The crumb's stage of a placement-order step WITH its count — «ОЧЕРЁДНОСТЬ 2 / 3»: the key and its params. */
 export const PLACEMENT_ORDER_STAGE = 'Order ${0} / ${1}';

@@ -145,10 +145,17 @@
             <!-- ── CHOICE ─────────────────────────────────────────── -->
             <!-- P58 · FS — A CARD'S «WHICH TILE NEXT» (`placementOrderPrompt`): the «ВАРИАНТ» family's step, the card's own
                  printed hexes, the tiles placed sealed in place — the SAME component the start hosts in its body; here
-                 it stands in the hand's zone (a prelude played mid-game) or, with nobody to host it, in this band. -->
-            <ConsolePreludeVariantStep v-if="placementOrderVariant !== undefined" class="con-task__order"
-                                       :variant="placementOrderVariant" :focus="placementOrderFocusRow" :embedded="true"
-                                       @pick="onPlacementOrderPick" />
+                 it stands in the hand's zone (a prelude played mid-game) or, with nobody to host it, in this band. The
+                 band shows the asking card as its source; in a zone the card stands beside its rows, as in the start (the
+                 workspace's crumb names the card that was PLAYED, and the prelude that asks was picked through it). -->
+            <div v-if="placementOrderVariant !== undefined" class="con-task__orderstep" :class="{'con-task__orderstep--hosted': embedded}">
+              <div v-if="embedded" class="con-task__orderhero" :data-zoom-slot="placementOrderVariant.card" :data-task-order-hero="placementOrderVariant.card">
+                <Card :card="{name: placementOrderVariant.card}" :key="placementOrderVariant.card" lightweight />
+              </div>
+              <ConsolePreludeVariantStep class="con-task__order"
+                                         :variant="placementOrderVariant" :focus="placementOrderFocusRow" :embedded="true"
+                                         @pick="onPlacementOrderPick" />
+            </div>
             <template v-else-if="activeTask.kind === 'choice'">
               <!-- THE OPTIONS — the variant grammar (`ConsoleVariantChoice`, TR51): the cursor a cold lift, an ARMED option
                    (the generic select → confirm) the seal, «ИЛИ» between a few exclusive results. A CONTEXTUAL choice
@@ -719,7 +726,7 @@ import {rememberCardBrowserPicks, recallCardBrowserPicks, clearCardBrowserPicks}
 import {promptDraftQuestion, recallPromptDraft, rememberPromptDraft} from '@/client/console/promptDraft';
 import {consoleTaskSummary} from '@/client/console/consoleTaskSummary';
 import {promptSourceView, PromptSourceView} from '@/client/console/promptSource';
-import {setWorkspaceOutcomePhase, workspaceOutcomeArrivalPending, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
+import {workspaceOutcomeStageName, workspaceOutcomeArrivalPending, workspaceOutcomeState, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
 import {playedTargetPreviewFor} from '@/client/console/played/consolePlayedTargetPreview';
 import type {PlayedTargetImpact} from '@/client/console/played/consolePlayedTargetModel';
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
@@ -4035,8 +4042,9 @@ function submitResponse(response: unknown): void {
 // «ДЕЙСТВИЯ КАРТ › ПОКУПКА · Коммерческая сеть» is one continuous line
 // instead of a detached «◈ ПОКУПКА» floating inside someone else's frame.
 // Retracted the moment we stop being embedded.
+const stageName = workspaceOutcomeStageName();
 watch(() => embeddedPhase.value, (key: string) => {
-  setWorkspaceOutcomePhase(key);
+  stageName.publish(key);
 }, {immediate: true});
 // The purchase's pay stage takes the status rail's room under the strip: the row re-fits to what is left.
 watch(() => buyStage.value, (): void => {
@@ -4157,10 +4165,8 @@ onBeforeUnmount(() => {
   clearConversionPromptWatch();
   // The watcher does not fire on unmount — retract the published stage name
   // explicitly, or the workspace breadcrumb keeps announcing a step that is
-  // no longer on screen.
-  if (props.embedded) {
-    setWorkspaceOutcomePhase('');
-  }
+  // no longer on screen (its own name: the next stage may have written one already).
+  stageName.retract();
   stopStripObs?.();
   stopResize?.();
   deal.value.dispose();
