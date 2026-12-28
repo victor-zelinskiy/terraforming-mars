@@ -340,12 +340,21 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
     }
   }
 
+  /** This page lays its boxes out (jsdom gives every one 0×0, and a page like that has no place to wait for). Returns the undo. */
+  function pageLaysOut(): () => void {
+    document.body.getBoundingClientRect = () => ({left: 0, top: 0, width: 1920, height: 1080, right: 1920, bottom: 1080, x: 0, y: 0}) as DOMRect;
+    return () => {
+      delete (document.body as {getBoundingClientRect?: unknown}).getBoundingClientRect;
+    };
+  }
+
   /*
    * A CHAIN THAT WAITS FOR ITS PLACE HOLDS NOBODY (CI's autopilot, the bottle's game 300018, 2026-12-25): the satellite a reaction
    * pays stood under the workspace of an action, the action asked its next question, and the question's plate rises only over a
    * page with no animation standing — the chain's hold stood, and the two waited for each other for twelve seconds.
    */
   it('a reaction with nowhere to land yet stands in nobody\'s way: no hold while it waits, and it plays once its place is seen', async () => {
+    const restore = pageLaysOut();
     const motion = installMotionClock({pageNow: true});
     const stageFace = document.createElement('div');
     document.body.appendChild(stageFace);
@@ -374,6 +383,29 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       unstage();
       satellite?.remove();
       stageFace.remove();
+      restore();
+      motion.uninstall();
+    }
+  });
+
+  it('…and on a page that lays nothing out it waits for no place: the card answers at once (the pilot\'s game 315012)', async () => {
+    const motion = installMotionClock({pageNow: true});
+    const stageFace = document.createElement('div');
+    document.body.appendChild(stageFace);
+    const unstage = registerCardReactionStage({faceEl: () => stageFace, stageRect: () => ({left: 0, top: 0, width: 1920, height: 1080})});
+    let waited = false;
+    try {
+      seedCardReactionHolds(view([]), view([record(92, {kind: 'card', card: CardName.MEDICAL_INSTITUTE, printedEffect: 0,
+        impacts: [{kind: 'card-resource', resource: CardResource.MICROBE, amount: 1, target: CardName.PSYCHROPHILES, to: BLUE}]})]), snapshotRailHolds());
+      await motion.until(() => {
+        waited ||= cardReactionState.waitsForPlace;
+        return cardReactionState.phase !== 'idle' && cardReactionState.phase !== 'waiting';
+      }, 'the card answers', 20_000);
+      expect(waited).to.equal(false);
+    } finally {
+      cutCardReactions();
+      unstage();
+      stageFace.remove();
       motion.uninstall();
     }
   });
@@ -385,6 +417,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
    * the board the start covered, and the first action's question behind both.
    */
   it('a host\'s flight that ends gives the stage back to the chain that waits: the word on the state is the waiting chain\'s again', async () => {
+    const restore = pageLaysOut();
     const motion = installMotionClock({pageNow: true});
     const stageFace = document.createElement('div');
     document.body.appendChild(stageFace);
@@ -418,6 +451,7 @@ describe('cardReactionDirector — attached to a host, or standalone', () => {
       cutCardReactions();
       unstage();
       stageFace.remove();
+      restore();
       motion.uninstall();
     }
   });
