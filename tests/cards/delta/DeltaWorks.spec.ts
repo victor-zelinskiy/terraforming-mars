@@ -2,6 +2,8 @@ import {expect} from 'chai';
 import {DeltaWorks} from '../../../src/server/cards/delta/DeltaWorks';
 import {DELTA_PROJECT_CARD_MANIFEST} from '../../../src/server/cards/delta/DeltaProjectCardManifest';
 import {DeltaProjectExpansion} from '../../../src/server/delta/DeltaProjectExpansion';
+import {DeltaProjectInput} from '../../../src/server/delta/DeltaProjectInput';
+import {ModularFloodgates} from '../../../src/server/cards/delta/ModularFloodgates';
 import {TradeWithEnergy} from '../../../src/server/player/Colonies';
 import {GameCards} from '../../../src/server/GameCards';
 import {DEFAULT_GAME_OPTIONS} from '../../../src/server/game/GameOptions';
@@ -98,6 +100,22 @@ describe('DeltaWorks', () => {
       DeltaProjectExpansion.advance(player, 3);
       expect(player.energy).to.eq(0);
       expect(player.steel).to.eq(4);
+    });
+
+    it('the bare question states what every step it offers is paid with, and each of those mixes is taken', () => {
+      grantPathTags(player, 4);
+      const floodgates = new ModularFloodgates();
+      floodgates.resourceCount = 1;
+      player.playedCards.push(floodgates);
+      player.energy = 1;
+      player.steel = 1;
+      const offered = DeltaProjectExpansion.getValidAdvanceSteps(player);
+      expect(offered, 'the premise: energy, the stock\'s steel and the card\'s').to.deep.eq([1, 2, 3]);
+      const question = new DeltaProjectInput(offered, (steps) => DeltaProjectExpansion.plainPayment(player, steps)).toModel();
+      expect(question.payments).to.deep.eq([{energy: 1, steel: 0, cardSteel: 0}, {energy: 1, steel: 1, cardSteel: 0}, {energy: 1, steel: 1, cardSteel: 1}]);
+      expect(new DeltaProjectInput([1]).toModel().payments, 'a card\'s own step has a toll of its own').to.eq(undefined);
+      DeltaProjectExpansion.advance(player, 3, undefined, {payment: question.payments![2]});
+      expect({energy: player.energy, steel: player.steel, onCard: floodgates.resourceCount}).to.deep.eq({energy: 0, steel: 0, onCard: 0});
     });
 
     it('rejects under/over-payment, steel without the card, and unaffordable mixes — atomically', () => {

@@ -15,8 +15,8 @@ import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {ConsoleTask} from '@/client/console/consoleTaskRouter';
 import {PreludeVariant, placementOrderPromptOf, placementOrderStepOf} from '@/client/console/preludeVariant/preludeVariantModel';
 import {VariantChoiceOption} from '@/client/console/variantChoiceModel';
-import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {PlayerInputModel, OrOptionsModel, SelectCardModel, SelectPaymentModel} from '@/common/models/PlayerInputModel';
+import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
+import {DeltaAdvancePayment, PlayerInputModel, OrOptionsModel, SelectCardModel, SelectPaymentModel} from '@/common/models/PlayerInputModel';
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
 import {Units} from '@/common/Units';
@@ -303,6 +303,18 @@ export function amountValidValues(self: Pick<TaskHostPort, 'wf'>): ReadonlyArray
     return [...(self.wf as PlayerInputModel & {type: 'deltaStageReward'}).claimable].sort((a, b) => a - b);
   }
   return undefined;
+}
+
+/** What a count of steps on the Hydronetwork is paid with, as the chips beside its dial: the energy, the stock's steel, and the steel lying on Modular Floodgates. */
+export function deltaPaymentChips(payment: DeltaAdvancePayment, seat: PublicPlayerModel): ReadonlyArray<ActionEffect> {
+  const onCard = seat.tableau.find((card) => card.name === CardName.MODULAR_FLOODGATES)?.resources ?? 0;
+  const lanes: ReadonlyArray<{icon: string, paid: number, pool: number, note?: string}> = [
+    {icon: 'energy', paid: payment.energy, pool: seat.energy},
+    {icon: 'steel', paid: payment.steel, pool: seat.steel},
+    {icon: 'steel', paid: payment.cardSteel, pool: onCard, note: CardName.MODULAR_FLOODGATES},
+  ];
+  return lanes.filter((lane) => lane.paid > 0).map((lane) => ({direction: 'cost', icon: lane.icon, amount: lane.paid,
+    current: lane.pool, resulting: lane.pool - lane.paid, ...(lane.note !== undefined ? {note: lane.note} : {})}));
 }
 
 export function amountMin(self: Pick<TaskHostPort, 'amountValidValues' | 'wf'>): number {

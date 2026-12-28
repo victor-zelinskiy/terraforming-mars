@@ -1,6 +1,6 @@
 import {BasePlayerInput} from '../PlayerInput';
 import {DeltaStageAnswer, InputResponse, isDeltaProjectInputResponse} from '../../common/inputs/InputResponse';
-import {DeltaProjectInputModel} from '../../common/models/PlayerInputModel';
+import {DeltaAdvancePayment, DeltaProjectInputModel} from '../../common/models/PlayerInputModel';
 import {InputError} from '../inputs/InputError';
 import {CardName} from '../../common/cards/CardName';
 
@@ -85,6 +85,8 @@ export class DeltaProjectInput extends BasePlayerInput<number> {
    */
   constructor(
     public validSteps: ReadonlyArray<number>,
+    /** What a step count is paid with (the standard advance — `DeltaProjectExpansion.plainPayment`), read as the question is sent. */
+    private readonly paymentOf?: (steps: number) => DeltaAdvancePayment,
   ) {
     super('deltaProject', 'Select the amount of energy to spend to advance on the track');
     this.buttonLabel = 'Advance';
@@ -96,6 +98,7 @@ export class DeltaProjectInput extends BasePlayerInput<number> {
       buttonLabel: this.buttonLabel,
       type: 'deltaProject',
       validSteps: this.validSteps,
+      ...(this.paymentOf !== undefined ? {payments: this.validSteps.map(this.paymentOf)} : {}),
     };
   }
 

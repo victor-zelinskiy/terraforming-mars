@@ -32,6 +32,7 @@ import {DeltaEspionageBlockedReason, DeltaStageOutcomeProjection} from '../../co
 import {SKIP_REASON, SKIPPED_LABEL, cardResourceGain, deckLookGain, productionChange, stockGain} from '../cards/actionPreviews';
 import {ActionEffect} from '../../common/models/ActionPreviewModel';
 import {EffectForecast} from '../../common/models/EffectForecastModel';
+import {DeltaAdvancePayment} from '../../common/models/PlayerInputModel';
 import {rewardReactionForecast} from '../models/effectForecast';
 import {recordSkippedEffect} from '../deferredActions/skippedEffect';
 import {InputError} from '../inputs/InputError';
@@ -1231,6 +1232,16 @@ export class DeltaProjectExpansion {
       return;
     }
     DeltaProjectExpansion.resolveReward(target, movement.to);
+  }
+
+  /**
+   * THE PLAIN MIX of a standard advance, for whoever answers the bare question: energy first, the stock's steel for what it lacks, the steel on Modular
+   * Floodgates last. Offered and SHOWN (`DeltaProjectInputModel.payments`), never taken silently: an answer still states its mix.
+   */
+  public static plainPayment(player: IPlayer, steps: number): DeltaAdvancePayment {
+    const energy = Math.min(steps, player.energy);
+    const steel = Math.min(steps - energy, DeltaWorks.steelSubstituteAvailable(player));
+    return {energy, steel, cardSteel: steps - energy - steel};
   }
 
   /**

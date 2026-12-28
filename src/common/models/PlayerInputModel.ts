@@ -1799,7 +1799,16 @@ export type SelectAmountModel = BaseInputModel & {
 export type DeltaProjectInputModel = BaseInputModel & {
   type: 'deltaProject';
   validSteps: ReadonlyArray<number>;
+  /**
+   * WHAT EACH OF THOSE STEP COUNTS IS PAID WITH, in the order of `validSteps` — the standard advance only (a card's step has a toll of its own). The server
+   * offers a count its energy AND Delta Works' steel together reach, and refuses an answer that names no steel where the energy falls short: a screen that
+   * asks the question by its counts alone sent «not enough energy» again and again (the pilot's game 315203). Whoever answers it states this mix, and shows it.
+   */
+  payments?: ReadonlyArray<DeltaAdvancePayment>;
 }
+
+/** What an advance is paid with: energy, the stock's steel in its place, and the steel stored on Modular Floodgates. */
+export type DeltaAdvancePayment = {energy: number, steel: number, cardSteel: number};
 
 /** A REWARD-ONLY Hydronetwork stage claim (Dutch Mountains): the server's own
  *  list of claimable stage positions — the client renders and validates
