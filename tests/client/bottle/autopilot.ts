@@ -64,6 +64,11 @@ export type AutopilotOptions = {
   startTargets?: ReadonlyArray<string>,
   /** Asked before every step: the walk has what it came for (the census of the faults stands on ONE question) — it ends `done`. */
   done?: () => boolean,
+  /**
+   * THE RIVALS THINK (2026-12-28 — `rivalThinkMs`): their moves arrive on their own clock, in the middle of whatever the viewer's page is doing. Off, every
+   * move of theirs lands in the first half second after the viewer's press, all of them at once — and nothing ever arrives while a page is closing.
+   */
+  rivalThinks?: boolean,
   /** After every press and its pause: what the wire still owes the walk (a server gone silent is waited out — `monkeyWalk.waitOutSilence`). */
   afterPress?: () => Promise<void>,
 };
@@ -111,6 +116,15 @@ export type AutopilotResult = {
   /** WHO PLAYED THE VIEWER's CARDS (`tests/testing/cardProvenance.ts`): the tableau at the first look, and what each door answer brought into play. */
   cardsBy: CardsBy,
 };
+
+/**
+ * HOW LONG A RIVAL THINKS over one question. The pilot's game 314035 found its defect because one rival happened to move while the viewer's trade was closing;
+ * a person moves then every other turn. A third at once (a card already decided on), most within five seconds — the length of our endings, our flights and our
+ * reading pauses — and some long after everything has come to rest.
+ */
+export function rivalThinkMs(roll: number, spread: number): number {
+  return Math.round(roll < 0.3 ? 0 : roll < 0.85 ? 200 + spread * 4_800 : 5_000 + spread * 5_000);
+}
 
 const ARROWS: ReadonlyArray<BottleKey> = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 /** The keys that open a LOOK (a viewer, the journal, a dossier) — a player reads it and closes it; a walk that is going somewhere seldom opens one. */
@@ -423,7 +437,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     // (A commit on X is no look to close: what follows it is the flow's own.)
     lastKey = key === 'KeyX' && committing ? undefined : key;
     result.presses++;
-    await bottle.advance(pauseMs);
+    await goOn(pauseMs);
     // (What the run does beside the game — a lid closed for three hours, an answer waited out — is no quiet of the game's.)
     const beside = bottle.clock.now();
     await options.afterPress?.();
@@ -460,10 +474,39 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
   /** The start's last press gave a card back (see «THE START SCENE»). */
   let startTrimmed = false;
 
+  const thinkRng = monkeyRng(`${seed}:thinks`);
+  /** What each rival thinks over, and when they will have decided. */
+  const thought = new Map<string, {promptId: number | undefined, at: number}>();
+  /** How long this seat still thinks (0 — it moves now, or nobody asks it). */
+  const thinksFor = (seat: string): number => {
+    const {promptId, waitingFor} = server.seatTruth(seat);
+    if (options.rivalThinks !== true || waitingFor === undefined) {
+      return 0;
+    }
+    if (thought.get(seat)?.promptId !== promptId || !thought.has(seat)) {
+      thought.set(seat, {promptId, at: bottle.clock.now() + rivalThinkMs(thinkRng(), thinkRng())});
+    }
+    return Math.max(0, (thought.get(seat)?.at ?? 0) - bottle.clock.now());
+  };
+  /** The page's time goes on — and a rival who has decided in it moves AT THAT MOMENT, never at the end of the pause. */
+  const goOn = async (ms: number): Promise<void> => {
+    let left = ms;
+    while (left > 0) {
+      const next = Math.min(...others.map(thinksFor).filter((wait) => wait > 0), Number.POSITIVE_INFINITY);
+      if (next > left) {
+        await bottle.advance(left);
+        return;
+      }
+      await bottle.advance(next);
+      left -= next;
+      await othersMove();
+    }
+  };
+
   const othersMove = async (): Promise<void> => {
     for (const seat of others) {
       // (A seat may be asked again by its own answer — a card's follow-up; a few in a row, then the viewer's turn to look.)
-      for (let i = 0; i < 6 && server.seatTruth(seat).waitingFor !== undefined; i++) {
+      for (let i = 0; i < 6 && server.seatTruth(seat).waitingFor !== undefined && thinksFor(seat) === 0; i++) {
         // (A SEAT THAT CAN TERRAFORM MOSTLY DOES — `seatTerraforms`: the two-seat scenario tables ran fifty generations.)
         // (…and while the viewer looks at the colonies a seat that can trade does: what it pays lands under that look.)
         const watched = bottle.frames().some((frame) => frame.startsWith('colonies'));
@@ -561,7 +604,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
         for (const key of look.keys) {
           await press(key, 500);
         }
-        await bottle.advance(900);
+        await goOn(900);
       }
     }
     await othersMove();
@@ -592,7 +635,7 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
       if (g() < 0.5) {
         await press(pilotPick(bottle, g, lastKey), 400 + Math.round(g() * 600));
       } else {
-        await bottle.advance(900);
+        await goOn(900);
       }
       continue;
     }
