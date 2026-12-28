@@ -77,4 +77,18 @@ describe('the deployment\'s queue on a low screen: it stands from its head, and 
       'a line taller than the box is centred past its top (align-items)',
     ]);
   });
+
+  /*
+   * WHAT STANDS IN THE ROW RE-SOLVES THE CARD. The size was asked again only when a CARD came or went: a row that shrank beside ten bought projects
+   * stayed small after they had left for the hand — two preludes at the hard minimum in the middle of an empty stage. So every block the row can
+   * hold is a word of the key the solve is watched by.
+   */
+  it('every group the row can hold is in the key that re-solves the card', () => {
+    const row = scene.slice(scene.indexOf('<transition-group name="con-start-shift" tag="div" class="con-start__queue-row">'));
+    const groups = Array.from(row.slice(0, row.indexOf('</transition-group>')).matchAll(/<div v-if="(\w+)[^"]*" key="#\w+"/g), (m) => m[1]);
+    expect(groups, 'the premise: the row\'s groups are found').to.include.members(['bonusPlateShown', 'payProjects', 'compensationPlateShown', 'legacyRowShown']);
+    const key = /const queueRowKey = computed\(([\s\S]*?)\n\}\);/.exec(scene)?.[1] ?? '';
+    expect(groups.filter((g) => !key.includes(`${g}.value`)), 'in the row, and not in `queueRowKey`').to.deep.equal([]);
+    expect(scene).to.match(/watch\(\(\) => queueRowKey\.value, [\s\S]{0,300}solveQueueZoom\(\);/);
+  });
 });

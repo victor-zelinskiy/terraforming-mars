@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {measureStartDeploy} from '@/client/components/console/consoleStartSceneState';
+import {measureStartDeploy, standingQueueGroups} from '@/client/components/console/consoleStartSceneState';
 
 /*
  * THE START'S DEPLOYMENT, MEASURED (`consoleStartSceneState.measureStartDeploy`) — what the one rule of its height is
@@ -42,5 +42,20 @@ describe('the start\'s deployment, measured', () => {
     document.body.innerHTML = '<div class="queue"></div>';
     expect(measureStartDeploy(document.querySelector<HTMLElement>('.queue')!)).to.equal(undefined);
     expect(measureStartDeploy(deployment(900, {offset: 0, client: 0, scroll: 0}, 0))).to.equal(undefined);
+  });
+});
+
+describe('the groups that stand in the queue\'s row', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('every block beside the cards — and none that is on its way out: its room is the cards\' already', () => {
+    document.body.innerHTML = '<div class="con-start__queue"><div class="con-start__queue-row">' +
+      '<div class="con-start__qcard"></div>' +
+      '<div class="con-start__buy con-start-shift-leave-active" id="paid"></div>' +
+      '<div class="con-start__buy con-start__legacy" id="legacy"></div>' +
+      '<div class="con-start__bonusplate" id="tenders"><div class="con-start__bonusplate-row"></div></div></div></div>';
+    expect(standingQueueGroups(document.querySelector<HTMLElement>('.con-start__queue')!).map((el) => el.id)).to.deep.equal(['legacy', 'tenders']);
   });
 });
