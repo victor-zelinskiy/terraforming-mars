@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  createGameWithCards, fetchPlayerModel, fillPicks, focusCard, openConsole, pickCards, playQueueCard, press, sendPlayerInput,
+  createGameWithCards, fetchPlayerModel, fillPicks, focusCard, openConsole, payStartPurchase, pickCards, playQueueCard, press, sendPlayerInput,
   settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
 import {readSettled} from './settledRead';
@@ -297,6 +297,22 @@ for (const preset of PRESETS) {
       await bootDeployment(page, request, preset, ['Mohole', 'Business Empire'], ['Mohole', 'Business Empire', 'Loan', 'Donation'], 2);
       await judge(page, preset, 'two preludes + bought');
       await shoot(page, preset, 'd-bought');
+    });
+
+    // The room a group held is the cards' once it has left. The size was solved again only when a CARD came or went, so the row that had shrunk
+    // beside the purchase kept the preludes at the hard minimum in the middle of an empty stage, to the end of the start.
+    test('nine projects bought and paid for: the preludes take the room the purchase gave back', async ({page, request}) => {
+      test.setTimeout(420_000);
+      const playerId = await bootDeployment(page, request, preset, ['Mohole', 'Business Empire'], ['Mohole', 'Business Empire', 'Loan', 'Donation'], 9);
+      const crowded = Math.min(...(await settledScene(page, 'beside nine projects')).cards.map((c) => c.rect.h));
+      await playCorporation(page, request, playerId);
+      expect(await payStartPurchase(page), 'the purchase was paid and left the row').toBe(true);
+      await settle(page, {timeoutMs: 30_000});
+      await judge(page, preset, 'the purchase is gone');
+      const free = Math.min(...(await settledScene(page, 'the purchase is gone')).cards.map((c) => c.rect.h));
+      console.log(`[queue-scene] ${preset.id}: the card beside nine projects ${crowded} px → alone ${free} px`);
+      expect(free, 'never smaller than it stood beside them').toBeGreaterThanOrEqual(crowded);
+      await shoot(page, preset, 'e-paid');
     });
   });
 }

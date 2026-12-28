@@ -640,6 +640,7 @@
               <div class="con-start__queue" ref="queueEl"
                    :class="{'con-start__queue--solved': queueZoom !== undefined}"
                    :data-queue-tight="queueTight ? '' : undefined"
+                   :data-queue-yielded="queueYielded ? '' : undefined"
                    :style="queueZoom !== undefined ? {'--con-start-qzoom': String(queueZoom)} : undefined">
                 <!-- ONE transition-group holds the whole reading order of the
                      start: КОРПОРАЦИЯ (order 1) → КУПЛЕННЫЕ ПРОЕКТЫ (the buy
@@ -1564,7 +1565,7 @@ import {
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
 import {buriedUnderAnotherCard, onlyABandShows, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
-  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standStartReactorPlace,
+  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standingQueueGroups, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
 import {PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL} from '@/client/components/console/consolePlayedModel';
@@ -1923,6 +1924,8 @@ const playForecasts = ref(new Map<CardName, EffectForecast>());
 const queueZoom = ref<number | undefined>(undefined);
 /** The queue's card stands at its hard minimum (the solver's word — `StartQueueLayout.tight`): the row's groups stand smaller too (#373). */
 const queueTight = ref(false);
+/** A group of the row has given its room back: from here on the cards GROW into a new size (the sheet's clock), they do not jump to it. */
+const queueYielded = ref(false);
 /** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
  *  low screen the shelf yields first. `undefined` until measured (the shelf stands at the design's size). */
 const shelfFit = ref<StartShelfLayout | undefined>(undefined);
@@ -5609,7 +5612,7 @@ function solveQueueZoom(): void {
   if (el === undefined || !el.isConnected || el.clientWidth === 0 || el.clientHeight === 0 || heroDepartedName.value !== undefined) {
     return;
   }
-  const others = Array.from(el.querySelectorAll<HTMLElement>(':scope > .con-start__queue-row > :not(.con-start__qcard)'));
+  const others = standingQueueGroups(el);
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const count = queueCards.value.length;
   // THE DEPLOYMENT'S HEIGHT IS SHARED BY ONE RULE, from the deployment's OWN box — never from a box another part of
@@ -5671,6 +5674,14 @@ function solveQueueZoom(): void {
   if (plan.tight !== queueTight.value) {
     queueTight.value = plan.tight;
   }
+}
+/** What stands in the queue's row, in one key: `cards|groups` — and whether a departing hero, during whose flight nothing is re-solved, is gone. */
+const queueRowKey = computed((): string => {
+  const groups = [bonusPlateShown.value, payProjects.value.length > 0, compensationPlateShown.value, legacyRowShown.value].filter(Boolean).length;
+  return `${queueCards.value.length}|${groups}|${heroDepartedName.value === undefined ? 'whole' : 'departing'}`;
+});
+function groupsOf(key: string): number {
+  return Number(key.split('|')[1]);
 }
 /** Shared step/frame settle: reseed focus, mark visited, refit. */
 function onFrameSettle(): void {
@@ -11048,8 +11059,13 @@ watch(() => playedHeroState.active, (active: boolean): void => {
     setStartHeroPlaying(false);
   }
 }, {immediate: true});
-/** The queue's box is re-observed whenever the ceremony (re)mounts it; its count re-solves the size (TRP0 · DE). */
-watch(() => queueCards.value.length, (): void => {
+/**
+ * The queue's box is re-observed whenever the ceremony (re)mounts it; WHAT STANDS IN THE ROW re-solves the size (TRP0 · DE): its cards, and the
+ * groups beside them. Asked of the cards alone, a row that shrank to hold ten bought projects stayed small after they had left for the hand — two
+ * preludes at the hard minimum in the middle of an empty stage, to the end of the start.
+ */
+watch(() => queueRowKey.value, (key: string, before: string | undefined): void => {
+  queueYielded.value ||= before !== undefined && groupsOf(key) < groupsOf(before);
   observeQueueBox();
   solveQueueZoom();
 }, {flush: 'post'});
