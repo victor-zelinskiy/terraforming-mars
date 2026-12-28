@@ -3250,10 +3250,22 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
   11. *A lost preview kept for «there is none»*, and a card played with its price on the chips and nothing of what it gives.
   12. Of the pilot's own: a sleeping game was «stuck»; a restart that did not reach a page in the middle of a scene. Of the nets': a quest's answer
      handed back before its beats had a run, the board's beats kept for a player in their hand, a trade that waited for the player's discard.
-  The census has the way `outage` beside them, on the question and in the scenes of its answer.
+  13. *A discard with no screen* (#525): B, A, B in half a second over a hand asked to discard. The hand turned home twice, the first turn's end
+     took the second's claim, and the question stood served by nobody for 25 seconds (`turnHandFlight`, `replayHandTurnedTwice`).
+  14. *The opening back under a card still landing* (#531, #533): the last bonus action of «Head Start» is a card from the hand, the answer that ends
+     the window brings the start back in the same flush, and the hand goes from under the card. It waits for a landing card as it waited for an
+     outcome (`shell/startReturn.ts`, `replayLastBonusFromHand`).
+  15. *«Error · Retry» no gamepad could press*: the shell of the game that was left still stood under the failed curtain and took every A.
+  16. *The rail behind the game at a table that is never quiet*: the breath before a sitting's door began anew with every short scene of the board. It
+     adds up the quiet now (`sittingBreath.spec`).
+  The census has the way `outage` beside them, on the question and in the scenes of its answer, and `fidget`: forty-five random presses on every kind of
+  question, quicker than any scene, then the pilot answers what is left (159 kinds on 2026-12-27: 157 clean, one known reader's error).
 - **Left for a screen of their own: skipped (the owner, 2026-12-26).** A token whose place the player's own screen covered for the whole of its
   owed life is the player's cut (`cut look`), in silence, and nothing is replayed when they come back. It was a «planned» record of the zero
   bar. A net that fires under such a screen still says its line.
+  Since 2026-12-27 it holds at every moment of a flight and for every screen of theirs (`waveUnits.ts`, `hiddenByPlayer`): the quick wheel opened as
+  the tokens condensed (#532), «Information» over points in the air (#528). What the engine says hid the place decides: a workspace of theirs answers
+  for what it covers, never for a row of the rail beside it that is missing.
   The rail obeys it too: the five tellers of the board held its rows for as long as two minutes behind a hand the player had opened, beside
   that very hand. They let go in 2.5 s (`boardStoryStage.ts`, law 3).
 - **A figure the player no longer has** — the first defect the display-truth reader found over the bottle's whole games (game 300004, a million
