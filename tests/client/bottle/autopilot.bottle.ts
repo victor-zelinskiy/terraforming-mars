@@ -225,6 +225,9 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
               ...(word.startsWith('truth/promise/') ? [`         the sections: ${sectionsSaid()}`] : []),
               // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
               `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
+              // (…the points held for a scene that shows their cause, by the scene that owes them.)
+              `         the points held: ${page.pageModules.vpShareLedger.vpShareState.held.map((h) => `${h.owner} ${JSON.stringify(h.share.source)} ${h.share.points}${h.flying ? ' flying' : ''}`).join('; ') || 'none'} · ` +
+              `last seeded ${JSON.stringify(page.pageModules.vpShareLedger.vpShareState.last ?? null).slice(0, 400)} · the board's own waits: ${JSON.stringify(page.pageModules.consoleRemotePlacement.remotePlacementState).slice(0, 500)}`,
               // (…and a row held for a sitting: its ledger, whether it waits for a stage, and what became of it, by the page's clock.)
               ...(word.startsWith('truth/held/') ? [`         ${page.truth().lies.filter((lie) => word.startsWith(`truth/${lie.instrument}`)).map((lie) => `stood ${lie.heldMs} ms, ${lie.busyMs ?? '?'} of them under a scene`).join(' · ')}`,
                 `         the sitting's ledger, now ${Math.round((globalThis as unknown as {window: {performance: {now(): number}}}).window.performance.now())}: ` +

@@ -64,6 +64,8 @@ import * as consoleActionCommit from '@/client/console/consoleActionCommit';
 import * as stagedPlay from '@/client/console/stagedPlay';
 import * as flowScope from '@/client/console/kernel/flowScope';
 import * as parliamentDisplayHolds from '@/client/console/parliament/parliamentDisplayHolds';
+import * as vpShareLedger from '@/client/console/scoreCell/vpShareLedger';
+import * as consoleRemotePlacement from '@/client/console/tilePlacement/consoleRemotePlacement';
 import * as parliamentRewardBeat from '@/client/console/parliament/parliamentRewardBeat';
 import * as allianceImpulse from '@/client/console/parliament/allianceImpulse';
 import * as cardReactionStage from '@/client/console/cardReaction/cardReactionStage';
@@ -98,7 +100,7 @@ export const PAGE_MODULES = {
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
   parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat, previewFetch, rulingChangeDraw,
-  parliamentRewardBeat, consoleColonyTrade,
+  parliamentRewardBeat, consoleColonyTrade, vpShareLedger, consoleRemotePlacement,
 };
 
 export type PageBeat = {accepting: boolean, inFlight: ReadonlyArray<string>, frames: ReadonlyArray<string>, section: string, quietS: number, graph?: string};

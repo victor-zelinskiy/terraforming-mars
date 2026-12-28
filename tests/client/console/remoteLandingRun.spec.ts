@@ -8,6 +8,8 @@ import {
 } from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {clearRemoteRevealHolds, isRemoteRevealHeld} from '@/client/console/tilePlacement/remoteRevealHold';
 import {cubePhase} from '@/client/components/board/cubeDropState';
+import {registerPlayerAskedProbe} from '@/client/console/boardBeatPark';
+import {registerRemoteBoardWaitKeeper} from '@/client/console/tilePlacement/remoteBoardWaitKeeper';
 import {registerBoardGeometryProbe, resetBoardSpaceGeometry} from '@/client/console/boardSpaceGeometry';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {seedVpShares, vpSharesHeldBy} from '@/client/console/scoreCell/vpShareLedger';
@@ -156,6 +158,34 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
     seedVpShares(seat(1), seat(2));
     await motion.advance(3_000);
     expect(heldVictoryPoints()).eq(0);
+  });
+
+  /*
+   * …AND A SITTING THAT KEEPS THE LANDING'S WAIT KEEPS NO POINT FROM A PLAYER WHO IS ASKED (the pilot's game 315429, 2026-12-28: 34 points over
+   * an applied 35 for twelve seconds, the sitting's verdict on screen with its question). While the walk is walked the point waits for the
+   * walk's own trip to the board; once the game asks, the rail is what the player chooses by (`boardStoryStage`, law 3).
+   */
+  it('a sitting that will step aside for the landing keeps its points too — until the game asks the player something', async () => {
+    const seat = (tiles: number) => ({id: 'p-viewer', game: {phase: 'action', gameAge: tiles}, thisPlayer: {color: 'red', terraformRating: 20, tableau: [],
+      victoryPointsBreakdown: {terraformRating: 20, milestones: 0, awards: 0, greenery: tiles, city: 0, escapeVelocity: 0, moonHabitats: 0, moonMines: 0, moonRoads: 0, planetaryTracks: 0,
+        victoryPoints: 0, total: 20 + tiles, detailsCards: [], detailsMilestones: [], detailsAwards: [], detailsPlanetaryTracks: [], negativeVP: 0}}}) as unknown as PlayerViewModel;
+    const asked = ref(false);
+    registerPlayerAskedProbe(() => asked.value);
+    registerRemoteBoardWaitKeeper(() => true);
+    try {
+      enterWorkspace('parliament');
+      stageRemotePlacements([space('92')], [space('92', {tileType: TileType.GREENERY, color: 'blue'})], {gamePhase: 'action'});
+      seedVpShares(seat(0), seat(1));
+      await motion.until(() => remotePlacementState.waitingForBoard, 'the landing waits behind the sitting');
+      await motion.advance(6_000);
+      expect(heldVictoryPoints(), 'the walk is walked: the point is its story\'s').eq(1);
+      asked.value = true;
+      await motion.advance(3_000);
+      expect({held: heldVictoryPoints(), tile: isRemoteRevealHeld('92'), queued: remotePlacementState.queued}).deep.eq({held: 0, tile: true, queued: 1});
+    } finally {
+      registerPlayerAskedProbe(undefined);
+      registerRemoteBoardWaitKeeper(undefined);
+    }
   });
 
   it('the landing\'s waits are rows of ITS run, under the stage\'s — and the stage keeps no safety timer of its own', async () => {
