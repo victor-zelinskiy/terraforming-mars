@@ -773,17 +773,18 @@ describe('ConsoleStartScene — a campaign MERGE that draws: declared at the pre
     await pressMerge(wrapper);
     measurePlaces();
     gsap.globalTimeline.pause();
-    const shelf = () => wrapper.find('.con-start__played').element;
+    const shelf = () => wrapper.find('.con-start__played').element as HTMLElement;
     await landAndAnswer(wrapper, id);
     await settleScene();
     // The step presents (the reveal edge) — but its source still lies on «РАЗЫГРАНО», owed to the seat.
-    expect(motions(shelf()), 'the shelf stands while the step\'s source still lies on it').to.eq(0);
+    expect([motions(shelf()), shelf().style.visibility], 'the shelf stands while the step\'s source still lies on it').to.deep.eq([0, '']);
     const ended = startPostCommit();
     await settleScene(3000, 60);
     await ended;
     // The emerge has lifted the card off it: the shelf yields the room.
     expect(reseatProxies().length, 'the source has left the shelf').to.be.greaterThan(0);
-    expect(motions(shelf()), 'and only now does the shelf recede').to.be.greaterThan(0);
+    // (Its own clock stands still here: the bound of the phrase has taken it to its end — `motionCaughtUpAtItsBound.spec`.)
+    expect(shelf().style.visibility, 'and only now does the shelf recede').to.eq('hidden');
   });
 
   /**
