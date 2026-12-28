@@ -185,6 +185,37 @@ export function createColonyController(shell: ColonyPort) {
    *  auto-collect's one-shot dedupe — see `colonyBonusAutoCollect`). */
   const colonyBonusCollected = ref('');
   /**
+   * THE CUBE WHOSE COLLECT WENT OUT AND DID NOT LAND (refused, lost): its question stands, and the stage offers the press again. It was read as collected for good —
+   * «Colonies» with B alone over a question of the server's nobody could answer (#558, the census of the faults). Offered, never sent again by itself: a server
+   * that goes on refusing would be asked without end.
+   */
+  const colonyBonusUnlanded = ref('');
+  const collectArm = onPressUnlanded('colony-bonus-collect', () => {
+    colonyBonusUnlanded.value = colonyBonusCollected.value;
+  }, 176);
+  const colonyBonusCollectAgain = computed((): boolean => {
+    const collect = colonyBonusCollectOf(shell.playerView.waitingFor);
+    return collect !== undefined && colonyBonusUnlanded.value === colonyBonusCollectKey(collect) && workspaceFrameMounted('colonies') && currentRevealEvent() === undefined;
+  });
+  /** A on the stage of a cube whose collect did not land. */
+  function collectColonyBonusAgain(): void {
+    if (!colonyBonusCollectAgain.value) {
+      return;
+    }
+    if (!pressMayBeSent()) {
+      return;
+    }
+    armCollect();
+    shell.submit({type: 'option'});
+  }
+  /** (For THIS submit: one that does not land is offered again.) */
+  function armCollect(): void {
+    if (!collectArm.mayArm()) {
+      return;
+    }
+    collectArm.raise();
+  }
+  /**
    * THE RESOLUTION ENDED, BUT ITS CLOSING RELEASE WAS REFUSED — the
    * release funnel judged the claim still serving (a stale view echo, a
    * mid-flush blink). The INTENT «resolution over ⇒ the claim goes» is
@@ -1503,6 +1534,7 @@ export function createColonyController(shell: ColonyPort) {
     // so the auto-collect answered the SAME cube a frame later and the transport refused it. The door's answer is the
     // cube's: the auto-collect reads it as collected.
     colonyBonusCollected.value = colonyBonusCollectKey(meta);
+    armCollect();
     shell.submit({type: 'option'});
   }
 
@@ -2956,6 +2988,7 @@ export function createColonyController(shell: ColonyPort) {
       setColonyDiscardStage(false);
       colonyFocusRestorePending.value = false;
       colonyBonusCollected.value = ''; // a new payout may repeat a cube key
+      colonyBonusUnlanded.value = '';
       if (workspaceOutcomeState.host === 'colonies') {
         // The funnel may refuse (a stale-view echo of an already-consumed
         // batch, a mid-flush blink). The intent stands: the serving probe's
@@ -3009,12 +3042,13 @@ export function createColonyController(shell: ColonyPort) {
     if (key === '' || key === colonyBonusCollected.value) {
       return;
     }
-    colonyBonusCollected.value = key;
     // The announcement must not fire for a beat we are answering ourselves.
     const beat = shell.mandatoryBeat;
     if (beat !== undefined) {
       acknowledgeMandatoryBeat(beat.key);
     }
+    colonyBonusCollected.value = key;
+    armCollect();
     shell.submit({type: 'option'});
   }
 
@@ -3245,6 +3279,8 @@ export function createColonyController(shell: ColonyPort) {
     colonySequenceKey,
     colonyResolutionLive,
     colonyBonusAutoCollect,
+    colonyBonusCollectAgain,
+    collectColonyBonusAgain,
     colonyResolutionColonyName,
     remoteColonyBonusPending,
     colonyPromptRaw,

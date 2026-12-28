@@ -61,6 +61,7 @@ import {MOVE_SOURCE_BANNER} from '@/client/console/tilePlacement/placementMove';
 import {placementCommands, STAGED_BACK_OWED} from '@/client/console/tilePlacement/placementCommands';
 import {consoleHydroUi} from '@/client/console/consoleHydroState';
 import {consoleJournalUi} from '@/client/console/consoleJournalState';
+import {pressCanBeTaken} from '@/client/console/transport/pressUnwind';
 import {GlyphControl} from '@/client/gamepad/glyphSets';
 import {consoleState} from '@/client/console/consoleRouter';
 import {wheelControlState} from '@/client/console/quickWheel/wheelControlMode';
@@ -116,6 +117,7 @@ export type CommandBarPort = {
   colonyFocusOpen: UnwrapRef<ColonyController['colonyFocusOpen']>,
   colonyFocusTradeable: UnwrapRef<ColonyController['colonyFocusTradeable']>,
   colonyResolutionLive: UnwrapRef<ColonyController['colonyResolutionLive']>,
+  colonyBonusCollectAgain: UnwrapRef<ColonyController['colonyBonusCollectAgain']>,
   colonyInspectAct: UnwrapRef<ColonyController['colonyInspectAct']>,
   colonyInspectModel: UnwrapRef<ColonyController['colonyInspectModel']>,
   colonyPick: UnwrapRef<ColonyController['colonyPick']>,
@@ -1266,7 +1268,11 @@ export function createCommandBarController(shell: CommandBarPort) {
         const parks = colonyBackParksTheStack({
           back: true, resolutionLive: shell.colonyResolutionLive, framePhase: workspaceFramePhase('colonies') ?? 'browse', tradeLocked: isColonyTradeInputLocked(),
         });
-        return [{control: 'back', label: parks ? 'Minimize' : 'Back'}];
+        return [
+          // (…unless the bonus this stage was opened for was asked for, and the answer never landed: A asks for it again.)
+          ...(shell.colonyBonusCollectAgain ? [{control: 'confirm' as GlyphControl, label: 'Collect the card', enabled: pressCanBeTaken(), highlight: true}] : []),
+          {control: 'back', label: parks ? 'Minimize' : 'Back'},
+        ];
       }
       // Configure: NO composition controls here (the dial lives on the
       // payment substep). With several valid mixes X is a GATEWAY — its
