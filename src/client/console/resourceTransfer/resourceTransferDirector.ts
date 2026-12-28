@@ -169,8 +169,8 @@ export type TransferFlightReport = {
    */
   caughtUp?: 'arc' | 'settle' | 'unflown';
   /**
-   * THE PAGE DID NOT GIVE THE ARC ITS TIME — the flight's own proof, with its numbers (absent: no such proof). Said only of an arc
-   * caught up in the air after MORE WALL TIME THAN THE WHOLE OF IT: its clock ran slower than the wall, and nothing but the frames
+   * THE PAGE DID NOT GIVE THE FLIGHT ITS TIME — its own proof, with its numbers (absent: no such proof). Said of a token whose birth the page
+   * never painted (`unflown`), and of an arc caught up in the air after MORE WALL TIME THAN THE WHOLE OF IT: its clock ran slower than the wall, and nothing but the frames
    * drives it. A token that was late to leave (its turn, its destination) has no such proof, and its safety is a defect's.
    */
   behindTheWall?: string;
@@ -469,9 +469,10 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
         return;
       }
       const caughtUp = catchUp?.() === true;
-      if (caughtUp && report?.caughtUp === 'arc') {
+      if (report !== undefined && ((caughtUp && report.caughtUp === 'arc') || report.caughtUp === 'unflown')) {
         // (…OR THE PAGE STOOD STILL BEFORE THE TOKEN COULD LEAVE: put to sleep between the wave's start and its birth, it came back to a
-        //  flight of one frame and a safety six seconds old — the Autopilot's player, game 306000. This watch has run since the start.)
+        //  flight of one frame and a safety six seconds old — the Autopilot's player, game 306000. This watch has run since the start.
+        //  …and so has a token that NEVER left: its birth waits for frames too — a page of one frame a second, #551 · #552.)
         report.behindTheWall ??= painted.starved();
       }
       if (caughtUp) {
