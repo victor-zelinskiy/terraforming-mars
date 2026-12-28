@@ -291,7 +291,7 @@ export function servingOwnerOf(f: QuestionFacts): Ownership {
   }
   // …AND THE OPENING THAT HAS NOT COME BACK YET: the workspace it lent the screen to still shows its outcome.
   if ((f.startBehind ?? '') !== '' && owner.owner === 'start') {
-    return {asked: true, ...owner, hold: {kind: 'scene', by: `outcome:${f.startBehind}`}};
+    return {asked: true, ...owner, hold: {kind: 'scene', by: f.startBehind ?? ''}};
   }
   // THE SCREEN IS BEING HANDED OVER to this very owner: what stands is the surface that is leaving (the measure's
   // second disagreement — the research buy the draft claims, with the sitting still on screen).

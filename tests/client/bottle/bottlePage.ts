@@ -58,6 +58,7 @@ import * as pressUnwind from '@/client/console/transport/pressUnwind';
 import * as gameTransport from '@/client/console/transport/gameTransport';
 import * as consoleCardDiscard from '@/client/console/cardDiscard/consoleCardDiscard';
 import * as consoleColonyTrade from '@/client/console/colonyTrade/consoleColonyTrade';
+import * as consolePlayedHero from '@/client/console/played/consolePlayedHero';
 import * as inputAbsorb from '@/client/console/inputAbsorb';
 import * as consoleActionCommit from '@/client/console/consoleActionCommit';
 import * as stagedPlay from '@/client/console/stagedPlay';
@@ -91,6 +92,7 @@ import * as cityDataPayoutBeat from '@/client/console/tilePlacement/cityDataPayo
  * read by `replayWalkSetDownPaysItsSteps`.)
  */
 export const PAGE_MODULES = {
+  consolePlayedHero,
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,

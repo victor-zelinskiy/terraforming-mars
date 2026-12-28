@@ -29,7 +29,8 @@ import {ConsoleTask, taskFor, promptOutranksStartScene, SCENE_KINDS, corpFirstAc
 import {ConsoleTaskSummary} from '@/client/console/consoleTaskSummary';
 import {sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
 import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
-import {startReturnBehindOutcome, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import {startReturnBehind} from '@/client/console/shell/startReturn';
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {cardReactionWaitsForTheBoard} from '@/client/console/cardReaction/cardReactionDirector';
 import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage';
@@ -451,10 +452,10 @@ export function createStartController(shell: StartPort) {
       bonusTrip: bonusTurnLive.value,
     });
     // (…and THE OPENING THAT HAS NOT COME BACK YET is held by name: the workspace it lent the screen to still shows its
-    // outcome — `startReturnBehindOutcome`, the answer the frame's own door reads. Unnamed, the shadow judged the
+    // outcome — `startReturnBehind`, the answer the frame's own door reads. Unnamed, the shadow judged the
     // verdict the player was reading «expected the queue, on screen the game» for as long as they read it.)
-    const behind = startReturnBehindOutcome();
-    const held = wf === undefined ? undefined : behind !== undefined ? `outcome:${behind}` :
+    const behind = startReturnBehind();
+    const held = wf === undefined ? undefined : behind !== undefined ? behind :
       (wf.type === 'space' ? promptAdmissionBlock('placement', shell.admissionSignals) : promptAdmissionBlock('host', shell.admissionSignals));
     const prompt = wf === undefined ? '—' :
       `${wf.type}:${wf.startGamePrompt?.kind ?? task?.kind ?? ''}#${wf.promptId ?? ''}`;
@@ -667,8 +668,8 @@ export function createStartController(shell: StartPort) {
     // rose as the standalone «Получены карты» band over the start workspace.
     // The claim's own release (the take, the reconciler, its backstop) is
     // what re-fires this computed — the hold is bounded by construction.
-    // (`startReturnBehindOutcome` — the one answer; the question's facts read it too.)
-    if (startReturnBehindOutcome() !== undefined) {
+    // (`startReturnBehind` — the one answer; the question's facts read it too, and a card still landing in the hand is one more.)
+    if (startReturnBehind() !== undefined) {
       return false;
     }
     if (startSceneServes.value || workspaceFrameHasNested('start')) {
