@@ -4,6 +4,7 @@ import {beginConsoleSession, resetConsoleSession} from '@/client/console/session
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook';
 import {waveUnits} from '@/client/console/story/waveUnits';
+import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
@@ -94,6 +95,30 @@ describe('a wave under a look the player opened', () => {
     degraded('no-destination', '.board-cell (covered by con-hand)');
     degraded('no-source', '.con-scale__marker (covered by con-hand)');
     expect({cut: row()?.cut, said}).to.deep.equal({cut: 2, said: []});
+  });
+
+  /*
+   * …AND A PAGE THEY FOLDED WITH ITS COINS STILL LEAVING (the monkey's `parliament-sponsored-eight`, #537: B on the sitting as the law paid eight cards of
+   * the table; four had flown). Two tellers of fifty knew it, each by a word of its own.
+   */
+  it('the page the tokens leave from, folded by the player on the way: their cut, whoever tells the wave', () => {
+    enterWorkspace('parliament');
+    const story = WAVE.open({units: 2});
+    story.telling();
+    const units = waveUnits(story, [spec, {...spec}], 'the law');
+    collapseWorkspaceStack();
+    units.degraded(spec, 'source-gone');
+    units.close();
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 1, said: []});
+
+    // CONTROL: folded BEFORE they set out — somebody else's page, and a place that is missing is the game's.
+    const later = WAVE.open({units: 1});
+    later.telling();
+    const own = waveUnits(later, [spec], 'the law');
+    own.degraded(spec, 'no-source', '.pcard (faded)');
+    own.close();
+    expect(row()?.untold, 'the control').to.not.deep.equal({});
+    resetWorkspaceStack();
   });
 
   it('CONTROLS: a place that is missing with nothing over it is the game\'s, whatever the player reads beside it — and so is a surface of the game\'s', () => {
