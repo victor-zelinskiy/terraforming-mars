@@ -135,10 +135,14 @@ export type PaymentKeep = {amount: number, labelKey: string};
 
 /**
  * The M€ the play of `card` keeps back, read off the server's own numbers: its reserve (the cheapest cell its tile can
- * go to, and the Reds' tax) and the tax alone. `undefined` — nothing is kept.
+ * go to, and the Reds' tax) and the tax alone. `lawBill` — the M€ of the LAW the card is played through: it is paid
+ * first, out of the same purse. `undefined` — nothing is kept.
  */
-export function playKeep(card: Pick<CardModel, 'reserveUnits' | 'additionalProjectCosts'> | undefined): PaymentKeep | undefined {
+export function playKeep(card: Pick<CardModel, 'reserveUnits' | 'additionalProjectCosts'> | undefined, lawBill = 0): PaymentKeep | undefined {
   const amount = card?.reserveUnits?.megacredits ?? 0;
+  if (lawBill > 0) {
+    return {amount: amount + lawBill, labelKey: amount > 0 ? 'to pay the law and what comes after the card' : 'to pay the law'};
+  }
   if (amount <= 0) {
     return undefined;
   }
@@ -635,10 +639,11 @@ export type PaymentDensity = 'line' | 'compact' | 'expanded';
 /**
  * Is there NOTHING TO SHAPE in this payment — so the panel may say it in ONE line (P81 · DJ)? One lane (the auto
  * M€ lane — no steel, titanium, heat or card resource to weigh), and the mix covers the price. A second lane, an
- * alternative or a shortfall keeps the `compact` ledger: there the rows and the verdict carry a decision.
+ * alternative or a shortfall keeps the `compact` ledger: there the rows and the verdict carry a decision. So does a
+ * sum KEPT BACK: the ledger is where it is said, and a line would leave the player to wonder at a price refused.
  */
 export function paymentLineEligible(view: PaymentView): boolean {
-  return !view.configurable && view.rows.length === 1 && view.status.ok;
+  return !view.configurable && view.rows.length === 1 && view.status.ok && view.keep === undefined;
 }
 
 /**
