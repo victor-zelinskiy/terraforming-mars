@@ -3276,6 +3276,17 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      were leaving ended in a defect of ours (#537, #538): both are the player's own choice, and end in silence.
   24. Of the judge's: the system card is owned above the router, so its presses were not the player's, and walking the settings read as a screen that
      turns by itself (600434).
+  25. *The night of 28 December, forty-eight games nobody had played (314000–314047)*: every one of them to its end, thirty-seven with nothing to say, and ten
+     things named:
+     - **the law's payout lost the pick it lands on** (#512, two days unsolved): the surface of a question is held until its answer is sent and then judged
+       anew; a viewer closing beside the answer took it away thirty milliseconds before the tokens asked for the card. The probe that found it asked the shell
+       itself, on the browser's own page: `taskHostHeldBy` at every change. The silence of the record had cost the two days, and it speaks now;
+     - **a card waiting for a folded workspace took down the way back to it** (314033): Pluto's second card, the colonies folded while it was on its way — the
+       board offered nothing until a reload. The fourth park of a batch, by the same rule as the other three;
+     - *«Select» lit over a card nobody could buy* (314046); *an opening answered on another device, told from this page's marks* (314004); *the cell's forecast
+       lost with the network and never asked again* (314009); *a notification released half-told* twice (314010, 314026);
+     - of the instruments': the system card (24, twice), the draft's closing scene the stranded guard did not know (314024).
+     Open: a rival's colony bonus adopted by the player's own finished trade (314035), and the judge's word on a card receiving its own floaters (314006).
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
