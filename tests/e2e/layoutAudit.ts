@@ -764,6 +764,26 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   /** A gradient by its DARKEST stop that paints at all: where a word stands on it nobody asks, and the ratio said is the best it can have. */
   const darkestOf = (image: string): Rgba | undefined =>
     (image.match(/(?:rgba?|color)\([^)]*\)/g) ?? []).map(rgbaOf).filter((c) => c[3] > 0).sort((a, b) => lightOf(a) * a[3] - lightOf(b) * b[3])[0];
+  // (A STRIP is no ground: a layer laid once over less than half of its box — the hatched lead of a «loss» tag, 6 px of its 100 — has no word on it.)
+  const grounds = (cs: CSSStyleDeclaration, box: DOMRect): string => {
+    const layers: Array<string> = [];
+    let depth = 0;
+    let from = 0;
+    for (let i = 0; i <= cs.backgroundImage.length; i++) {
+      const c = cs.backgroundImage[i];
+      depth += c === '(' ? 1 : c === ')' ? -1 : 0;
+      if (c === undefined || (c === ',' && depth === 0)) {
+        layers.push(cs.backgroundImage.slice(from, i));
+        from = i + 1;
+      }
+    }
+    const [sizes, repeats] = [cs.backgroundSize.split(','), cs.backgroundRepeat.split(',')];
+    const part = (size: string | undefined, whole: number): number => (size === undefined || !/^[\d.]+(?:px|%)$/.test(size) ? 1 : size.endsWith('%') ? parseFloat(size) / 100 : parseFloat(size) / Math.max(1, whole));
+    return layers.filter((_, i) => {
+      const [w, h] = (sizes[i % sizes.length] ?? '').trim().split(' ');
+      return (repeats[i % repeats.length] ?? '').trim() !== 'no-repeat' || (part(w, box.width) >= 0.5 && part(h, box.height) >= 0.5);
+    }).join(',');
+  };
   for (const {el, m} of runs) {
     // (A button's own sign is no word: a verb that is off keeps its sign and its name, and the name is asked.)
     if (m.em === undefined || !/[\p{L}\p{N}]/u.test(m.text) || el.closest('.gp-glyph') !== null) {
@@ -781,7 +801,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       const cs = getComputedStyle(a);
       share *= Number(cs.opacity);
       const own = rgbaOf(cs.backgroundColor);
-      const shade = /gradient\(/.test(cs.backgroundImage) ? darkestOf(cs.backgroundImage) : undefined;
+      const shade = /gradient\(/.test(cs.backgroundImage) ? darkestOf(grounds(cs, a.getBoundingClientRect())) : undefined;
       clipped = clipped || (a === el && cs.backgroundClip.includes('text'));
       pictured = (pictured || /url\(/.test(cs.backgroundImage)) && own[3] * share < 0.9 && (shade?.[3] ?? 0) * share < 0.9;
       ground = laid(own, share, ground);
