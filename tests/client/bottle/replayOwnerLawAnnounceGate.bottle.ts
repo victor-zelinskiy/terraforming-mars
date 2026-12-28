@@ -375,6 +375,34 @@ describe('THE ONE-OWNER LAW — the plate holds a question the function says is 
    * question's own door takes the look in place (its anchor the question's), B parks it whole, the way back answers the
    * pick, and the look is the player's again.
    */
+  /*
+   * FOLDED BETWEEN TWO CARDS OF PLUTO (the pilot's game 314033, 2026-12-28). Two settlements pay a card each: the first is taken and its discard answered, the
+   * second is on its way, and the player folds the colonies in that second. The card's one stage is the zone of the folded frame — and read as «a reveal still to
+   * come» it took down the plate that leads back to that frame. The board offered nothing, for good.
+   */
+  for (const folded of ['while the discard still flies', 'while the second card is on its way'] as const) {
+    it(`FOLDED BETWEEN TWO CARDS, ${folded}: the plate stands, leads back, and the second card waits there`, async () => {
+      const live = await standOnTheDiscardStep('passed', 'plate');
+      const viewer = live.seatId;
+      const asked = server.seatTruth(viewer).promptId;
+      for (let i = 0; i < 40 && server.seatTruth(viewer).promptId === asked; i++) {
+        if (i % 10 === 0) {
+          await live.press('Enter');
+        }
+        await live.advance(20);
+      }
+      expect(server.seatTruth(viewer).promptId, 'the premise: the first discard is answered, and the second settlement pays').to.not.equal(asked);
+      await live.advance(folded === 'while the discard still flies' ? 20 : 120);
+      live.pageModules.setAside.parkQuestionChain();
+      await live.advance(6_000);
+      const plate = (): boolean => sees('.con-mandatory');
+      expect({plate: plate(), parked: stack(live).parked.split(';')[0]}, `the way back is offered — bar «${live.bar()}»`).to.deep.equal({plate: true, parked: 'colonies:committed'});
+      expect(live.lines().filter((line) => line.includes('foreground-watchdog')), 'and no net had to find it').to.deep.equal([]);
+      const walked = await answerWhatIsOffered(live, () => /Discard/.test(live.bar()) && onTheStep(live), 30, 500);
+      expect(onTheStep(live), `the second card is taken and its discard stands — ${bars(walked)} · bar «${live.bar()}»`).to.equal(true);
+    });
+  }
+
   it('PICK (passed) — Titan\'s floater lands in the look: the look is the question\'s through its door, B parks it whole, the way back answers, the look is the player\'s again', async () => {
     const {live, viewer, other} = await bootTable('passed', undefined, 'titan-floaters-foreign');
     await live.press('Period');
