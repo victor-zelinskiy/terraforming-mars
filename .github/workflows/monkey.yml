@@ -191,7 +191,7 @@ jobs:
           ONLY: ${{ inputs.only }}
           REPEAT: ${{ inputs.repeat || '1' }}
         run: |
-          node scripts/monkey-report.mjs monkey-results --against tests/e2e/monkeyBaseline.json --out monkey-report.json --gate --tables tests/e2e/fixtures --only "$ONLY" --repeat "$REPEAT" | tee monkey-report.txt
+          node scripts/monkey-report.mjs monkey-results --against tests/e2e/monkeyBaseline.json --out monkey-report.json --gate --tables tests/e2e/fixtures --menus tests/e2e/monkeyMenus.json --only "$ONLY" --repeat "$REPEAT" | tee monkey-report.txt
           exit ${PIPESTATUS[0]}
       # WHAT THE PASS FOUND, in the one shape every workflow speaks — and filed: one issue per cause class.
       - name: Findings
