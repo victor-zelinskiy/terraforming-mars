@@ -448,7 +448,7 @@ const sign = computed((): string => {
   }
   // No-op gain (capped at max) — muted, so it reads as "this won't do anything".
   &--noeffect {
-    opacity: 0.62;
+    opacity: 0.72;
     filter: saturate(0.55);
   }
   // A SKIPPED effect (shown inside a warning): amber rim to match the warning
@@ -680,6 +680,5 @@ const sign = computed((): string => {
    the note says WHAT this touches, this says that it does not move. */
 .action-effect-chip__note--noeffect {
   font-style: italic;
-  opacity: 0.85;
 }
 </style>

@@ -170,12 +170,13 @@
             transform: none;
         }
     }
-    &__opt--off &__print { opacity: .34; }
+    /* (A refused option is read too — what it would give, and why not: its figures and its words keep over 3 : 1.) */
+    &__opt--off &__print { opacity: .5; }
     &__opt--off &__title { color: fade(@con-text-dim, 70%); }
-    &__opt--off &__body { opacity: .42; }
+    &__opt--off &__body { opacity: @con-stepped-back; }
     /* LIVE and changing nothing (the server's «no effect» verdict): the print a step back — less than a refusal's —
        and back to full under the cursor or once chosen; the tile keeps every live paint (ring, seal, kant). */
-    &__opt--quiet &__print { opacity: .58; }
+    &__opt--quiet &__print { opacity: @con-stepped-back; }
     &__opt--quiet&__opt--focused &__print,
     &__opt--quiet&__opt--selected &__print { opacity: .9; }
 
@@ -592,10 +593,10 @@
     &__figure--loss { color: #ffb58f; }
     &__figure--zero { color: fade(@con-text, 62%); }
     /* A quiet tile (the server's «no effect» — production 0): the hero and its zero a step back, its line inside. */
-    &__opt--quiet &__hero { opacity: .5; }
+    &__opt--quiet &__hero { opacity: @con-stepped-back; }
     &__opt--quiet&__opt--focused &__hero,
     &__opt--quiet&__opt--selected &__hero { opacity: .85; }
-    &__opt--off &__hero { opacity: .34; }
+    &__opt--off &__hero { opacity: .5; }
     &--palette &__text { gap: .3rem; max-width: 100%; }
     &--palette &__body { gap: .25rem; max-width: 100%; }
     /* The palette's READING is the pool alone, compact — the hero above IS the resource, so the chip's own icon would
