@@ -537,9 +537,11 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
       }
     }
     if (applied !== undefined && nows.length > 0) {
-      // (WHOSE chips, and in what order they stand: a play sheet draws the pool in half a dozen places.)
+      // (WHOSE chips, the words they stand in, and in what order: a play sheet draws the pool in half a dozen places.)
+      const words = Array.from(document.querySelectorAll('[data-chip-now]')).filter((el) => el.getAttribute('data-chip-pool') === pool)
+        .map((el) => (el.parentElement?.parentElement?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60));
       const read = chips.filter((c) => c.pool === pool).map((c) => `${c.by ?? '?'} ${c.now === undefined ? (c.step < 0 ? c.step : `+${c.step}`) : `${c.now}→${c.now + c.step}`}`);
-      note(`chip-now/${pool}`, starts.includes(applied) ? applied : nows[0], applied, read.join(' · '));
+      note(`chip-now/${pool}`, starts.includes(applied) ? applied : nows[0], applied, [...read, ...words.map((said) => `«${said}»`)].join(' · '));
     }
   }
 
