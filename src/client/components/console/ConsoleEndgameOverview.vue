@@ -79,7 +79,7 @@ import type {EndgameModel} from '@/client/components/endgame/endgameModel';
 import type {ConsoleEndgameVm} from '@/client/console/endgame/consoleEndgameModel';
 import {
   buildConsoleOverviewVm, consoleOverviewExtrasFromView,
-  ConsoleOverviewVm, OverviewTabKey, OVERVIEW_TAB_ORDER, OVERVIEW_TAB_LABEL,
+  ConsoleOverviewVm, overviewCardRows, OverviewTabKey, OVERVIEW_TAB_ORDER, OVERVIEW_TAB_LABEL,
 } from '@/client/console/endgame/consoleOverviewModel';
 import {
   consoleOverviewUi, closeEndgameOverview, nextOverviewTab, OVERVIEW_MS,
@@ -133,7 +133,7 @@ const primaryAvailableNow = computed((): boolean => {
   case 'timeline':
     return ovVm.value.timeline.gens >= 2;
   case 'cards':
-    return ovVm.value.cards.rows.length > 0;
+    return overviewCardRows(ovVm.value.cards, ui.cardsFilter).length > 0;
   case 'players': {
     const p = ovVm.value.players.players[Math.min(Math.max(ui.playerIdx, 0), Math.max(0, ovVm.value.players.players.length - 1))];
     const groups = p?.groups ?? [];
