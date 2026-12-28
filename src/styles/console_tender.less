@@ -562,7 +562,7 @@
     color: #ffffff;
   }
   &__seat--done { opacity: 0.72; }
-  &__seat--none { opacity: 0.6; }
+  &__seat--none { opacity: @con-stepped-back; }
   &__seat-place {
     .con-small(0.72rem);
     font-variant-numeric: tabular-nums;
@@ -578,7 +578,7 @@
     .con-small(0.58rem);
     letter-spacing: 0.14em;
     text-transform: uppercase;
-    color: rgba(214, 223, 233, 0.6);
+    color: rgba(214, 223, 233, 0.72);
     padding-left: 0.3rem;
     border-left: 0.05rem solid rgba(214, 223, 233, 0.28);
   }
@@ -1492,7 +1492,7 @@ html.con-profile-tv .con-bidding {
   /* A tag the deck has run out of: the refused tile's faded print (children's opacity — the tile stays opaque) and its
      mark; the bar names the reason under the cursor. */
   &__tag.con-vchoice__opt--off &__tag-icon,
-  &__tag.con-vchoice__opt--off &__tag-name { opacity: .34; }
+  &__tag.con-vchoice__opt--off &__tag-name { opacity: .5; }
   &__tag-off {
     position: absolute;
     top: .5em;

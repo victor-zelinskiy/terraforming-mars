@@ -4955,7 +4955,7 @@ each(@players, {
         }
     }
     &__row--quiet {
-        > .con-res__iconwrap, > .con-res__stockwrap, > .con-res__prod { opacity: .42; }
+        > .con-res__iconwrap, > .con-res__stockwrap, > .con-res__prod { opacity: @con-stepped-back; }
     }
     /* The value block sits at its column's right edge (content-sized, so
        the delta-chip anchor — the stockwrap's right corner — stays put on
@@ -9508,7 +9508,7 @@ html.con-section-leaving .con-strat {
     }
     &__cere-cap { .con-small(.775rem); color: @con-text-dim; }
     /* The ceremony dims the scene chrome — NEVER the track above it. */
-    &--cere &__commitline { opacity: 0.35; transition: opacity calc(300ms * var(--motion-scale, 1)) ease; }
+    &--cere &__commitline { opacity: @con-stepped-back; transition: opacity calc(300ms * var(--motion-scale, 1)) ease; }
 
     /* ── THE RESULT layer — the read-hold payoff, centred in the standing
        flow zone (the frame and both columns do not move). ── */
@@ -11132,7 +11132,7 @@ html.console-mode {
             box-shadow: inset 0 0 0 .05rem fade(@con-cyan, 78%);
             color: @con-text;
         }
-        &--empty { opacity: 0.4; }
+        &--empty { opacity: @con-stepped-back; }
     }
     /* The `tag-<name>` classes only set the sprite `background-image` (the base
        sizing lives on `.tag-count`, which we don't use here). So we render our
@@ -15131,6 +15131,8 @@ html.con-profile-handheld .con-mafocus {
         }
         .resource_icon { width: 1.6rem; height: 1.6rem; display: inline-block; background-size: contain; background-repeat: no-repeat; }
         &--short b { color: @con-red; }
+        /* (The price is why the project is off: it reads over the card that steps back.) */
+        .con-stdp__card--off &--short b { color: mix(#ffffff, @con-red, 30%); }
     }
     /* The saving — a LEGIBLE second line of the same plate (never a
        microscopic corner badge): «−N» in mint, right-aligned under the
@@ -17569,8 +17571,9 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
         align-items: center;
         gap: .5rem;
 
+        /* (A verb that is off keeps its name: at .42 a mint or a red one was under 3 : 1.) */
         &--disabled {
-            opacity: 0.42;
+            opacity: 0.55;
             filter: saturate(0.5);
         }
         /* Something is claimable behind this command (LB Достижения ①). */
@@ -22111,7 +22114,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
     /* Pre-commit chrome that has no business under a payout: the verdict is
        gone by construction (pastCommit), the description steps back so the
        SOURCE chip below is the column's one live voice. */
-    &--handing &__idmeta { opacity: .55; }
+    &--handing &__idmeta { opacity: @con-stepped-back; }
 
     /* ── THE DISCARD STEP — the stage RECEDES, it does not close (colony
        polish 1). The hand takes the room (iteration 4), the stage waits
@@ -22296,7 +22299,7 @@ html.con-profile-large.console-mode .notifications-layer.notifications-layer--jo
             opacity calc(240ms * var(--motion-scale, 1)) cubic-bezier(0.32, 0, 0.5, 1),
             transform calc(280ms * var(--motion-scale, 1)) cubic-bezier(0.4, 0, 0.6, 1);
     }
-    &--targeting &__idmeta { opacity: .55; }
+    &--targeting &__idmeta { opacity: @con-stepped-back; }
 
     /* THE STEP'S ROOM — the same box the outcome zone owns (the working area
        right of the hero), one layer above it. NOT a panel: the stage frame is
