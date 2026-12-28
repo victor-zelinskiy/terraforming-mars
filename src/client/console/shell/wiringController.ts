@@ -30,6 +30,7 @@ import ConsoleBoardSection from '@/client/components/console/ConsoleBoardSection
 import ConsoleHandSection from '@/client/components/console/ConsoleHandSection.vue';
 import {endFinaleSession} from '@/client/console/finalGreenery/finalGreenerySession';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
+import {restRecordsOwedTo} from '@/client/console/frameOwnedRecords';
 import {closeWorkspaceRoot, offStageDeadFrames, parkedChainQuestion, pruneOffStageDeadFrames, registerAnchorDropListener, registerBoardHomeLayers, registerFrameAnchorDead, registerOffStageAnchorDead, registerFrameBeatExpired, stackYieldedToBoard, enterWorkspace, goBoardHome, leaveWorkspace, setWorkspaceFramePhase, workspaceFrameAnywhere, workspaceFrameRenders, workspaceStackTop, workspaceFrameHost, workspaceFrameKnown, workspaceStackCollapsed, workspaceStackState, workspaceFrameSelector, workspaceFrameStand, questionSurfaceAbsent, workspaceLastVerb, workspaceVerbTrail, WorkspaceFrameKind, stackServes, yieldedStackServes} from '@/client/console/consoleWorkspaceStack';
 import {setAsideRecord, takeUpQuestion} from '@/client/console/setAside';
 import {installConsoleReadinessProbe, registerReadinessDecisionDiag} from '@/client/console/e2eReadiness';
@@ -890,6 +891,7 @@ export function createWiringController(shell: WiringPort) {
     // the same teardown the arbiter's rung runs.
     registerFrameBeatExpired((kind, phase) => shell.forceRecoverStuckWorkspace(kind, `[workspace-stall] beat «${kind}:${phase}» torn down at the frame's own bound`));
     registerAnchorDropListener(({home, kinds, over = ''}) => {
+      restRecordsOwedTo(kinds, 'its host is gone');
       // (…the parked OPENING of a seat that PASSED is the pass's own end — the pass closes the generation and the
       // opening with it: never news to say. CI's autopilot on `4f01936956`, game 407.)
       // (…and so is one whose first action the player finished on the board while they kept it folded — nothing of the

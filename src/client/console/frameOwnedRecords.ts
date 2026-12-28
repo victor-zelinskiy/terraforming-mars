@@ -60,6 +60,8 @@ export type FrameOwnedRecord = {
   standing(): boolean,
   /** The module's own reset: the record is brought to rest, every hold it seeded released. Idempotent. */
   rest(why: string): void,
+  /** The frame that is to come and play it, while the record is OWED and not opened yet (its host — not always this kind). */
+  owedTo?(): WorkspaceFrameKind | undefined,
 };
 
 type Declared = FrameOwnedRecord & {stop(): void};
@@ -109,11 +111,11 @@ function standingNow(record: FrameOwnedRecord): boolean {
  * DECLARE a flow record frame-owned (at module scope, beside the record). Idempotent by `kind` + `label` (a module
  * evaluated twice — a spec's fresh graph — replaces its own row).
  */
-export function frameOwnedRecord(kind: WorkspaceFrameKind, label: string, spec: {standing: () => boolean, rest: (why: string) => void}): FrameOwnedRecord {
+export function frameOwnedRecord(kind: WorkspaceFrameKind, label: string, spec: Pick<FrameOwnedRecord, 'standing' | 'rest' | 'owedTo'>): FrameOwnedRecord {
   const key = keyOf({kind, label});
   // Detached: the watcher is the module's, not a component's that happened to import it first.
   const es = effectScope(true);
-  const record: Declared = {kind, label, standing: spec.standing, rest: spec.rest, stop: () => es.stop()};
+  const record: Declared = {kind, label, standing: spec.standing, rest: spec.rest, owedTo: spec.owedTo, stop: () => es.stop()};
   const at = declared.findIndex((row) => row.kind === kind && row.label === label);
   if (at === -1) {
     declared.push(record);
@@ -139,6 +141,20 @@ export function frameOwnedRecord(kind: WorkspaceFrameKind, label: string, spec: 
 /** Every declared record (of one kind, or of all) — the guard's and a diagnostic's reading. */
 export function frameOwnedRecords(kind?: WorkspaceFrameKind): ReadonlyArray<FrameOwnedRecord> {
   return kind === undefined ? [...declared] : declared.filter((record) => record.kind === kind);
+}
+
+/**
+ * THE FRAME A RECORD WAITED FOR IS NOT COMING: it stood off the screen and was dropped with its phase. A record owed to it has nobody left to play it, and what it
+ * holds back would stand to the ceiling — the pilot's game 315210: a sitting folded for the board, Minority Representation played on another device, the walk
+ * seeded for the folded Parliament, and the rating with every notice behind it held for thirty-five seconds. Returns the labels it brought to rest.
+ */
+export function restRecordsOwedTo(kinds: ReadonlyArray<WorkspaceFrameKind>, why: string): Array<string> {
+  const owed = declared.filter((record) => {
+    const host = record.owedTo?.();
+    return host !== undefined && kinds.includes(host);
+  });
+  owed.forEach((record) => record.rest(why));
+  return owed.map((record) => record.label);
 }
 
 /** The epoch of the frame that made what stands of `record` (0 = at rest, or nobody's yet). REACTIVE. */
