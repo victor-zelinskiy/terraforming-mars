@@ -16,6 +16,7 @@ import {GameId} from '@/common/Types';
 import {AdminRollbackGameSummary, AdminRollbackSave} from '@/common/models/AdminRollbackModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {adminRollbackState, clearAdminHistory} from '@/client/components/console/menu/adminRollbackState';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleAdminRollback from '@/client/components/console/menu/ConsoleAdminRollback.vue';
 
 /** What the menu reads through its ref — the component's whole contract with its parent. */
@@ -161,8 +162,7 @@ describe('ConsoleAdminRollback — the main menu\'s game-rollback tool', () => {
     expect(rows[0].findAll('.cm-game__pcube').map((cube) => cube.classes().includes('player_bg_color_blue'))).to.deep.eq([true, false]);
     expect(cursor()).to.deep.eq([true, false]);
 
-    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'back']);
-    expect(wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text())).to.deep.eq([$t('Open'), $t('Back')]);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Open', 'Back']);
   });
 
   it('a PARENT\'s ref sees `handleIntent` and nothing else; the pad THROUGH THE REF walks the list, keeps the cursored row in view, B closes', async () => {
@@ -201,6 +201,8 @@ describe('ConsoleAdminRollback — the main menu\'s game-rollback tool', () => {
     expect(wrapper.findAll('button.cm-admin__gen').map((chip) => chip.text()), 'one chip per generation').to.deep.eq(['1', '2', '3']);
     expect(activeGen(), 'the target starts on the latest save').to.deep.eq(['3']);
     expect(wrapper.find('.cm-admin__target--noop').text()).to.eq($t('This is already the latest state.'));
+    expect(menuVerbs.value, 'A is «Roll back» here, and there is nothing to roll back').to.deep.eq([
+      {control: 'dpad', label: 'Adjust'}, {control: 'confirm', label: 'Roll back', enabled: false}, {control: 'back', label: 'Back'}]);
     admin.handleIntent(A);
     await nextTick();
     expect(wrapper.find('.cm-admin__confirm').exists(), 'nothing to roll back — A asks nothing').to.eq(false);
@@ -222,6 +224,7 @@ describe('ConsoleAdminRollback — the main menu\'s game-rollback tool', () => {
     admin.handleIntent(A);
     await nextTick();
     expect(wrapper.find('.cm-admin__confirm-q').text()).to.eq(translateTextWithParams('Delete ${0} save(s) and roll back? This cannot be undone.', ['2']));
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Roll back', 'Cancel']);
     admin.handleIntent(B);
     await nextTick();
     expect(wrapper.find('.cm-admin__confirm').exists()).to.eq(false);
@@ -233,6 +236,7 @@ describe('ConsoleAdminRollback — the main menu\'s game-rollback tool', () => {
     expect(saves.map((save) => save.saveId), 'the saves ahead are deleted').to.deep.eq([0, 1]);
     expect(wrapper.find('.cm-admin__result').text()).to.contain($t('Rolled back to'));
     expect(wrapper.find('.cm-admin__confirm').exists(), 'the banner replaced the question').to.eq(false);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Back']);
 
     // Any confirm / back on the banner returns to the list — which is asked again, because a rollback happened.
     admin.handleIntent(B);

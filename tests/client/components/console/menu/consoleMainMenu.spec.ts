@@ -15,7 +15,7 @@
  */
 import {expect} from 'chai';
 import {flushPromises, mount} from '@vue/test-utils';
-import {defineComponent, h, nextTick} from 'vue';
+import {defineComponent, effectScope, h, nextTick} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {paths} from '@/common/app/paths';
 import {BoardName} from '@/common/boards/BoardName';
@@ -39,6 +39,7 @@ import {steamShortcutState} from '@/client/components/desktop/steamShortcutState
 import {APP_ROOT, AppRoot} from '@/client/components/appRoot';
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {setDiagnosticsOverlayOpener} from '@/client/diagnostics/diagnosticsOverlayBridge';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleMainMenu from '@/client/components/console/menu/ConsoleMainMenu.vue';
 
 // (Render functions, not template strings: the runtime compiler is not in this build.)
@@ -381,7 +382,14 @@ describe('ConsoleMainMenu — the pre-game menu', () => {
 
     // Y at the root → the language picker (it answers every intent itself; its `close` closes it).
     await menu.press(Y);
-    await expectRouted('language', 'Main menu');
+    await expectRouted('language', 'Language');
+    // The bar under a window prints what the WINDOW says (here, the stub's stand-in for it); before it speaks, only the way back.
+    expect(menu.commands()).to.deep.eq([{control: 'back', label: 'Back'}]);
+    const speaking = effectScope();
+    speaking.run(() => speakMenuVerbs(() => [{control: 'confirm', label: 'Select'}, {control: 'back', label: 'Close'}]));
+    await nextTick();
+    expect(menu.commands()).to.deep.eq([{control: 'confirm', label: 'Select'}, {control: 'back', label: 'Close'}]);
+    speaking.stop();
     menu.wrapper.findComponent(LanguageStub).vm.$emit('close');
     await nextTick();
     expect(menu.overlays()).to.deep.eq([]);

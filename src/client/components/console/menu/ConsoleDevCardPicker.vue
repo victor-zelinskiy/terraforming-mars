@@ -37,12 +37,6 @@
             <div v-if="picked.length === 0" class="cm-devcards__empty">{{ $t('No cards picked — the deal stays random.') }}</div>
           </div>
         </ConsoleScrollArea>
-        <div class="cm-overlay__foot">
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t(pickedCursor === 0 ? 'Add card' : 'Remove') }}</span>
-          <span v-if="picked.length > 0 && pickedCursor > 0" class="cm-overlay__foot-hint"><GamepadGlyph control="secondary" />{{ $t('Inspect') }}</span>
-          <span v-if="picked.length > 0" class="cm-overlay__foot-hint"><GamepadGlyph control="view" />{{ $t('Clear all') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Done') }}</span>
-        </div>
       </template>
 
       <!-- ── MODULES: level 1 ───────────────────────────────────────────── -->
@@ -67,10 +61,6 @@
             </button>
           </div>
         </ConsoleScrollArea>
-        <div class="cm-overlay__foot">
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Open') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-        </div>
       </template>
 
       <!-- ── CARDS: level 2 ─────────────────────────────────────────────── -->
@@ -100,12 +90,6 @@
             </template>
           </div>
         </ConsoleScrollArea>
-        <div class="cm-overlay__foot">
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t(currentCardChosen ? 'Remove' : 'Add') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="secondary" />{{ $t('Inspect') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="bumperL" /><GamepadGlyph control="bumperR" />{{ $t('Card type') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-        </div>
       </template>
     </div>
 
@@ -142,10 +126,10 @@ import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {Expansion, GameModule} from '@/common/cards/GameModule';
 import {CardModel} from '@/common/models/CardModel';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {stepIndex, stepSelectable} from '@/client/console/consoleRouter';
-import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {closeConsoleCardZoom, consoleCardZoom, openConsoleCardZoom} from '@/client/console/consoleCardZoom';
@@ -249,6 +233,26 @@ function themeClass(type: CardType): string {
   return theme === undefined ? '' : `cm-drow--${theme}`;
 }
 // ── Input ────────────────────────────────────────────────────────────
+speakMenuVerbs(() => {
+  switch (view.value) {
+  case 'picked': return [
+    {control: 'dpad', label: 'Navigate'},
+    {control: 'confirm', label: pickedCursor.value === 0 ? 'Add card' : 'Remove'},
+    ...(pickedCursor.value > 0 ? [{control: 'secondary', label: 'Inspect'} as const] : []),
+    ...(picked.value.length > 0 ? [{control: 'view', label: 'Clear all'} as const] : []),
+    {control: 'back', label: 'Done'},
+  ];
+  case 'modules': return [{control: 'dpad', label: 'Navigate'}, {control: 'confirm', label: 'Open'}, {control: 'back', label: 'Back'}];
+  default: return [
+    {control: 'dpad', label: 'Navigate'},
+    {control: 'confirm', label: currentCardChosen.value ? 'Remove' : 'Add'},
+    {control: 'secondary', label: 'Inspect'},
+    {control: 'bumperL', control2: 'bumperR', label: 'Card type'},
+    {control: 'back', label: 'Back'},
+  ];
+  }
+});
+
 /** Host-routed pad intents. Always consumes — this overlay is modal. */
 function handleIntent(intent: GamepadIntent): boolean {
   // While the shared fullscreen viewer is open, its HOST owns the pad

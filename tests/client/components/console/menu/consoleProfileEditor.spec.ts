@@ -18,6 +18,7 @@ import {profilesState} from '@/client/components/mainMenu/profilesState';
 import {friendsState} from '@/client/components/mainMenu/friendsState';
 import {identityState} from '@/client/components/mainMenu/identity/identityState';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleProfileEditor from '@/client/components/console/menu/ConsoleProfileEditor.vue';
 
 /** What the menu reads through its ref — the component's whole contract with its parent. */
@@ -151,8 +152,8 @@ describe('ConsoleProfileEditor — the main menu\'s player profile overlay', () 
 
     expect(wrapper.find('.cm-field__issue').exists(), 'no issue line while nothing was refused').to.eq(false);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
-    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'confirm', 'confirm', 'back']);
-    expect(wrapper.find('.cm-overlay__foot-hint').text()).to.eq($t('Close'));
+    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'confirm', 'confirm']);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Manage', 'Done']);
   });
 
   it('with NO profile and no friend it asks for a name: both name fields read «Set your name», no arrows, a dash for the friends', () => {

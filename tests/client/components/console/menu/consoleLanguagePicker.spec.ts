@@ -14,6 +14,7 @@ import {$t} from '@/client/directives/i18n';
 import {LANGUAGES} from '@/common/constants';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleLanguagePicker from '@/client/components/console/menu/ConsoleLanguagePicker.vue';
 
 /** What the menu reads through its ref — the component's whole contract with its parent. */
@@ -21,12 +22,6 @@ type PickerReach = {handleIntent(intent: GamepadIntent): boolean};
 
 // The badge is the glyph set's own subject; this spec reads the SEMANTIC control the overlay asks it for.
 // (A render function, not a template string: the runtime compiler is not in this build.)
-const GlyphStub = defineComponent({
-  name: 'GamepadGlyph',
-  props: {control: String},
-  render: () => h('i', {class: 'glyph-stub'}),
-});
-
 function mountUnderHost() {
   const closed = {count: 0};
   const Host = defineComponent({
@@ -37,7 +32,7 @@ function mountUnderHost() {
       },
     })]),
   });
-  const wrapper = mount(Host, {...globalConfig, global: {...globalConfig.global, stubs: {GamepadGlyph: GlyphStub}}});
+  const wrapper = mount(Host, {...globalConfig, global: {...globalConfig.global, stubs: {}}});
   return {
     wrapper,
     closed,
@@ -81,8 +76,7 @@ describe('ConsoleLanguagePicker — the main menu\'s language overlay', () => {
     expect(rows[1].find('.cm-lang__current-tag').text()).to.eq($t('Current'));
     expect(cursor(), 'the cursor starts on the language in use').to.deep.eq([false, true, false]);
 
-    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'back']);
-    expect(wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text())).to.deep.eq([$t('Select'), $t('Close')]);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Select', 'Close']);
   });
 
   it('a PARENT\'s ref sees `handleIntent` and nothing else', () => {

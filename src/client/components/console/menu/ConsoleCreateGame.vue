@@ -267,6 +267,7 @@ import {BoardName} from '@/common/boards/BoardName';
 import {identityState, ensureIdentityLoaded, setIdentity} from '@/client/components/mainMenu/identity/identityState';
 import {ensureProfilesLoaded} from '@/client/components/mainMenu/profilesState';
 import {prefillIdentityFromSteam} from '@/client/components/mainMenu/identity/steamIdentity';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleCommandBar, {ConsoleCommand} from '@/client/components/console/ConsoleCommandBar.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleCrewDeck from '@/client/components/console/menu/ConsoleCrewDeck.vue';
@@ -438,19 +439,9 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
     ];
   }
   const overlay = ui.overlay;
-  if (overlay?.kind === 'typePicker') {
-    return [
-      {control: 'dpadH', label: 'Navigate'},
-      {control: 'confirm', label: 'Select'},
-      {control: 'back', label: 'Cancel'},
-    ];
-  }
-  if (overlay?.kind === 'editor') {
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Change'},
-      {control: 'back', label: 'Done'},
-    ];
+  // A window speaks for itself (`menuVerbs`): the type picker, the participant and its friends, the guaranteed cards.
+  if (overlay?.kind === 'typePicker' || overlay?.kind === 'editor' || overlay?.kind === 'devCards') {
+    return menuVerbs.value ?? [{control: 'back', label: 'Back'}];
   }
   if (overlay?.kind === 'confirm') {
     return [
@@ -464,14 +455,6 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
     return [
       {control: 'confirm', label: isCampaign.value ? 'Assemble' : 'Launch', enabled},
       {control: 'back', label: 'Cancel', enabled},
-    ];
-  }
-  if (overlay?.kind === 'devCards') {
-    // The picker shows precise per-view foot hints; the bar stays generic.
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Select'},
-      {control: 'back', label: 'Back'},
     ];
   }
   const verb = deckVerb.value;
