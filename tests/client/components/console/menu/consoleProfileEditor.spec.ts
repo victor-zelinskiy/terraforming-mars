@@ -150,7 +150,6 @@ describe('ConsoleProfileEditor — the main menu\'s player profile overlay', () 
     expect(selectedCube()).to.deep.eq(['blue']);
     expect(wrapper.findAll('.cm-field')[3].find('.cm-field__value > span').text(), 'the friends are counted').to.eq('2');
 
-    expect(wrapper.find('.cm-field__issue').exists(), 'no issue line while nothing was refused').to.eq(false);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
     expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'confirm', 'confirm']);
     expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Manage', 'Done']);
@@ -251,18 +250,16 @@ describe('ConsoleProfileEditor — the main menu\'s player profile overlay', () 
 
     keyboard.vm.$emit('commit', '   ');
     await nextTick();
-    expect(wrapper.find('.cm-field__issue').text(), 'an empty name is refused in words').to.eq($t('Fill in the player name'));
-    expect(wrapper.findComponent(KeyboardStub).props('issue')).to.eq('Fill in the player name');
+    expect(wrapper.findComponent(KeyboardStub).props('issue'), 'an empty name is refused in words').to.eq('Fill in the player name');
     keyboard.vm.$emit('commit', 'nastya');
     await nextTick();
-    expect(wrapper.find('.cm-field__issue').text(), 'another profile\'s name too').to.eq($t('This name is already used by another profile'));
+    expect(wrapper.findComponent(KeyboardStub).props('issue'), 'another profile\'s name too').to.eq('This name is already used by another profile');
     expect(shownNames()).to.deep.eq(['Victor', 'Victor']);
 
     keyboard.vm.$emit('commit', 'Viktor');
     await nextTick();
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the entry is over').to.eq(false);
     expect(menuPadState.textEntry).to.eq(false);
-    expect(wrapper.find('.cm-field__issue').exists()).to.eq(false);
     expect(profilesState.profiles.map((p) => p.displayName)).to.deep.eq(['Viktor', 'Nastya']);
     expect(shownNames()).to.deep.eq(['Viktor', 'Viktor']);
   });

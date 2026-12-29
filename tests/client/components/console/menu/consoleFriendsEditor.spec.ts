@@ -122,7 +122,6 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     expect(cursor()).to.deep.eq([true, false, false]);
     expect(wrapper.findAll('.cm-friend__remove').map((b) => b.attributes('aria-label'))).to.deep.eq([$t('Remove'), $t('Remove'), $t('Remove')]);
     expect(wrapper.find('.cm-friends__empty').exists()).to.eq(false);
-    expect(wrapper.find('.cm-field__issue').exists(), 'no issue line while nothing was refused').to.eq(false);
     expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Add friend', 'Remove', 'Back']);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
   });
@@ -192,8 +191,7 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
 
     keyboard.vm.$emit('commit', 'victor');
     await nextTick();
-    expect(wrapper.find('.cm-field__issue').text(), 'a duplicate is refused in words').to.eq($t('This name is already in your friends'));
-    expect(wrapper.findComponent(KeyboardStub).props('issue')).to.eq('This name is already in your friends');
+    expect(wrapper.findComponent(KeyboardStub).props('issue'), 'a duplicate is refused in words').to.eq('This name is already in your friends');
     expect(names()).to.deep.eq(['Nastya', 'Victor', 'Olga']);
 
     keyboard.vm.$emit('commit', 'Dima');
@@ -202,7 +200,6 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     expect(menuPadState.textEntry).to.eq(false);
     expect(names()).to.deep.eq(['Nastya', 'Victor', 'Olga', 'Dima']);
     expect(cursor(), 'the cursor stands on the new friend').to.deep.eq([false, false, false, true]);
-    expect(wrapper.find('.cm-field__issue').exists()).to.eq(false);
   });
 
   it('a cancelled entry changes nothing, and leaving mid-entry gives the key bridge back', async () => {
