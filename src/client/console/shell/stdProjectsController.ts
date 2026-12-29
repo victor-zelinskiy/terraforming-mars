@@ -5,6 +5,7 @@
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
+import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -58,7 +59,7 @@ export type StdProjectsPort = {
   readonly handEntries: ReadonlyArray<ConsoleHandEntry>,
   myTurn: UnwrapRef<SeatController['myTurn']>,
   noteClientPickSent(): void,
-  openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void>,
+  openHandWithReveal(as: HandStep, opts?: {keepTask?: boolean}): Promise<void>,
   /** WRITTEN here. */ pendingClientPayment: PendingClientPayment | undefined,
   /** WRITTEN here. */ pendingClientPick: PendingClientPick | undefined,
   readonly placementActive: boolean,
@@ -257,7 +258,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         setWorkspaceFrameSubject('standard-projects', 'Patent sale');
         setWorkspaceFramePhase('standard-projects', 'configure');
         // The sale picks FROM the hand: the hand opens physically (dock → album), as every hand pick does.
-        void shell.openHandWithReveal({keepTask: true});
+        void shell.openHandWithReveal('player', {keepTask: true});
         // The crumb's tail is the HAND STEP's own stage name, handed up:
         // «СТАНДАРТНЫЕ ПРОЕКТЫ › ПРОДАЖА ПАТЕНТОВ › ВЫБОР КАРТ».
         setWorkspaceFrameStage('hand', 'Card selection');

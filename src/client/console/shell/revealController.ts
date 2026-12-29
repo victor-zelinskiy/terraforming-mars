@@ -6,6 +6,7 @@
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {RouterController} from '@/client/console/shell/routerController';
 import type {UnwrapRef} from 'vue';
+import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, ref} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -92,7 +93,7 @@ export type RevealPort = {
   mandatoryBeat: UnwrapRef<MandatoryController['mandatoryBeat']>,
   readonly nativeCompositeTask: ConsoleTask | undefined,
   nomadMoveHolds: UnwrapRef<PlacementController['nomadMoveHolds']>,
-  openHandWorkspace(opts?: {overlay?: boolean}): void,
+  openHandWorkspace(as?: HandStep): void,
   openLedgerDiscardStep: UnwrapRef<ParliamentController['openLedgerDiscardStep']>,
   openShellTaskSurface(task: ConsoleTask): void,
   /** The seam every host shares (`outcomeController`) — the overlay reaches it through its own (below). */
@@ -590,7 +591,7 @@ export function createRevealController(shell: RevealPort) {
    * gather instead. Falls back to the plain section switch when the
    * geometry isn't measurable.
    */
-  async function openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void> {
+  async function openHandWithReveal(as: HandStep, opts?: {keepTask?: boolean}): Promise<void> {
     if (isHandRevealEpisodeRunning()) {
       turnHandFlight('out'); // reopen mid-close: same timeline, back to open — with the hand it opens for stood up first
       return;
@@ -629,7 +630,7 @@ export function createRevealController(shell: RevealPort) {
     // is precisely where the old flag-reading accent could latch forever.
     const releaseAccent = beginDockIntakeAccent('hand-open');
     try {
-      shell.openHandWorkspace({overlay: opts?.overlay});
+      shell.openHandWorkspace(as);
       await shell.$nextTick();
       // Two frames: the grid measures itself + ensureSelectedVisible seats
       // the scroll — the targets below are the settled layout. Bounded: an

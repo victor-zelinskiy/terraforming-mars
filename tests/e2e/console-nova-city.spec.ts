@@ -593,13 +593,14 @@ for (const preset of PRESETS) {
       await expect(vpRow, 'a «per X» projection').toHaveAttribute('data-vp-kind', 'formula');
       await expect(vpRow.locator('[data-vp-formula]'), 'its formula: two space cities, two VP each').toContainText(/2\s*×\s*2/);
       await expect(vpRow.locator('[data-vp-glyph]'), 'the counted object is drawn — a space city').toHaveCount(1);
-      // «⚡ СРАБОТАЕТ»: the city answers Pets AFTER the tile is laid — a DEFERRED fact, and the forecast's law keeps
-      // those out of the compact row (it holds only what the press itself pays): the R3 layer names it, under «Later».
+      // «⚡ СРАБОТАЕТ»: the colony is chosen BEFORE anything is sent and leaves with the card, so the city and the animal it
+      // brings Pets are in the play's own answer (`landsWithTheCard`): the R3 layer names it among what the play pays.
       const fxLayer = page.locator(`${composer} .con-composer__fxlayer`);
       expect(await pressUntil(page, 'KeyV', async () => await fxLayer.count() > 0, {tries: 3, settleMs: 1100}),
         'R3 opens the «Эффекты» layer — the play has something to trigger').toBeTruthy();
-      await expect(fxLayer.locator('[data-forecast-group="later"]'), 'the trigger of the placement stands in «Later»').toHaveCount(1);
-      await expect(fxLayer, 'Pets is named: the city on a colony tile is a city placed').toContainText('Домашние любимцы');
+      await expect(fxLayer.locator('[data-forecast-group="receive"]'), 'Pets is named among what the play pays: the city on a colony tile is a city placed')
+        .toContainText('Домашние любимцы');
+      await expect(fxLayer.locator('[data-forecast-group="later"]'), 'nothing of this play waits for a later moment').toHaveCount(0);
       await shoot(page, preset.id, '01b-effects-layer');
       expect(await pressUntil(page, 'KeyV', async () => await fxLayer.count() === 0, {tries: 3, settleMs: 1100}), 'R3 closes the layer').toBeTruthy();
       await settle(page);

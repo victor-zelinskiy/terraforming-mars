@@ -1694,7 +1694,7 @@ export function createPadRouterController(shell: PadRouterPort) {
       // that need a specific focus (hand-select / pick) set their own
       // index on their own path.
       consoleState.handIndex = 0;
-      void shell.openHandWithReveal();
+      void shell.openHandWithReveal('look');
       break;
     case 'cardActions':
       shell.openSheet('card-actions');
