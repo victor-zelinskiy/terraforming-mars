@@ -751,6 +751,16 @@ export function foldedSince(stood: ReadonlySet<object>): boolean {
   return workspaceStackState.parked.some((frame) => stood.has(toRaw(frame)));
 }
 
+/** The identities of the frames the player has SET ASIDE right now — `takenUpSince` asks of them later. */
+export function asideFrameIdentities(): ReadonlySet<object> {
+  return new Set(workspaceStackState.parked.map((frame) => toRaw(frame) as object));
+}
+
+/** …and has the player TAKEN UP any of them again (they stand on the screen now, over what was there)? A park is given back by their press alone. */
+export function takenUpSince(aside: ReadonlySet<object>): boolean {
+  return workspaceStackState.frames.some((frame) => aside.has(toRaw(frame)));
+}
+
 export function workspaceStackRoot(): WorkspaceFrame | undefined {
   return workspaceStackState.frames[0];
 }
