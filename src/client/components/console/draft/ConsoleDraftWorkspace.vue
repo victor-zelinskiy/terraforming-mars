@@ -1639,7 +1639,8 @@ function zoomFocused(): void {
   if (zone.value === 'pick' && !multiKeep.value) {
     // The pick: A in the viewer COMMITS the card (the action bridge).
     openConsoleCardZoom(cards, focusIdx.value, undefined, {
-      labelFor: () => 'Take',
+      owner: flow,
+      labelFor: (name) => (zone.value === 'pick' && packetEntries.value.some((e) => e.card.name === name) ? 'Take' : undefined),
       reasonsFor: () => [],
       execute: (name) => commitSinglePick(name as CardName),
     }, {origin, availability});
@@ -1648,6 +1649,7 @@ function zoomFocused(): void {
   if (zone.value === 'pick' || zone.value === 'buy') {
     const max = zone.value === 'buy' ? buyMax.value : (pickInput.value?.max ?? 1);
     openConsoleCardZoom(cards, focusIdx.value, {
+      owner: flow,
       isSelected: (name) => isPicked(name as CardName),
       toggle: (name) => togglePick(name as CardName, max),
       takes: (name) => isPicked(name as CardName) || picks.value.length < max,

@@ -2785,6 +2785,7 @@ function zoomFocused(): void {
   }
   openConsoleCardZoom(list, focusIdx.value, undefined, undefined, {
     receive: {
+      owner: flow,
       takeLabel: 'Take card',
       takeAt: (idx) => takeFromZoom(idx),
       takeAllLabel: list.length > 1 ? 'Take all cards' : undefined,
@@ -2972,6 +2973,7 @@ function singleReceiveBridge(): ConsoleZoomReceive {
   // A card the rules already discarded is not in the hand: its verb is «В сброс» and it never flies into the dock.
   const auto = singleAutoDiscarded.value;
   return {
+    owner: flow,
     takeLabel: auto ? 'To the discard' : 'Take card',
     takeAt: () => singleCardTake(),
     departFromFullscreen: !auto,

@@ -197,9 +197,32 @@ describe('the card viewer · every flight the pad is shut for is a declared moti
         expect(consoleCardZoom.card, 'the viewer is closed').to.eq(undefined);
       });
 
+      it('an A whose owner left while the card flew home does nothing; one whose owner stands does it once', async () => {
+        for (const leaves of [true, false]) {
+          executed = 0;
+          const owner = consoleSessionScope().open('surface', 'the opener');
+          await openViewer({
+            owner, labelFor: () => 'Play now', reasonsFor: () => [],
+            execute: () => {
+              executed++;
+            },
+          });
+          await pressThrough(8_000);
+          viewer.handleZoomIntent(press('confirm'));
+          await settle();
+          expect({executed, shut: shut()}, 'the card is on its way home').to.deep.eq({executed: 0, shut: true});
+          if (leaves) {
+            owner.end();
+          }
+          await pressThrough(8_000);
+          expect(executed, leaves ? 'the owner has left' : 'the owner stands').to.eq(leaves ? 0 : 1);
+          owner.end();
+        }
+      });
+
       it('the HAND-OFF into the play composer, whose slot never comes', async () => {
         await openViewer({
-          labelFor: () => 'Play now', reasonsFor: () => [], handoffTarget: () => '.a-slot-that-never-mounts',
+          owner: consoleSessionScope(), labelFor: () => 'Play now', reasonsFor: () => [], handoffTarget: () => '.a-slot-that-never-mounts',
           execute: () => {
             executed++;
           },
@@ -233,7 +256,7 @@ describe('the card viewer · every flight the pad is shut for is a declared moti
     page(16);
     mountViewer();
     const taken: Array<number> = [];
-    await openViewer(undefined, {mandatory: true, receive: {takeLabel: 'Take card', takeAt: (index) => taken.push(index), departFromFullscreen: true}});
+    await openViewer(undefined, {mandatory: true, receive: {owner: consoleSessionScope(), takeLabel: 'Take card', takeAt: (index) => taken.push(index), departFromFullscreen: true}});
     await pressThrough(8_000);
     viewer.handleZoomIntent(press('confirm'));
     // (In the take's own task: with no dock on the page the intake is over within it — here it has not settled yet.)

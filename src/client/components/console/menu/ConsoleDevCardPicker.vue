@@ -147,6 +147,7 @@ import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {stepIndex, stepSelectable} from '@/client/console/consoleRouter';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
+import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {closeConsoleCardZoom, consoleCardZoom, openConsoleCardZoom} from '@/client/console/consoleCardZoom';
 import {createGameState} from '@/client/components/create/premium/createGameState';
 import {
@@ -174,6 +175,7 @@ const PAGE_ROWS = 10;
 
 defineOptions({name: 'ConsoleDevCardPicker'});
 const emit = defineEmits(['close']);
+const flow = useFlowScope('dev-card-picker');
 
 const scroll = useTemplateRef<{ensureVisible?: (el: Element | null) => void}>('scroll');
 const root = useTemplateRef<HTMLElement>('root');
@@ -425,6 +427,7 @@ function openZoom(names: ReadonlyArray<CardName>, at: number): void {
   }
   zoomOpenedHere.value = true;
   openConsoleCardZoom(list, at, {
+    owner: flow,
     isSelected: (name) => chosenNames.value.has(name),
     takes: (name) => chosenNames.value.has(name) || gateOf(name) === undefined,
     toggle: (name) => {

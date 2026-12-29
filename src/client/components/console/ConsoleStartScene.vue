@@ -7764,6 +7764,7 @@ function zoomFocused(): void {
       // spread: «ДОСТУПНОСТЬ» over «ПРАВИЛА», the requirement stated once,
       // in the richer wording that also carries the current value.
       openConsoleCardZoom(stepEntries.value, focusIdx.value, {
+        owner: flow,
         isSelected: (name) => isPickedHere(name),
         toggle: (name) => togglePickByName(name),
         takes: (name) => isPickedHere(name) || pickBlockedHere() === undefined,
@@ -7803,6 +7804,7 @@ function zoomFocused(): void {
     return;
   }
   const action = {
+    owner: flow,
     labelFor: (name: CardName) => ceremonyZoomLabel(name),
     reasonsFor: () => [],
     execute: (name: CardName) => actByName(name),
