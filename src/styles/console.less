@@ -15428,6 +15428,14 @@ html.con-profile-handheld .con-mafocus {
     100% { opacity: 0; transform: translateX(46%); }
 }
 
+/* THE PROJECT'S PAYMENT is all its step holds: the question and its lanes stand in the middle of it, at a width a lane is read across — edge to
+   edge under the head, a name and its figures were a screen apart over an empty one. */
+.con-stdp__step .con-task-host--embedded .con-task:has(.con-task__body > .con-pay) {
+    width: min(62rem, 100%);
+    margin-inline: auto;
+    justify-content: center;
+    .con-task__main { flex: 0 1 auto; }
+}
 /* The hosted step's ONE entry (see `.con-stdp__step > *`). */
 @keyframes con-stdp-step-in {
     from { opacity: 0; transform: translateY(.55rem) scale(.988); }
