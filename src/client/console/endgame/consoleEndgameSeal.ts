@@ -35,7 +35,6 @@
  * than inheriting whatever the last live frame happened to be showing.
  */
 import {clearCardBrowserPicks, closeConsoleLayers, consoleState} from '@/client/console/consoleRouter';
-import {discardWorkspacePark} from '@/client/console/consoleWorkspaceStack';
 import {closeInfoMode, infoModeState, settleInfoModeClose} from '@/client/console/infoModeState';
 import {journalState} from '@/client/components/journal/journalState';
 import {resetConsoleJournalUi} from '@/client/console/consoleJournalState';
@@ -46,7 +45,7 @@ import {releaseBoardBeatPark} from '@/client/console/boardBeatPark';
 import {resetSurfaceMotion} from '@/client/console/surfaceMotion/surfaceMotionState';
 import {resetExternalDraw} from '@/client/console/externalDraw/consoleExternalDraw';
 import {clearTransient, setTurn} from '@/client/components/notifications/notificationState';
-import {takeUpQuestion} from '@/client/console/setAside';
+import {dropParkedChain, takeUpQuestion} from '@/client/console/setAside';
 
 /**
  * Dismiss every live-game instrument that survives a phase change on its own.
@@ -63,7 +62,7 @@ export function sealLiveGameSurfaces(): void {
   closeConsoleLayers();
   // A PARKED flow is a decision set aside for later, and there is no later:
   // the restore card must not offer a trip back into a game that has ended.
-  discardWorkspacePark();
+  dropParkedChain();
   // The mandatory hand-SELECT picks are prompt-scoped and outlive a defer on
   // purpose — but their prompt cannot exist any more.
   consoleState.select.selected = [];
