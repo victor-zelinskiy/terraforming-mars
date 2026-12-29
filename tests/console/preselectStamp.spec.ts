@@ -218,6 +218,20 @@ describe('the «re-asked» witness — a batch whose answers all landed is spent
     expect(checkPreselectReask(copyPick(10), 0), 'the head\'s own prompt, a view from before the answer').deep.eq([]);
     expect(checkPreselectReask(resourceOfFo(11), 0), 'dropped and asked again in the batch\'s own answer').has.length(1);
   });
+
+  it('…and the seat answered from ANOTHER DEVICE since the batch: the same card\'s question is its next one, and not the batch\'s asked again', () => {
+    const answered = (answersTaken: number) => ({id: 'p-spec' as never, runId: 'run', answersTaken});
+    try {
+      noteSeatAnswers(answered(5), false);
+      notePreselectBatch([{type: 'card', cards: [FO]}, {type: 'resource', resource: 'heat', for: foResource}], 10);
+      expect(checkPreselectReask(resourceOfFo(11), 1), 'CONTROL — this page\'s alone: a report').has.length(1);
+      notePreselectBatch([{type: 'card', cards: [FO]}, {type: 'resource', resource: 'heat', for: foResource}], 10);
+      noteSeatAnswers(answered(9), false);
+      expect(checkPreselectReask(resourceOfFo(31), 0)).deep.eq([]);
+    } finally {
+      forgetSeatAnswers();
+    }
+  });
 });
 
 describe('the «post-commit choice» witness (TR51 — strictly pre-select)', () => {

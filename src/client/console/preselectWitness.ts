@@ -32,6 +32,8 @@ import {AddressableInput, PreselectAddress, promptAddressOf, reaskedBy, sameSour
 let pending: ReadonlyArray<PreselectAddress> = [];
 /** The serial of the prompt the last batch's HEAD answered — a view still standing on it is no news of the batch. */
 let pendingHead: number | undefined;
+/** …and when it was posted (the flow clock's). */
+let pendingAt = Number.POSITIVE_INFINITY;
 
 /** The marker of the warn the e2e harness listens for — ONE spelling. */
 export const REASKED_PRESELECT = 'RE-ASKED PRE-SELECT';
@@ -46,6 +48,7 @@ export const REASKED_PRESELECT = 'RE-ASKED PRE-SELECT';
  */
 export function notePreselectBatch(responses: ReadonlyArray<unknown>, headPromptId?: number): void {
   pendingHead = headPromptId;
+  pendingAt = flowClock().now();
   const addresses: Array<PreselectAddress> = [];
   for (const response of responses.slice(1)) {
     if (response === null || typeof response !== 'object') {
@@ -109,6 +112,12 @@ export function checkPreselectReask(
   }
   if (waitingFor.type === 'or' && isActionMenuTitle(titleWords(waitingFor.title))) {
     // The action is over: nothing of the batch can be asked any more.
+    pending = [];
+    return [];
+  }
+  // THE SEAT WENT ON ELSEWHERE since the batch: the action it belonged to may be long over there, and the same card asks its own next question (the gate's
+  // else8, 2026-12-29 — Floating Trade Hub, a generation later). The page saw no menu between the two, and called the new question the old one.
+  if (seatAnsweredElsewhereSince(pendingAt)) {
     pending = [];
     return [];
   }
