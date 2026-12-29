@@ -95,7 +95,6 @@
           </template>
         </div>
 
-        <div v-if="nameIssue !== ''" class="cm-field__issue">{{ $t(nameIssue) }}</div>
         <div v-if="target.kind === 'bot'" class="cm-editor__note">{{ $t(difficultyDesc) }}</div>
         <div v-if="target.kind === 'bot'" class="cm-editor__note" data-second-shift-note>{{ $t(secondShiftDesc) }}</div>
         <div v-if="target.kind === 'bot'" class="cm-editor__note" data-extra-corporations-note>{{ $t(extraCorporationsDesc) }}</div>

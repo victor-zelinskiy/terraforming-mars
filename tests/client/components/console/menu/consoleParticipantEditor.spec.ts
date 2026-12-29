@@ -155,7 +155,6 @@ describe('ConsoleParticipantEditor — one crew member of the create screen', ()
     expect(cubes.map((cube) => cube.classes().includes('cm-cube--taken')), 'the other seat\'s colour').to.deep.eq([false, true, false, false, false, false, false, false]);
 
     expect(wrapper.find('.cm-editor__note').exists(), 'the bot\'s notes belong to the bot').to.eq(false);
-    expect(wrapper.find('.cm-field__issue').exists()).to.eq(false);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
     expect(wrapper.find('.cm-overlay--nested').exists(), 'the friend quick-pick stands only while picking').to.eq(false);
   });
@@ -275,8 +274,7 @@ describe('ConsoleParticipantEditor — one crew member of the create screen', ()
 
     keyboard.vm.$emit('commit', '   ');
     await nextTick();
-    expect(wrapper.find('.cm-field__issue').text(), 'an empty name is refused in words').to.eq($t('Fill in the player name'));
-    expect(wrapper.findComponent(KeyboardStub).props('issue')).to.eq('Fill in the player name');
+    expect(wrapper.findComponent(KeyboardStub).props('issue'), 'an empty name is refused in words').to.eq('Fill in the player name');
     expect(createGameState.config.players[1].name).to.eq('Nastya');
 
     keyboard.vm.$emit('commit', 'Dima');
@@ -284,7 +282,6 @@ describe('ConsoleParticipantEditor — one crew member of the create screen', ()
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the entry is over').to.eq(false);
     expect(menuPadState.textEntry).to.eq(false);
     expect(createGameState.config.players[1].name).to.eq('Dima');
-    expect(wrapper.find('.cm-field__issue').exists()).to.eq(false);
     expect(wrapper.find('.cm-editor__head').text()).to.contain('Dima');
   });
 

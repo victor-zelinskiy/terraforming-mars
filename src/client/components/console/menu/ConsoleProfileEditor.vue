@@ -24,7 +24,6 @@
             <span class="cm-field__hint" aria-hidden="true"><GamepadGlyph control="confirm" />{{ $t('Change') }}</span>
           </span>
         </div>
-        <div v-if="nameIssue !== ''" class="cm-field__issue">{{ $t(nameIssue) }}</div>
 
         <!-- Colour — of the active profile -->
         <div class="cm-field" :class="{'cm-field--cursor': cursor === 2}" @mousemove="cursor = 2">
