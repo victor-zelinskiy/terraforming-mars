@@ -327,6 +327,7 @@ const RECORDS: Readonly<Partial<Record<WorkspaceFrameKind, Readonly<Record<strin
   parliament: {
     'consoleParliamentFlow.ts': {parliamentFlow: 'frame', consoleParliamentUi: WHY.mirror},
     'consoleChairmanQuest.ts': {chairmanQuestFlow: 'frame'},
+    'chairmanQuestDirector.ts': {runStands: WHY.instance},
     'agendaWalk.ts': {agendaWalkFlow: 'frame'},
     'neutralRally.ts': {neutralRallyFlow: 'frame'},
     'agendaReaction.ts': {careerPause: WHY.answer},
