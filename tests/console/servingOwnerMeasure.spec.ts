@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {Ownership} from '../../src/client/console/servingOwner';
 import {
-  bandRungVerdict, barRungNow, barRungVerdict, derivedBandRung, layerRung, measurePadPress, noteBandFallback, noteOpeningLook, noteOpeningSpan, noteOwedSpan, noteOwnerEdgeLook, noteBarRung, notePadRung, notePromptFlagsLook, noteServingOwnerLook, ownerLookVerdict, padRungVerdict,
+  bandRungVerdict, barRungNow, barRungVerdict, derivedBandRung, layerRung, measurePadPress, noteBandFallback, noteOpeningLook, OpeningLook, noteOpeningSpan, noteOwedSpan, noteOwnerEdgeLook, noteBarRung, notePadRung, notePromptFlagsLook, noteServingOwnerLook, ownerLookVerdict, padRungVerdict,
   promptFlagsVerdict, registerOwnerNowProbe, resetServingOwnerLog, servingOwnerLog,
 } from '../../src/client/console/servingOwnerMeasure';
 
@@ -296,7 +296,7 @@ describe('servingOwnerMeasure — the pad\'s rung against the function, counted'
 
   it('THE OPENING: a disagreement of the start director and the latches is a span — who was expected, who stood, the cure, how long, what ended it', () => {
     resetServingOwnerLog();
-    const look = (expected: string, actual: string, verdict: 'agree' | 'disagree' | 'held' | 'out', cure = '', question = 'space:') => ({question, expected, actual, verdict, cure});
+    const look = (expected: string, actual: string, verdict: OpeningLook['verdict'], cure = '', question = 'space:') => ({question, expected, actual, verdict, cure});
     noteOpeningLook(look('queue', 'queue', 'agree', '', 'or:preludes'), 1000);
     // The server asks a cell and the queue still stands: the director would yield — the latches do it 400 ms later.
     noteOpeningLook(look('board', 'queue', 'disagree', 'yield'), 2000);
