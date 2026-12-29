@@ -61,7 +61,7 @@ const NOT_A_FRAME: Record<string, string> = {
 };
 
 /** The stack's verbs that may write a frame's anchor — the push (a re-entry), the descent, the hand-over, the adoption, its release. */
-const ANCHOR_VERBS = ['pushWorkspaceFrame', 'descendWorkspaceFrame', 'handFrameToQuestion', 'adoptWorkspaceFrame', 'releaseAdoptedFrame'];
+const ANCHOR_VERBS = ['pushWorkspaceFrame', 'descendWorkspaceFrame', 'handFrameToQuestion', 'handFrameToPlayer', 'adoptWorkspaceFrame', 'releaseAdoptedFrame'];
 
 /** Every anchor / serves write of `code`, as `{receiver, field, at}`. */
 function fieldWrites(code: string): Array<{receiver: string, field: string, at: number}> {
@@ -206,5 +206,13 @@ describe('THE ONE-OWNER LAW — the guard of the form', function() {
     const at = verb.indexOf('collapseWorkspaceStack();');
     expect(verb.slice(at, at + 120), 'the record is raised in the same write as the park').to.match(/collapseWorkspaceStack\(\);\s*setQuestionAside\('chain'\)/);
     expect(verb.slice(0, at), 'the verb is `parkQuestionChain`').to.match(/export function parkQuestionChain\(\): void \{\s*$/);
+  });
+
+  it('…and so is letting it go: `discardWorkspacePark(` has ONE caller outside the stack — the verb that ends «set aside» with it', () => {
+    const callers = files.filter((file) => file !== STACK && /\bdiscardWorkspacePark\(\)/.test(read(file))).map(rel);
+    expect(callers, 'let a park go through the one verb (`dropParkedChain`)').to.deep.equal([rel(PARK_VERB)]);
+    const verb = read(PARK_VERB);
+    const at = verb.indexOf('discardWorkspacePark();');
+    expect(verb.slice(at, at + 200), 'the record ends in the same write as the chain').to.match(/discardWorkspacePark\(\);\s*if \(!workspaceStackCollapsed\(\) && record\.value\?\.what === 'chain'\) \{\s*takeUpQuestion\('chain-gone'\)/);
   });
 });

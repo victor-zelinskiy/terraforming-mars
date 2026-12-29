@@ -12,7 +12,7 @@
  */
 import type {UnwrapRef} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
-import {discardWorkspacePark, endWorkspaceStep, goBoardHome, leaveWorkspace, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, parkServes, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
+import {endWorkspaceStep, goBoardHome, leaveWorkspace, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, parkServes, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
 import {refuteWithheldIntake} from '@/client/console/handDock/handDeliveryDirector';
 import {observeDraftTransition} from '@/client/console/cardDeal/consoleDraftTray';
 import {observeDraftWorkspace} from '@/client/console/draft/consoleDraftFlow';
@@ -45,7 +45,7 @@ import type {StdProjectsController} from '@/client/console/shell/stdProjectsCont
 import type {CommandBarController} from '@/client/console/shell/commandBarController';
 import type {SeatController} from '@/client/console/shell/seatController';
 import {advanceQuestion} from '@/client/console/session/questionScope';
-import {setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+import {dropParkedChain, setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -223,7 +223,7 @@ export function createViewApplyController(shell: ViewApplyPort) {
       {
         const nextTask = taskFor(shell.playerView);
         if (nextTask === undefined || !parkServes(nextTask.kind)) {
-          discardWorkspacePark();
+          dropParkedChain();
         }
       }
       // THE INVARIANT: `parked` non-empty ⇒ `deferred`. A phase-anchored

@@ -105,6 +105,7 @@ describe('replay · a colony trade that finishes while its frame is parked', fun
     log.push(`B: ${stack(live)} · bar «${live.bar()}»`);
     expect(stackOf(live).parked.map((f) => `${f.kind}:${f.phase}`), `B «Minimize» parks the committed trade (${log.join(' / ')})`).to.deep.equal(['colonies:committed']);
     // The trade plays out while parked: never a SECOND colonies frame on the board the player cleared.
+    const before = nets(live).length;
     const twins: Array<string> = [];
     for (let i = 0; i < 100; i++) {
       await live.advance(200);
@@ -113,18 +114,15 @@ describe('replay · a colony trade that finishes while its frame is parked', fun
       }
     }
     expect(twins, 'no colonies frame stands live beside the parked one').to.deep.equal([]);
-    // The way back: A on the plate. The trade is over — its ending was OWED in the frame's scope, and it is paid on the
-    // return, in the restore's own tick (the frame never stands `committed` before a door).
-    const before = nets(live).length;
-    const back = await pressUntil(live, 'Enter', () => stackOf(live).parked.length === 0, 3);
-    log.push(`A on the plate (${back}): ${stack(live)} · bar «${live.bar()}»`);
-    for (let i = 0; i < 20; i++) {
-      await live.advance(200);
-    }
-    log.push(`trail: ${live.pageModules.consoleWorkspaceStack.workspaceVerbTrail()}`);
-    expect(nets(live).slice(before), `no net ends the restored trade (${log.join(' / ')})`).to.deep.equal([]);
+    // THE TRADE IS OVER ON ITS SHELF, AND LEAVES FROM THERE (2026-12-29): the board is home, no plate offers a way back to a decision nobody has,
+    // and nothing stays «set aside». (It used to wait for that plate's A and leave in the restore's own tick.)
+    log.push(`it finished parked: ${stack(live)} · bar «${live.bar()}»`);
+    expect(stackOf(live).parked, `the finished trade has left the shelf (${log.join(' / ')})`).to.deep.equal([]);
+    expect(live.bar(), 'no way back is offered').to.not.match(/Return to the decision/);
+    expect(live.pageModules.setAside.questionSetAside(), 'nothing is set aside').to.equal(false);
+    expect(nets(live).slice(before), `no net ends the parked trade (${log.join(' / ')})`).to.deep.equal([]);
     expect(live.frames(), `the finished trade has left (${log.join(' / ')})`).to.deep.equal([]);
-    expect(live.pageModules.consoleWorkspaceStack.workspaceVerbTrail(), 'the trade concluded in the restore\'s own tick').to.match(/restoreWorkspaceStack colonies@0 › −[\d.]+s closeWorkspaceRoot:colonies@1/);
+    expect(live.pageModules.consoleWorkspaceStack.workspaceVerbTrail(), 'it left by its own ending').to.match(/discardWorkspacePark colonies/);
   });
 
   it('the read pause is no window for «Свернуть»: once the resolution ended the frame is out of «committed» and B reads «Back»', async () => {

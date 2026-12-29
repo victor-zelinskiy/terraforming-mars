@@ -27,7 +27,7 @@
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {questionScope} from '@/client/console/session/questionScope';
 import {scopedState} from '@/client/console/session/scopedState';
-import {collapseWorkspaceStack, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, discardWorkspacePark, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
 
 /** WHAT was set aside. */
 export type SetAsideWhat =
@@ -102,6 +102,18 @@ export function setQuestionAside(what: SetAsideWhat): void {
 export function parkQuestionChain(): void {
   collapseWorkspaceStack();
   setQuestionAside('chain');
+}
+
+/**
+ * …AND SO IS LETTING A PARK GO: the chain and its record end in one write. A trade that finished on the shelf left it by the stack's bare verb, and
+ * «set aside» stood on over the turn's own menu — no restore card, nothing to restore (the gate's fz1, 2026-12-29; the anchor rule's drop had paid for
+ * the same half once already, game 50). A root of a phase stays parked through it, and keeps the record.
+ */
+export function dropParkedChain(): void {
+  discardWorkspacePark();
+  if (!workspaceStackCollapsed() && record.value?.what === 'chain') {
+    takeUpQuestion('chain-gone');
+  }
 }
 
 /** The question is taken up again. Nothing if nothing was set aside. */
