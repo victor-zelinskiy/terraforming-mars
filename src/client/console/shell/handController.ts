@@ -151,6 +151,12 @@ export type HandPort = {
   workspaceOutcomeEmbedded: UnwrapRef<OutcomeController['workspaceOutcomeEmbedded']>,
 };
 
+/**
+ * WHOSE STEP AN OPENING HAND IS — required of every door (`openHandWithReveal`): `question` — the server asks a card of it; `player` — the player's own flow
+ * asks it, with nothing sent (the patent sale, a composer's hosted pick); `over` — it lies over a composer that hides itself; `look` — the player goes to it.
+ */
+export type HandStep = 'question' | 'player' | 'over' | 'look';
+
 export function createHandController(shell: HandPort) {
   const flow = useFlowScope('hand-controller');
   // ── state ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1079,7 +1085,10 @@ export function createHandController(shell: HandPort) {
     leaveHandAfterAnswer();
   }
 
-  function openHandWorkspace(opts?: {overlay?: boolean}): void {
+  /** …and as whose step it was opened last — the reopening of a hand still closing (`setHandRevealHooks`) asks for the same one. */
+  let handOpenedAs: HandStep = 'look';
+  function openHandWorkspace(as: HandStep = handOpenedAs): void {
+    handOpenedAs = as;
     if (shell.restoreParkedWorkspace('hand') || workspaceFrameIndex('hand') !== -1) {
       return;
     }
@@ -1090,10 +1099,11 @@ export function createHandController(shell: HandPort) {
     // bridge, whose surface below hides itself); a stack idling at its browse
     // layer is a lateral move — overlaying it painted TWO live workspaces
     // side by side (the reported hand + colonies split screen).
-    // (`overlay: false` — a pick of the PLAYER's own flow asks to stand inside it: nothing was sent for it.)
-    const host = opts?.overlay === true ? undefined : workspaceHostForStep(opts?.overlay === false ? 'player' : 'question');
+    // (WHOSE STEP IT IS IS SAID BY WHO OPENS IT — `HandStep`: a flow the player lays out hosts their own step before anything is sent, a question of the
+    //  server's only past it. The patent sale said nothing, was taken for a question, and its cards stood under the panel that had asked for them.)
+    const host = as === 'over' ? undefined : workspaceHostForStep(as === 'player' ? 'player' : 'question');
     const top = workspaceStackTop();
-    if (host === undefined && opts?.overlay !== true &&
+    if (host === undefined && as !== 'over' &&
         (top === undefined || top.phase === 'browse')) {
       enterWorkspace('hand');
       return;
@@ -1103,7 +1113,7 @@ export function createHandController(shell: HandPort) {
       serves: ['projectCard', 'handSelect'], anchor: {type: 'always'},
       overlay: host === undefined,
     });
-    hostedStepPrompt = host !== undefined ? shell.playerView.waitingFor?.promptId : undefined;
+    hostedStepPrompt = host !== undefined && as !== 'player' ? shell.playerView.waitingFor?.promptId : undefined;
   }
 
   /**

@@ -5,6 +5,7 @@
  */
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
+import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {RootElHolder} from '@/client/components/rootEl';
 import {computed, ref, watch} from 'vue';
@@ -116,7 +117,7 @@ export type ParliamentPort = {
   hostedStepEntered(): boolean,
   readonly hostTask: ConsoleTask | undefined,
   readonly mandatoryBeat: MandatoryBeat | undefined,
-  openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void>,
+  openHandWithReveal(as: HandStep, opts?: {keepTask?: boolean}): Promise<void>,
   pendingClientPayment: PendingClientPayment | undefined,
   pendingPlayCard: PendingPlayCard | undefined,
   playedOpen: UnwrapRef<PlayedController['playedOpen']>,
@@ -1096,7 +1097,7 @@ export function createParliamentController(shell: ParliamentPort) {
     }
     // A DISCARD OPENS THE REAL HAND (the owner, 2026-10-25 — «принцип физичности карт»): the cards lift out of the
     // dock they lie in into the album, never an album of copies over a dock that stays full.
-    void shell.openHandWithReveal({keepTask: true});
+    void shell.openHandWithReveal('question', {keepTask: true});
     if (workspaceFrameHost('hand') === 'card-actions') {
       setWorkspaceFrameStage('hand', 'Discarding');
     }
@@ -1114,7 +1115,7 @@ export function createParliamentController(shell: ParliamentPort) {
       return;
     }
     if (!workspaceFrameKnown('hand')) {
-      void shell.openHandWithReveal({keepTask: true});
+      void shell.openHandWithReveal('question', {keepTask: true});
     }
     if (workspaceFrameHost('hand') === 'card-actions') {
       setWorkspaceFrameStage('hand', 'Selection');
@@ -1132,7 +1133,7 @@ export function createParliamentController(shell: ParliamentPort) {
       return;
     }
     // The Reds' discard opens the REAL hand: the dock → album flight every other hand pick plays (2026-10-25).
-    void shell.openHandWithReveal({keepTask: true});
+    void shell.openHandWithReveal('question', {keepTask: true});
     if (workspaceFrameHost('hand') === 'card-actions') {
       setWorkspaceFrameStage('hand', 'Card discard');
     }

@@ -6,6 +6,7 @@
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import type {UnwrapRef} from 'vue';
+import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
 import {computed, nextTick, ref} from 'vue';
 import type {FlowScope} from '@/client/console/kernel/flowScope';
@@ -141,7 +142,7 @@ export type ColonyPort = {
   /** WRITTEN here. */ journalColonyInspect: UnwrapRef<JournalController['journalColonyInspect']>,
   readonly mandatoryBeat: MandatoryBeat | undefined,
   myTurn: UnwrapRef<SeatController['myTurn']>,
-  openHandWithReveal(opts?: {keepTask?: boolean, overlay?: boolean}): Promise<void>,
+  openHandWithReveal(as: HandStep, opts?: {keepTask?: boolean}): Promise<void>,
   openShellTaskSurface(task: ConsoleTask): void,
   readonly playerView: PlayerViewModel,
   postGame: UnwrapRef<SeatController['postGame']>,
@@ -1595,7 +1596,7 @@ export function createColonyController(shell: ColonyPort) {
     // (No stage to recede — a reload straight into the discard — changes
     // nothing: the section-level slot hosts the hand as before.)
     setColonyDiscardStage(true, meta.index);
-    void shell.openHandWithReveal({keepTask: true});
+    void shell.openHandWithReveal('question', {keepTask: true});
     setWorkspaceFrameStage('hand', settlementStageText('discard', meta) ?? 'Discarding a card');
     shell.focusFirstSelectableHandCard();
   }

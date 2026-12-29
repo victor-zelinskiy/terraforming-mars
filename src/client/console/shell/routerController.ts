@@ -1671,7 +1671,7 @@ export function createRouterController(shell: RouterPort) {
       }
       // A MANDATORY pick from the hand OPENS the hand — the cards lift out of the dock into the album (the owner,
       // 2026-10-25: a pick whose cards just appear while the fan stays docked breaks the physics of the cards).
-      void shell.openHandWithReveal({keepTask: true});
+      void shell.openHandWithReveal('question', {keepTask: true});
       // …and the step's stage name is the crumb's tail («… › КРАСНЫЕ ›
       // СБРОС КАРТ»), handed up like every hosted step's.
       if (marker !== undefined && marker.stage === 'discard' && workspaceFrameHost('hand') === 'card-actions') {
@@ -1717,7 +1717,7 @@ export function createRouterController(shell: RouterPort) {
         // we are opening, so deferring it would be the opposite of navigating
         // away. (`openHandWorkspace` decides screen-vs-step; the reveal is
         // the same either way.)
-        void shell.openHandWithReveal({keepTask: workspaceHostForStep() !== undefined});
+        void shell.openHandWithReveal('question', {keepTask: workspaceHostForStep() !== undefined});
       } else {
         shell.openSheet('standard-projects');
       }

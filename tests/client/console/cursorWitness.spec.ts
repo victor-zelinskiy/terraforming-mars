@@ -85,6 +85,40 @@ describe('the cursor of a standing screen', () => {
     expect(said([{}, ...times(2, NONE), ...times(20, {...NONE, screen: 'hand:committed/|card#5', cls: 'hand:committed'})]), 'another screen').to.deep.eq([]);
   });
 
+  it('one under ANOTHER workspace\'s surface is not seen — under its own host, or where the pointer says nothing, it is', () => {
+    const box = (el: HTMLElement): HTMLElement => {
+      el.getBoundingClientRect = () => ({left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0}) as DOMRect;
+      return el;
+    };
+    const sheet = box(document.createElement('div'));
+    sheet.className = 'con-stdp';
+    const row = document.createElement('div');
+    sheet.append(row);
+    const hand = box(document.createElement('div'));
+    hand.className = 'con-hand';
+    const slot = box(document.createElement('div'));
+    slot.className = 'con-hand__slot con-hand__slot--selected';
+    hand.append(slot);
+    document.body.append(hand, sheet);
+    const page = document as unknown as {elementsFromPoint?: (x: number, y: number) => ReadonlyArray<Element>};
+    const was = page.elementsFromPoint;
+    const read = (hits: ReadonlyArray<Element>) => {
+      page.elementsFromPoint = () => hits;
+      return readCursors(hand, '.con-stdp, .con-hand');
+    };
+    try {
+      expect(read([row, sheet, slot, hand]).unseen, 'the panel lies over the card').to.deep.eq({why: 'covered', by: 'div.con-stdp', what: 'div.con-hand__slot--selected'});
+      expect(read([slot, hand, row, sheet]).painted, 'the card lies over the panel').to.eq(1);
+      expect(read([row, sheet]).painted, 'the card takes no pointer: nothing can be said').to.eq(1);
+      sheet.append(hand);
+      expect(read([row, slot, hand, sheet]).painted, 'the panel is the hand\'s own host').to.eq(1);
+    } finally {
+      page.elementsFromPoint = was;
+      hand.remove();
+      sheet.remove();
+    }
+  });
+
   it('the page is read: the mark, its box, the viewport, the scroller, the fade', () => {
     const root = document.createElement('div');
     const at = (el: HTMLElement, left: number, top: number, width: number, height: number): HTMLElement => {

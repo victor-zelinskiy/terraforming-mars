@@ -69,7 +69,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, workspaceFrameOnLoan, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, workspaceFrameOnLoan, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, WORKSPACE_ROOTS, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
@@ -725,7 +725,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       const lawBroken = (id: string, what: string): void => withDiagEvidence(captureDiagEvidence(), () =>
         invariantBroken(id, `${what}; asked: ${asked === '' ? 'nothing' : asked}`));
       //  · A CURSOR THAT WAS THERE AND IS NOT (`cursorWitness.ts`): against that very screen's past.
-      const cursors = rest ? readCursors(cursorRoot) : {marked: 0, painted: 0};
+      const cursors = rest ? readCursors(cursorRoot, WORKSPACE_ROOTS) : {marked: 0, painted: 0};
       if (cursors.painted > 0) {
         noteLooked('cursor');
       }

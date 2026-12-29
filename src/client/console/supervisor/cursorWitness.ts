@@ -9,7 +9,8 @@
  * decision have no cursor and owe none. On ONE standing screen (its frame, its phase, its question), at rest:
  *  · `gone`   — a cursor was painted here, and now no element carries one;
  *  · `unseen` — an element carries it, and none of them can be seen: no box, faded below the half, off the screen, clipped by
- *               the scroller it stands in.
+ *               the scroller it stands in, or under ANOTHER workspace's surface (2026-12-29: the patent sale's cards stood whole under the panel of
+ *               the standard projects that had asked for them — the bar said «Sell», the cursor had its box, and the screen was empty).
  * Said ONCE per screen, after `CURSOR_LOST_LOOKS` looks in a row. It names and cures nothing.
  *
  * A LAW of the screen since 2026-12-26 (`[invariant] cursor-lost:…`), measured as a shadow first: over 9 156 looks at rest of a
@@ -31,7 +32,7 @@ export const CURSOR_LOST_LOOKS = 3;
 export const CURSOR_MOVING_LOOKS = 12;
 
 /** Why a carrier cannot be seen, and the element that hides it. */
-export type CursorHidden = {why: 'no-box' | 'faded' | 'off-screen' | 'clipped', by: string, moving?: true};
+export type CursorHidden = {why: 'no-box' | 'faded' | 'off-screen' | 'clipped' | 'covered', by: string, moving?: true};
 
 /** What one surface's DOM shows of its cursor. */
 export type CursorReading = {
@@ -120,7 +121,7 @@ const nameOf = (el: Element): string => `${el.tagName.toLowerCase()}.${(el.getAt
  * An ancestor clips what it CONTAINS, not what merely stands under it in the tree: the page's own body (its overflow is the
  * viewport's), a box that is not there (`display: contents`), and the static ancestors an absolute or fixed element has left clip nothing.
  */
-function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
+function hiddenBy(el: Element, box: DOMRect, surfaces: string): CursorHidden | undefined {
   const x = box.left + box.width / 2;
   const y = box.top + box.height / 2;
   if (x < 0 || y < 0 || x > window.innerWidth || y > window.innerHeight) {
@@ -149,11 +150,19 @@ function hiddenBy(el: Element, box: DOMRect): CursorHidden | undefined {
       left = style.position;
     }
   }
-  return undefined;
+  const over = surfaces === '' ? undefined : coveredBy(el, x, y, surfaces);
+  return over === undefined ? undefined : {why: 'covered', by: nameOf(over), ...movedWithItsPlace(el)};
 }
 
-/** Read one surface. A page with no layout (its harness says so, or the root has no box) shows every cursor it carries: only `gone` can be told there. */
-export function readCursors(root: Element): CursorReading {
+/** The workspace's surface that lies over this point of the element. (One the pointer cannot reach at all says nothing of what lies over it.) */
+function coveredBy(el: Element, x: number, y: number, surfaces: string): Element | undefined {
+  const stack = typeof document.elementsFromPoint === 'function' ? document.elementsFromPoint(x, y) : [];
+  const own = stack.findIndex((hit) => el.contains(hit));
+  return stack.slice(0, Math.max(0, own)).map((hit) => hit.closest(surfaces)).find((root): root is Element => root !== null && !root.contains(el));
+}
+
+/** Read one surface (`surfaces` — the roots of every workspace: one that lies over the cursor hides it). A page with no layout (its harness says so, or the root has no box) shows every cursor it carries: only `gone` can be told there. */
+export function readCursors(root: Element, surfaces = ''): CursorReading {
   // (A mark the surface has HIDDEN ITSELF — a tile whose twin stands as the hero, a row whose pick is open in its place — is put by, not lost.)
   const marks = [...root.querySelectorAll(CURSOR_MARKS)].filter((el) => CURSOR_CLASS.test(el.getAttribute('class') ?? ''));
   const marked = marks.filter((el) => getComputedStyle(el).visibility !== 'hidden');
@@ -166,7 +175,7 @@ export function readCursors(root: Element): CursorReading {
   let unseen: CursorReading['unseen'];
   for (const el of marked) {
     const box = el.getBoundingClientRect();
-    const hidden: CursorHidden | undefined = box.width === 0 || box.height === 0 ? {why: 'no-box', by: ''} : hiddenBy(el, box);
+    const hidden: CursorHidden | undefined = box.width === 0 || box.height === 0 ? {why: 'no-box', by: ''} : hiddenBy(el, box, surfaces);
     if (hidden === undefined) {
       painted++;
     } else {

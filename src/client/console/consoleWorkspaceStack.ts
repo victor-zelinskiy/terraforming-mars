@@ -508,6 +508,9 @@ export function workspaceFrameSelector(kind: WorkspaceFrameKind): string {
   return WORKSPACE_KINDS[kind].rootSelector;
 }
 
+/** The DOM roots of every workspace, as one selector. */
+export const WORKSPACE_ROOTS = [...new Set(Object.values(WORKSPACE_KINDS).map((spec) => spec.rootSelector))].join(', ');
+
 /**
  * The DOM roots of every workspace entitled to serve this prompt kind — the
  * leak detector's per-kind probe, DERIVED from the registry.

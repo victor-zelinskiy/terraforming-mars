@@ -1240,7 +1240,7 @@ export function createHandSelectController(shell: HandSelectPort) {
         // zone beside the hero; its stage name is handed up at once. Every
         // other pick overlays the composer that hides itself underneath.
         const hosted = consoleHandPickState.request?.hosted;
-        void shell.openHandWithReveal({overlay: hosted === undefined});
+        void shell.openHandWithReveal(hosted === undefined ? 'over' : 'player');
         if (hosted !== undefined && workspaceFrameHost('hand') !== undefined) {
           setWorkspaceFrameStage('hand', hosted.stage);
         }
@@ -1286,7 +1286,7 @@ export function createHandSelectController(shell: HandSelectPort) {
     if (now) {
       consoleState.handIndex = Math.max(0, shell.handEntries.findIndex((e) => e.playable));
       if (!workspaceFrameMounted('hand')) {
-        void shell.openHandWithReveal({overlay: false});
+        void shell.openHandWithReveal('player');
         if (workspaceFrameHost('hand') !== undefined) {
           setWorkspaceFrameStage('hand', consolePlayPickState.request?.stage ?? 'Selection');
         }
