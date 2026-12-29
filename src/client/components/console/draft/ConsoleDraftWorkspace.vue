@@ -311,6 +311,7 @@ import {DraftReading, draftReadingOf, DraftWallet, draftWalletOf} from '@/client
 import {DraftShowcaseComposition, planDraftShowcase} from '@/client/console/draft/draftShowcaseLayout';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardModel} from '@/common/models/CardModel';
+import {SelectCardModel} from '@/common/models/PlayerInputModel';
 import {CardName} from '@/common/cards/CardName';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf, ConsoleAction} from '@/client/console/composables/consoleActionModel';
@@ -1913,6 +1914,29 @@ watch(() => draftTrayState.recoverNonce, () => {
   submitting.value = false;
 });
 /** Entering the buy: freeze the set + arm the rise launch. */
+function freezeBuyRow(asked: SelectCardModel): void {
+  buySnapshot.value = asked.cards.map((card, i) => ({name: card.name, key: card.name + '#' + i, card}));
+  picks.value = [];
+  focusIdx.value = 0;
+  submitting.value = false;
+  prepareBuyArrival();
+}
+/**
+ * THE FROZEN ROW IS ONE PURCHASE's, AND ANOTHER ONE IS ASKED. A whole generation went by without this page (another device, a page asleep), the stage never
+ * left the buy, and its row stood on: four cards of the last purchase, chosen and paid for against a question that offered four others — «Card … not found»,
+ * and the same press again (the monkey with a life elsewhere, 2026-12-29 — `unexpected-application-sole` and four tables more). While this page's own purchase
+ * plays its exit the row is its picture, and stays.
+ */
+const buyRowIsAnothers = computed((): boolean => {
+  const [row, asked] = [buySnapshot.value, buyInput.value];
+  return zone.value === 'buy' && draftWorkspaceState.completion === 'none' && row !== undefined && asked !== undefined &&
+    (row.length !== asked.cards.length || row.some((entry, i) => entry.name !== asked.cards[i].name));
+});
+watch(() => buyRowIsAnothers.value, (anothers: boolean): void => {
+  if (anothers && buyInput.value !== undefined) {
+    freezeBuyRow(buyInput.value);
+  }
+}, {immediate: true});
 /*
  * THE INSPECT BELONGS TO THE DRAFT's CHAPTER, AND LEAVES WITH IT (#294 — the autopilot's walks, run 47588317840: five
  * stands of 11–18 s). The LT inspect of the drafted cards is entered from the pick or the wait; the research buy that
@@ -1937,10 +1961,7 @@ watch(() => zone.value, (next: DraftZone, prev: DraftZone) => {
     presentedPacketFrozen.value = undefined;
   }
   if (next === 'buy' && buySnapshot.value === undefined && buyInput.value !== undefined) {
-    buySnapshot.value = buyInput.value.cards.map((card, i) => ({name: card.name, key: card.name + '#' + i, card}));
-    picks.value = [];
-    focusIdx.value = 0;
-    prepareBuyArrival();
+    freezeBuyRow(buyInput.value);
   }
   if (next === 'done') {
     armDoneBeat();

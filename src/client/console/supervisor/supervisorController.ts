@@ -14,6 +14,7 @@ import {ref} from 'vue';
 import {scopedState} from '@/client/console/session/scopedState';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
+import {SelectCardModel} from '@/common/models/PlayerInputModel';
 import {consoleCardActionsUi} from '@/client/console/consoleCardActions';
 import {serverUnreachable, transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
 import {lookAtViewDebt, ViewDebtLook, viewFetchOnWire} from '@/client/console/transport/viewDelivery';
@@ -797,10 +798,12 @@ export function createSupervisorController(shell: SupervisorPort) {
       if (twinLook.say !== undefined) {
         lawBroken(`stage-twice:${twinLook.say.kind}`, twinLook.say.what);
       }
-      //  · WHAT THE SCREEN OFFERS IS THERE TO BE SEEN (`hiddenCardWitness.ts` — stage 9): a card still hidden for a flight, or thrown away.
+      //  · WHAT THE SCREEN OFFERS IS THERE TO BE SEEN (`hiddenCardWitness.ts` — stage 9): a card still hidden for a flight, or thrown away; and it is what is asked.
+      const question = shell.playerView.waitingFor;
       const hiddenLook = observeHiddenCards(hiddenSpell, {
         screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}|${asked}`,
-        cards: rest ? readHiddenCards(cursorRoot) : {hidden: [], rejected: []}, rest,
+        cards: rest ? readHiddenCards(cursorRoot, question?.type === 'card' ? (question as SelectCardModel).cards.map((card) => card.name) : undefined) :
+          {hidden: [], rejected: [], unasked: []}, rest,
       });
       hiddenSpell = hiddenLook.state;
       if (rest) {
