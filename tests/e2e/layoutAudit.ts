@@ -1383,7 +1383,8 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   // ── A CARD LIES ACROSS NO PLATE BUT ITS OWN ──────────────────────────────────
   // (The last prelude of the start fell out of the queue's line and lay over the top edge of «РАЗЫГРАНО» — whole, no word of either touched, and every
   //  law here silent. An eye, 2026-12-29.) A card and a plate of ONE layer, neither inside the other, both in the page's flow, the plate's edge running
-  // through the card. Not asked: a card moved on purpose (a place of its own, a transform between it and what holds both — a fan, a lift, a flight).
+  // through the card. Not asked: a card moved on purpose (a place of its own, a transform between it and what holds both — a fan, a lift, a flight), and a
+  // plate laid over the page the card stands on (a dossier over the overview: its cards are under it, all of them).
   const across: Array<{sig: string, plate: string, label: string, box: Box, px: number}> = [];
   const cardsHere = Array.from(document.querySelectorAll<HTMLElement>(unitsSelector)).slice(0, 400).filter((el) =>
     visible(el) && el.closest(unitsNotAsked) === null && (el.parentElement?.closest(unitsSelector) ?? null) === null && through(el) >= 0.5);
@@ -1409,9 +1410,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
         continue;
       }
       let placed = false;
-      for (let a: Element | null = card; a !== null && !a.contains(plate) && !placed; a = a.parentElement) {
-        const cs = getComputedStyle(a);
-        placed = cs.position === 'absolute' || cs.position === 'fixed' || (cs.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(cs.transform));
+      for (const [from, other] of [[card, plate], [plate, card]] as const) {
+        for (let a: Element | null = from; a !== null && !a.contains(other) && !placed; a = a.parentElement) {
+          const cs = getComputedStyle(a);
+          placed = cs.position === 'absolute' || cs.position === 'fixed' || (cs.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(cs.transform));
+        }
       }
       const host = card.parentElement === null ? sigOf(card) : sigOf(card.parentElement);
       if (!placed && !across.some((f) => f.sig === host && f.plate === sigOf(plate))) {

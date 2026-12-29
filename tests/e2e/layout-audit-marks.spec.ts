@@ -96,7 +96,8 @@ test('a line of words pinned over a card and wider than it is read off the page 
 
 /**
  * …AND OF A CARD OVER A PLATE THAT IS NOT ITS OWN: one that fell out of its row lies across the edge of the shelf under it. Not: the card inside its
- * shelf, one that stands clear of it, one a hair over the edge, one placed there on purpose (a fan, a lifted card), and one of another layer.
+ * shelf, one that stands clear of it, one a hair over the edge, one placed there on purpose (a fan, a lifted card), one of another layer, and one
+ * under a window laid over its page.
  */
 const FALLEN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
   <style>.pcard { width: 100px; height: 140px; background: #a63 } .con-row { display: flex; gap: 20px; margin: 20px; height: 150px }
@@ -108,6 +109,7 @@ const FALLEN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width:
     <div class="con-pin" style="position: absolute; left: 700px; top: 90px"><div class="pcard">поставлена</div></div></div>
   <div class="con-shelf"><div class="con-own"><div class="pcard">своя</div></div></div>
   <div class="con-modal" style="position: fixed; left: 900px; top: 100px"><div class="pcard">в окне</div></div>
+  <div class="con-over" style="position: absolute; left: 0; top: 60px"><div class="con-dossier" style="width: 200px; height: 90px; background: #345">досье</div></div>
 </body></html>`;
 
 test('a card that lies across the edge of a plate that is not its own is read off the page — its own, a clear one, a placed one are not', async ({page}) => {

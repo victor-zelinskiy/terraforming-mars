@@ -88,7 +88,8 @@ test.describe('the rare states · every game\'s screens', () => {
 
   test('an entry with a tile in it is shown on the board: the journal steps aside', async ({page, request}) => {
     test.setTimeout(240_000);
-    await bootFixtureSeats(page, request, 'info-dossier-rich', {query: COUCH.query});
+    // (A table whose generation has tiles in its journal.)
+    await bootFixtureSeats(page, request, 'composting-initiative', {query: COUCH.query});
     expect(await pressUntilVisible(page, 'KeyR', '.con-journal', {tries: 4, settleMs: 1200}), 'the journal opens').toBe(true);
     await settle(page);
     const show = page.locator('.con-cmdbar', {hasText: /показать/i});
