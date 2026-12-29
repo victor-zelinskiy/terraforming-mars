@@ -11,6 +11,7 @@
  *   npm run gate:freeze -- --elsewhere 14     once in 14 presses the seat goes on on another device, one to six moves in one look of the page
  *   npm run gate:freeze -- --page 12          THE PAGE's OWN LIFE: once in 12 presses each it is reloaded, not looked at for a while, put to sleep
  *                                             with its machine for ten minutes to eight hours — wherever the walk stands
+ *   npm run gate:freeze -- --presses 30       a shorter walk on every table (60 by default): a broken wire is waited out for a minute each time
  *   npm run gate:freeze -- --brink            every table one step short of what its scales pay (a card, a degree, an ocean)
  *   npm run gate:freeze -- --guided           the walk presses what the command bar offers (far deeper into the flows)
  *   npm run gate:freeze -- --fault 6          THE WIRE BREAKS: once in 6 presses the next request is refused, lost,
@@ -76,6 +77,7 @@ const impatient = flag('impatient');
 const brink = flag('brink');
 const elsewhere = value('elsewhere', undefined);
 const pageLife = value('page', undefined);
+const presses = value('presses', undefined);
 
 /** Run one process to its end; its output goes to `log` (and its last lines to the console when it fails). */
 function run(label, command, commandArgs, env, log) {
@@ -144,6 +146,7 @@ async function main() {
             ...(fault === undefined ? {} : {TM_BOTTLE_MONKEY_FAULT: fault}), ...(guided ? {TM_BOTTLE_MONKEY_MODE: 'guided'} : {}),
             ...(impatient ? {TM_BOTTLE_MONKEY_HANDS: 'impatient'} : {}), ...(brink ? {TM_BOTTLE_MONKEY_BRINK: '1'} : {}),
             ...(elsewhere === undefined ? {} : {TM_BOTTLE_MONKEY_ELSEWHERE: elsewhere}),
+            ...(presses === undefined ? {} : {TM_BOTTLE_MONKEY_PRESSES: presses}),
             ...(pageLife === undefined ? {} : {TM_BOTTLE_MONKEY_RELOAD: pageLife, TM_BOTTLE_MONKEY_HIDDEN: pageLife, TM_BOTTLE_MONKEY_SLEEP: pageLife}),
           },
           path.join(OUT, `shard-${i + 1}.log`));
