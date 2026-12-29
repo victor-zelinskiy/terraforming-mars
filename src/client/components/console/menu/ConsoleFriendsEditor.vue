@@ -28,7 +28,6 @@
         </button>
       </div>
 
-      <div v-if="issue !== ''" class="cm-field__issue">{{ $t(issue) }}</div>
     </div>
 
     <ConsoleVirtualKeyboard
