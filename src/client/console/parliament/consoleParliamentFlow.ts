@@ -4,6 +4,7 @@ import {consoleSessionScope, sessionState} from '@/client/console/session/consol
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StagedReceipt} from '@/client/console/stagedPlay';
 import type {ParliamentPromptBridge} from '@/client/console/parliament/consoleParliamentModel';
+import {freezeParliamentFit} from '@/client/console/parliament/parliamentCardFit';
 import type {GrantSeriesKey} from '@/client/console/parliament/grantSeries';
 import {Color} from '@/common/Color';
 import {DelegatePromptMeta, DelegateTargetProjection, SupportPromptMeta, BannerPromptMeta, VoteSupportProjection} from '@/common/models/PlayerInputModel';
@@ -280,6 +281,18 @@ export function parliamentChoosing(): boolean {
   case 'banner': return !f.bannerCommitted;
   default: return false;
   }
+}
+
+/** The choice is over and the chamber stays: back to its overview, nothing of the choice kept. */
+export function foldParliamentChoice(): void {
+  const f = parliamentFlow;
+  f.stage = 'browse';
+  f.voteEntering = false;
+  f.voteSnapshot = undefined;
+  f.supportSnapshot = undefined;
+  f.delegateSnapshot = undefined;
+  f.bannerSnapshot = undefined;
+  freezeParliamentFit(false);
 }
 
 /** …WITH NOTHING ASKING FOR IT: what the server asks (`bridge`, the one reading: a live question, the turn's own vote, a staged door) holds no such choice. */
