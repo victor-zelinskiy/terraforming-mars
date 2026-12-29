@@ -631,8 +631,8 @@ import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, workspaceOu
 import {parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentDraw';
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import {
-  DrawnCardEntry, closeAndReleaseEvent, currentRevealEvent, holdRevealForFollowUp, isRevealHeldForFollowUp, markAllTaken,
-  markCardTaken, pendingRevealEvents, releaseRevealFollowUp,
+  DrawnCardEntry, closeAndReleaseEvent, currentRevealEvent, isRevealHeldForFollowUp, markAllTaken,
+  markCardTaken, pendingRevealEvents, releaseRevealFollowUp, takeLastOfBatch,
 } from '@/client/components/drawnCards/drawnCardsState';
 import {ColonyBonusDiscardMeta} from '@/common/models/PlayerInputModel';
 import {
@@ -1890,8 +1890,8 @@ const discardedCards = computed((): Array<CardModel> => {
 const discardPileLease = computed((): string => {
   const e = drawnEvent.value;
   // …and only while a card of the batch is still to TAKE. Past the take the pile has nothing left to say, and the
-  // batch may linger as «current» behind the follow-up hold (`holdRevealForFollowUp` — a plain module flag, so no
-  // computed notices its release): the global pile outlived the hand by 15 s at 4K (the TR52 e2e).
+  // batch may linger as «current» behind the follow-up hold (`holdRevealForFollowUp`): the global pile outlived the
+  // hand by 15 s at 4K (the TR52 e2e).
   const untaken = e === undefined ? 0 : e.cards.length - e.takenIndices.size;
   return e !== undefined && discardedCards.value.length > 0 && untaken > 0 ? `reveal:${e.id}` : '';
 });
@@ -3100,8 +3100,7 @@ function takeFocused(): void {
     // claim → completeFlow → goBoardHome inside 400 ms). The provisional
     // hold costs one invisible tick when no discard is owed; deciding on
     // settled state is what makes the close honest.
-    markCardTaken(e.id, entry.index);
-    holdRevealForFollowUp(e.id);
+    takeLastOfBatch(e.id);
     void nextTick(() => {
       if (closingStepOwed.value) {
         closingFor.value = e.id;
@@ -3371,8 +3370,7 @@ function takeAll(): void {
     // HOLD FIRST, DECIDE A TICK LATER — the same seam-blink defence as the
     // per-card take above: a discard marker sampled mid view-update once
     // read as absent and closed a batch that still owed its mandatory step.
-    markAllTaken(e.id);
-    holdRevealForFollowUp(e.id);
+    takeLastOfBatch(e.id);
     void nextTick(() => {
       if (closingStepOwed.value) {
         closingFor.value = e.id;
