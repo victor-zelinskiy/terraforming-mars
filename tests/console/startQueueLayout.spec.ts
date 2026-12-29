@@ -126,6 +126,21 @@ describe('startQueueLayout — the queue card sized from the box', () => {
     expect(narrow.zoom).to.be.closeTo(QUEUE_HARD_MIN_ZOOM, 1e-9);
   });
 
+  it('ONE LINE, AND IT HOLDS WHAT STANDS IN IT: the plan says so, and only then may the sheet refuse to break the row', () => {
+    // As it stood on the couch (a campaign's second mission at its merger, the census of 2026-12-29): a queue of 3240 × 1054, «Карты к оплате» and
+    // «Наследие» 746 px each. Four cards solved to the last pixel of the line, and the fourth fell over «РАЗЫГРАНО».
+    const couch = {width: 3240, height: 1054, others: 2, othersComfortable: 1492, othersTight: 700};
+    const solved = (n: number) => largerQueuePlan(startQueueRowChoices(n).map((rows) => startQueuePlan(couch, n, 40, 2, rows)));
+    for (const n of [2, 4, 5, 6]) {
+      const plan = solved(n);
+      expect([plan.rows, plan.line], `${n} cards beside the two groups`).to.deep.equal([1, true]);
+      expect(n * plan.cardW + 1492 + (n + 1) * QUEUE_GAP_REM * 40, `${n} cards, the groups and their gaps`).to.be.at.most(couch.width + 1e-6);
+    }
+    // CONTROL: a row of two lines is no line, and neither is one that its cards overrun even at the hard minimum — those wrap.
+    expect(startQueueLayout({width: 900, height: 1100, others: 0, othersWidth: 0}, 6, 20, 1, 2).line).to.equal(false);
+    expect(startQueueLayout({width: 900, height: 347, othersWidth: 668, others: 2}, 4, 20, 1).line).to.equal(false);
+  });
+
   it('a row that is not tight with its groups comfortable is solved as it always was — the tight width is never read', () => {
     const box = {width: 1645, height: 567, others: 1};
     const plain = startQueueLayout({...box, othersWidth: 700}, 3, 20, 1);

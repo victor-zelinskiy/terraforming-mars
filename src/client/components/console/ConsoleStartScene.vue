@@ -640,6 +640,7 @@
               <div class="con-start__queue" ref="queueEl"
                    :class="{'con-start__queue--solved': queueZoom !== undefined}"
                    :data-queue-tight="queueTight ? '' : undefined"
+                   :data-queue-line="queueLine ? '' : undefined"
                    :data-queue-yielded="queueYielded ? '' : undefined"
                    :style="queueZoom !== undefined ? {'--con-start-qzoom': String(queueZoom)} : undefined">
                 <!-- ONE transition-group holds the whole reading order of the
@@ -1565,7 +1566,7 @@ import {
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
 import {buriedUnderAnotherCard, onlyABandShows, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
-  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standingQueueGroups, standStartReactorPlace,
+  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standingGroupsWidth, standingQueueGroups, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
 import {PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL} from '@/client/components/console/consolePlayedModel';
@@ -1924,6 +1925,8 @@ const playForecasts = ref(new Map<CardName, EffectForecast>());
 const queueZoom = ref<number | undefined>(undefined);
 /** The queue's card stands at its hard minimum (the solver's word — `StartQueueLayout.tight`): the row's groups stand smaller too (#373). */
 const queueTight = ref(false);
+/** The row is solved for one line that holds it: the sheet does not break it (the solver's word — `StartQueueLayout.line`). */
+const queueLine = ref(false);
 /** A group of the row has given its room back: from here on the cards GROW into a new size (the sheet's clock), they do not jump to it. */
 const queueYielded = ref(false);
 /** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
@@ -5645,13 +5648,12 @@ function solveQueueZoom(): void {
   // tight one fits a tight row's card (`startQueuePlan`: the decision never reads its own effect — asked of the width
   // the groups had at the moment, it undid itself on every frame). The attribute is the sheet's switch: it is turned
   // and turned back before anything is painted, and stands as the binding left it.
-  const othersWidth = (): number => others.reduce((sum, o) => sum + o.getBoundingClientRect().width, 0);
   const tightNow = el.hasAttribute('data-queue-tight');
-  const asStands = others.length === 0 ? 0 : othersWidth();
+  const asStands = standingGroupsWidth(others);
   let asOther = asStands;
   if (others.length > 0) {
     el.toggleAttribute('data-queue-tight', !tightNow);
-    asOther = othersWidth();
+    asOther = standingGroupsWidth(others);
     el.toggleAttribute('data-queue-tight', tightNow);
   }
   // ONE LINE OR TWO (`largerQueuePlan`): each is solved whole, with the shelf it leaves room for.
@@ -5668,12 +5670,16 @@ function solveQueueZoom(): void {
   if (plan.shelf !== undefined && (plan.shelf.zoom !== shelfFit.value?.zoom || plan.shelf.tight !== shelfFit.value?.tight)) {
     shelfFit.value = plan.shelf;
   }
-  const zoom = Math.round(plan.zoom * 1000) / 1000;
+  // (Down, never to the nearest: a line solved to its last pixel has no room for the half that rounding adds.)
+  const zoom = Math.floor(plan.zoom * 1000) / 1000;
   if (zoom !== queueZoom.value) {
     queueZoom.value = zoom;
   }
   if (plan.tight !== queueTight.value) {
     queueTight.value = plan.tight;
+  }
+  if (plan.line !== queueLine.value) {
+    queueLine.value = plan.line;
   }
 }
 /** What stands in the queue's row, in one key: `cards|groups` — and whether a departing hero, during whose flight nothing is re-solved, is gone. */

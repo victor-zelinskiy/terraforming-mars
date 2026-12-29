@@ -80,6 +80,8 @@ export type StartQueueLayout = {
   cardH: number;
   /** The card stands at its hard minimum: the row has no size left to give — its groups stand smaller too (the sheet's `data-queue-tight`). */
   tight: boolean;
+  /** ONE LINE, AND IT HOLDS WHAT STANDS IN IT: the sheet may not break it (`data-queue-line`). A row of two, or a line past its hard minimum, wraps. */
+  line: boolean;
 };
 
 /** The rows `count` cards may stand in, the first being the one a tie goes to. */
@@ -130,7 +132,9 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
       zoom = Math.max(QUEUE_HARD_MIN_ZOOM * s, Math.min(zoom, lineZoom));
     }
   }
-  return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9};
+  const cardW = CARD_NATURAL_W * zoom;
+  const line = rows === 1 && n * cardW + box.othersWidth + (n - 1 + box.others) * gap <= box.width + 1;
+  return {zoom, rows, cols, cardW, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9, line};
 }
 
 /**

@@ -91,4 +91,14 @@ describe('the deployment\'s queue on a low screen: it stands from its head, and 
     expect(groups.filter((g) => !key.includes(`${g}.value`)), 'in the row, and not in `queueRowKey`').to.deep.equal([]);
     expect(scene).to.match(/watch\(\(\) => queueRowKey\.value, [\s\S]{0,300}solveQueueZoom\(\);/);
   });
+
+  it('a line the solver says is one is never broken by the sheet, and it is solved from the layout, never from the picture', () => {
+    expect(scene).to.match(/:data-queue-line="queueLine \? '' : undefined"/);
+    expect(scene).to.match(/if \(plan\.line !== queueLine\.value\) \{\s*queueLine\.value = plan\.line;/);
+    expect(sheet).to.match(/&__queue\[data-queue-line\] &__queue-row \{ flex-wrap: nowrap; > \* \{ flex-shrink: 0; \} \}/);
+    const solve = scene.slice(scene.indexOf('\nfunction solveQueueZoom('), scene.indexOf('\nconst queueRowKey = '));
+    expect(solve, 'the premise: the solve is found').to.contain('startQueuePlan(');
+    expect(solve, 'a client rect is scaled with the entrance').not.to.contain('getBoundingClientRect');
+    expect(solve, 'a card is never rounded up past its line').to.match(/const zoom = Math\.floor\(plan\.zoom \* 1000\) \/ 1000;/);
+  });
 });

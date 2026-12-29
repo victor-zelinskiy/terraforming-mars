@@ -176,6 +176,14 @@ export function standingQueueGroups(queueBox: HTMLElement): Array<HTMLElement> {
     .filter((el) => !el.classList.contains('con-start-shift-leave-active'));
 }
 
+/**
+ * …and the width they take, IN LAYOUT. A client rect is the picture: the scene arrives scaled, and groups read off it were 3 % narrower than they
+ * stand — the cards were solved for room that was not there, and nothing asks again when a transform ends.
+ */
+export function standingGroupsWidth(groups: ReadonlyArray<HTMLElement>): number {
+  return groups.reduce((sum, group) => sum + group.offsetWidth, 0);
+}
+
 /** The queue box under observation (the one the zoom is solved from) — `undefined` while there is none. */
 export function observedStartQueueBox(): HTMLElement | undefined {
   return queueBoxObserved as HTMLElement | undefined;
