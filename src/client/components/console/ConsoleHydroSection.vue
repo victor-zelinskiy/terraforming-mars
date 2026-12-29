@@ -721,22 +721,23 @@
              The route and the price live in the context column (frozen off
              the record); this zone narrates the BEAT and hosts the landed
              stage's own scene. ═══ -->
-        <div v-else-if="sceneKey === 'commit'" key="commit" class="con-hydro__layer con-hydro__layer--commit">
+        <div v-else-if="sceneKey === 'commit'" key="commit" class="con-hydro__layer con-hydro__layer--commit"
+             :class="{'con-hydro__layer--espionage': espCommit !== undefined && !followUpLive}" :data-hydro-rival-wait="espWaitingTarget ? '' : undefined">
           <!-- The spinner exists ONLY while the GAME is working (marker /
                payout in flight). While a follow-up waits on the PLAYER it
                would read as loading over a screen that is waiting for them —
                an ambiguous system symbol, deliberately absent. -->
+          <!-- (While a RIVAL decides, whose decision it is IS the stage's word: the marker stands, and nothing is being worked out.) -->
           <div class="con-hydro__commitline" data-unfold-item>
-            <b class="con-hydro__commit-stage">{{ $t(commitStageText) }}</b>
-            <span class="con-hydro__commit-caption">{{ $t(commitCaption) }}<i v-if="!followUpLive && !espWaitingTarget" class="con-hydro__commit-spin" aria-hidden="true"></i></span>
+            <b class="con-hydro__commit-stage">{{ espWaitingTarget ? espWaitingCaption : $t(commitStageText) }}</b>
+            <span v-if="!espWaitingTarget" class="con-hydro__commit-caption">{{ $t(commitCaption) }}<i v-if="!followUpLive" class="con-hydro__commit-spin" aria-hidden="true"></i></span>
           </div>
 
           <!-- THE ESPIONAGE PREFIX (Corporate Espionage) — the attack half's
                COMPACT COMMIT: who fell back, their exact transition, and what
                THEY receive (or the named void). Never their full ceremony —
                and never hidden either: «both players receive the bonus» must
-               read on the actor's own screen. While the target's landing owes
-               THEIR decision the line carries the calm waiting state. -->
+               read on the actor's own screen. -->
           <div v-if="espCommit !== undefined" class="con-hydro__espline" data-unfold-item>
             <template v-if="espCommit.target !== undefined">
               <span class="con-hydro__roster-dot" :class="'player_bg_color_' + espCommit.target.color" aria-hidden="true"></span>
@@ -756,9 +757,6 @@
                   </template>
                 </span>
               </template>
-              <span v-if="espWaitingTarget" class="con-hydro__espline-wait">
-                {{ espWaitingCaption }}<i class="con-hydro__commit-spin" aria-hidden="true"></i>
-              </span>
             </template>
             <span v-else class="con-hydro__esprow-skip">{{ $t('No player can be pushed back — the attack will be skipped') }}</span>
           </div>
