@@ -631,7 +631,7 @@ import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, workspaceOu
 import {parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentDraw';
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import {
-  DrawnCardEntry, closeAndReleaseEvent, currentRevealEvent, holdRevealForFollowUp, markAllTaken,
+  DrawnCardEntry, closeAndReleaseEvent, currentRevealEvent, holdRevealForFollowUp, isRevealHeldForFollowUp, markAllTaken,
   markCardTaken, pendingRevealEvents, releaseRevealFollowUp,
 } from '@/client/components/drawnCards/drawnCardsState';
 import {ColonyBonusDiscardMeta} from '@/common/models/PlayerInputModel';
@@ -695,6 +695,8 @@ export type {ConsoleRevealMode};
 
 /** How long a sealed place may take to STAND (the stage coming back from the hand) before it turns anyway. */
 const PLACE_STANDING_WAIT_MS = 1_600;
+/** A closing step seen gone is looked at again this much later before the batch is let go. */
+const CLOSING_STEP_CONFIRM_MS = 250;
 
 /** How long a seal waits for its discard's touchdown before it breaks on its own (the rule is already met). */
 const SEAL_TOUCHDOWN_WAIT_MS = 2_400;
@@ -3102,12 +3104,10 @@ function takeFocused(): void {
     holdRevealForFollowUp(e.id);
     void nextTick(() => {
       if (closingStepOwed.value) {
-        return; // the closing step (openDiscardPick) owns the release
+        closingFor.value = e.id;
+        return; // the closing step (openDiscardPick) owns the release — or its end elsewhere (`closingStepGone`)
       }
-      noteLedgerPairTaken();
-      releaseRevealFollowUp();
-      closeAndReleaseEvent(props.playerView.id, e.id, () => undefined);
-      emit('drawn-complete');
+      releaseTakenBatch(e.id);
     });
   };
   const slot = exitSlotFor(`${entry.card.name}#${entry.index}`);
@@ -3294,6 +3294,36 @@ function noteLedgerPairTaken(): void {
     .filter((_card, i) => zoneBatch || revealWaveForIndex(e.tradeSegments, i, true) === 'bonus')
     .map((card) => card.name));
 }
+/** Every card is in the hand and nothing more is owed for them: the batch goes, and what waited behind it comes. */
+function releaseTakenBatch(id: number): void {
+  noteLedgerPairTaken();
+  releaseRevealFollowUp();
+  closeAndReleaseEvent(props.playerView.id, id, () => undefined);
+  emit('drawn-complete');
+}
+/** The batch whose cards are all taken and whose closing step this table waits for (a table mounted anew over one takes the wait up). */
+const closingFor = ref<number | undefined>(
+  drawnUntaken.value.length === 0 && isRevealHeldForFollowUp(drawnEvent.value?.id) ? drawnEvent.value?.id : undefined);
+/**
+ * THE CLOSING STEP WAS MADE SOMEWHERE ELSE — a discard answered on another device: its press here was the only thing that let the batch go, and it stood
+ * empty with «A Take card» taken for nothing, the next card waiting behind it, until a reload (the monkey, 2026-12-28 — `pluto-settlements-empty-hand`).
+ * The fact is the server's: nothing is owed for these cards any more.
+ */
+const closingStepGone = computed((): boolean => {
+  return closingFor.value !== undefined && closingFor.value === drawnEvent.value?.id && drawnUntaken.value.length === 0 && !closingStepOwed.value;
+});
+watch(closingStepGone, (gone) => {
+  if (gone) {
+    // (Looked at again: the marker of a discard is blank for a frame inside a view's own update — see `takeFocused`.)
+    flow.after(CLOSING_STEP_CONFIRM_MS, 'the closing step is gone, and not blinking', () => {
+      const id = closingFor.value;
+      if (closingStepGone.value && id !== undefined) {
+        closingFor.value = undefined;
+        releaseTakenBatch(id);
+      }
+    });
+  }
+}, {immediate: true});
 function openDiscardPick(): void {
   const e = drawnEvent.value;
   if (e === undefined || !discardStepReady.value) {
@@ -3312,6 +3342,7 @@ function openDiscardPick(): void {
       .filter((_card, i) => zoneBatch || revealWaveForIndex(e.tradeSegments, i, true) === 'bonus')
       .map((card) => card.name));
   }
+  closingFor.value = undefined;
   releaseRevealFollowUp();
   closeAndReleaseEvent(props.playerView.id, e.id, () => undefined);
   emit('discard-pick');
@@ -3344,12 +3375,10 @@ function takeAll(): void {
     holdRevealForFollowUp(e.id);
     void nextTick(() => {
       if (closingStepOwed.value) {
-        return; // the closing step (openDiscardPick) owns the release
+        closingFor.value = e.id;
+        return; // the closing step (openDiscardPick) owns the release — or its end elsewhere (`closingStepGone`)
       }
-      noteLedgerPairTaken();
-      releaseRevealFollowUp();
-      closeAndReleaseEvent(props.playerView.id, e.id, () => undefined);
-      emit('drawn-complete');
+      releaseTakenBatch(e.id);
     });
   };
   const entries = drawnUntaken.value
