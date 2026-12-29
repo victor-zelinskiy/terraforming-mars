@@ -2876,6 +2876,30 @@ html.con-profile-tv {
     .con-ovpl__cmp-cell--head {
         font-size: 0.85rem;
     }
+    /* THE DOSSIER OF A GENERATION, and what a sheet with nothing to draw says instead: each is all its page holds, and stood in a sheet's small print under
+       the upper edge of an empty one. */
+    .con-egov-detail:has(> .con-ovt__dossier) {
+        padding: 2rem 2.4rem;
+        gap: 1.6rem;
+        .con-egov-detail__title { font-size: 2rem; }
+        .con-ovt__dossier { gap: 3rem; }
+        .con-ovt__dcol { gap: .9rem; }
+        .con-ovt__dcap { font-size: var(--con-t-secondary); padding-bottom: .5rem; }
+        .con-ovt__ro-val, .con-ovt__dparam { font-size: 1.5rem; }
+        .con-ovt__ro-name { max-width: none; }
+        .con-ovt__ro-delta { font-size: 1.1rem; }
+        .con-ovt__ro-ep { flex-direction: column; gap: .4rem; }
+        .con-ovt__ro-text { font-size: 1.3rem; }
+        .con-ovt__ro-quiet { font-size: var(--con-t-body); }
+    }
+    .con-ovt > .con-egov-empty {
+        flex: 1;
+        gap: .9rem;
+        .con-egov-empty__title { font-size: 1.8rem; }
+        .con-egov-empty__note { font-size: 1.2rem; max-width: 40rem; }
+        .con-ovt__ro-eps--lone { gap: .9rem 1.2rem; margin-top: 1.6rem; max-width: 64rem; }
+        .con-ovt__ro-text { font-size: 1.2rem; }
+    }
 }
 
 /* ═══ SMALL PRINT THAT NEVER HAD A WORD OF THE COUCH (2026-12-25) ═══
