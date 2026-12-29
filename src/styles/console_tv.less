@@ -2351,11 +2351,6 @@ html.con-profile-tv {
        the tenders one under the other. */
     .con-start__buy-row { max-width: 29.2rem; }
     .con-start__buy-row:has(> :nth-child(11)) { max-width: 46.8rem; }
-    /* (Up to three cards are one line a quarter larger: a mission's legacy is often two, alone on the stage at its own step. Never larger than the
-       cards the row is about — half as large again, two groups left six of those smaller than what had been bought.) */
-    .con-start__queue:not([data-queue-tight]) .con-start__buy-row:not(:has(> :nth-child(4))) .con-start__buycard > :is(.card-container, .pcard) {
-        zoom: calc(.42 * var(--con-ui-scale, 1));
-    }
     /* A full line ends before the stage does: the card under the cursor steps up, and its button is wider than a small card. */
     .con-start__queue { padding-inline: 1.1rem; }
     .con-start__legacy .con-start__buy-meta { flex-wrap: wrap; justify-content: center; gap: .3rem .75rem; max-width: 15rem; }
