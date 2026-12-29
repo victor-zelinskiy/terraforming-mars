@@ -21,8 +21,14 @@
  * Pure: no DOM, no Vue, no timers — spec'd under the server runner (`tests/console/boardCoverWitness.spec.ts`).
  */
 
-/** What the PLAYER looks at instead of the board: their own workspace, a reveal that waits for their take. */
-export const PLAYER_COVER_TERMS: ReadonlySet<string> = new Set(['workspace', 'reveal']);
+/**
+ * THE QUICK WHEEL HELD OPEN OVER A SITTING ON ITS WAY UP: the sitting's plate waits for a board home with nothing of the player's on it
+ * (`mandatoryController.boardHomeIdle`), and the landing waits for the sitting. The wheel covers no board by itself; it is said only beside the rise it keeps.
+ */
+export const WHEEL_TERM = 'quick-wheel';
+
+/** What the PLAYER looks at instead of the board: their own workspace, a reveal that waits for their take — or what of theirs keeps the game's scene waiting. */
+export const PLAYER_COVER_TERMS: ReadonlySet<string> = new Set(['workspace', 'reveal', WHEEL_TERM]);
 
 /** The game's own scenes alone kept the board for this long at the ceiling: no player is being waited for. */
 export const GAME_ONLY_TAIL_MS = 5000;

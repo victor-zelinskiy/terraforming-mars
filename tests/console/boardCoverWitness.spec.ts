@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {BOARD_OFF_SCREEN_TERM, GAME_ONLY_TAIL_MS, PLAYER_COVER_TERMS, SELF_BOUNDED_COVERS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
+import {BOARD_OFF_SCREEN_TERM, GAME_ONLY_TAIL_MS, PLAYER_COVER_TERMS, SELF_BOUNDED_COVERS, WHEEL_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
 import {SITTING_RISE_NET_MS} from '@/client/console/parliament/sittingRise';
 
 /*
@@ -78,6 +78,15 @@ describe('boardCoverWitness — whose time a covered board was', () => {
    * gives it back at fifteen by its own net. Inside that bound nothing leaks; beside another scene, or past it, the
    * tail is the game's own as before.
    */
+  it('the quick wheel held open over a sitting on its way up: the sitting waits for the player, and so does the landing', () => {
+    const cover = watchBoardCover();
+    cover.look(['sitting-rise', 'hand-delivery'], 0);
+    for (let at = 2_000; at <= 20_000; at += 1_000) {
+      cover.look(['sitting-rise', 'hand-delivery', WHEEL_TERM], at);
+    }
+    expect(cover.verdict(20_000).planned).to.contain(WHEEL_TERM);
+  });
+
   it('a sitting on its way up, alone and inside its own net — the designed end; beside a wave, or past the net, a defect', () => {
     expect(SELF_BOUNDED_COVERS.get('sitting-rise'), 'the witness knows the rise by its own net').to.eq(SITTING_RISE_NET_MS);
     const rise = watchBoardCover();

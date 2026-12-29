@@ -80,7 +80,8 @@ import {TileMoveRecordModel} from '@/common/boards/TileMove';
 import {SpaceId} from '@/common/Types';
 import {PROBE_TICK_FALLBACK_MS} from '@/client/console/probeTick';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
-import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
+import {BOARD_OFF_SCREEN_TERM, PLAYER_COVER_TERMS, WHEEL_TERM, boardWaitClock, watchBoardCover} from '@/client/console/boardCoverWitness';
+import {consoleState} from '@/client/console/consoleRouter';
 import {FlowScope, polled, settled, until} from '@/client/console/kernel/flowScope';
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {flowAnomaly} from '@/client/console/kernel/flowTrace';
@@ -2073,7 +2074,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
       handedOver = false;
     }
     if (busy) {
-      wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms()], pageNow()));
+      wait.update(cover.look([...boardCoverTerms(), ...ownPlacementStoryTerms(), ...(consoleState.quick !== undefined && boardCoverTerms().includes('sitting-rise') ? [WHEEL_TERM] : [])], pageNow()));
       // (The node's bound is the wait's own at every look: kept while the keeper's promise stands — `expired`.)
       wait.bound(remoteBoardWaitKept() ? BOARD_WAIT_KEPT_MAX_MS : BOARD_WAIT_MAX_MS);
       wait.heldByPlayer(behind ? 'the board back from behind their own screen' : undefined);
