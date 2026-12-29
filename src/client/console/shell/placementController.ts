@@ -806,8 +806,13 @@ export function createPlacementController(shell: PlacementPort) {
    * WHO OF THE GAME WAITS FOR THE BOARD's STORY (`boardBeatPark.registerBoardStoryWaiter` — a plain read, asked by the
    * ledger's beat): the alternative Venus board's bonus band behind the step's story, a placement held for the scales.
    * While one waits, a story parked under a screen of the player's ages as before — its safety is that question's bound.
+   * (Behind a reveal nobody waits for the story: the question and the scales both wait for the take, and that is the player's time — the gate's else9,
+   * 2026-12-29: a card read in the viewer over an ocean owed, and the temperature let go without its glide.)
    */
   function boardStoryWaiter(): string | undefined {
+    if (shell.rawAdmissionSignals.revealOpen) {
+      return undefined;
+    }
     if (shell.playerView.waitingFor?.venusBonusPrompt !== undefined && scaleBonusOwesStory.value) {
       return 'the Venus bonus';
     }
