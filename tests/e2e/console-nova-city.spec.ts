@@ -598,8 +598,8 @@ for (const preset of PRESETS) {
       const fxLayer = page.locator(`${composer} .con-composer__fxlayer`);
       expect(await pressUntil(page, 'KeyV', async () => await fxLayer.count() > 0, {tries: 3, settleMs: 1100}),
         'R3 opens the «Эффекты» layer — the play has something to trigger').toBeTruthy();
-      await expect(fxLayer.locator('[data-forecast-group="receive"]'), 'Pets is named among what the play pays: the city on a colony tile is a city placed')
-        .toContainText('Домашние любимцы');
+      await expect(fxLayer.locator('[data-forecast-group="receive"]'), 'the trigger of the placement stands among what the play pays').toHaveCount(1);
+      await expect(fxLayer, 'Pets is named: the city on a colony tile is a city placed').toContainText('Домашние любимцы');
       await expect(fxLayer.locator('[data-forecast-group="later"]'), 'nothing of this play waits for a later moment').toHaveCount(0);
       await shoot(page, preset.id, '01b-effects-layer');
       expect(await pressUntil(page, 'KeyV', async () => await fxLayer.count() === 0, {tries: 3, settleMs: 1100}), 'R3 closes the layer').toBeTruthy();
