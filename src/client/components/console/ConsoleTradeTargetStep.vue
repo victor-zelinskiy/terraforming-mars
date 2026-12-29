@@ -30,6 +30,7 @@
  */
 
 import {computed, onMounted, PropType, ref, useTemplateRef} from 'vue';
+import {useResizeObserver} from '@vueuse/core';
 import {CardName} from '@/common/cards/CardName';
 import {NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {
@@ -73,7 +74,8 @@ const bandH = computed((): number => {
 });
 
 /**
- * THE STEP TAKES THE ROOM IT IS GIVEN — measured once it stands. CONTENT
+ * THE STEP TAKES THE ROOM IT IS GIVEN — measured while it stands: the plate may still be growing into the step's height when it
+ * opens (a build's is lower), and measured once, the cards kept the size of the low one in the tall one. CONTENT
  * box, not client box: a budget fed the zone's own padding solves cards for
  * room that does not exist — a hairline scroll rail and a cropped bottom row
  * at 4K.
@@ -169,5 +171,6 @@ onMounted(() => {
     playColonyTargetStepEnter(zoneNow);
   }
 });
+useResizeObserver(zone, () => measureZone());
 defineExpose({close, confirm, cycleOwner, inspect, nav});
 </script>
