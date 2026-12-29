@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {measureStartDeploy, standingQueueGroups} from '@/client/components/console/consoleStartSceneState';
+import {measureStartDeploy, standingGroupsWidth, standingQueueGroups} from '@/client/components/console/consoleStartSceneState';
 
 /*
  * THE START'S DEPLOYMENT, MEASURED (`consoleStartSceneState.measureStartDeploy`) — what the one rule of its height is
@@ -57,5 +57,18 @@ describe('the groups that stand in the queue\'s row', () => {
       '<div class="con-start__buy con-start__legacy" id="legacy"></div>' +
       '<div class="con-start__bonusplate" id="tenders"><div class="con-start__bonusplate-row"></div></div></div></div>';
     expect(standingQueueGroups(document.querySelector<HTMLElement>('.con-start__queue')!).map((el) => el.id)).to.deep.equal(['legacy', 'tenders']);
+  });
+});
+
+describe('the width the groups take', () => {
+  it('is the layout\'s, whatever the picture is doing', () => {
+    const group = (width: number): HTMLElement => {
+      const el = document.createElement('div');
+      Object.defineProperty(el, 'offsetWidth', {configurable: true, value: width});
+      el.getBoundingClientRect = () => ({width: width * 0.97} as DOMRect);
+      return el;
+    };
+    expect(standingGroupsWidth([group(746), group(746)])).to.equal(1492);
+    expect(standingGroupsWidth([])).to.equal(0);
   });
 });

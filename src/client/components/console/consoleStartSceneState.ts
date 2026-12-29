@@ -176,6 +176,11 @@ export function standingQueueGroups(queueBox: HTMLElement): Array<HTMLElement> {
     .filter((el) => !el.classList.contains('con-start-shift-leave-active'));
 }
 
+/** …and the width they take, IN LAYOUT — the queue's own is (`clientWidth`): a client rect is the picture, scaled with whatever moves the scene. */
+export function standingGroupsWidth(groups: ReadonlyArray<HTMLElement>): number {
+  return groups.reduce((sum, group) => sum + group.offsetWidth, 0);
+}
+
 /** The queue box under observation (the one the zoom is solved from) — `undefined` while there is none. */
 export function observedStartQueueBox(): HTMLElement | undefined {
   return queueBoxObserved as HTMLElement | undefined;
