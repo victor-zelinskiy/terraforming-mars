@@ -38,6 +38,23 @@ export function openParliamentEffectsHost(actions: number, effects: number): boo
   return true;
 }
 
+/**
+ * WHAT THE STEP SHOWS MAY GO WHILE IT IS OPEN — the seat went on elsewhere, a sitting changed the ruler: an effect lost, an action of a party that no longer
+ * favours the seat. The cursor stays where something is: the other zone when its own has emptied. False = nothing is left, and the step has no reason to stand
+ * (the gate's else7, 2026-12-29: «A Open» lit over an empty list, and nothing under it to open).
+ */
+export function settleParliamentEffectsHost(actions: number, effects: number): boolean {
+  if (actions === 0 && effects === 0) {
+    return false;
+  }
+  if ((parliamentEffectsHost.zone === 'actions' ? actions : effects) === 0) {
+    parliamentEffectsHost.zone = actions > 0 ? 'actions' : 'effects';
+    parliamentEffectsExplorerUi.detail = undefined;
+  }
+  parliamentEffectsHost.actionCursor = Math.max(0, Math.min(parliamentEffectsHost.actionCursor, actions - 1));
+  return true;
+}
+
 export function closeParliamentEffectsHost(): void {
   parliamentEffectsHost.zone = 'actions';
   parliamentEffectsHost.actionCursor = 0;

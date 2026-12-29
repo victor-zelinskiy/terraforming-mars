@@ -138,6 +138,37 @@ const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: Re
       ['Enter', 498], ['ArrowUp', 133], ['Enter', 1860], ['Enter', 283], {elsewhere: [1825492358, 1392525842, 1923257095, 1425326917, 1499017312]},
     ],
   },
+  {
+    seed: 'else7',
+    table: 'parliament-reds-budget-bot',
+    what: 'the seat loses its party effects there while «Your effects» stands open: no «Open» is lit over an empty list (`unanswered-intent:open`)',
+    steps: [
+      ['ArrowUp', 5201], ['ArrowDown', 160], ['Period', 625], ['Comma', 282], ['ArrowRight', 474], ['Period', 283], ['ArrowDown', 261],
+      ['ArrowUp', 345], ['ArrowLeft', 628], ['ArrowUp', 218], ['ArrowDown', 201], 'seats', ['Enter', 242], ['Enter', 243], ['KeyE', 1485],
+      ['KeyX', 331], ['ArrowDown', 137], ['Enter', 265], ['ArrowRight', 277], ['KeyE', 127],
+      {elsewhere: [1285607476, 1283587824, 1098173423, 194264598, 613126192, 1125396224]}, ['ArrowDown', 414], ['KeyE', 332], ['KeyQ', 1383],
+      'seats', ['Escape', 1591], ['KeyE', 1063], ['ArrowDown', 1955], ['ArrowDown', 490], ['KeyX', 1165], ['KeyQ', 358], ['KeyE', 1016],
+      ['ArrowUp', 152], ['KeyQ', 1747], ['KeyE', 410], ['ArrowRight', 1668], ['KeyC', 479], 'seats', ['KeyE', 404], ['Escape', 123], ['Enter', 712],
+      ['Enter', 260], ['Enter', 353], ['KeyX', 1010], {elsewhere: [1323216622, 804951347, 1570984677, 2088504393, 917474298]}, ['Enter', 129],
+      ['ArrowDown', 496], ['Escape', 1269], ['KeyX', 470], ['Escape', 1738], 'seats', ['Enter', 5201], ['Enter', 459], ['ArrowDown', 229],
+      ['ArrowRight', 225], ['ArrowUp', 456], ['KeyX', 162], ['Enter', 147], ['Enter', 334], ['Enter', 311], ['Enter', 442],
+    ],
+  },
+  {
+    seed: 'else7',
+    table: 'parliament-chairman-quest-bot',
+    what: 'a support area is chosen there and the generation ends into its sitting: the open chamber folds the choice and hosts it (`sitting-rise:door-refused`)',
+    steps: [
+      ['Enter', 190], ['ArrowDown', 378], ['ArrowRight', 242], ['ArrowLeft', 272], ['ArrowLeft', 178], ['ArrowLeft', 399], ['Enter', 334],
+      ['Period', 233], ['Comma', 477], ['ArrowDown', 1793], ['Enter', 1985], 'seats', ['KeyX', 358], ['Enter', 375], ['KeyX', 146], ['KeyX', 125],
+      ['ArrowDown', 322], ['ArrowRight', 309], ['KeyX', 240], ['KeyX', 1851], ['Escape', 1373], ['KeyY', 304], ['ArrowDown', 331], ['Enter', 230],
+      'seats', {elsewhere: [1534691276, 2054990920, 1732881126, 412250634, 46591210]}, ['ArrowDown', 5641],
+      {elsewhere: [375114558, 1955047676, 2027384845, 2041318645, 309361229, 1580165424]}, ['KeyQ', 139], ['KeyQ', 440], ['KeyQ', 1255],
+      ['ArrowUp', 400], ['Enter', 1705], ['ArrowUp', 292], ['Escape', 234], ['KeyY', 1286],
+      {elsewhere: [320282419, 2088769633, 1487162258, 932651947, 1063353169, 1781629194]}, 'seats', ['Enter', 1071], ['KeyX', 393],
+      ['ArrowLeft', 290], ['ArrowUp', 207], ['ArrowUp', 184], ['Enter', 200],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 

@@ -281,7 +281,7 @@ import ConsoleParliamentEffectsStep from '@/client/components/console/parliament
 import ConsoleParliamentQuestDossier from '@/client/components/console/parliament/ConsoleParliamentQuestDossier.vue';
 import ConsoleParliamentCareerDossier from '@/client/components/console/parliament/ConsoleParliamentCareerDossier.vue';
 import {EffectItemsInput, parliamentEffectItems} from '@/client/console/parliament/parliamentEffectsModel';
-import {actionsZoneStep, closeParliamentEffectsHost, openParliamentEffectsHost, parliamentEffectsExplorerUi, parliamentEffectsHost} from '@/client/console/parliament/parliamentEffectsHost';
+import {actionsZoneStep, closeParliamentEffectsHost, openParliamentEffectsHost, settleParliamentEffectsHost, parliamentEffectsExplorerUi, parliamentEffectsHost} from '@/client/console/parliament/parliamentEffectsHost';
 import {buildConsoleActionsModel, ConsoleActionGroup} from '@/client/console/consoleCardActions';
 import {actionPreviewMap} from '@/client/console/actionPreviewStore';
 import {parliamentActionSources} from '@/client/console/parliament/parliamentActionSources';
@@ -1641,7 +1641,9 @@ const commands = computed((): Array<ConsoleCommand> => {
     dossier: questDossierOpen.value || careerDossierOpen.value,
     leaving: props.leaving,
     effects: {
-      count: effectsCount.value,
+      // (The block shows what the hall still presents; the step opens on what the seat holds — with nothing of it, there is no door.)
+      count: effectsHostGroups.value.length + effectsHostEntries.value.length > 0 ? effectsCount.value : 0,
+      focused: parliamentEffectsExplorerUi.focusKey !== '',
       use: effectsFocusedGroup.value === undefined ? undefined : effectsFocusedGroup.value.status === 'available',
       zone: parliamentFlow.stage === 'effects' ? parliamentEffectsHost.zone : undefined,
       detail: parliamentEffectsExplorerUi.detail !== undefined,
@@ -4130,6 +4132,12 @@ watch(() => [questDoorOpen.value, seatDoorOpen.value] as const, ([gateOpen, seat
 watch(() => grantCursorInstance.value, (instance: string | undefined): void => {
   if (instance !== undefined) {
     rememberGrantCursor(pv.value.waitingFor?.promptId, instance);
+  }
+});
+/** «ВАШИ ЭФФЕКТЫ» stands over what the seat holds NOW: emptied under the player, its cursor moves to what is left, or the step folds. */
+watch(() => (parliamentFlow.stage === 'effects' ? `${effectsHostGroups.value.length}|${effectsHostEntries.value.length}` : ''), (held: string): void => {
+  if (held !== '' && !settleParliamentEffectsHost(effectsHostGroups.value.length, effectsHostEntries.value.length)) {
+    closeEffectsStep();
   }
 });
 watch(() => bridge.value.grant, (grant: ParliamentPromptBridge['grant']): void => {

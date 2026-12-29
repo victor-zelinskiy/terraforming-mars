@@ -5,6 +5,7 @@ import {
   openParliamentEffectsHost,
   parliamentEffectsExplorerUi,
   parliamentEffectsHost,
+  settleParliamentEffectsHost,
 } from '@/client/console/parliament/parliamentEffectsHost';
 import {effectsExplorerUi} from '@/client/console/consoleEffectsExplorer';
 
@@ -31,6 +32,20 @@ describe('parliamentEffectsHost — the inner step hosts the two shared surfaces
     parliamentEffectsExplorerUi.detail = {cardName: '' as never, effectKey: 'party:Reds:0', title: 'Reds'};
     openParliamentEffectsHost(1, 1);
     expect([parliamentEffectsExplorerUi.focusKey, parliamentEffectsExplorerUi.familyFilter, parliamentEffectsExplorerUi.detail]).deep.eq(['', 'all', undefined]);
+  });
+
+  it('what it shows may go under the player: the cursor moves to what is left, and with nothing left the step has no reason to stand', () => {
+    openParliamentEffectsHost(3, 2);
+    parliamentEffectsHost.actionCursor = 2;
+    expect(settleParliamentEffectsHost(1, 2)).is.true;
+    expect([parliamentEffectsHost.zone, parliamentEffectsHost.actionCursor], 'an action fewer: on the last of them').deep.eq(['actions', 0]);
+    parliamentEffectsHost.zone = 'effects';
+    parliamentEffectsExplorerUi.detail = {cardName: '' as never, effectKey: 'party:Reds:0', title: 'Reds'};
+    expect(settleParliamentEffectsHost(1, 0)).is.true;
+    expect([parliamentEffectsHost.zone, parliamentEffectsExplorerUi.detail], 'the effects are gone: over to the actions').deep.eq(['actions', undefined]);
+    expect(settleParliamentEffectsHost(0, 1)).is.true;
+    expect(parliamentEffectsHost.zone).eq('effects');
+    expect(settleParliamentEffectsHost(0, 0)).is.false;
   });
 
   it('the actions column: ↑↓ walk and clamp, → crosses into the explorer only when it holds an effect, ← stays', () => {

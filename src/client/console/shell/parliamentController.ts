@@ -24,7 +24,7 @@ import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSect
 import ConsoleParliamentSection from '@/client/components/console/ConsoleParliamentSection.vue';
 import {ParliamentInspectRequest} from '@/client/console/parliament/parliamentInspect';
 import {preloadResolutionArt} from '@/client/console/parliament/parliamentArtTier';
-import {consoleParliamentUi, parliamentChoosing} from '@/client/console/parliament/consoleParliamentFlow';
+import {consoleParliamentUi, foldParliamentChoice, parliamentChoosing} from '@/client/console/parliament/consoleParliamentFlow';
 import {agendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {neutralRallyFlow} from '@/client/console/parliament/neutralRally';
 import {HostedParliamentStepKind, hostedStepOwedTo} from '@/client/console/parliament/hostedParliamentStep';
@@ -880,9 +880,18 @@ export function createParliamentController(shell: ParliamentPort) {
     if (partyAsked || was === false || workspaceFrameAnchor('parliament')?.type !== 'prompt' || chairmanQuestFlow.live) {
       return;
     }
-    if (parliamentChoosing()) {
-      onParliamentFlowComplete('answered elsewhere');
+    if (!parliamentChoosing()) {
+      return;
     }
+    // …AND THE SITTING IS THE NEXT THING ASKED: the chamber stays, for it is the sitting's too — and the choice folds, or the sitting never rises in it
+    // (the gate's else7: «A Select» lit and dead over a sitting nobody could see). It is the player's open chamber the phase finds, as any other.
+    if (workspaceFrameHost('parliament') === undefined && parliamentSittingLive(shell.playerView)) {
+      foldParliamentChoice();
+      setWorkspaceFramePhase('parliament', 'browse');
+      handFrameToPlayer('parliament');
+      return;
+    }
+    onParliamentFlowComplete('answered elsewhere');
   }
 
   function onParliamentFlowComplete(kind: string): void {

@@ -110,7 +110,7 @@ export type ParliamentCommandsInput = {
    * action (`use` — whether it can be taken now); in the EFFECTS zone the explorer owns the cursor (`detail` — its
    * dossier layer stands).
    */
-  effects?: {count: number, use?: boolean, zone?: 'actions' | 'effects', detail?: boolean};
+  effects?: {count: number, use?: boolean, zone?: 'actions' | 'effects', detail?: boolean, /** An effect stands under the explorer's cursor. */ focused?: boolean};
   /** A read-only DOSSIER of the hall stands (the chairman quest's): B closes it, nothing else is offered. */
   dossier?: boolean;
   /**
@@ -278,7 +278,8 @@ export function parliamentCommandsOf(input: ParliamentCommandsInput): Array<Cons
     if (input.effects?.zone === 'effects') {
       return input.effects.detail === true ?
         [{control: 'bumperL', control2: 'bumperR', label: 'Other effects', priority: 1}, {control: 'secondary', label: 'Inspect'}, {control: 'back', label: 'Back'}] :
-        [{control: 'confirm', label: 'Open'}, {control: 'secondary', label: 'Inspect'}, {control: 'back', label: 'Back'}];
+        [...(input.effects.focused === true ? [{control: 'confirm', label: 'Open'}, {control: 'secondary', label: 'Inspect'}] satisfies Array<ConsoleCommand> : []),
+          {control: 'back', label: 'Back'}];
     }
     const use = input.effects?.use;
     const cmds: Array<ConsoleCommand> = [];
