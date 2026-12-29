@@ -1,8 +1,9 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, loadFixtureSeats, openConsole, openHandPlayComposer, pressUntil, pressUntilVisible,
-  reloadConsole, settle, waitForBoardHome,
+  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, loadFixtureSeats, openCardActions, openConsole, openHandPlayComposer, pressUntil,
+  pressUntilVisible, reloadConsole, settle, waitForBoardHome,
 } from './consoleStart';
+import {readSettled} from './settledRead';
 
 /**
  * THE RARE STATES, list E — states of the screens a player opens every game that no pass of the screen census ever stood on
@@ -196,5 +197,24 @@ test.describe('the rare states · the true 4K page', () => {
     await expect(page.locator('[data-hydro-rival-wait] .con-hydro__commit-caption'), 'and nothing about a marker that stands').toHaveCount(0);
     await drawn(page, {'con-hydro__espline-gets': 'what the rival receives'});
     await rest(page, 'the owner waiting for the rival\'s choice');
+  });
+
+  test('two variants of one card, a press apart: its column draws the card in one size, and fills itself with it', async ({page, request}) => {
+    test.setTimeout(240_000);
+    await bootFixtureSeats(page, request, 'scenario-delta', {query: COUCH.query});
+    await openCardActions(page);
+    const tile = (variant: number) => page.locator(`.con-cardactions__tile[data-action-card="Regolith Eaters"]`).nth(variant);
+    const share = (what: string) => test.step(what, () => readSettled(page, () => page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(`.con-cardactions__detail ${selector}`)?.getBoundingClientRect().height ?? 0;
+      return Math.round(100 * box('.con-cardactions__detail-card') / (document.querySelector('.con-cardactions__detail')?.getBoundingClientRect().height ?? 1));
+    })));
+    await expect(tile(0), 'the cursor opens on the first variant').toHaveClass(/con-cardactions__tile--focused/);
+    const first = await share('the first variant');
+    await rest(page, 'the first variant of a card');
+    expect(await pressUntil(page, 'ArrowRight', async () => (await tile(1).getAttribute('class') ?? '').includes('--focused'), {tries: 3, settleMs: 600}), '→ takes the second').toBe(true);
+    const second = await share('the second variant');
+    await rest(page, 'the second variant of the same card, with the reason it is refused');
+    expect(second, `the same card is drawn in the same size (${first} % of the column, then ${second} %)`).toBe(first);
+    expect(first, 'the card is the subject of its column').toBeGreaterThanOrEqual(30);
   });
 });
