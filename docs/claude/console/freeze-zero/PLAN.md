@@ -3371,6 +3371,19 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      server and only the interludes pressed, on a wire that breaks (`TM_BOTTLE_CAMPAIGN_DOORS`, `TM_BOTTLE_CAMPAIGN_FAULT`).
      **A table holds one of each card** (`oneOfEachCard`): 264 fixtures of 648 kept a card in the deck that also lay on the table, and a walk was dealt it twice.
      **The whole of `tests/console` before a push**: a row of the supervisor's port, a module's new state, a file that names `fetch` — three guards said it after.
+  31. *A cache that was asked between two lines* (29 December, the evening). A cure of entry 30 asked one question more of the board's story, and the colonies' discard
+     broke: its answer had not changed by a word, only WHEN a chain of caches was read. The reveal's follow-up hold was a plain `let`, written after the last card was
+     marked taken; whoever read between the two lines kept «no batch» for good, and A opened nothing. On 3 November the same hold had been paid for once, and the READER
+     was moved away.
+     - **what a cache reads is an edge** (`plainStateCacheGuard.spec`: the state is a ref, or a row says what re-asks the cache). Its first reading named two more: the
+       Hydronetwork's plan, cleared after its cursor (a batch of cards kept for «a later step» of a walk that was over), and the chairman's beats, cut without a word to
+       the bar that promises them;
+     - **a move is made on whatever device** (`firstActionTaken`): the opening's stage went on only for an answer given HERE. Answered elsewhere it stood, and brought its
+       finished briefing back over the cards just taken; a Merger's second corporation takes its seat from the same move (read in the code, not walked). The measure had said so in every gate with a life
+       elsewhere — `opening-disagree`, one to five a seed — and I had read past it, for the classes beside it;
+     - **a door that waits asks whether the phase still stands**, each of the three into the purchase (`sitting-into-draft`, #566);
+     - **a measure names its own business**: a step reading its receipt under the turn's menu belongs to two other doors, and has a row of its own (`opening-step`).
+     **A replay is run before the push that changes what it reads**: `replayVenusTradeBonus` was written for this very table, and stood unasked for a day.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
