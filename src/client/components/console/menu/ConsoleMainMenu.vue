@@ -37,7 +37,7 @@
           @click="activateAt(i)"
           @mousemove="cursor = i"
         >
-          <span class="cm-item__glyph" aria-hidden="true">{{ item.glyph }}</span>
+          <span class="cm-item__glyph" aria-hidden="true"><ConsoleMenuIcon :name="item.id" /></span>
           <span class="cm-item__text">
             <span class="cm-item__label">{{ $t(item.labelKey) }}</span>
             <span v-if="item.subText !== ''" class="cm-item__sub">{{ item.subText }}</span>
@@ -323,10 +323,11 @@ import {$t} from '@/client/directives/i18n';
 import {campaignsState, refreshCampaigns, takeCampaignsReturn} from '@/client/console/campaign/campaignsState';
 import {activeCampaignRowCount, campaignActionRequired, visibleCampaignSourceRows} from '@/client/console/campaign/campaignListModel';
 import {useAppRoot} from '@/client/components/appRoot';
+import ConsoleMenuIcon from '@/client/components/console/menu/ConsoleMenuIcon.vue';
+import type {MainMenuItemId} from '@/client/components/console/menu/mainMenuItem';
 import {HttpStatusError, requestFailed} from '@/client/diagnostics/requestFailure';
 
-type MenuItemId = 'continue' | 'create' | 'games' | 'campaigns' | 'profile' | 'options' | 'report' | 'admin' | 'playground' | 'steam' | 'quit';
-type MenuItem = {id: MenuItemId, labelKey: string, subText: string, glyph: string, badge: number};
+type MenuItem = {id: MainMenuItemId, labelKey: string, subText: string, badge: number};
 type MenuOverlay = 'games' | 'campaigns' | 'profile' | 'profiles' | 'friends' | 'language' | 'options' | 'admin' | 'playground' | 'quit' | 'steam' | undefined;
 
 defineOptions({name: 'ConsoleMainMenu'});
@@ -603,34 +604,33 @@ const items = computed((): ReadonlyArray<MenuItem> => {
       id: 'continue',
       labelKey: 'Continue',
       subText: `${cont.name} · ${$t('Generation')} ${cont.generation}${turn}`,
-      glyph: '▶',
       badge: 0,
     });
   }
-  items.push({id: 'create', labelKey: 'New game', subText: $t('Set up the players, map and rules of the party'), glyph: '◈', badge: 0});
-  items.push({id: 'games', labelKey: 'My games', subText: $t('Continue or join your unfinished games'), glyph: '⧉', badge: [...activeRows.value, ...activeLanRows.value.map((row) => row.game)].filter((g) => g.you !== undefined).length});
-  items.push({id: 'campaigns', labelKey: 'My campaigns', subText: $t('Continue a campaign or open the route map'), glyph: '⚑', badge: campaignsBadge.value});
-  items.push({id: 'profile', labelKey: 'Player profile', subText: identityName.value !== '' ? identityName.value : $t('Set your name'), glyph: '◉', badge: 0});
-  items.push({id: 'options', labelKey: 'Options', subText: $t('Interface and display settings'), glyph: '⚙', badge: 0});
+  items.push({id: 'create', labelKey: 'New game', subText: $t('Set up the players, map and rules of the party'), badge: 0});
+  items.push({id: 'games', labelKey: 'My games', subText: $t('Continue or join your unfinished games'), badge: [...activeRows.value, ...activeLanRows.value.map((row) => row.game)].filter((g) => g.you !== undefined).length});
+  items.push({id: 'campaigns', labelKey: 'My campaigns', subText: $t('Continue a campaign or open the route map'), badge: campaignsBadge.value});
+  items.push({id: 'profile', labelKey: 'Player profile', subText: identityName.value !== '' ? identityName.value : $t('Set your name'), badge: 0});
+  items.push({id: 'options', labelKey: 'Options', subText: $t('Interface and display settings'), badge: 0});
   // «Сообщить о проблеме» — the diagnostics surface's report, straight from the menu (docs/claude/diagnostics.md): a
   // problem met before any game (or after one) has the same road to the developer as one met inside it.
-  items.push({id: 'report', labelKey: 'Report a problem', subText: $t('Send a report to the developer'), glyph: '✉', badge: 0});
+  items.push({id: 'report', labelKey: 'Report a problem', subText: $t('Send a report to the developer'), badge: 0});
   // Rollback: every player in local mode (games on this device); the
   // overlay carries the local-only note. Playground stays ADMIN_NAME-only.
   if (rollbackAvailable.value) {
-    items.push({id: 'admin', labelKey: 'Game rollback', subText: $t('Roll a game back to an earlier save'), glyph: '⟲', badge: 0});
+    items.push({id: 'admin', labelKey: 'Game rollback', subText: $t('Roll a game back to an earlier save'), badge: 0});
   }
   if (isAdmin.value) {
-    items.push({id: 'playground', labelKey: 'Playground', subText: $t('Visual dev stands of the interface'), glyph: '❏', badge: 0});
+    items.push({id: 'playground', labelKey: 'Playground', subText: $t('Visual dev stands of the interface'), badge: 0});
   }
   // Windows desktop, shortcut not yet added → an explicit "Add to Steam" plate (shared
   // steamShortcutState; disappears once added). steamButtonVisible() reads the reactive
   // fields, so this computed re-evaluates when they change.
   if (steamButtonVisible()) {
-    items.push({id: 'steam', labelKey: 'Add to Steam library', subText: '', glyph: '⊕', badge: 0});
+    items.push({id: 'steam', labelKey: 'Add to Steam library', subText: '', badge: 0});
   }
   if (supportsNativeQuit()) {
-    items.push({id: 'quit', labelKey: 'Exit', subText: '', glyph: '⏻', badge: 0});
+    items.push({id: 'quit', labelKey: 'Exit', subText: '', badge: 0});
   }
   return items;
 });
@@ -967,7 +967,7 @@ function lanCardView(row: LobbyRow): LobbyCardView {
   return gameCardView(row.game, {isNew: isNewGame(row.game), hostLabel: row.hostName, stale: row.stale, versionMismatch: row.versionMismatch});
 }
 /** The rect of a menu item AT REST (the receding column's own transform taken out). */
-function menuItemRect(id: MenuItemId): LobbyRect | undefined {
+function menuItemRect(id: MainMenuItemId): LobbyRect | undefined {
   const el = (rootEl.value?.querySelector(`.cm-item[data-menu-item="${id}"]`) ?? null) as HTMLElement | null;
   if (el === null) {
     return undefined;

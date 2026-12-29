@@ -2410,12 +2410,56 @@ html.con-profile-tv {
 }
 
 html.con-profile-tv {
-    .cm-item { min-height: var(--con-hit-min); }
-    .cm-item__label { font-size: 1.35rem; }
     .cm-item__sub { font-size: 0.85rem; }
     .cm-item__badge { font-size: var(--con-t-secondary); min-width: 1.8rem; }
     .cm-row__name { font-size: 1.15rem; }
-    .cm-menu__items { width: min(36rem, 44vw); }
+    /* THE MAIN MENU ON THE COUCH — a title and a list on the picture, never a column of nine plates. The name of the game stands in the couch's own
+       margin and at a title's size; the items are WORDS under it, on one axis with it; the one plate is the cursor's. Three voices by weight alone:
+       «Continue» (the game that waits), what one plays, what serves. The second line is said where it is a fact (the game that waits) and under the
+       cursor — it keeps its room everywhere, so a walk moves nothing. */
+    .cm-menu {
+        --cm-margin: 3rem; /* the couch's margin: the brand, the words and the player's plate stand on it */
+        --cm-plate-pad: 1.1rem;
+    }
+    .cm-menu__head { padding: 1.5rem calc(var(--cm-margin) - .9rem) 0; }
+    .cm-menu__brand-terra { font-size: 1.6rem; letter-spacing: .5rem; }
+    .cm-menu__brand-mars { font-size: 4rem; line-height: 1; letter-spacing: 1.05rem; margin-left: -.15rem; }
+    .cm-menu__brand-badge { letter-spacing: .34rem; }
+    /* The picture is the room: it is dimmed where words stand, and nowhere else. */
+    .cm-menu:not(.cm-menu--dimmed) .cm-menu__vignette {
+        background:
+            linear-gradient(90deg, rgba(3, 6, 11, 0.82) 0%, rgba(3, 6, 11, 0.6) 24%, rgba(3, 6, 11, 0) 52%),
+            linear-gradient(180deg, rgba(3, 6, 11, 0.42) 0%, rgba(3, 6, 11, 0) 26%, rgba(3, 6, 11, 0) 62%, rgba(3, 6, 11, 0.66) 100%);
+    }
+    .cm-menu__items {
+        width: min(36rem, 44vw);
+        justify-content: flex-start;
+        gap: .15rem;
+        padding: 1rem 0 0 calc(var(--cm-margin) - .9rem - var(--cm-plate-pad));
+    }
+    .cm-menu__foot { padding-inline: calc(var(--cm-margin) - .9rem); }
+    .cm-item {
+        min-height: var(--con-hit-min);
+        align-items: flex-start;
+        gap: .9rem;
+        padding: .38rem var(--cm-plate-pad);
+        &:not(.cm-item--cursor) { background: none; box-shadow: none; }
+    }
+    .cm-item__label { font-size: 1.45rem; line-height: 1.2; }
+    .cm-item--primary .cm-item__label { font-size: 1.7rem; font-weight: 700; }
+    .cm-item:is([data-menu-item='profile'], [data-menu-item='profile'] ~ .cm-item) .cm-item__label { font-size: 1.15rem; color: fade(@con-text, 82%); }
+    .cm-item--cursor.cm-item--cursor .cm-item__label { color: @con-text; }
+    .cm-item[data-menu-item='profile'] { margin-top: .7rem; } /* (what serves the game stands apart from what plays it) */
+    .cm-item__glyph { width: 1.8rem; align-items: center; height: calc(1.45rem * 1.2); }
+    .cm-item--primary .cm-item__glyph { height: calc(1.7rem * 1.2); }
+    .cm-item:is([data-menu-item='profile'], [data-menu-item='profile'] ~ .cm-item) .cm-item__glyph { height: calc(1.15rem * 1.2); }
+    .cm-item__text { flex: 0 1 auto; }
+    .cm-item__sub {
+        opacity: 0;
+        transition: opacity calc(140ms * var(--motion-scale, 1)) ease;
+    }
+    .cm-item--cursor .cm-item__sub, .cm-item[data-menu-item='continue'] .cm-item__sub { opacity: 1; }
+    .cm-item__hint { margin-left: auto; align-self: center; }
     /* The menu's chrome. */
     .cm-menu__brand-badge,
     .cm-identity__kicker,
