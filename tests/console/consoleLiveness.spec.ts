@@ -21,6 +21,7 @@ import {
   resetLiveness,
   restoreLivenessLadderForTest,
   runLivenessRung,
+  storiesInFlight,
   takeLivenessLadderForTest,
   tickLiveness,
 } from '@/client/console/consoleLiveness';
@@ -498,5 +499,14 @@ describe('consoleLiveness', () => {
         .filter((name) => !new RegExp('class="[^"]*\\b' + name + '(?![\\w-])').test(sources));
       expect(dead, 'a listed surface no component mounts - the class was renamed or the surface is gone').to.deep.eq([]);
     });
+  });
+
+  it('a story in flight is one that moves: what waits for the board under a covering screen is not, and never hides that screen\'s stall (#567)', () => {
+    expect(storiesInFlight([
+      {id: 'scale', ageMs: 3_000},
+      {id: 'old', ageMs: 9_000},
+      {id: 'board-beat-park', ageMs: 0, waitsOn: 'the board out of view: workspace'},
+      {id: 'bonus-gain', ageMs: 0, waitsOn: 'the played card\'s own scene', waitsFor: 'motion'},
+    ])).to.deep.eq(['story:scale', 'story:bonus-gain']);
   });
 });

@@ -37,7 +37,7 @@ import {cardReactionState} from '@/client/console/cardReaction/cardReactionStage
 import {CONCLUSION_HOLD_EDGE, WAIT_ADMISSION_BOUND_MS} from '@/client/console/waitGraph/waitGraphShellBounds';
 import {registerConstructionWaitSources} from '@/client/console/waitGraph/waitGraphSources';
 import {holdsJudgedStill, observeStillHold, pageMoves, StillHoldState} from '@/client/console/waitGraph/motionWitness';
-import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, LIVENESS_STORY_GRACE_MS, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
+import {advanceLivenessRung, LAST_LINE_REST, LastLineState, lastLineStep, LIVENESS_GRACE_MS, storiesInFlight, LIVENESS_TRANSPORT_GRACE_MS, livenessStateSnapshot, PAD_OWNING_OVERLAY_SELECTOR, PLAYER_LOOK_SELECTOR, registerLivenessRelease, resetLiveness, runLivenessRung, tickLiveness} from '@/client/console/consoleLiveness';
 import {barWords, BarVerb, initialStatusStanding, observeStatusStanding, statusWithoutBeat} from '@/client/console/supervisor/statusWithoutBeat';
 import {initialPromiseSpell, isPromiseNeeds, observeScreenPromise, PaintedPromise} from '@/client/console/supervisor/screenPromise';
 import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supervisor/unansweredIntent';
@@ -70,7 +70,7 @@ import {buildStallEvidence, stallHolder, StallHolderFacts} from '@/client/consol
 import {inputEchoSnapshot, setPressPictureProbe} from '@/client/console/inputEcho';
 import {ANIMATION_STALL_GRACE_MS, paintedAnimationHoldAgeMs} from '@/client/console/consoleForegroundWatchdog';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, workspaceFrameOnLoan, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, WORKSPACE_ROOTS, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
+import {closePhaseRoot, closeWorkspaceRoot, deadLiveFrames, pruneOffStageDeadFrames, stackYieldedToBoard, frameServing, workspaceFrameOnLoan, goBoardHome, popWorkspaceFrame, workspaceFrameHasNested, workspaceStackTop, workspaceStackAwaitsZone, workspaceFrameAnchor, workspaceFrameKnown, workspaceFrameAnywhere, workspaceFrameParked, workspaceStackCollapsed, workspaceStackState, workspaceFrameOffStage, workspaceFrameSelector, WORKSPACE_ROOTS, workspaceFrameStand, WorkspaceFrameKind, workspaceHostForStep, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {Phase} from '@/common/Phase';
@@ -583,11 +583,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     if (pageNow() < screenControlDefectUntil) {
       inFlight.push('screen-control-defect');
     }
-    for (const story of presentationLedgerSnapshot().stories) {
-      if (story.ageMs < LIVENESS_STORY_GRACE_MS) {
-        inFlight.push(`story:${story.id}`);
-      }
-    }
+    inFlight.push(...storiesInFlight(presentationLedgerSnapshot().stories));
     // ASKED IS THE SERVER'S WORD (`transport/viewDelivery.ts`): the poll says «you are being waited on» while the
     // applied view asks nothing — the view was not DELIVERED (a commit that threw, a scene flag that never released,
     // a fetch that never came back). The page reads «the other seat's turn» and accepts; the server waits for this
@@ -643,8 +639,10 @@ export function createSupervisorController(shell: SupervisorPort) {
     const statusStood = observeStatusStanding(statusStanding, pageNow(), statusOnly, signature);
     statusStanding = statusStood.state;
     const statusJudged = statusOnly && statusStood.stoodMs >= LIVENESS_GRACE_MS;
+    // (…AND A STEP DRAWN NOWHERE takes no press: the pad is its, and absorbs every one — `workspaceStackAwaitsZone`. Believed by its phase alone, a step whose
+    // zone had gone for good read as a screen that accepts, and seventy seconds of an empty bar over a sitting's question were nobody's stall — #567.)
     const accepting = beat === undefined && leakDetectorState.stranded === undefined && !isSurfaceAwaitingHandoff() &&
-      !standsOnDeadFrame && !statusJudged;
+      !standsOnDeadFrame && !statusJudged && workspaceStackAwaitsZone() === undefined;
     // THE FIELD FLIGHT RECORDER's heartbeat (phase 2): what the arbiter sees, once a second, kept across a reload.
     const quietS = Math.round(quietMs / 1000);
     recordFieldHeartbeat({
