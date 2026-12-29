@@ -9,6 +9,7 @@ import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
 import {reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {ColonyName} from '@/common/colonies/ColonyName';
+import {sittingRiseState} from '@/client/console/parliament/sittingRise';
 import {consoleParliamentUi, resetConsoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
 import {
   clearPanelRewardHold, heldProduction, heldStock, panelRewardHold, takeDeclaredAnswers,
@@ -351,6 +352,27 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     expect(held('parliament-reward-owed'), 'the stage stands: the owed wave claims the foreground').is.true;
     flushParliamentRewards('reset');
     flushAgendaBonus('reset');
+  });
+
+  /*
+   * …AND A RECEIPT OF THE TABLE ALONE IS OWED BEHIND THE SAME DOOR (the pilot's game 315429, 2026-12-28: a law put a resource on a card of the
+   * viewer and paid them nothing else; the satellite and the point it brings waited for a sitting nobody opened — 34 points over an applied
+   * 35 for as long as the player stood on the board. The door's breath asked for the rewards and the steps of the Career only).
+   */
+  it('a receipt of the table is behind the door as a reward is, and goes with it', () => {
+    consoleParliamentUi.stageStanding = false;
+    const card = CardName.SUPERCOMPUTER;
+    const record = outcome({kind: 'cardResource', step: 'resources', effect: 'resources', onto: 'each-counted', influence: 1, resource: CardResource.DATA, amount: 1, count: 1, counted: [card],
+      countedByCard: [{card, resource: CardResource.DATA, count: 0}], cards: [{card, amount: 1, resource: CardResource.DATA, before: 0}]} as Parameters<typeof outcome>[0]);
+    // (The sitting was on its way up as the response came — and did not stand: the board was given back at the rise's own bound.)
+    sittingRiseState.owed = true;
+    seedParliamentRewardHold(view({generation: 3, seq: 7}), view({generation: 3, seq: 7, outcomes: [record]}));
+    sittingRiseState.owed = false;
+    const held = (): number => panelRewardHold.cardRes.data ?? 0;
+    expect([parliamentRewardPending(), parliamentRewardState.agendaBonuses.length, held()], 'nothing but the receipt').deep.eq([false, 0, 1]);
+    expect(sittingRewardsBehindTheDoor()).is.true;
+    releaseParliamentRewards('waited');
+    expect([sittingRewardsBehindTheDoor(), held()]).deep.eq([false, 0]);
   });
 
   it('a new sitting drops what the old one still owed (its holds released), and the phase\'s end clears the ledger', () => {
