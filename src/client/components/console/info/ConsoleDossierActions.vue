@@ -8,7 +8,7 @@
         </span>
         <span v-else class="con-dact__art" :style="artStyle(t.name)" aria-hidden="true"></span>
         <span class="con-dact__mark" aria-hidden="true">{{ MARK[t.state] }}</span>
-        <span class="con-dact__name">{{ $t(t.political?.title ?? t.name) }}</span>
+        <span class="con-dact__name"><span class="con-dact__nametext">{{ $t(t.political?.title ?? t.name) }}</span></span>
       </div>
       <div v-if="hidden > 0" class="con-dact con-dact--more" data-dossier-action-more>
         <span class="con-dact__morenum">+{{ hidden }}</span>

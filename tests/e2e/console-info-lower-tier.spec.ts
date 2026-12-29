@@ -149,8 +149,9 @@ for (const frame of FRAMES) {
               // (An action tile's NAME ends in an ellipsis inside its own box — the honest cut below: what it paints is
               // that box, never the laid-out run behind it. The run of «Локальное затенение» stood «outside» the plate
               // by the width the ellipsis hides, on whichever deal handed the viewer a long name — a flake by the deal.)
-              const clip = host.closest('.con-dact__name');
-              const cb = clip !== null && getComputedStyle(clip).overflow !== 'visible' ? clip.getBoundingClientRect() : undefined;
+              // (On the couch the clip is the text's own box: a third line of a name stands above the name's two, over the picture.)
+              const clip = [host.closest('.con-dact__nametext'), host.closest('.con-dact__name')].find((box) => box !== null && getComputedStyle(box).overflow !== 'visible');
+              const cb = clip === undefined || clip === null ? undefined : clip.getBoundingClientRect();
               const r = cb === undefined ? laid : {
                 left: Math.max(laid.left, cb.left), right: Math.min(laid.right, cb.right),
                 top: Math.max(laid.top, cb.top), bottom: Math.min(laid.bottom, cb.bottom),
