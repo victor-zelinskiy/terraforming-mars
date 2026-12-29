@@ -186,7 +186,9 @@ test.describe('the rare states · every game\'s screens', () => {
 
     // THE COMMIT: pink's own stage asks pink, and blue's screen says whose decision it waits for.
     await expect(page.locator('.con-composer--play .con-composer__cta--ready'), 'the play is ready').toBeVisible({timeout: 15_000});
-    expect(await pressUntilVisible(page, 'Enter', '.con-hydro__espline-wait', {tries: 2, settleMs: 20_000}), 'the owner waits for the rival').toBe(true);
+    expect(await pressUntilVisible(page, 'Enter', '[data-hydro-rival-wait]', {tries: 2, settleMs: 20_000}), 'the owner waits for the rival').toBe(true);
+    await expect(page.locator('[data-hydro-rival-wait] .con-hydro__commit-stage'), 'the stage says whose decision it waits for').toContainText('Ожидание решения');
+    await expect(page.locator('[data-hydro-rival-wait] .con-hydro__commit-caption'), 'and nothing about a marker that stands').toHaveCount(0);
     await drawn(page, {'con-hydro__espline-gets': 'what the rival receives'});
     await rest(page, 'the owner waiting for the rival\'s choice');
   });

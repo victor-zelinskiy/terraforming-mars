@@ -2381,7 +2381,7 @@ html.con-profile-tv {
     .con-hydro__bonus-source .con-src__card :is(.card-container, .pcard) { zoom: calc(.85 * var(--con-ui-scale, 1)); }
     /* (…and WHICH STAGE'S REWARD, asked by a card on the same plate: the question and what the stage under the cursor gives.) */
     .con-hydro__layer--rewardpick .con-hydro__gains { zoom: 1.5; }
-    .con-hydro__layer:is(.con-hydro__layer--esppick, .con-hydro__layer--blockpick, .con-hydro__layer--blockexec, .con-hydro__layer--rewardpick) {
+    .con-hydro__layer:is(.con-hydro__layer--esppick, .con-hydro__layer--blockpick, .con-hydro__layer--blockexec, .con-hydro__layer--rewardpick, .con-hydro__layer--espionage) {
         .con-hydro__panelbody { justify-content: center; }
         .con-hydro__detail-status { font-size: 1.6rem; line-height: 1.25; }
         .con-hydro__commit-stage { font-size: 1.6rem; }
@@ -2392,8 +2392,10 @@ html.con-profile-tv {
         .con-hydro__esprow-name, .con-hydro__espline-name { font-size: 1.5rem; }
         .con-hydro__roster-dot { width: .8rem; height: .8rem; }
         .con-hydro__route { font-size: var(--con-t-body); }
+        .con-hydro__espline-gets { font-size: var(--con-t-caption); }
         :is(.con-hydro__esprow-skip, .con-hydro__esprow-spent, .con-hydro__esprow-block, .con-hydro__espwaiver) { font-size: var(--con-t-secondary); }
     }
+    .con-hydro__layer--espionage { gap: 1.1rem; .con-hydro__esp-chips { zoom: 1.35; } }
     /* (The cards the attack may take from are what the player looks at: in the desk's box they stood at seven rem of a screen of ninety-six.) */
     .con-botattack__stage { height: 21.5rem; }
     /* «ОЧЕРЁДНОСТЬ»: one prelude and its three tiles are the whole screen — the card at a size it is read at, the rows at its measure. */
