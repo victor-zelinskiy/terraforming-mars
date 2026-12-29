@@ -788,6 +788,10 @@ test.describe('the rare states · a finished game', () => {
       'con-ovt__ro-badge--major': 'the badge of a turning point',
     });
     await rest(page, 'a turning point of the chronicle');
+    expect(await pressUntil(page, 'Enter', async () => await page.locator('.con-ovt__dossier').count() > 0, {tries: 2, settleMs: 1_200}), 'A opens the generation').toBe(true);
+    await drawn(page, {'con-ovt__dcol': 'its columns', 'con-ovt__dparam': 'where the dials stood', 'con-ovt__dparam-name': '…each by name'});
+    await rest(page, 'the dossier of a generation');
+    await closeWith(page, 'Escape', '.con-ovt__dossier');
 
     // ── ③ «ПАРАМЕТРЫ»: the temperature was raised by no seat.
     await turnToSheet(page, '.con-ovp');

@@ -104,6 +104,10 @@ test.describe('rare states · the main menu', () => {
     expect(new Set(hints).size, `they stand on one line: ${hints.join(' · ')}`).toBe(1);
     // (The keyboard owns the input while it stands, the console's key bridge is silent: its keys are clicked — `console-profiles.spec.ts`.)
     const typed = page.locator('.cm-vk-field__count');
+    // A name nobody can wear: the keyboard stays and says so, over the draft.
+    await page.locator('.cm-vk__key--done').click();
+    await expectDrawn(page, {'.cm-vk-field__issue': 'an empty name is refused where it is typed'});
+    await standOn(page, 'the on-screen keyboard over a name that is refused');
     for (const [i, letter] of ['d', 'a', 'n'].entries()) {
       await page.locator(`.hg-button[data-skbtn="${letter}"]`).first().click();
       await expect(typed, `«${letter}» is in the draft`).toHaveText(new RegExp(`^\\s*${i + 1}\\s*/`));
@@ -112,6 +116,15 @@ test.describe('rare states · the main menu', () => {
     await expect(page.locator('.cm-friend .cm-friend__name'), 'the friend is in the list').toHaveText('dan');
     await expect(page.locator('.cm-friends__empty')).toHaveCount(0);
     await standOn(page, 'the friends with one name');
+
+    // THE ONLY PROFILE cannot be deleted: the window says it, and there is no keyboard over the words.
+    expect(await pressUntilGone(page, 'Escape', '.cm-friends__foot', {tries: 3, settleMs: 500}), 'B leads back to the profile').toBe(true);
+    const profiles = page.locator('.cm-fields .cm-field').first();
+    await pressUntil(page, 'ArrowUp', async () => /cm-field--cursor/.test(await profiles.getAttribute('class') ?? ''), {tries: 6, settleMs: 200});
+    expect(await pressUntilVisible(page, 'Enter', '.cm-profile', {tries: 3, settleMs: 500}), 'A opens the saved profiles').toBe(true);
+    await expect(page.locator('.cm-profile:not(.cm-profile--add)'), 'the premise: one profile').toHaveCount(1);
+    expect(await pressUntilVisible(page, 'KeyY', '.cm-field__issue', {tries: 3, settleMs: 500}), 'Y on it is refused, with the reason').toBe(true);
+    await standOn(page, 'the only profile, which cannot be deleted');
   });
 
   test('the creator: a head start on a seat\'s card, a friend already seated, the decks not counted, the bot\'s mark on the maps', async ({page}) => {
@@ -189,6 +202,22 @@ test.describe('rare states · the main menu', () => {
     expect(await pressUntilVisible(page, 'KeyC', '.cm-lobby__band--note', {tries: 3, settleMs: 1_500}), 'L3 turns the list to the finished games').toBe(true);
     await expectDrawn(page, {'.cm-lobby__band--note': 'what opening a finished game does'});
     await standOn(page, 'the finished games');
+  });
+
+  test('my games are being asked for: the screen says so until the server answers', async ({page}) => {
+    test.setTimeout(150_000);
+    let answer: () => void = () => undefined;
+    const answered = new Promise<void>((done) => answer = done);
+    await page.route('**/api/games/joinable*', async (route) => {
+      await answered;
+      await route.fulfill({status: 200, contentType: 'application/json', body: '[]'}).catch(() => undefined);
+    });
+    await mainMenu(page, 'Zoya');
+    await menuItemAt(page, 'games');
+    expect(await pressUntilVisible(page, 'Enter', '.cm-lobby__spinner', {tries: 3, settleMs: 700}), 'the screen opens on its question').toBe(true);
+    await standOn(page, 'my games while the server is asked');
+    answer();
+    await expect(page.locator('.cm-lobby__spinner'), 'an answer ends it').toHaveCount(0, {timeout: 20_000});
   });
 
   test('my campaigns: a campaign this build cannot play says why on its card', async ({page, request}) => {
