@@ -598,6 +598,7 @@
     &__opt--quiet&__opt--selected &__hero { opacity: .85; }
     &__opt--off &__hero { opacity: .5; }
     /* (A zero in a tile that steps back does it with the tile, once: a quiet ink inside a quiet tile was 2 : 1. So does a chip's note.) */
+    &__opt--off .action-effect-chip__note.action-effect-chip__note,
     &__opt--recede .action-effect-chip__note.action-effect-chip__note { color: rgba(180, 210, 230, 0.84); } /* (twice: the chip's own scoped sheet comes after) */
     &__opt--off &__figure--zero, &__opt--quiet &__figure--zero { color: @con-text; }
     &--palette &__text { gap: .3rem; max-width: 100%; }
@@ -662,9 +663,13 @@ html.con-profile-tv .con-vchoice--compare .con-vchoice__opt {
     max-width: 28rem;
 }
 /* A chip with words of its own («1 → 2 без бонуса клетки») was as wide as a tile of three abreast, and the seal of the chosen one stood on
-   its last word: the words take a second line, clear of the seal's corner. */
-html.con-profile-tv .con-vchoice--compare .con-composer__branch-formula .action-effect-chip:has(> .action-effect-chip__note) {
+   its last word: the words take a second line, clear of the seal's corner. The measure is the TILE's: taken off a box that hugs the chip, it was
+   always 2rem less than the chip needs, and «на карту» broke in two in a tile four times as wide, over the chip's own edge. */
+html.con-profile-tv .con-vchoice--compare .con-vchoice__body { width: 100%; }
+html.con-profile-tv .con-vchoice--compare .con-composer__branch-formula:has(.action-effect-chip__note) {
     max-width: calc(100% - 2rem);
+    justify-content: center;
+    .action-effect-chip { max-width: 100%; }
     .action-effect-chip__note { white-space: normal; line-height: 1.05; }
 }
 html.con-profile-tv .con-vchoice--column .con-vchoice__opt,
