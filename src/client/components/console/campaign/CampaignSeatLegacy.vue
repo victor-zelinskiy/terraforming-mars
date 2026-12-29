@@ -39,7 +39,7 @@
            (where it was won); X opens the ONE viewer. A chip list in the facts zone stood here before and could be
            neither walked nor read. -->
       <section v-if="legacy.rewardMode === 'tenders'" class="cleg__zone cleg__zone--tenders" data-cleg-tenders>
-        <h4 class="cleg__cap">{{ $t('Tenders') }}</h4>
+        <h4 class="cleg__cap">{{ $t('Tenders') }}<template v-if="legacy.tenders.length > 0"> · {{ legacy.tenders.length }}</template></h4>
         <div v-if="legacy.tenders.length > 0" class="cleg__cards cleg__tcards">
           <div
             v-for="(t, i) in legacy.tenders"
@@ -57,21 +57,15 @@
         <div class="cleg__note">{{ $t(tenderNote) }}</div>
       </section>
 
-      <section class="cleg__zone cleg__zone--facts">
+      <!-- (The «Тендеры» mode counts its holdings in their own heading: without a bonus the ledger has nothing to keep, and it does not stand.) -->
+      <section v-if="legacy.bonus !== undefined || legacy.rewardMode !== 'tenders'" class="cleg__zone cleg__zone--facts">
         <h4 class="cleg__cap">{{ $t('Legacy') }}</h4>
         <div v-if="legacy.bonus !== undefined" class="cleg__fact">
           <span class="cleg__fact-label">{{ $t('Mission start bonus') }}</span>
           <span class="cleg__fact-value">+{{ legacy.bonus.amount }} M€</span>
           <span class="cleg__fact-status" :class="`cleg__fact-status--${legacy.bonus.status}`">{{ $t(bonusStatusLabel) }}</span>
         </div>
-        <!-- The «Тендеры» mode: the ledger's count — the certificates themselves stand in their own zone. -->
-        <template v-if="legacy.rewardMode === 'tenders'">
-          <div class="cleg__fact">
-            <span class="cleg__fact-label">{{ $t('Tenders') }}</span>
-            <span class="cleg__fact-value">{{ legacy.tenders.length }}</span>
-          </div>
-        </template>
-        <template v-else>
+        <template v-if="legacy.rewardMode !== 'tenders'">
           <div class="cleg__fact">
             <span class="cleg__fact-label">{{ $t('Title Points') }}</span>
             <span class="cleg__fact-value">{{ tpText }}</span>
