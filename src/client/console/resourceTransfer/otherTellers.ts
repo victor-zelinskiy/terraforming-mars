@@ -96,7 +96,39 @@ function rowOf(spec: ResourceTransferSpec): string {
   return spec.channel === 'card-resource' && spec.targetCard !== undefined ? `${railRowKey(spec)}@${spec.targetCard}` : railRowKey(spec);
 }
 
-const signed = (spec: ResourceTransferSpec): number => spec.direction === 'loss' ? -spec.amount : spec.amount;
+export const signed = (spec: ResourceTransferSpec): number => spec.direction === 'loss' ? -spec.amount : spec.amount;
+
+/** What the table answered in this response on the viewer's rows, record by record (the player's own causes only). */
+function answersRecorded(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): Array<ResourceTransferSpec> {
+  const viewer = after?.thisPlayer?.color;
+  if (viewer === undefined || before === undefined || after === undefined) {
+    return [];
+  }
+  return freshCardReactions(before.game?.cardReactions, after.game?.cardReactions, before.thisPlayer?.color === viewer)
+    .filter((record) => record.root.player === undefined || record.root.player === viewer)
+    .flatMap((record) => record.impacts)
+    .flatMap((impact) => (impact.to === viewer ? reactionImpactSpec(impact) : undefined) ?? []);
+}
+
+/**
+ * THE TABLE ANSWERS A STEP AT A TIME: of each promised answer, how much this response's records do NOT carry yet — for the answers they carry in part. A card lifts
+ * the temperature over 0 °C, and the ocean of that mark is a step too: paid once the player has placed it, by an answer of its own, told by its own teller. (An
+ * answer with no record at all is not here: it is unpaid whole, or kept by somebody who writes no records.)
+ */
+export function answersStillToCome(
+  before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, promised: ReadonlyArray<ResourceTransferSpec>,
+): ReadonlyMap<ResourceTransferSpec, number> {
+  const recorded = answersRecorded(before, after);
+  const out = new Map<ResourceTransferSpec, number>();
+  for (const spec of promised) {
+    const paid = recorded.filter((each) => rowOf(each) === rowOf(spec) && (each.direction ?? 'gain') === (spec.direction ?? 'gain'))
+      .reduce((sum, each) => sum + each.amount, 0);
+    if (paid > 0 && paid < spec.amount) {
+      out.set(spec, spec.amount - paid);
+    }
+  }
+  return out;
+}
 
 /**
  * THE TABLE'S ANSWERS the check did not promise: the reaction records of this response that moved the viewer's rows,
@@ -106,23 +138,13 @@ const signed = (spec: ResourceTransferSpec): number => spec.direction === 'loss'
 export function undeclaredAnswers(
   before: PlayerViewModel | undefined, after: PlayerViewModel | undefined, promised: ReadonlyArray<ResourceTransferSpec>,
 ): RowMoves {
-  const viewer = after?.thisPlayer?.color;
-  if (viewer === undefined || before === undefined || after === undefined) {
-    return NOTHING;
-  }
-  const records = freshCardReactions(before.game?.cardReactions, after.game?.cardReactions, before.thisPlayer?.color === viewer)
-    .filter((record) => record.root.player === undefined || record.root.player === viewer);
-  if (records.length === 0) {
+  const recorded = answersRecorded(before, after);
+  if (recorded.length === 0) {
     return NOTHING;
   }
   const out: Record<string, number> = {};
-  for (const record of records) {
-    for (const impact of record.impacts) {
-      const spec = impact.to === viewer ? reactionImpactSpec(impact) : undefined;
-      if (spec !== undefined) {
-        out[rowOf(spec)] = (out[rowOf(spec)] ?? 0) + signed(spec);
-      }
-    }
+  for (const spec of recorded) {
+    out[rowOf(spec)] = (out[rowOf(spec)] ?? 0) + signed(spec);
   }
   for (const spec of promised) {
     const row = rowOf(spec);

@@ -128,6 +128,31 @@ describe('otherTellers — what the rest of the response did to the viewer\'s ro
         .deep.eq(['stock:megacredits: expected +3, applied +6']);
     });
 
+    /*
+     * THE TABLE ANSWERS A STEP AT A TIME (the pass at the brink of the scales, 2026-12-28: `field-start-deploy-param`, `venus-l1-shade-enhancers`). The card lifts
+     * the temperature over 0 °C and the ocean of that mark is a step too: four are promised, two paid now and two with the ocean, once the player has placed
+     * it. All four were held, and the rail read two less than the player ever had.
+     */
+    it('an answer paid in part is held in part: what waits for the player\'s next answer is told when it is paid', () => {
+      const [before, after] = [view(10, []), view(12, [record()])];
+      const answer = {channel: 'stock' as const, resource: 'megacredits', amount: 4};
+      const cause = {channel: 'production' as const, resource: 'heat', amount: 1};
+      for (const [seen, mc] of [[before, 10], [after, 12]] as const) {
+        Object.assign(seen.thisPlayer, {megacredits: mc, heatProduction: seen === after ? 1 : 0});
+      }
+      const verdict = verifyRailReward({cause: [cause], reactions: [answer]}, before, after);
+      expect(verdict.cause.map((spec) => spec.amount), 'the cause is shown').deep.eq([1]);
+      expect(verdict.reactions.map((spec) => spec.amount), 'and what the table paid now').deep.eq([2]);
+      expect(verdict.mismatches).deep.eq([]);
+    });
+
+    it('…and an answer paid in full beside a loss nobody declared, or partly with no record of it, is held whole', () => {
+      const answer = {channel: 'stock' as const, resource: 'megacredits', amount: 2};
+      const loss = record({seq: 8, impacts: [{kind: 'stock', resource: Resource.MEGACREDITS, amount: -1, to: BLUE}]} as Partial<CardReactionRecord>);
+      expect(verifyRailReward({cause: [], reactions: [answer]}, view(10, []), view(11, [record(), loss])).reactions.map((spec) => spec.amount)).deep.eq([2]);
+      expect(verifyRailReward({cause: [], reactions: [{...answer, amount: 4}]}, view(10, []), view(14, [record()])).reactions.map((spec) => spec.amount)).deep.eq([4]);
+    });
+
     it('a record raised inside another seat\'s turn is that turn\'s — its net already holds it', () => {
       const [before, after] = [view(10, []), view(15, [record({root: {player: RED}})])];
       expect(undeclaredAnswers(before, after, [])).deep.eq({});

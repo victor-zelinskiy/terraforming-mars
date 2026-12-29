@@ -63,7 +63,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
-import {otherSeatsMoves, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
+import {answersStillToCome, otherSeatsMoves, signed, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
 import {declareStory, StoryStage} from '@/client/console/story/storyBook';
@@ -75,7 +75,7 @@ import {UntoldReason} from '@/common/diagnostics/stories';
 export type RailAnswerCause = {tag: Tag, amount: number};
 
 /** The scales whose step is a rating step — a cause born on one of their printed icons tells that rating (`oneTeller`). */
-const SCALE_RATING_ICONS: ReadonlySet<string> = new Set(['temperature', 'oxygen', 'venus']);
+export const SCALE_RATING_ICONS: ReadonlySet<string> = new Set(['temperature', 'oxygen', 'venus']);
 
 /** What an owner promises the rail: the gains it will FLY, and the table's answer to them. */
 export type RailReward = {
@@ -330,7 +330,8 @@ function scoreOf(player: PublicPlayerModel | undefined): number | undefined {
  * moves the owner declared (`known`) plus what the REST of the response did to
  * the row, as the server recorded it (`otherTellers.ts`: the bot's turn that
  * rode the same answer, always; a card of the table that answered undeclared,
- * when it is exactly what is left). A row that disagrees is NOT held — its
+ * when it is exactly what is left). An answer of the table paid in part is held
+ * in that part (`answersStillToCome`). A row that disagrees is NOT held — its
  * specs are dropped from the verdict and named. A reaction is the answer to a
  * cause: when any CAUSE row disagrees, nothing is held at all (an answer shown
  * arriving after a cause that was not shown is a second lie).
@@ -355,6 +356,9 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   const applied = new Map<string, number>();
   const others = otherSeatsMoves(before, after);
   const answered = undeclaredAnswers(before, after, reactions);
+  const toCome = answersStillToCome(before, after, reactions);
+  /** The rows whose answer was paid in part: exactly what is still to come is missing from them. */
+  const inPart = new Map<string, number>();
   /** What moves `row` beside the reward itself: the owner's known moves and the other seats' turns of this response. */
   const beside = (row: string): number => (reward.known?.[row] ?? 0) + (others[row] ?? 0);
   for (const [row, amount] of promised) {
@@ -373,7 +377,11 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
       // A remainder that is EXACTLY what the table answered undeclared is that answer's own — the card-reaction stage tells
       // it; the owner may have declared it already (`known`), and then there is no remainder to explain.
       const left = b - a - expected;
-      if (left !== 0 && left !== (answered[row] ?? 0)) {
+      const later = [...toCome].reduce((sum, [spec, amount]) => sum + (verifyRowKey(spec) === row ? signed({...spec, amount}) : 0), 0);
+      if (left !== 0 && left === -later) {
+        // (Before the remainder below: the records carry less than the promise, and that difference is no answer of anybody's.)
+        inPart.set(row, later);
+      } else if (left !== 0 && left !== (answered[row] ?? 0)) {
         bad.add(row);
         // (…and of what the expectation is made: a promise wrong by itself and one read beside a move nobody declared look alike.)
         const parts = [reward.known?.[row], others[row]].some((move) => (move ?? 0) !== 0) ?
@@ -402,11 +410,12 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   // (TR29: Formula Zero −1, Mech Sports +1) net to zero, and the cell still dips at the departure and recovers at
   // the touchdown, because that is what happened.
   if ((reward.vp ?? []).some((v) => v !== 0)) {
-    const rating = promised.get(railRowKey({channel: 'stock', resource: RATING_RAIL_KEY})) ?? 0;
+    const ratingRow = railRowKey({channel: 'stock', resource: RATING_RAIL_KEY});
+    const rating = (promised.get(ratingRow) ?? 0) - (inPart.get(ratingRow) ?? 0);
     const sa = scoreOf(was);
     const sb = scoreOf(now);
     // (The rating another seat's turn moved is in the score too — point for point, like the reward's own.)
-    const othersRating = others[railRowKey({channel: 'stock', resource: RATING_RAIL_KEY})] ?? 0;
+    const othersRating = others[ratingRow] ?? 0;
     if (sa !== undefined && sb !== undefined && sb - sa === points + rating + othersRating) {
       vp = cause.map((_, i) => reward.vp?.[i] ?? 0);
     } else {
@@ -415,7 +424,8 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   }
   return {
     cause,
-    reactions: reactions.filter((spec) => !bad.has(verifyRowKey(spec))),
+    reactions: reactions.filter((spec) => !bad.has(verifyRowKey(spec)))
+      .map((spec) => inPart.has(verifyRowKey(spec)) ? {...spec, amount: spec.amount - (toCome.get(spec) ?? 0)} : spec),
     vp,
     mismatches,
     ...(bad.size > 0 ? {badRows: [...bad], unpaid} : {}),
