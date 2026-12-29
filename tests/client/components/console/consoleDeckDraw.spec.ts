@@ -10,6 +10,7 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 import {displayedDeckSize, holdDeckDisplay, isDeckDisplayHeld, isDeckDisplaySeeded} from '@/client/console/consoleDeckDisplay';
 import {drawnCardsState, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {claimWorkspaceOutcome, markWorkspaceOutcomeArrivalFlown, markWorkspaceOutcomePresenting, releaseWorkspaceOutcome, workspaceOutcomeArrivalPending} from '@/client/console/consoleWorkspaceOutcome';
+import {batchStillArrives} from '@/client/console/cardScene/batchArrival';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
 import {CardName} from '@/common/cards/CardName';
@@ -215,6 +216,29 @@ describe('consoleDeckDraw', () => {
         releaseWorkspaceOutcome('spec', {force: true});
         deal('card-actions');
         expect(workspaceOutcomeArrivalPending(), 'the composer\'s own flight says when').to.eq(true);
+      } finally {
+        releaseWorkspaceOutcome('spec', {force: true});
+        drawnCardsState.events = [];
+      }
+    });
+
+    /* …AND BY A CLAIM TAKEN AFTERWARDS (2026-12-29, a draw made on another device while the opening stood): the start heard nothing of the scene, and its bar was out. */
+    it('a batch claimed after its scene gave up has arrived all the same — for the stage and for the bar', () => {
+      const batch = {id: 9, cards: [{name: CardName.ANTS}], source: {type: 'card', cardName: CardName.RESEARCH}};
+      const late = (host: 'start' | 'card-actions'): boolean => {
+        reconcileDrawnCards([batch] as never);
+        arm(9);
+        abortDeckDraw({kind: 'given-up', why: 'no-deck-anchor'});
+        claimWorkspaceOutcome(host, CardName.RESEARCH, ['draw']);
+        markWorkspaceOutcomePresenting();
+        expect(workspaceOutcomeArrivalPending(), 'the premise: the claim itself has heard of no landing').to.eq(true);
+        return batchStillArrives(batch as never);
+      };
+      try {
+        expect(late('start'), 'the cards lie there').to.eq(false);
+        releaseWorkspaceOutcome('spec', {force: true});
+        expect(late('card-actions'), 'the composer\'s own flight says when').to.eq(true);
+        expect(batchStillArrives({...batch, id: 10} as never), 'a batch no scene has decided about').to.eq(true);
       } finally {
         releaseWorkspaceOutcome('spec', {force: true});
         drawnCardsState.events = [];

@@ -627,7 +627,8 @@ import ConsoleRevealVerdict from '@/client/components/console/foundation/Console
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
 import {availabilityContextFor, buildCardAvailability, CardAvailabilityView} from '@/client/console/cardAvailability';
 import {focusKicker} from '@/client/console/consoleActionFlow';
-import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, workspaceOutcomeStageName, workspaceClaimsRevealBatch, workspaceOutcomeArrivalPending, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
+import {batchStillArrives} from '@/client/console/cardScene/batchArrival';
+import {markWorkspaceOutcomeArrivalDone, revealSourceForeignToClaim, workspaceOutcomeStageName, workspaceClaimsRevealBatch, workspaceSourceZoomOrigin} from '@/client/console/consoleWorkspaceOutcome';
 import {parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentDraw';
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import {
@@ -1735,7 +1736,7 @@ const stripZoomStyle = computed((): Record<string, string> => {
 const arrivalPending = computed((): boolean => {
   // «ПРИЁМКА»: a batch the Parliament hosts is no claim's arrival — a claim standing beside it (a play's, while a
   // card's walk plays in the hand) must not gate this batch's take.
-  return props.embedded && props.mode === 'drawn' && !parliamentOwnsRevealBatch(drawnEvent.value) && workspaceOutcomeArrivalPending();
+  return props.embedded && props.mode === 'drawn' && !parliamentOwnsRevealBatch(drawnEvent.value) && batchStillArrives(drawnEvent.value);
 });
 /**
  * THE CURSOR WAITS FOR THE CARDS (TR58): while a deal scene's copies still lie over this batch's real cards (the
