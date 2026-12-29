@@ -28,6 +28,7 @@
  *  · «дожать» (A during a beat) drives every flight to its touchdown in
  *    order — never a skipped landing, never a proxy left in the air.
  */
+import {shallowRef} from 'vue';
 import {Color} from '@/common/Color';
 import {AnimationHold, beginAnimationHold} from '@/client/components/presentation/animationHold';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
@@ -138,6 +139,11 @@ function nowMs(): number {
 }
 
 let run: Run | undefined;
+/**
+ * «A run of the beats stands», as an EDGE: the parliament's bar caches `chairmanQuestStalled`, and a run cut under an answered flow
+ * writes nothing else — the bar would go on promising beats that nobody plays.
+ */
+const runStands = shallowRef(false);
 
 function schedule(baseMs: number, fn: () => void): void {
   const state = run;
@@ -229,6 +235,7 @@ export function startChairmanQuestBeats(ctx: ChairmanQuestDirectorContext): void
     reactionTail: undefined,
     killed: false,
   };
+  runStands.value = true;
   chairmanQuestFlow.beat = 'task';
   chairmanQuestFlow.stage = 'task';
   ctx.onStage('task');
@@ -643,7 +650,7 @@ function finishRun(): void {
  * the section then ends it honestly on the player's A (`chairmanQuestStalled`), never a dead end.
  */
 export function chairmanQuestRunLive(): boolean {
-  return run !== undefined && !run.killed;
+  return runStands.value;
 }
 
 /**
@@ -733,6 +740,7 @@ export function finishChairmanQuestBeats(): void {
 export function killChairmanQuestBeats(): void {
   const state = run;
   run = undefined;
+  runStands.value = false;
   if (state === undefined) {
     return;
   }

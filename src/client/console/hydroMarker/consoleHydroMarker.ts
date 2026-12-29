@@ -29,7 +29,7 @@
  * `detectHydroMarker` returns undefined → the WaitingFor hold never engages.
  */
 
-import {nextTick, reactive} from 'vue';
+import {nextTick, reactive, shallowRef} from 'vue';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {CardName} from '@/common/cards/CardName';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
@@ -284,7 +284,7 @@ const HYDRO_REWARD_STORY = declareStory('token:hydro-reward', {
 });
 /** The traversal plan's legs (module-level: render state is the reactive
  *  cursor above; the legs themselves never change once armed). */
-let planLegs: ReadonlyArray<HydroMarkerLegPlan> = [];
+const planLegs = shallowRef<ReadonlyArray<HydroMarkerLegPlan>>([]);
 /** The plan's base gliding-token colour (the viewer) — a leg's own `color`
  *  overrides it for exactly that leg (a foreign marker's hop). */
 let planBaseColor: Color | '' = '';
@@ -633,7 +633,7 @@ export function armHydroMarkerTraversal(
   }
   clearArmSafety();
   claimed = false;
-  planLegs = legs;
+  planLegs.value = legs;
   planBaseColor = color;
   planEpoch++;
   hydroMarkerState.receiving = undefined;
@@ -675,18 +675,18 @@ export function armHydroMarkerTraversal(
 function seedRangeFrom(from: number): {transfers: Array<ResourceTransferSpec>, answers: Array<ResourceTransferSpec>, nextFrom: number} {
   const transfers: Array<ResourceTransferSpec> = [];
   const answers: Array<ResourceTransferSpec> = [];
-  for (let i = from; i < planLegs.length; i++) {
-    transfers.push(...planLegs[i].transfers);
-    answers.push(...(planLegs[i].answers ?? []));
+  for (let i = from; i < planLegs.value.length; i++) {
+    transfers.push(...planLegs.value[i].transfers);
+    answers.push(...(planLegs.value[i].answers ?? []));
     // A `prompt` stop splits the range for the same reason a deck stop does:
     // everything past it is granted only by the response that ANSWERS it (an
     // espionage target's own decision) — a hold seeded earlier would describe
     // rewards the server has not committed.
-    if (planLegs[i].stop === 'deck-draw' || planLegs[i].stop === 'prompt') {
+    if (planLegs.value[i].stop === 'deck-draw' || planLegs.value[i].stop === 'prompt') {
       return {transfers, answers, nextFrom: i + 1};
     }
   }
-  return {transfers, answers, nextFrom: planLegs.length};
+  return {transfers, answers, nextFrom: planLegs.value.length};
 }
 
 /**
@@ -881,7 +881,7 @@ export function endHydroMarker(): void {
 async function runTraversalLockedLeg(): Promise<void> {
   const epoch = planEpoch;
   const cursor = hydroMarkerState.planCursor;
-  const leg = planLegs[cursor];
+  const leg = planLegs.value[cursor];
   if (leg === undefined) {
     finalizeTraversal();
     return;
@@ -971,7 +971,7 @@ async function runTraversalLockedLeg(): Promise<void> {
   // a Delta-Surge 3→9 finished all six segments, the animals landed, and the
   // track stood on «Маркер движется по треку» for ~30 s until the plan net
   // aborted the walk — the exact reported «завис и отлип сам»).
-  if (cursor + 1 >= planLegs.length) {
+  if (cursor + 1 >= planLegs.value.length) {
     finalizeTraversal();
     return;
   }
@@ -986,7 +986,7 @@ async function runTraversalLockedLeg(): Promise<void> {
  *  first leg used — one language, one proxy chassis, per cell. */
 async function startNextLeg(): Promise<void> {
   const epoch = planEpoch;
-  const leg = planLegs[hydroMarkerState.planCursor];
+  const leg = planLegs.value[hydroMarkerState.planCursor];
   if (leg === undefined) {
     finalizeTraversal();
     return;
@@ -1057,7 +1057,7 @@ export function resumeHydroMarkerTraversal(): void {
         return;
       }
     }
-    if (hydroMarkerState.planCursor >= planLegs.length) {
+    if (hydroMarkerState.planCursor >= planLegs.value.length) {
       // (The paid card stays as the landing's own face, as stage 9's does: the flow's result takes it down.)
       finalizeTraversal();
       return;
@@ -1091,7 +1091,7 @@ function finalizeTraversal(): void {
   // source «owned» at all, and it is cleared right here — so the gate falls
   // open by construction the moment the walk ends, and a surface still on
   // screen is never re-queued by its own plan finishing under it.
-  planLegs = [];
+  planLegs.value = [];
   planSeedFrom = 0;
   pendingResumeWave = undefined;
   pendingRewards = [];
@@ -1185,7 +1185,7 @@ function stepLedger(): HydroStepLedger {
   // ever asks `has()` for a MISSING key would otherwise not re-run on the add).
   void activationLedger.rev;
   return {
-    steps: planLegs,
+    steps: planLegs.value,
     activated: activationLedger.activated,
     parkedAt: hydroMarkerState.parkedAt,
   };
@@ -1225,13 +1225,12 @@ export function hydroStepOwnerFor(
  */
 export function hydroPlanDeclaresSource(
   source: CardDrawRevealSource | CardName | undefined): boolean {
-  // `planLegs` is a plain module binding; the cursor is its reactive shadow
-  // (every arm/finalize/abort moves it), so a computed reading this function
-  // re-runs when the plan appears or dies — the stepLedger() idiom.
+  // (`planLegs` is an edge of its own: with the cursor alone as its reactive shadow, a read between the cursor's last move and
+  // the plan's clearing kept «a later step owns this source» for good, and the batch waited for a walk that was over.)
   void hydroMarkerState.planCursor;
   const card = typeof source === 'string' ? source as CardName :
     revealSourceCard(source);
-  return card !== undefined && planLegs.some((l) => l.sourceCard === card);
+  return card !== undefined && planLegs.value.some((l) => l.sourceCard === card);
 }
 
 /**
@@ -1264,7 +1263,7 @@ export function hydroParkedForeignStop(): boolean {
   if (!hydroMarkerState.planPaused) {
     return false;
   }
-  const parked = planLegs.find((l) => l.position === hydroMarkerState.parkedAt);
+  const parked = planLegs.value.find((l) => l.position === hydroMarkerState.parkedAt);
   return parked?.foreign === true && parked.stop === 'prompt';
 }
 
@@ -1301,7 +1300,7 @@ export function abortHydroMarker(): void {
   // in-flight leg, the visual cursor yields to the server truth (the section
   // renders the real position again — the recovery-net semantics).
   planEpoch++;
-  planLegs = [];
+  planLegs.value = [];
   planBaseColor = '';
   planSeedFrom = 0;
   pendingResumeWave = undefined;
@@ -1349,7 +1348,7 @@ export function resetHydroMarker(): void {
   hydroMarkerState.rewardHoldOwed = false;
   hydroMarkerState.wavesActive = 0;
   planEpoch++;
-  planLegs = [];
+  planLegs.value = [];
   planBaseColor = '';
   planSeedFrom = 0;
   pendingResumeWave = undefined;
