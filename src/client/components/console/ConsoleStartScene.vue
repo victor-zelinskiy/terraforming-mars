@@ -1566,7 +1566,7 @@ import {
 import {ReactorEmergence, awaitArrivingFace, cardReactionAnswerFlight, cardReactionWaitsForTheBoard, markReactionCause} from '@/client/console/cardReaction/cardReactionDirector';
 import {buriedUnderAnotherCard, onlyABandShows, placeShowsCard, reactorPlaceArriving} from '@/client/console/cardReaction/reactorPlaces';
 import {
-  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, standingGroupsWidth, standingQueueGroups, standStartReactorPlace,
+  measureStartDeploy, observedStartQueueBox, observeStartQueueBox, releaseStartQueueBox, retireStartReactorPlace, seatReactorEmergence, queueRowWidth, standingGroupsWidth, standingQueueGroups, standStartReactorPlace,
   startOffersReactorPlace, startReactorPlace,
 } from '@/client/components/console/consoleStartSceneState';
 import {PLAYED_CARD_NATURAL_H, PLAYED_PEEK_NATURAL} from '@/client/components/console/consolePlayedModel';
@@ -5662,7 +5662,7 @@ function solveQueueZoom(): void {
   const plan = largerQueuePlan(startQueueRowChoices(count).map((rows) => {
     const shared = sharedBy(rows);
     return {shelf: shared.shelf, ...startQueuePlan({
-      width: el.clientWidth,
+      width: queueRowWidth(el),
       height: shared.height,
       others: others.length,
       othersComfortable: tightNow ? asOther : asStands,

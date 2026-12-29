@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {measureStartDeploy, standingGroupsWidth, standingQueueGroups} from '@/client/components/console/consoleStartSceneState';
+import {measureStartDeploy, queueRowWidth, standingGroupsWidth, standingQueueGroups} from '@/client/components/console/consoleStartSceneState';
 
 /*
  * THE START'S DEPLOYMENT, MEASURED (`consoleStartSceneState.measureStartDeploy`) — what the one rule of its height is
@@ -70,5 +70,21 @@ describe('the width the groups take', () => {
     };
     expect(standingGroupsWidth([group(746), group(746)])).to.equal(1492);
     expect(standingGroupsWidth([])).to.equal(0);
+  });
+});
+
+describe('the width the row has', () => {
+  afterEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('is the queue\'s box less the room kept at its sides', () => {
+    document.body.innerHTML = '<div class="con-start__queue" style="padding: 5px 44px 0 40px"></div><div class="bare"></div>';
+    const [queue, bare] = ['.con-start__queue', '.bare'].map((sel) => document.querySelector<HTMLElement>(sel)!);
+    for (const el of [queue, bare]) {
+      Object.defineProperty(el, 'clientWidth', {configurable: true, value: 3240});
+    }
+    expect(queueRowWidth(queue)).to.equal(3156);
+    expect(queueRowWidth(bare)).to.equal(3240);
   });
 });
