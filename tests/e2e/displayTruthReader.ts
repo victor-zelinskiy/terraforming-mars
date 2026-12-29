@@ -464,8 +464,10 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   // ── A PLAYED CARD'S OWN FACE — the units its capsule counts are the units stored on it, whoever's table it lies on. (A
   //    card of the hand is on no tableau: its «0» is its print. The «Разыграно» table drew every face without its model and
   //    printed 0 on a card holding two fighters, beside a rail that said 2. The journal's fan is a page of the record: the
-  //    cards as that search drew them, whatever became of them since.) ──
-  for (const capsule of Array.from(document.querySelectorAll('.pcard__res[data-res-of]')).filter((c) => c.closest('.journal-fan') === null)) {
+  //    cards as that search drew them, whatever became of them since. And a play's sheet that has been pressed is on its way out
+  //    under the card's own scene: its faces, as its chips, are the decision that was made.) ──
+  const spent = w.__tmTruthSpent;
+  for (const capsule of Array.from(document.querySelectorAll('.pcard__res[data-res-of]')).filter((c) => c.closest('.journal-fan') === null && !(spent?.contains(c) ?? false))) {
     const name = capsule.getAttribute('data-res-of') ?? '';
     const held = [view.thisPlayer, ...(view.players ?? [])]
       .flatMap((p) => ((p as {tableau?: ReadonlyArray<{name: string, resources?: number}>} | undefined)?.tableau ?? [])).find((c) => c.name === name);
