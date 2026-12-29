@@ -149,6 +149,11 @@ test.describe('the rare states · every game\'s screens', () => {
     });
     await rest(page, 'the World Government with one parameter at its end');
   });
+});
+
+/** On the owner's own page: its pictures are in px and ride the scale of the interface, which a page of 1920 does not have. */
+test.describe('the rare states · the true 4K page', () => {
+  test.use({viewport: {width: 3840, height: 2160}});
 
   test('Corporate Espionage at a table of three: a rival nobody can push back, and the owner waits while the other one chooses', async ({page, request}) => {
     test.setTimeout(420_000);
