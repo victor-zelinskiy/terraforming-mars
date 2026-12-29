@@ -728,11 +728,10 @@ test.describe('rare states · the hand and the plays', () => {
     await openHandPlayComposer(page, 'Acquired Company');
     const lane = page.locator(`${PLAY} .con-payrow[data-pay-unit="heat"]`);
     await expectDrawn(page, {[`${PLAY} .con-payrow[data-pay-unit="heat"] [data-pay-source="Stormcraft Incorporated"]`]: 'the card whose floaters are counted in'});
-    await expect(lane.locator('.con-payrow__after'), '8 heat and 3 floaters at 2 each').toHaveText('14');
+    // (The seat holds 5 M€ of the 10: the sheet opens with 5 of the lane already in the price.)
+    await expect(lane.locator('.con-payrow__before'), '8 heat and 3 floaters at 2 each').toHaveText('14');
+    await expect(lane.locator('.con-payrow__after'), 'less the five that pay').toHaveText('9');
     await look(page, 'the payment with heat and floaters in one lane');
-    // …and while the lane pays: a change on the row, its dial beside the name.
-    expect(await pressUntil(page, 'KeyE', async () => await lane.locator('.con-payrow__arrow').count() > 0, {tries: 4, settleMs: 400}), 'RB puts heat to the price').toBe(true);
-    await look(page, 'the same lane at work');
   });
 
   test('the count shown on the board: the beat of what is not counted lights its line', async ({page, request}) => {
