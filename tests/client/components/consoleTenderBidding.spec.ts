@@ -10,6 +10,8 @@ import {markBiddingRevealPlayed, resetBiddingRevealsForTesting, tenderBiddingUi}
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {closeConsoleCardZoom, consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {isTenderZoom} from '@/client/components/card/cardZoomTypes';
+import {inputAbsorbSnapshot} from '@/client/console/inputAbsorb';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 const SEATS: Array<CampaignSeat> = [
   {seat: 0, kind: 'human', name: 'Alice', color: 'blue', trBoost: 0},
@@ -128,6 +130,39 @@ describe('ConsoleTenderBidding', () => {
     await wrapper.vm.$nextTick();
     expect(wrapper.find('[data-bidding-card="t0-0"]').classes()).includes('con-bidding__slot--taken');
     expect(wrapper.find('[data-bidding-card="t0-0"] .con-tender__stamp--owner').exists()).is.true;
+  });
+
+  /*
+   * AN `animationend` THAT NEVER COMES (the campaign's pilot, 2026-12-28: the lot re-made under its turn, the animation cancelled, a page whose sheet has no
+   * clock) kept the pad for the thirty-five seconds of the hold; and a rival's pick being stamped never got its stamp, nor any pick after it.
+   */
+  it('a turn and a taking whose end never comes are over at their bound: the pad is back, and every pick gets its stamp, in turn', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    const warnWas = console.warn;
+    const said: Array<string> = [];
+    console.warn = (...args: Array<unknown>) => void said.push(args.map(String).join(' '));
+    try {
+      const wrapper = mountScene({youSeat: 0});
+      expect(inputAbsorbSnapshot().active, 'the deal has the pad').includes('tender-bidding-reveal');
+      clock.advance(4_000);
+      await wrapper.vm.$nextTick();
+      expect(tenderBiddingUi.revealing, 'the reveal is over').is.false;
+      expect(inputAbsorbSnapshot().active).not.includes('tender-bidding-reveal');
+      await wrapper.setProps({bidding: bidding({offer: [{instance: 't0-0', id: 'gamblePreludes', takenBy: 1}, {instance: 't0-1', id: 'restructuring', takenBy: 2}], pointer: 2})});
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findAll('.con-bidding__slot--taking'), 'one at a time').has.length(1);
+      for (let i = 0; i < 2; i++) {
+        clock.advance(2_000);
+        await wrapper.vm.$nextTick();
+      }
+      expect(wrapper.findAll('.con-tender__stamp--owner'), 'both are stamped').has.length(2);
+      expect(said.filter((line) => line.includes('tender-bidding')), 'and each end that did not come is said').has.length(3);
+      wrapper.unmount();
+    } finally {
+      console.warn = warnWas;
+      setFlowClock(undefined);
+    }
   });
 
   it('a settled mount shows every past pick stamped and a done bidding says so', () => {
