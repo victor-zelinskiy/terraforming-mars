@@ -840,6 +840,18 @@ test.describe('the rare states · a finished game', () => {
     expect(await pressUntil(page, 'Enter', async () => await page.locator('[data-ov-holding-detail]').count() > 0, {tries: 2, settleMs: 1_500}), 'A opens it large').toBe(true);
     await drawn(page, {'con-ovc__holding--big': 'the ledger of the holding, large'});
     await rest(page, 'the ledger of a holding');
+    await closeWith(page, 'Escape', '[data-ov-holding-detail]');
+
+    // ── «ИГРОКИ»: the bot is a participant with groups of its own — its difficulty, its tracks, its economy in words.
+    await turnToSheet(page, '.con-ovpl');
+    expect(await pressUntil(page, 'ArrowRight', async () => await page.locator('.con-ovpl__diff').count() > 0, {tries: 4, settleMs: 700}), 'the ring turns to the bot').toBe(true);
+    await drawn(page, {
+      'con-ovpl__diff': 'its difficulty beside its corporation',
+      'con-ovpl__track-pos': 'where its tracks stand',
+      'con-ovpl__metric--solo': 'a measure no other seat has',
+      'con-ovpl__mval--wide': '…with its value in words',
+    });
+    await rest(page, 'the bot among the players');
   });
 
   test('the finale of a campaign of six: more corporations than stand behind a face', async ({page, request}) => {
