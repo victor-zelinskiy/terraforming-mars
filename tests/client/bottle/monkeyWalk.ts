@@ -95,6 +95,7 @@ function handsPlan(rng: () => number, key: BottleKey): HandsPlan {
  */
 export type MonkeyStep = {do: 'press', key: BottleKey, pauseMs: number} | {do: 'hold', key: BottleKey, ms: number, repeats: number, pauseMs: number} | {do: 'seats'} | {do: 'reload'} | {do: 'away', ms: number, hidden: boolean} |
   {do: 'elsewhere', seeds: ReadonlyArray<number>} |
+  {do: 'sleep', ms: number} |
   {do: 'fault', fault: WireFault, target: FaultTarget};
 
 /** WHICH request a fault waits for: the submit (the move), the poll («anything new?»), the view (the page's read of the game). */
@@ -240,9 +241,13 @@ function guidedPick(bottle: ConsoleBottle, g: () => number, r: () => number): Bo
  * `elsewhereEvery` — THE SEAT GOES ON ON ANOTHER DEVICE (2026-12-28; the pilots' `away`, over every table): on average once in that many presses the seat makes one
  * to six moves through the server's own door, and the page learns them all in one look. Whatever it was in the middle of — a folded sitting, a composer, a list
  * being read — is the middle of nothing any more: three of a day's six defects were found by it, and only by the pilots. Its own seeded stream (`<seed>:elsewhere`).
+ *
+ * `sleepEvery` — THE MACHINE SLEEPS (2026-12-29; the fault census's `lid`, over every table and at any moment of it): on average once in that many presses the clock
+ * leaps by a seeded ten minutes to eight hours and nothing has run meanwhile. A page that slept in the middle of a scene opens anew by its own will
+ * (`session/sessionSleep.ts`) — that is no leave. Its own seeded stream (`<seed>:sleep`).
  */
 export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: string, presses: number,
-  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, elsewhereEvery?: number, mode?: MonkeyMode, hands?: MonkeyHands} = {}): Promise<MonkeyWalkResult> {
+  opts: {reloadEvery?: number, awayEvery?: number, faultEvery?: number, elsewhereEvery?: number, sleepEvery?: number, mode?: MonkeyMode, hands?: MonkeyHands} = {}): Promise<MonkeyWalkResult> {
   let bottle = start;
   const r = monkeyRng(seed);
   const guided = opts.mode === 'guided' ? monkeyRng(`${seed}:guided`) : undefined;
@@ -253,6 +258,7 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
   const away = opts.awayEvery !== undefined && opts.awayEvery > 0 ? monkeyRng(`${seed}:hidden`) : undefined;
   const hands = opts.hands === 'impatient' ? monkeyRng(`${seed}:hands`) : undefined;
   const faulty = opts.faultEvery !== undefined && opts.faultEvery > 0 ? monkeyRng(`${seed}:fault`) : undefined;
+  const sleepy = opts.sleepEvery !== undefined && opts.sleepEvery > 0 ? monkeyRng(`${seed}:sleep`) : undefined;
   const elsewhere = opts.elsewhereEvery !== undefined && opts.elsewhereEvery > 0 ? monkeyRng(`${seed}:elsewhere`) : undefined;
   const log: Array<string> = [];
   const steps: Array<MonkeyStep> = [];
@@ -263,6 +269,15 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
     carried.push(...live.defects.map((d) => ({...d, blind: false})), ...live.blind.map((d) => ({...d, blind: true})));
     for (const key of page.coverage()?.keys ?? []) {
       carriedCoverage.add(key);
+    }
+  };
+  /** The page opened anew by its own will (a table that went on without it, a scene it slept through): no leave — the walk goes on on the new one. */
+  const openedAnew = async (): Promise<void> => {
+    if (bottle.navigationsAsked() > 0) {
+      carry(bottle);
+      log.push('[OPENED ANEW]');
+      bottle = await bottle.reload();
+      await bottle.advance(3_000);
     }
   };
   for (let i = 0; i < presses; i++) {
@@ -286,13 +301,16 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
       steps.push({do: 'elsewhere', seeds});
       log.push(`[ELSEWHERE ${(await bottle.goOnElsewhere(seeds)).join(' ')}]`);
       await bottle.advance(4_000);
-      if (bottle.navigationsAsked() > 0) {
-        // (The page opens anew by its own will: a table that went on without it — `opened by another device`. That is no leave.)
-        carry(bottle);
-        log.push('[OPENED ANEW]');
-        bottle = await bottle.reload();
-        await bottle.advance(3_000);
-      }
+      await openedAnew();
+      continue;
+    }
+    if (sleepy !== undefined && sleepy() < 1 / (opts.sleepEvery ?? 1)) {
+      const ms = Math.round(600_000 * (1 + sleepy() * 47));
+      log.push(`[SLEPT ${Math.round(ms / 60_000)}min]`);
+      steps.push({do: 'sleep', ms});
+      await bottle.sleep(ms);
+      await bottle.advance(4_000);
+      await openedAnew();
       continue;
     }
     if (reload !== undefined && reload() < 1 / (opts.reloadEvery ?? 1)) {
@@ -382,8 +400,8 @@ Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
         return {bottle, left: last};
       }
       await bottle.advance(3_000);
-    } else if (step.do === 'elsewhere') {
-      await bottle.goOnElsewhere(step.seeds);
+    } else if (step.do === 'elsewhere' || step.do === 'sleep') {
+      await (step.do === 'sleep' ? bottle.sleep(step.ms) : bottle.goOnElsewhere(step.seeds));
       await bottle.advance(4_000);
       if (bottle.navigationsAsked() > 0) {
         bottle = await bottle.reload();
@@ -406,5 +424,5 @@ Promise<{bottle: ConsoleBottle, left: PageLeave | undefined}> {
 /** A step as a line a human reads (and pastes into a replay): `Enter +420ms`, `[seats]`, `[reload]`. */
 export function stepLine(step: MonkeyStep): string {
   return step.do === 'press' ? `${step.key} +${step.pauseMs}ms` : step.do === 'hold' ? `[hold ${step.key} ${step.ms}ms ×${step.repeats}] +${step.pauseMs}ms` : step.do === 'away' ? `[away ${step.ms}ms ${step.hidden ? 'hidden' : 'behind'}]` :
-    step.do === 'fault' ? `[fault ${step.fault}@${step.target}]` : `[${step.do}]`;
+    step.do === 'fault' ? `[fault ${step.fault}@${step.target}]` : step.do === 'sleep' ? `[sleep ${step.ms}ms]` : `[${step.do}]`;
 }
