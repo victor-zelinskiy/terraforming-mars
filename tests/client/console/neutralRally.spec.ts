@@ -166,13 +166,13 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       expect(rallyPoolHeld()).eq(3);
     });
 
-    it('a Parliament standing ON ITS OWN hosts it', () => {
+    it('a Parliament standing ON ITS OWN has nobody to play it (the card was played on another device): nothing is held back, the view is the truth', () => {
       enterWorkspace('parliament', {anchor: {type: 'always'}});
-      expect(neutralRallyHostFor()).eq('parliament');
+      expect(neutralRallyHostFor()).is.undefined;
       const {before, after} = pair();
       seedNeutralRallyHolds(before, after);
-      expect(neutralRallyFlow.owed?.host).eq('parliament');
-      expect(rallyPoolHeld()).eq(3);
+      expect(neutralRallyFlow.owed).is.undefined;
+      expect(rallyPoolHeld()).eq(0);
     });
 
     it('the START hosts a Prelude campaign\'s rally — alone, and with a Parliament NESTED in the play\'s steps (the Redux Venus colony\'s vote)', () => {
@@ -324,7 +324,7 @@ describe('«ДЕЛЕГАТЫ» — a card\'s rally of neutral delegates (the pur
       promiseNeutralRally(CARD, 'hand', PRICE);
       expect(neutralRallyOwedTo('hand')).is.true;
       expect(hostedStepOwedTo('hand')).is.true;
-      expect(neutralRallyOwedTo('parliament')).is.false;
+      expect(neutralRallyOwedTo('start')).is.false;
       handDescended();
       const {before, after} = pair();
       seedNeutralRallyHolds(before, after);
