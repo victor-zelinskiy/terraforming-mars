@@ -158,14 +158,20 @@ test.describe('console · the start\'s tight queue on the Deck: a merger candida
 });
 
 /** What stands in the queue's row, and the shelf under it — each box as it is drawn. */
-function rowBoxes(page: Page): Promise<{kids: Array<{name: string, top: number, bottom: number}>, shelf: number}> {
+function rowBoxes(page: Page): Promise<{kids: Array<{name: string, top: number, bottom: number, left: number, right: number, bought: number}>, shelf: number, stage: [number, number]}> {
   return page.evaluate(() => ({
     kids: Array.from(document.querySelectorAll<HTMLElement>('.con-start__queue-row > *'))
       .filter((el) => !el.classList.contains('con-start-shift-leave-active'))
       .map((el) => {
         const r = el.getBoundingClientRect();
-        return {name: el.getAttribute('data-queue-slot') ?? el.className.split(' ').slice(0, 2).join('.'), top: Math.round(r.top), bottom: Math.round(r.bottom)};
-      }),
+        return {name: el.getAttribute('data-queue-slot') ?? el.className.split(' ').slice(0, 2).join('.'), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+          // (A group: the width of one of its cards — what stands beside the row's own.)
+          bought: Math.round(el.querySelector('.con-start__buycard .pcard')?.getBoundingClientRect().width ?? 0)};
+      }).concat(Array.from(document.querySelectorAll<HTMLElement>('.con-start__queue-row .con-start__slot-a')).map((el) => {
+        const r = el.getBoundingClientRect();
+        return {name: 'its button', top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right), bought: -1};
+      })),
+    stage: ((r) => [Math.round(r?.left ?? 0), Math.round(r?.right ?? 0)] as [number, number])(document.querySelector('.con-start__ceremony')?.getBoundingClientRect()),
     shelf: Math.round(document.querySelector('.con-start__played')?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY),
   }));
 }
@@ -188,12 +194,16 @@ for (const [name, viewport] of [['4K', {width: 3840, height: 2160}], ['1080p', {
       for (let step = 0; step < 4; step++) {
         await waitQueueIdle(page);
         await settle(page, {timeoutMs: 30_000}).catch(() => undefined);
-        const {kids, shelf} = await readSettled(page, () => rowBoxes(page), {message: `the queue's row, ${step} corporation(s) laid`});
+        const {kids: all, shelf, stage} = await readSettled(page, () => rowBoxes(page), {message: `the queue's row, ${step} corporation(s) laid`});
+        const kids = all.filter((k) => k.bought >= 0);
         const said = `${step} laid · the shelf from ${shelf} · ${kids.map((k) => `${k.name} ${k.top}–${k.bottom}`).join(' · ')}`;
         console.log(`[queue-line] ${said}`);
         const lineEnds = Math.min(...kids.map((k) => k.bottom));
         expect(kids.filter((k) => k.top >= lineEnds).map((k) => k.name), `nothing fell under the row's line · ${said}`).toEqual([]);
         expect(kids.filter((k) => k.bottom > shelf + 1).map((k) => k.name), `nothing lies over «РАЗЫГРАНО» · ${said}`).toEqual([]);
+        expect(all.filter((k) => k.left < stage[0] || k.right > stage[1]).map((k) => `${k.name} ${k.left}–${k.right}`), `whole inside the stage ${stage.join('–')} · ${said}`).toEqual([]);
+        const own = Math.min(...kids.filter((k) => k.bought === 0).map((k) => k.right - k.left));
+        expect(kids.filter((k) => k.bought > own + 1).map((k) => `${k.name} ${k.bought}`), `no bought card is larger than the row's own (${own} px) · ${said}`).toEqual([]);
         const before = await laid();
         await press(page, 'Enter', 700);
         await expect.poll(async () => {
