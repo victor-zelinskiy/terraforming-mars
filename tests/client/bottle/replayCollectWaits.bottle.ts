@@ -20,6 +20,7 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import type {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
+import {armFault} from './monkeyWalk';
 
 describe('AN AUTOMATIC ANSWER WAITS FOR A FREE FUNNEL — a colony bonus collected off the viewer\'s turn', function() {
   // A bottle boots a whole application; a budget for that, never a timing.
@@ -101,6 +102,35 @@ describe('AN AUTOMATIC ANSWER WAITS FOR A FREE FUNNEL — a colony bonus collect
     await live.advance(15_000);
     expect(posts(live) - before.posts, `one request · ${told(live)}`).to.equal(1);
   });
+
+  /*
+   * SENT, AND NOT LANDED (#558 — the census of the faults, question 54, 2026-12-28): the cube stayed read as collected, and «Colonies» stood with B alone over a
+   * question of the server's that nobody could answer — two hundred and forty presses of the pilot.
+   */
+  for (const fault of ['refused', 'network', 'error500'] as const) {
+    it(`SENT, AND NOT LANDED (${fault}): the stage offers the collect, sends nothing by itself, and the next A brings the card`, async () => {
+      const live = await plateStands();
+      const before = {posts: posts(live), prompt: asks(live).promptId};
+      armFault(live, fault, 'submit');
+      await pressThePlate(live);
+      await live.advance(3_000);
+      expect(live.wire.faulted.map((row) => row.fault), 'the premise: the collect broke on the wire').to.deep.equal([fault]);
+      // (The word about the lost answer stands above everything until it is read.)
+      for (let i = 0; i < 3 && live.frames().some((frame) => frame.startsWith('colonies')) && !/Colonies.*Collect the card/.test(live.bar()); i++) {
+        await live.press('Enter');
+        await live.advance(1_500);
+      }
+      expect(live.bar(), told(live)).to.match(/Collect the card/);
+      const sent = posts(live);
+      await live.advance(20_000);
+      expect({posts: posts(live), prompt: asks(live).promptId}, `nobody sends it by itself · ${told(live)}`).to.deep.equal({posts: sent, prompt: before.prompt});
+      expect(live.liveness().defects.filter((row) => !/caught by the submit/.test(row.text)).map((row) => row.cls), 'and nothing calls the screen stuck').to.deep.equal([]);
+      await live.press('Enter');
+      expect(await live.until(() => asks(live).promptId !== before.prompt, 15_000, 100), `the next A collects · ${told(live)}`).to.equal(true);
+      await live.advance(15_000);
+      expect(posts(live) - sent, 'with one request').to.equal(1);
+    });
+  }
 
   it('HELD, AND THE QUESTION GOES FIRST: answered elsewhere, nothing is ever sent for it', async () => {
     const live = await plateStands();

@@ -185,6 +185,8 @@ export type PadRouterPort = {
   colonyFocusOpen: UnwrapRef<ColonyController['colonyFocusOpen']>,
   colonyPick: UnwrapRef<ColonyController['colonyPick']>,
   colonyResolutionLive: UnwrapRef<ColonyController['colonyResolutionLive']>,
+  colonyBonusCollectAgain: UnwrapRef<ColonyController['colonyBonusCollectAgain']>,
+  collectColonyBonusAgain: UnwrapRef<ColonyController['collectColonyBonusAgain']>,
   colonyRosterOutgoing: UnwrapRef<ColonyController['colonyRosterOutgoing']>,
   confirmColonySelection: UnwrapRef<ColonyController['confirmColonySelection']>,
   confirmHandSelect: UnwrapRef<HandSelectController['confirmHandSelect']>,
@@ -1238,6 +1240,11 @@ export function createPadRouterController(shell: PadRouterPort) {
         tradeLocked: isColonyTradeInputLocked(),
       })) {
         shell.collapseWorkspace();
+        return true;
+      }
+      // …and A on a bonus whose collect never landed is that collect again (the bar offers it: `colonyBonusCollectAgain`).
+      if (shell.colonyBonusCollectAgain && intent.kind === 'press' && intent.button === 'confirm') {
+        shell.collectColonyBonusAgain();
         return true;
       }
       const section = shell.surfaces.at<ExposedOf<typeof ConsoleColoniesSection>>('coloniesSection');
