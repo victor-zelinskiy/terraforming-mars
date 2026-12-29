@@ -175,32 +175,35 @@ function rowBoxes(page: Page): Promise<{kids: Array<{name: string, top: number, 
  * share of a pixel, or beside groups measured while the scene was still arriving (3 % smaller than they stand), fell under the row, and at the merger
  * it lay over «РАЗЫГРАНО» (the census, 2026-12-29).
  */
-test.describe('console · the start\'s queue beside its groups, on the couch', () => {
-  test.use({viewport: {width: 1920, height: 1080}, deviceScaleFactor: 1});
+// (BOTH RASTERS, for the defect was a rounding: at 1080 the same line held its four cards by four hundredths of a pixel, at 4K it was over.)
+for (const [name, viewport] of [['4K', {width: 3840, height: 2160}], ['1080p', {width: 1920, height: 1080}]] as const) {
+  test.describe(`console · the start\'s queue beside its groups, on the couch, ${name}`, () => {
+    test.use({viewport, deviceScaleFactor: 1, screen: viewport});
 
-  test('the corporation, the mergers, the purchase: every card stands on the row\'s one line, none over the shelf', async ({page, request}) => {
-    test.setTimeout(600_000);
-    const {viewer, rival} = await openMergeStart(page, request, '&consoleProfile=tv');
-    await expect(page.locator('.con-start__queue-row .con-start__buy'), 'the premise: the purchase and the legacy stand in the row').toHaveCount(2, {timeout: 60_000});
-    const laid = async (): Promise<number> => (await fetchPlayerModel(request, viewer) as unknown as {thisPlayer: {tableau: Array<unknown>}}).thisPlayer.tableau.length;
-    const rng = new SeededRandom(0.4177);
-    for (let step = 0; step < 4; step++) {
-      await waitQueueIdle(page);
-      await settle(page, {timeoutMs: 30_000}).catch(() => undefined);
-      const {kids, shelf} = await readSettled(page, () => rowBoxes(page), {message: `the queue's row, ${step} corporation(s) laid`});
-      const said = `${step} laid · the shelf from ${shelf} · ${kids.map((k) => `${k.name} ${k.top}–${k.bottom}`).join(' · ')}`;
-      console.log(`[queue-line] ${said}`);
-      const lineEnds = Math.min(...kids.map((k) => k.bottom));
-      expect(kids.filter((k) => k.top >= lineEnds).map((k) => k.name), `nothing fell under the row's line · ${said}`).toEqual([]);
-      expect(kids.filter((k) => k.bottom > shelf + 1).map((k) => k.name), `nothing lies over «РАЗЫГРАНО» · ${said}`).toEqual([]);
-      const before = await laid();
-      await press(page, 'Enter', 700);
-      await expect.poll(async () => {
-        if (rival !== undefined) {
-          await rivalAnswers(request, rival, rng);
-        }
-        return laid();
-      }, {timeout: 60_000, message: `corporation ${step + 1} of four is laid`}).toBeGreaterThan(before);
-    }
+    test('the corporation, the mergers, the purchase: every card stands on the row\'s one line, none over the shelf', async ({page, request}) => {
+      test.setTimeout(600_000);
+      const {viewer, rival} = await openMergeStart(page, request, '&consoleProfile=tv');
+      await expect(page.locator('.con-start__queue-row .con-start__buy'), 'the premise: the purchase and the legacy stand in the row').toHaveCount(2, {timeout: 60_000});
+      const laid = async (): Promise<number> => (await fetchPlayerModel(request, viewer) as unknown as {thisPlayer: {tableau: Array<unknown>}}).thisPlayer.tableau.length;
+      const rng = new SeededRandom(0.4177);
+      for (let step = 0; step < 4; step++) {
+        await waitQueueIdle(page);
+        await settle(page, {timeoutMs: 30_000}).catch(() => undefined);
+        const {kids, shelf} = await readSettled(page, () => rowBoxes(page), {message: `the queue's row, ${step} corporation(s) laid`});
+        const said = `${step} laid · the shelf from ${shelf} · ${kids.map((k) => `${k.name} ${k.top}–${k.bottom}`).join(' · ')}`;
+        console.log(`[queue-line] ${said}`);
+        const lineEnds = Math.min(...kids.map((k) => k.bottom));
+        expect(kids.filter((k) => k.top >= lineEnds).map((k) => k.name), `nothing fell under the row's line · ${said}`).toEqual([]);
+        expect(kids.filter((k) => k.bottom > shelf + 1).map((k) => k.name), `nothing lies over «РАЗЫГРАНО» · ${said}`).toEqual([]);
+        const before = await laid();
+        await press(page, 'Enter', 700);
+        await expect.poll(async () => {
+          if (rival !== undefined) {
+            await rivalAnswers(request, rival, rng);
+          }
+          return laid();
+        }, {timeout: 60_000, message: `corporation ${step + 1} of four is laid`}).toBeGreaterThan(before);
+      }
+    });
   });
-});
+}
