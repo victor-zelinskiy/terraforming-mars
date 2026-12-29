@@ -51,6 +51,44 @@ describe('ConsoleTradeTargetStep — the trade\'s target step, one host for both
     expect(openTradeTargetFocus(undefined, '')).to.eq(undefined);
   });
 
+  it('takes the room it is given WHILE it stands: a plate that grows after the step opened gives its cards the new height', async () => {
+    // (jsdom has no ResizeObserver: one stands in for it for this check alone — `in` is what says it is supported.)
+    const seen: Array<() => void> = [];
+    class FakeResizeObserver {
+      constructor(private tell: () => void) {}
+      public observe(): void {
+        seen.push(this.tell);
+      }
+      public unobserve(): void {}
+      public disconnect(): void {}
+    }
+    const places = [globalThis, window] as unknown as Array<{ResizeObserver?: unknown}>;
+    places.forEach((g) => g.ResizeObserver = FakeResizeObserver);
+    let height = 500;
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientHeight');
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {configurable: true, get: () => height});
+    try {
+      const wrapper = mount(ConsoleTradeTargetStep, {
+        global: {...globalConfig.global, stubs: {...STUBS, ConsolePlayedTargetStep: {props: ['bandHeight'], template: '<div class="ptsel-stub" :data-room="bandHeight"></div>'}}},
+        props: {model: model(), lockedCard: ''},
+      });
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('.ptsel-stub').attributes('data-room')).to.eq('500');
+      height = 720;
+      seen.forEach((tell) => tell());
+      await wrapper.vm.$nextTick();
+      expect(wrapper.find('.ptsel-stub').attributes('data-room')).to.eq('720');
+      wrapper.unmount();
+    } finally {
+      places.forEach((g) => delete g.ResizeObserver);
+      if (own !== undefined) {
+        Object.defineProperty(HTMLElement.prototype, 'clientHeight', own);
+      } else {
+        delete (HTMLElement.prototype as unknown as {clientHeight?: number}).clientHeight;
+      }
+    }
+  });
+
   it('A answers with the FOCUSED candidate — the stage turns it into its capture', () => {
     const wrapper = mount(ConsoleTradeTargetStep, {
       global: {...globalConfig.global, stubs: STUBS},

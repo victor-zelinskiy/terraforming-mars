@@ -1,4 +1,5 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
+import {readSettled} from './settledRead';
 import {
   answerVenusSpread, bootFixture, bootFixtureSeats, cinematicBeat, composerLoaded, fetchPlayerModel, focusInfoZone, loadFixtureSeats, NO_PAYMENT,
   openActionFocus, openCardActions, openConsole, openHandPlayComposer, openInfoPlayedTable, openMandatoryAnnounce, openVenusStep, press, pressUntil,
@@ -218,6 +219,12 @@ async function chooseReceiver(page: Page, stage: string, named: string): Promise
   const step = `${stage} .con-colfocus__targetstage`;
   expect(await pressUntilVisible(page, 'Enter', step, {tries: 3, settleMs: 900}), 'A opens the receivers').toBe(true);
   await settle(page);
+  // THE CARDS ARE THE STEP: sized by the plate they stand on, not by the lower one the step was opened from.
+  const share = await readSettled(page, () => page.evaluate(([zone, plate]) => {
+    const tall = (el: Element | null) => el?.getBoundingClientRect().height ?? 0;
+    return Math.round(100 * Math.max(...Array.from(document.querySelectorAll(`${zone} .con-ptsel__slot .pcard`)).map(tall)) / Math.max(1, tall(document.querySelector(plate))));
+  }, [step, `${stage} .con-colfocus__surface`]));
+  expect(share, 'a card one picks takes half the plate\'s height, %').toBeGreaterThanOrEqual(50);
   const where = () => cursorAmong(page, `${step} .con-ptsel__slot`, '.con-ptsel__slot--focused', 'data-zoom-slot');
   expect(await walkGrid(page, async () => (await where()).includes(named), where, 16), `the cursor reached «${named}» (at «${await where()}»)`).toBe(true);
   expect(await pressUntilGone(page, 'Enter', step, {tries: 3, settleMs: 900}), `A gives it to «${named}»`).toBe(true);
