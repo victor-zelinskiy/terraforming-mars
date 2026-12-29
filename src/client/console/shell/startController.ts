@@ -43,7 +43,7 @@ import {hostedStepServes, START_STRAND_DOOR_QUIET_FRAMES, START_STRAND_DOOR_QUIE
 import {bonusGainStands} from '@/client/console/startBonusGain';
 import {levelDoorInit, observeLevelDoor} from '@/client/console/levelDoor';
 import {handRevealState} from '@/client/console/handDock/handRevealState';
-import {ActualStartOwner, START_LEVEL_DOOR_QUIET_FRAMES, START_LEVEL_DOOR_QUIET_MS, StartOwner, StartShadowFinding, startLevelDoorMay, actualStartOwner, expectedStartOwner, startDirectorCure, startShadowInScope, startShadowLog, startShadowVerdict} from '@/client/console/startDirector';
+import {ActualStartOwner, START_LEVEL_DOOR_QUIET_FRAMES, START_LEVEL_DOOR_QUIET_MS, StartOwner, StartShadowFinding, startLevelDoorMay, stepUnderTheGamesMenu, actualStartOwner, expectedStartOwner, startDirectorCure, startShadowInScope, startShadowLog, startShadowVerdict} from '@/client/console/startDirector';
 import {noteOpeningLook, noteOpeningSpan} from '@/client/console/servingOwnerMeasure';
 import {flightsInTheAir} from '@/client/console/waitGraph/flightsInTheAir';
 import {flowTreeDigest, waitTable} from '@/client/console/kernel/flowScope';
@@ -1278,7 +1278,7 @@ export function createStartController(shell: StartPort) {
     // THE OPENING's MEASURE (stage 2b — `servingOwnerMeasure.noteOpeningLook`): every judged state, and what the
     // director would do about a disagreement AT ONCE. Stats only.
     noteOpeningLook({
-      question, expected: s.expected, actual: s.actual, verdict,
+      question, expected: s.expected, actual: s.actual, verdict: verdict === 'disagree' && stepUnderTheGamesMenu(s) ? 'step' : verdict,
       cure: verdict === 'held' ? s.held ?? '' : verdict === 'disagree' ? startDirectorCure({kind: 'disagree', expected: s.expected, actual: s.actual}) : '',
     }, pageNow());
     const disagreement = {kind: 'disagree' as const, expected: s.expected, actual: s.actual};

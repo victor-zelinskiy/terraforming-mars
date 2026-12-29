@@ -453,7 +453,7 @@ export function renderOwner(owner) {
   if (opening !== undefined || openingRows.length > 0) {
     const n = (verdict) => opening?.[`opening-${verdict}`] ?? 0;
     const stillOpen = Object.entries(owner.open ?? {}).filter(([k]) => k.startsWith('opening|'));
-    L.push(`THE OPENING — ${n('agree') + n('disagree') + n('held') + n('out')} judged state(s) of the start: agree ${n('agree')} · APART ${n('disagree')} · held ${n('held')} · out of scope ${n('out')}` +
+    L.push(`THE OPENING — ${n('agree') + n('disagree') + n('held') + n('step') + n('out')} judged state(s) of the start: agree ${n('agree')} · APART ${n('disagree')} · held ${n('held')} · a step's own end ${n('step')} · out of scope ${n('out')}` +
       (stillOpen.length > 0 ? ` · STILL APART at the walk's end: ${stillOpen.map(([k, c]) => `${k.slice(8)} ×${c}`).join(' · ')}` : ''));
     for (const [key, v] of openingRows.slice(0, 80)) {
       L.push(`  ${String(v.n).padStart(5)}×  longest ${String(Math.round(v.max)).padStart(6)} ms · ${String(Math.round(v.ms)).padStart(7)} ms in all  ${key.slice(8)}   [${v.tables.join(', ')}]`);
