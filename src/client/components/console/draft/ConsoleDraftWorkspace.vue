@@ -1428,10 +1428,11 @@ function armDoneBeat(): void {
   void beat.run('the terminal beat reads, then lets the frame go', async (scope) => {
     // (Its read is cut by a question of the game's: the player is asked, and the plate stands in the way — `questionBehindReceipt`.)
     const readMs = consoleMotionMs(2100);
-    await Promise.race([
-      span(readMs, scope),
-      scope.wait(until('a question asked behind the receipt', () => questionBehindReceipt(props.playerView)), {bound: {ms: readMs, quiet: 'the receipt has been read'}}),
-    ]);
+    const read = scope.open('task', 'the receipt is read');
+    void read.wait(until('a question asked behind the receipt', () => questionBehindReceipt(props.playerView)), {bound: {ms: readMs, quiet: 'the receipt has been read'}})
+      .then((cut) => cut.status === 'met' && read.end());
+    await span(readMs, read);
+    read.end();
     await delivered;
     // NEVER finish while the post-buy payment stands: the completion latch
     // is what keeps the frame's whole pay stage alive, and finishing it
