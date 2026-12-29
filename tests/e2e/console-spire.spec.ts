@@ -343,6 +343,8 @@ test.describe(`PC05 Spire · the first action «+4 / −3» · ${PRESET.id}`, ()
       await openComposer(page, run.card);
       const rows = (await page.locator(ROWS).allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim());
       const scienceLane = await page.locator('.con-composer--play .con-payrow[data-pay-unit="spireScience"]').count();
+      // (A card that brings nothing but its tag names it: its sheet stood empty.)
+      await expect(page.locator('.con-composer--play [data-result-gain="tag"]'), `${run.card}: the tag as the whole of a result`).toHaveCount(run.card === 'Research Coordination' ? 1 : 0);
       await shoot(page, `b-${run.card.replace(/\s+/g, '-').toLowerCase()}-composer`);
       const before = scienceOf(await wireOf(request, id));
       await commitComposer(page, request, id, run.card);

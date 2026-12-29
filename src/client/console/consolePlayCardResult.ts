@@ -206,6 +206,17 @@ export function playHasFollowUp(sheet: {notes: number, repeat: boolean, warnings
 }
 
 /**
+ * A CARD THAT BRINGS NOTHING BUT ITS TAGS (Research Coordination — a wild tag, and not a sign printed under it): the tags ARE its result. The sheet
+ * does not repeat the tags of a card whose face shows them beside a result, and this one was played off an empty sheet. A card that prints anything
+ * else is not «nothing but»: what the preview did not compute is never told as «a tag».
+ */
+export function tagsAsResult(sections: ReadonlyArray<PlayResultSection>, ctx: PlayResultContext, printsNothing: boolean): ReadonlyArray<Tag> {
+  const only = sections.length === 1 ? sections[0] : undefined;
+  const bare = printsNothing && !ctx.hasImmediate && !ctx.hasFollowUp && only?.kind === 'tags' && only.eventTags !== true;
+  return bare ? only.tags ?? [] : [];
+}
+
+/**
  * A dev signal: TRUE when the whole result would be empty (no immediate, no
  * follow-up, and only the fallback derived). The component `console.warn`s this
  * so a genuine preview gap can be found and closed, per the audit contract.

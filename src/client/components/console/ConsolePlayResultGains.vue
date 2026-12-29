@@ -1,7 +1,8 @@
 <template>
-  <span v-for="g in gains" :key="g.kind" class="con-resgain" :data-result-gain="g.kind">
+  <span v-for="(g, gi) in gains" :key="g.kind + gi" class="con-resgain" :data-result-gain="g.kind">
     <span class="con-resgain__plus" aria-hidden="true">+</span>
-    <BarButtonIcon class="con-resgain__icon" :name="g.icon" />
+    <img v-if="g.kind === 'tag'" class="con-resgain__icon" :src="g.url" alt="" aria-hidden="true">
+    <BarButtonIcon v-else class="con-resgain__icon" :name="g.icon" />
     <span class="con-resgain__label">{{ $t(g.label) }}</span>
   </span>
   <span v-if="vp !== undefined" class="con-resgain con-resgain--vp" :class="{'con-resgain--loss': vpLost}" data-result-vp
@@ -41,7 +42,8 @@ import ConsoleVpBadge from '@/client/components/console/ConsoleVpBadge.vue';
 import PremiumCountGlyph from '@/client/components/premiumCard/PremiumCountGlyph.vue';
 import {ScoreFormula, formulaGlyph, formulaOperandsText, formulaTagIcon, shortfallText} from '@/client/console/scoreExplorerModel';
 
-export type ResultGain = {kind: 'effect' | 'action', icon: string, label: string};
+/** (A tag stands here only as the whole of a result — `tagsAsResult`.) */
+export type ResultGain = {kind: 'effect' | 'action', icon: string, label: string} | {kind: 'tag', url: string, label: string};
 export type ResultVp = {kind: 'fixed' | 'formula' | 'variable', value: string, formula?: ScoreFormula};
 
 defineOptions({name: 'ConsolePlayResultGains'});
