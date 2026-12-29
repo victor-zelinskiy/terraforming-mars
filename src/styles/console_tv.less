@@ -2620,7 +2620,20 @@ html.con-profile-tv {
     .cm-maps__detail-desc,
     .cm-launch__label { font-size: var(--con-t-floor); }
     .cm-launch__rule::before { font-size: var(--con-t-floor); }
-    /* The on-screen keyboard's own lines (the keys themselves are 2.8rem caps). */
+    /* THE ON-SCREEN KEYBOARD is typed on from the couch: keys of its size, and its hints on one line — with a second alphabet there are seven, and
+       «Отмена» stood alone under the other six. */
+    .cm-vk-panel { width: min(64rem, 96vw); gap: .9rem; padding: 1.5rem 1.8rem 1.3rem; }
+    .cm-vk-panel__title { font-size: 1.1rem; }
+    .cm-vk-field { min-height: 3.4rem; font-size: 1.6rem; }
+    .cm-vk-field__caret { height: 1.7rem; }
+    .cm-vk-mount {
+        .hg-rows { gap: .5rem; }
+        .hg-row { gap: .5rem; }
+        .hg-button { height: 3.8rem; font-size: 1.45rem; }
+        .cm-vk__key--fn, .cm-vk__key--done { font-size: 1.1rem; }
+        .cm-vk__key--done::before { width: 1.5rem; height: 1.5rem; font-size: var(--con-t-floor); }
+        .cm-vk__key--lang::before { font-size: var(--con-t-floor); }
+    }
     .cm-vk-panel__lang,
     .cm-vk-field__count,
     .cm-vk-field__issue,

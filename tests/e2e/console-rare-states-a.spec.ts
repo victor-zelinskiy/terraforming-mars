@@ -98,6 +98,10 @@ test.describe('rare states · the main menu', () => {
     expect(await pressUntilVisible(page, 'Enter', '.cm-vk__key--lang', {tries: 3, settleMs: 500}), 'A opens the keyboard, with the key of the second alphabet').toBe(true);
     await expectDrawn(page, {'.cm-vk__key--lang': 'the key that changes the alphabet'});
     await standOn(page, 'the on-screen keyboard with two alphabets');
+    const hints = await readSettled(page, () => page.evaluate(() => Array.from(document.querySelectorAll('.cm-vk-panel__hint'))
+      .map((el) => Math.round(el.getBoundingClientRect().top))));
+    expect(hints.length, 'with a second alphabet there are seven hints').toBe(7);
+    expect(new Set(hints).size, `they stand on one line: ${hints.join(' · ')}`).toBe(1);
     // (The keyboard owns the input while it stands, the console's key bridge is silent: its keys are clicked — `console-profiles.spec.ts`.)
     const typed = page.locator('.cm-vk-field__count');
     for (const [i, letter] of ['d', 'a', 'n'].entries()) {
