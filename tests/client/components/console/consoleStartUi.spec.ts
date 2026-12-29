@@ -61,6 +61,14 @@ describe('consoleStartUi (initial-setup command contract)', () => {
     }
   });
 
+  it('a start that lets go keeps its verbs in their places, none of them lit', () => {
+    for (const s of [state({}), state({onSummary: true}), state({mode: 'ceremony'}), state({mode: 'ceremony', payBeat: true})]) {
+      const leaving = startSceneCommands({...s, leaving: true});
+      expect(leaving.map((c) => c.label)).to.deep.eq(startSceneCommands(s).map((c) => c.label));
+      expect(leaving.filter((c) => c.enabled !== false || c.highlight === true), JSON.stringify(s)).to.deep.eq([]);
+    }
+  });
+
   it('A is context-exact on a multi-pick step: Select / Deselect / absent at the limit', () => {
     // Unpicked + pickable → Select.
     expect(labelOf(startSceneCommands(state({})), 'confirm')).to.eq('Select');

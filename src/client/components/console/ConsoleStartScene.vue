@@ -5424,6 +5424,7 @@ const footHints = computed((): Array<StartCommand> => {
   }
   return startSceneCommands({
     dealActive: deal.value.state.active,
+    leaving: consoleStartState.flow === 'completing' || consoleStartState.flow === 'releasing',
     mode: mode.value,
     onSummary: onSummary.value,
     singlePick: singlePickStep.value,
