@@ -21,10 +21,6 @@
           </span>
         </button>
       </div>
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Open') }}</span>
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-      </div>
     </div>
 
     <!-- The open stand — fullscreen, teleported out of the menu's stacking
@@ -98,11 +94,11 @@
  */
 import {computed, ref, useTemplateRef} from 'vue';
 import {$t} from '@/client/directives/i18n';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {stepIndex} from '@/client/console/consoleRouter';
-import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsolePlaygroundStand from '@/client/components/console/menu/ConsolePlaygroundStand.vue';
 // Async: every showcase pulls its own catalog machinery — the menu must not
 // pay that weight until an admin actually opens the stand. The five lazy bindings live in a MODULE (a wrapper keeps
@@ -177,6 +173,12 @@ function openAt(i: number): void {
     open.value = stand.id;
   }
 }
+speakMenuVerbs(() => [
+  {control: 'dpad', label: 'Navigate'},
+  {control: 'confirm', label: 'Open'},
+  {control: 'back', label: 'Back'},
+]);
+
 function handleIntent(intent: GamepadIntent): boolean {
   // A fullscreen stand owns the pad while it is up.
   if (open.value !== undefined) {

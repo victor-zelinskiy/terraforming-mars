@@ -13,6 +13,7 @@ import {$t} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {friendsState} from '@/client/components/mainMenu/friendsState';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleFriendsEditor from '@/client/components/console/menu/ConsoleFriendsEditor.vue';
 
 /** What the menu reads through its ref — the component's whole contract with its parent. */
@@ -111,7 +112,7 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     forgetStoredFriends();
   });
 
-  it('a dialog of the remembered names — the cursor on the first row, a remove button per row, three verbs in the foot', () => {
+  it('a dialog of the remembered names — the cursor on the first row, a remove button per row, its verbs in the bar', () => {
     const {wrapper, cursor, names} = mountUnderHost();
     const dialog = wrapper.find('.cm-overlay');
     expect(dialog.attributes('role')).to.eq('dialog');
@@ -122,7 +123,7 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     expect(wrapper.findAll('.cm-friend__remove').map((b) => b.attributes('aria-label'))).to.deep.eq([$t('Remove'), $t('Remove'), $t('Remove')]);
     expect(wrapper.find('.cm-friends__empty').exists()).to.eq(false);
     expect(wrapper.find('.cm-field__issue').exists(), 'no issue line while nothing was refused').to.eq(false);
-    expect(wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text())).to.deep.eq([$t('Add friend'), $t('Remove'), $t('Close')]);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Add friend', 'Remove', 'Back']);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
   });
 
@@ -132,7 +133,7 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     expect(wrapper.find('.cm-friends__empty').text()).to.eq($t('You have no friends yet.'));
     expect(names()).to.deep.eq([]);
     expect(wrapper.findComponent(ScrollStub).exists()).to.eq(false);
-    expect(wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text())).to.deep.eq([$t('Add friend'), $t('Close')]);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Add friend', 'Back']);
   });
 
   it('a PARENT\'s ref sees `handleIntent` and nothing else', () => {

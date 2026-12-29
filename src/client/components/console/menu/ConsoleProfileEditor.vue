@@ -52,9 +52,6 @@
         </div>
       </div>
 
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Close') }}</span>
-      </div>
     </div>
 
     <ConsoleVirtualKeyboard
@@ -110,6 +107,7 @@ import {friendsState, ensureFriendsLoaded} from '@/client/components/mainMenu/fr
 import {validatePlayerName} from '@/common/utils/playerName';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleVirtualKeyboard from '@/client/components/console/menu/ConsoleVirtualKeyboard.vue';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 
 defineOptions({name: 'ConsoleProfileEditor'});
 const emit = defineEmits(['close', 'manage-friends', 'manage-profiles']);
@@ -132,6 +130,12 @@ const profileCount = computed((): number => {
 const friendCount = computed((): number => {
   return friendsState.friends.length;
 });
+
+speakMenuVerbs(() => [
+  {control: 'dpad', label: 'Navigate'},
+  {control: 'confirm', label: cursor.value === 0 || cursor.value === 3 ? 'Manage' : 'Change'},
+  {control: 'back', label: 'Done'},
+]);
 
 /** Host-routed pad intents. Returns true when consumed. */
 function handleIntent(intent: GamepadIntent): boolean {

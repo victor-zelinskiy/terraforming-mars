@@ -5,20 +5,14 @@
  */
 import {expect} from 'chai';
 import {mount} from '@vue/test-utils';
-import {defineComponent, h} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {$t} from '@/client/directives/i18n';
 import {ParticipantTypeOption} from '@/client/console/menu/consoleCreateModel';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleTypePicker from '@/client/components/console/menu/ConsoleTypePicker.vue';
 
 // The badge is the glyph set's own subject; this spec reads the SEMANTIC control the dialog asks it for.
 // (A render function, not a template string: the runtime compiler is not in this build.)
-const GlyphStub = defineComponent({
-  name: 'GamepadGlyph',
-  props: {control: String},
-  render: () => h('i', {class: 'glyph-stub'}),
-});
-
 const option = (id: ParticipantTypeOption['id'], over: Partial<ParticipantTypeOption> = {}): ParticipantTypeOption => ({
   id,
   labelKey: `label of ${id}`,
@@ -33,7 +27,7 @@ function picker(props: {options: ReadonlyArray<ParticipantTypeOption>, cursor: n
   return mount(ConsoleTypePicker, {
     ...globalConfig,
     props,
-    global: {...globalConfig.global, stubs: {GamepadGlyph: GlyphStub}},
+    global: {...globalConfig.global, stubs: {}},
   });
 }
 
@@ -72,11 +66,9 @@ describe('ConsoleTypePicker — the creator\'s «Add participant» dialog', () =
     expect(bot.find('.cm-type__blocked').text()).to.eq($t('MarsBot is already seated'));
   });
 
-  it('the foot names its two verbs by SEMANTIC control — confirm selects, back cancels', () => {
-    const w = picker({options: [option('human'), option('bot')], cursor: 0});
-    const hints = w.findAll('.cm-overlay__foot > .cm-overlay__foot-hint');
-    expect(hints.map((hint) => hint.text())).to.deep.eq([$t('Select'), $t('Cancel')]);
-    expect(w.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'back']);
+  it('its verbs are the bar\'s, by SEMANTIC control — confirm selects, back cancels', () => {
+    picker({options: [option('human'), option('bot')], cursor: 0});
+    expect(menuVerbs.value?.map((v) => `${v.control} ${v.label}`)).to.deep.eq(['dpadH Navigate', 'confirm Select', 'back Cancel']);
   });
 
   it('a click PICKS the plate and a pointer move moves the CURSOR — each says the plate\'s index', async () => {

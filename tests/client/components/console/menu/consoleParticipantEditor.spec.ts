@@ -17,6 +17,7 @@ import {createGameState, resetCreateGameState} from '@/client/components/create/
 import {friendsState} from '@/client/components/mainMenu/friendsState';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
 import {EditorTarget} from '@/client/console/menu/consoleCreateModel';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleParticipantEditor from '@/client/components/console/menu/ConsoleParticipantEditor.vue';
 
 /** What the create screen reads through its ref — the component's whole contract with its parent. */
@@ -298,6 +299,8 @@ describe('ConsoleParticipantEditor — one crew member of the create screen', ()
     expect(pick.findAll('.cm-friend__name').map((name) => name.text())).to.deep.eq(['Victor', 'Olga', 'Dima', $t('Type a new name')]);
     expect(friendRows().map((row) => row.classes().includes('cm-field--disabled')), 'Victor sits on seat 0').to.deep.eq([true, false, false, false]);
     expect(friendRows()[0].find('.cm-field__missing').text()).to.eq($t('Already in the party'));
+    // The bar speaks of the PICK, not of the seat behind it («Change · Done» stood there while the pad picked and cancelled).
+    expect(menuVerbs.value).to.deep.eq([{control: 'dpad', label: 'Navigate'}, {control: 'confirm', label: 'Select', enabled: false}, {control: 'back', label: 'Cancel'}]);
     expect(friendRows().map((row) => row.classes().includes('cm-field--cursor'))).to.deep.eq([true, false, false, false]);
 
     // A on a seated friend chooses nothing; the pick stays.
@@ -321,6 +324,7 @@ describe('ConsoleParticipantEditor — one crew member of the create screen', ()
     await nextTick();
     expect(createGameState.config.players[1].name, 'the friend took the seat').to.eq('Olga');
     expect(wrapper.find('.cm-overlay--nested').exists(), 'the pick closed').to.eq(false);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Change', 'Done']);
     expect(menuPadState.textEntry, 'no entry was ever opened').to.eq(false);
   });
 

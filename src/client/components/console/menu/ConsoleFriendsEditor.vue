@@ -29,12 +29,6 @@
       </div>
 
       <div v-if="issue !== ''" class="cm-field__issue">{{ $t(issue) }}</div>
-
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Add friend') }}</span>
-        <span v-if="friends.length > 0" class="cm-overlay__foot-hint"><GamepadGlyph control="inspect" />{{ $t('Remove') }}</span>
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Close') }}</span>
-      </div>
     </div>
 
     <ConsoleVirtualKeyboard
@@ -63,6 +57,7 @@
  */
 import {computed, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue';
 import {$t} from '@/client/directives/i18n';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -85,6 +80,13 @@ const issue = ref('');
 const friends = computed((): ReadonlyArray<string> => {
   return friendsState.friends;
 });
+
+speakMenuVerbs(() => [
+  {control: 'dpad', label: 'Navigate'},
+  {control: 'confirm', label: 'Add friend'},
+  ...(friends.value.length > 0 ? [{control: 'inspect', label: 'Remove'} as const] : []),
+  {control: 'back', label: 'Back'},
+]);
 
 /** Host-routed pad intents. Returns true when consumed. */
 function handleIntent(intent: GamepadIntent): boolean {

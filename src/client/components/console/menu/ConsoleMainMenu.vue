@@ -281,6 +281,7 @@ import {installMenuPad, menuPadState} from '@/client/console/menu/consoleMenuPad
 import {stepIndex} from '@/client/console/consoleRouter';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {useConsoleNativeSurface} from '@/client/console/composables/consoleNativeSurface';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleCommandBar, {ConsoleCommand} from '@/client/components/console/ConsoleCommandBar.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ConsoleCampaignsList from '@/client/components/console/menu/ConsoleCampaignsList.vue';
@@ -650,6 +651,9 @@ const commandContext = computed((): string => {
   if (overlay.value === 'friends') {
     return 'Friends';
   }
+  if (overlay.value === 'language') {
+    return 'Language';
+  }
   if (overlay.value === 'options') {
     return 'Options';
   }
@@ -667,6 +671,10 @@ const commandContext = computed((): string => {
   }
   return 'Main menu';
 });
+/** The windows that say their own verbs to the bar (a lazy one says nothing until it stands). */
+function windowSpeaks(open: MenuOverlay): boolean {
+  return open === 'profile' || open === 'profiles' || open === 'friends' || open === 'language' || open === 'admin' || open === 'playground';
+}
 const commands = computed((): ReadonlyArray<ConsoleCommand> => {
   if (overlay.value === 'games') {
     if (gamesConfirm.value !== undefined) {
@@ -728,47 +736,12 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
       {control: 'back', label: 'Back'},
     ];
   }
+  // A WINDOW SPEAKS FOR ITSELF (`menuVerbs`): the profile, the profiles, the friends, the language, the rollback, the playground.
+  if (windowSpeaks(overlay.value)) {
+    return menuVerbs.value ?? [{control: 'back', label: 'Back'}];
+  }
   // No 'options' branch: the settings console owns its own foot bar and the
   // menu's is hidden while it is open (see the template).
-  if (overlay.value === 'profile') {
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Change'},
-      {control: 'back', label: 'Done'},
-    ];
-  }
-  if (overlay.value === 'admin') {
-    // The panel shows precise per-view foot hints; the bar stays generic.
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Select'},
-      {control: 'back', label: 'Back'},
-    ];
-  }
-  if (overlay.value === 'playground') {
-    // A fullscreen stand covers this bar and shows its own foot hints.
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Open'},
-      {control: 'back', label: 'Back'},
-    ];
-  }
-  if (overlay.value === 'profiles') {
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Select'},
-      {control: 'inspect', label: 'Delete'},
-      {control: 'back', label: 'Back'},
-    ];
-  }
-  if (overlay.value === 'friends') {
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Add friend'},
-      {control: 'inspect', label: 'Remove'},
-      {control: 'back', label: 'Back'},
-    ];
-  }
   if (overlay.value === 'quit') {
     return [
       {control: 'confirm', label: 'Exit'},
@@ -779,13 +752,6 @@ const commands = computed((): ReadonlyArray<ConsoleCommand> => {
     return [
       {control: 'confirm', label: 'Add to Steam'},
       {control: 'back', label: 'Not now'},
-    ];
-  }
-  if (overlay.value === 'language') {
-    return [
-      {control: 'dpad', label: 'Navigate'},
-      {control: 'confirm', label: 'Select'},
-      {control: 'back', label: 'Close'},
     ];
   }
   // No «System» here (fix): the system overlay is an IN-GAME affordance
