@@ -52,6 +52,7 @@ import {AgendaBonusOwed, agendaCardInPlayersHands, flushAgendaBonus, queueAgenda
 import {detectChairmanChange} from './consoleChairmanQuest';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
 import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
+import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {startHostedStepHeldBy} from './startHostedHold';
 
 /**
@@ -467,7 +468,9 @@ registerWaitSource('flow:walk', () => {
   if (flow.owed === undefined || flow.beat === 'done') {
     return [];
   }
-  const take = flow.live && agendaCardInPlayersHands();
+  // (…and before the walk is opened, any drawn card on the screen that offers its take: the host opens its pose behind it — the monkey with a life
+  //  elsewhere, 2026-12-29, `scenario-parliament`: two draws in one answer, fifteen seconds of the player's reading said as the host's.)
+  const take = flow.live ? agendaCardInPlayersHands() : drawnRevealOffersTake();
   // (…and while the walk's host is PARKED by the player, not yet opened — the rally's own case, `flow:rally`: the walk
   // opens when the player brings the host back by its plate, a player's wait with no bound.)
   const aside = !flow.live && workspaceFrameParked(flow.owed.host);
@@ -476,7 +479,7 @@ registerWaitSource('flow:walk', () => {
   const held = !flow.live && !aside && flow.owed.host === 'start' ? startHostedStepHeldBy() : undefined;
   return [{
     id: `flow:walk#${flow.owed.seq}`, family: 'flow', owner: `agendaWalk:${flow.owed.host}`,
-    targets: [take ? {kind: 'player', what: 'the card of the walk\'s step is taken', accepts: true} :
+    targets: [take ? {kind: 'player', what: flow.live ? 'the card of the walk\'s step is taken' : 'the drawn cards on the screen are taken', accepts: true} :
       aside ? {kind: 'player', what: `the ${flow.owed.host} comes back from the park (its plate)`} :
         held ?? {kind: 'motion', what: flow.live ? `the walk (${flow.beat})` : `the ${flow.owed.host} opens the walk`}],
     ...(take || aside || (held !== undefined && held.kind !== 'motion') ? {} : {boundMs: flow.live || held !== undefined ? 40_000 : 12_000}),

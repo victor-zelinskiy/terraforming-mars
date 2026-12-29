@@ -757,7 +757,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       //  · WHERE A FINISHED FLOW LANDS (`landingWitness.ts` — stage 9): past its commit, and on its own list again over a free turn.
       const landingLook = observeLanding(landingSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, kind: cursorFrame.kind, phase: cursorFrame.phase,
-        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', lent: workspaceFrameOnLoan(cursorFrame.kind), free: taskFor(shell.playerView) === undefined, rest,
+        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', lent: workspaceFrameOnLoan(cursorFrame.kind),
+        // (The menu is a task by the router's word: read as «no task» alone, the law looked only while nobody was asked.)
+        free: ['actionMenu', undefined].includes(taskFor(shell.playerView)?.kind), rest,
       });
       landingSpell = landingLook.state;
       if (rest && (cursorFrame.phase === 'committed' || cursorFrame.phase === 'completing')) {

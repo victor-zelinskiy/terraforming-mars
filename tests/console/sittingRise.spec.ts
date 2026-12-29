@@ -40,6 +40,16 @@ describe('sittingRise — the sitting on its way up covers the board', () => {
     expect(sittingRiseOwed()).to.be.false;
   });
 
+  it('A SITTING THAT CAME AND WENT BEFORE THIS PAGE STOOD IT UP OWES NO RISE (another device answered it) — and the next one owes its own', () => {
+    noteSittingRise(view(1), view(2, {generation: 1, step: 'done'}));
+    noteSittingRise(view(2, {generation: 1, step: 'done'}), view(2, {generation: 1, step: 'effects'}));
+    expect(sittingRiseOwed(), 'still sitting').to.be.true;
+    noteSittingRise(view(2, {generation: 1, step: 'effects'}), view(2));
+    expect(sittingRiseOwed(), 'the board is not kept for a sitting that is over').to.be.false;
+    noteSittingRise(view(2), view(3, {generation: 2, step: 'done'}));
+    expect(sittingRiseOwed()).to.be.true;
+  });
+
   it('a response with no sitting owes nothing', () => {
     noteSittingRise(view(1), view(1));
     expect(sittingRiseOwed()).to.be.false;

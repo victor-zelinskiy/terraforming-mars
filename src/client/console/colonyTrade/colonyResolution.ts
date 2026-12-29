@@ -163,12 +163,20 @@ export const COLONY_BONUS_CYCLE_WAIT_MS = 8000;
  *  · a marker present  → remember it; nothing is being waited for;
  *  · the marker gone, the remembered one was NOT the last, and no evidence
  *    stands → the next cycle is owed (the shell arms the net);
- *  · evidence back     → the wait is over, whatever it was.
+ *  · evidence back     → the wait is over, whatever it was;
+ *  · THE TURN'S OWN MENU → the payout is over by the server's word, and what was remembered of it is forgotten: a payout runs its cycles in one queue,
+ *    and the menu is asked after the whole of it. The second discard of two was made on another device, the memory said «1 of 2», and the resolution
+ *    waited for a cycle that had been and gone — its frame committed, «Return to the decision» over nothing (2026-12-29, `pluto-settlements-empty-hand`).
  */
 export function noticeColonyBonusSequence(
   meta: ColonyBonusDiscardMeta | undefined,
   evidence: boolean,
+  turnMenu = false,
 ): void {
+  if (meta === undefined && turnMenu) {
+    clearColonyBonusSequence();
+    return;
+  }
   if (meta !== undefined) {
     colonyBonusSequence.colonyName = meta.colonyName;
     colonyBonusSequence.index = Math.max(1, meta.index);
