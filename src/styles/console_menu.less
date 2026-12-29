@@ -2646,8 +2646,13 @@ html.con-profile-handheld {
     .cm-launch__restored { font-size: .85rem; }
 
     /* THE OVERLAYS (editor · type pick · confirmations) — the couch's size. */
+    /* THE MENU'S WINDOWS — the profile, the friends, a participant, the rollback, the launch — were a third of the couch's width at the smallest type
+       there is, beside the settings at two thirds. ONE SCALE for the family: its rows, cubes and words grow together. (A campaign's dossier is a
+       table of cards sized on its own.) And «wide» is wider: this block outweighs the modifier, which left it narrower here than on a desk. */
     .cm-overlay__card { width: min(34rem, 92vw); gap: .9rem; padding: 1.3rem 1.5rem; border-radius: .9rem; }
-    .cm-overlay__card--launch { width: min(48rem, 94vw); }
+    .cm-overlay__card:not(.cmap__dossier) { zoom: 1.35; max-height: calc(88vh / 1.35); }
+    .cm-overlay__card--wide { width: min(40rem, 68vw); }
+    .cm-overlay__card--launch { width: min(48rem, 68vw); }
     .cm-overlay__title { font-size: 1.35rem; }
     .cm-overlay__body { font-size: 1rem; &--dim { font-size: .9rem; } }
     .cm-confirm__btn { font-size: 1rem; padding: .6rem 1.1rem; }
