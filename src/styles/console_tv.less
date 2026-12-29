@@ -1797,6 +1797,13 @@ html.con-profile-tv {
            dossier column's tail (next-step + the X-history hint) never clips
            below the panel fold. */
         &__detail-card { zoom: calc(0.5 * var(--con-ui-scale, 1)); }
+        /* …AND WITH ROOM LEFT THE CARD IS THE COLUMN'S SUBJECT: at the thumbnail's size a third of the column stood empty under almost every action, and
+           the rule beside it was read at the floor. The first rung gives half of it back, the second the rest (the ladder: `consoleDetailFit.ts`). */
+        &__detail[data-fit="0"] .con-cardactions__detail-card { zoom: calc(0.8 * var(--con-ui-scale, 1)); }
+        &__detail[data-fit="1"] .con-cardactions__detail-card { zoom: calc(0.64 * var(--con-ui-scale, 1)); }
+        &__detail[data-fit="0"] .con-cardactions__detail-bill > .pcard { zoom: calc(0.67 * var(--con-ui-scale, 1)); }
+        &__detail[data-fit="1"] .con-cardactions__detail-bill > .pcard { zoom: calc(0.54 * var(--con-ui-scale, 1)); }
+        &__detail:is([data-fit="0"], [data-fit="1"]) .con-cardactions__detail-rule { font-size: var(--con-t-body); }
         /* Text actions: readable couch prose, wrapping, never zoomed. */
         &__graphic-text { font-size: var(--con-t-secondary); }
         &__graphic-text--detail { font-size: var(--con-t-body); }
