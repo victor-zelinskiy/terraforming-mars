@@ -3384,6 +3384,20 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      - **a door that waits asks whether the phase still stands**, each of the three into the purchase (`sitting-into-draft`, #566);
      - **a measure names its own business**: a step reading its receipt under the turn's menu belongs to two other doors, and has a row of its own (`opening-step`).
      **A replay is run before the push that changes what it reads**: `replayVenusTradeBonus` was written for this very table, and stood unasked for a day.
+  32. *A freeze that no judge named* (29 December, the night). `pr-office-locked` had been filed as a disagreement of a measure; left standing it was an empty bar over a
+     sitting's question for as long as anybody looked — seventy-two seconds, and not a line. A trade opened from the ruler's action was still gliding when its
+     generation ended on another device: the action's page went, the colonies' section went with its zone, and nobody was left to say that the trade was over.
+     - **a step drawn nowhere takes no press** (`workspaceStackAwaitsZone` is a term of `accepting`), and **a zone withdrawn is waited for like one not come**;
+     - **a story that waits is not in flight** (`storiesInFlight`): the board's story waited for that very screen to go, its age stood still, and the arbiter read it as
+       a motion for good. With the cause left in, the arbiter brings the sitting back in eleven seconds; before, never;
+     - **a cell picked for a question follows the question that stands** (`taskSpacePick.ts`, #569): the next final greenery is asked in the same words as the one whose
+       answer was lost, and a latch of the question's identity lives on;
+     - **a batch whose scene is decided has arrived, whoever claims it later** (`batchArrival.ts`): the scene had told the claim that stood then — none — and the cards lay
+       under a dead bar until a backstop;
+     - **a premise of the bottle's layout is declared, never tossed** (#568): the faces of the start stood on a coin in the fault census.
+     `dense…` is a seed of the gate now: the other device moves once in four presses, two generations' scenes over one another. A screen with no way out while nobody
+     here is asked is counted in the shadow book (`status-nobody-asked`): none in the first hundred walks.
+     **A measure that disagrees is a screen to go and stand in front of**: the one-owner law had named this freeze the night before, and it was filed as bookkeeping.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
