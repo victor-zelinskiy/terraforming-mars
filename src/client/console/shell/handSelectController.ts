@@ -477,8 +477,10 @@ export function createHandSelectController(shell: HandSelectPort) {
     if (meta === undefined) {
       return undefined;
     }
-    // A per-TAG payout (the Reds' recycle) counts the picked cards' tags — the card manifest knows them.
-    const pickedTags = handSelectPicked.value.map((name) => getCard(name as CardName)?.tags ?? []);
+    // A per-TAG payout (the Reds' recycle) counts the picked cards' tags — the card manifest knows them; before the first pick, the tags of the card under the cursor.
+    const under = shell.handEntries[consoleState.handIndex]?.card.name;
+    const counted = handSelectPicked.value.length > 0 || under === undefined ? handSelectPicked.value : [under];
+    const pickedTags = counted.map((name) => getCard(name as CardName)?.tags ?? []);
     return deriveDiscardIntent(meta, handSelectPicked.value.length, discardPickedTags(meta, pickedTags));
   });
 

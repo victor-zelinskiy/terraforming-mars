@@ -69,6 +69,15 @@ describe('discardIntent', () => {
     expect(discardExchangeFor(meta({min: 0, max: 5, exchange: {icon: 'megacredits', amount: 2, perCard: true}}), 2)).to.not.have.property('draw');
   });
 
+  it('the plate speaks of ONE card until there is a pick: «−1 → +2», never «−1 → +0» (Ceres Tech Market with one card in the hand)', () => {
+    const market = meta({min: 1, max: 1, exchange: {icon: 'megacredits', amount: 2, perCard: true}});
+    expect(deriveDiscardIntent(market, 0).exchange?.amount, 'a pick answered in one press never picks').eq(2);
+    expect(deriveDiscardIntent({...market, max: 6}, 0).exchange?.amount).eq(2);
+    expect(deriveDiscardIntent({...market, max: 6}, 3).exchange?.amount).eq(6);
+    const recycle = meta({min: 1, max: 1, exchange: {icon: 'megacredits', amount: 3, perTag: [Tag.PLANT]}});
+    expect(deriveDiscardIntent(recycle, 0, discardPickedTags(recycle, [[Tag.PLANT]])).exchange?.amount, 'by the tags of the card under the cursor').eq(3);
+  });
+
   it('resolves a per-TAG payout against the tags of the picked cards (the Reds recycle), never per card', () => {
     const perTag = meta({min: 2, max: 2, exchange: {icon: 'megacredits', amount: 2, perTag: [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]}});
     // Two cards picked, three matching tags between them (a space tag does not count).

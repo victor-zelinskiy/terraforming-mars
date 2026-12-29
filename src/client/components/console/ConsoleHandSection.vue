@@ -147,7 +147,7 @@
           <i class="resource_icon resource_icon--cards con-hand__discard-icon" aria-hidden="true"></i>
           <span class="con-hand__discard-arrow" aria-hidden="true">→</span>
           <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}"
-             v-bind="promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount))">+{{ discard.exchange.amount }}</b>
+             v-bind="discard.single || discard.picked > 0 ? promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount)) : {}">+{{ discard.exchange.amount }}</b>
           <i :class="discardExchangeIconClass" class="con-hand__discard-icon" aria-hidden="true"></i>
           <!-- The SECOND payout in cards (a card back per card thrown) — beside the first, its own icon. -->
           <template v-if="discard.exchange.draw !== undefined">
@@ -243,7 +243,7 @@
           <i class="resource_icon resource_icon--cards con-hand__discard-icon" aria-hidden="true"></i>
           <span class="con-hand__discard-arrow" aria-hidden="true">→</span>
           <b class="con-hand__discard-in" :class="{'con-hand__discard-in--zero': discard.exchange.amount === 0}"
-             v-bind="promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount))">+{{ discard.exchange.amount }}</b>
+             v-bind="discard.single || discard.picked > 0 ? promiseAttrs(poolStep(discard.exchange.icon, discard.exchange.amount)) : {}">+{{ discard.exchange.amount }}</b>
           <i :class="discardExchangeIconClass" class="con-hand__discard-icon" aria-hidden="true"></i>
           <!-- The SECOND payout in cards (a card back per card thrown) — beside the first, its own icon. -->
           <template v-if="discard.exchange.draw !== undefined">
