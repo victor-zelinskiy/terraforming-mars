@@ -433,6 +433,18 @@ describe('colonyResolution — the multi-cycle sequence', () => {
     expect(colonyBonusSequence.awaiting, 'the sequence is finished').to.eq(false);
   });
 
+  it('THE TURN\'S OWN MENU ENDS THE PAYOUT: the second discard made on another device leaves no cycle to wait for', () => {
+    noticeColonyBonusSequence(meta(1, 2) as never, true);
+    // (The menu is asked while the second card still stands before the player; the evidence falls with its take.)
+    noticeColonyBonusSequence(undefined, true, true);
+    noticeColonyBonusSequence(undefined, false);
+    expect(colonyBonusSequence.awaiting).to.eq(false);
+    // …and a marker outranks it: the payout of the next trade is asked and remembered as ever.
+    noticeColonyBonusSequence(meta(1, 2) as never, true, true);
+    noticeColonyBonusSequence(undefined, false);
+    expect(colonyBonusSequence.awaiting).to.eq(true);
+  });
+
   it('evidence ENDS the wait — it can never become the resolution', () => {
     noticeColonyBonusSequence(meta(1, 3) as never, true);
     noticeColonyBonusSequence(undefined, false);

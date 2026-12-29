@@ -22,7 +22,7 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
-import {adoptWorkspaceFrame, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, yieldedStackIsALook, yieldedStackServes, questionSurfaceAbsent, discardYieldedStack, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, discardWorkspacePark, workspaceStackState, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, yieldedStackIsALook, yieldedStackServes, questionSurfaceAbsent, discardYieldedStack, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, colonyActStandsOn, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
@@ -799,15 +799,19 @@ export function createColonyController(shell: ColonyPort) {
   });
 
   /**
-   * The SEQUENCE writer's trigger — the two facts `noticeColonyBonusSequence`
-   * reads, as one key so the watcher fires exactly when either moves (and not
+   * The SEQUENCE writer's trigger — the facts `noticeColonyBonusSequence`
+   * reads, as one key so the watcher fires exactly when one moves (and not
    * on every unrelated recompute).
    */
   const colonySequenceKey = computed((): string => {
     const m = colonyBonusDiscardOf(shell.playerView.waitingFor);
     const marker = m === undefined ? '' : `${m.colonyName}#${m.index}/${m.total}`;
-    return `${marker}|${colonyResolutionEvidence.value ? 1 : 0}`;
+    return `${marker}|${colonyResolutionEvidence.value ? 1 : 0}|${turnMenuAsked() ? 'menu' : ''}`;
   });
+  /** The server asks the seat its own turn's menu — nothing of a payout is still to come. */
+  function turnMenuAsked(): boolean {
+    return taskFor(shell.playerView)?.kind === 'actionMenu';
+  }
 
   /**
    * THE PLUTO CLOSE GATE: while true, the colony workspace is the flow's one
@@ -2885,7 +2889,7 @@ export function createColonyController(shell: ColonyPort) {
   /** ONE WRITER for the sequence context (see `colonyBonusSequence`). */
   function whenColonySequenceKeyChanges(): void {
     noticeColonyBonusSequence(
-      colonyBonusDiscardOf(shell.playerView.waitingFor), colonyResolutionEvidence.value);
+      colonyBonusDiscardOf(shell.playerView.waitingFor), colonyResolutionEvidence.value, turnMenuAsked());
   }
 
   /**
@@ -3012,7 +3016,13 @@ export function createColonyController(shell: ColonyPort) {
       // the restore's own tick. (A LIVE frame is not this: the section stands and reads its own ending below.)
       if (!workspaceFrameMounted('colonies') && workspaceFrameOffStage('colonies') &&
           isCommitted(workspaceFrameKnownPhase('colonies') ?? 'browse')) {
-        shell.concludeWorkspaceFlowOrOwe('colonies');
+        // (PUT ASIDE ALONE, AND NOTHING OF IT LEFT: it leaves from there. The board is home already, and the plate over it offered «Return to the
+        //  decision» of a trade with nothing to decide — the monkey with a life elsewhere, 2026-12-29, `pluto-settlements-empty-hand`.)
+        if (workspaceStackState.parked.length === 1 && workspaceStackState.parked[0].kind === 'colonies' && !workspaceOutcomeClaimed()) {
+          discardWorkspacePark();
+        } else {
+          shell.concludeWorkspaceFlowOrOwe('colonies');
+        }
       }
       if (workspaceFrameMounted('colonies')) {
         const depth = colonyFocusState.open ? 'configure' : 'browse';
