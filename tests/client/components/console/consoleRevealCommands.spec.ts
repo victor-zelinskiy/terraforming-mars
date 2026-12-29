@@ -24,6 +24,15 @@ describe('drawnRevealCommandRun — ONE contract for both hosts', () => {
     ]);
   });
 
+  it('while the cards are on their way the same verbs stand in the same places, none of them lit', () => {
+    const ctx = {hasCardSource: true, hasDiscards: true, multi: true};
+    const there = drawnRevealCommandRun(ctx);
+    const arriving = drawnRevealCommandRun({...ctx, arriving: true});
+    expect(labels(arriving)).to.deep.eq(labels(there));
+    expect(arriving.filter((cmd) => cmd.enabled !== false)).to.deep.eq([]);
+    expect(there.filter((cmd) => cmd.enabled === false)).to.deep.eq([]);
+  });
+
   it('no card source → no L3 (nothing to point at)', () => {
     const run = drawnRevealCommandRun({hasCardSource: false, hasDiscards: false});
     expect(labels(run)).to.not.contain('stickL:Source');

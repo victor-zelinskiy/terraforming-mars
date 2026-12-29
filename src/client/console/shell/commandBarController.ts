@@ -48,8 +48,8 @@ import {govScaleFocusState} from '@/client/console/consoleGovScaleFocus';
 import {isHydroMarkerActive} from '@/client/console/hydroMarker/consoleHydroMarker';
 import {drawnRevealCommandRun} from '@/client/console/consoleRevealCommands';
 import {revealSourcePeekState} from '@/client/console/revealSourcePeek';
-import {workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
-import {PARLIAMENT_DRAW_ZONE} from '@/client/console/parliament/parliamentDraw';
+import {workspaceOutcomeArrivalPending, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import {PARLIAMENT_DRAW_ZONE, parliamentOwnsRevealBatch} from '@/client/console/parliament/parliamentDraw';
 import {COLONY_LEDGER_STAGE, colonyBonusPayoutArmed} from '@/client/console/colonyLedger/colonyBonusPayout';
 import {isBoardCardBonusActive} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
 import {isDeckDrawActive} from '@/client/console/deckDraw/consoleDeckDraw';
@@ -787,6 +787,7 @@ export function createCommandBarController(shell: CommandBarPort) {
           peeking: revealSourcePeekState.cell !== undefined,
           hasDiscards: ev?.sequence?.some((step) => !step.matched) === true,
           multi: ev !== undefined && ev.cards.length - ev.takenIndices.size > 1,
+          arriving: shell.revealEmbedTarget !== undefined && workspaceOutcomeArrivalPending() && !parliamentOwnsRevealBatch(ev),
           autoDiscarded: ev !== undefined && ev.cards.some((_c, i) => !ev.takenIndices.has(i)) &&
             ev.cards.every((c, i) => ev.takenIndices.has(i) || ev.autoDiscarded?.includes(c.name) === true),
         }));

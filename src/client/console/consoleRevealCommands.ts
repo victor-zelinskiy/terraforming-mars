@@ -52,6 +52,11 @@ export type DrawnRevealCommandCtx = {
    * there is no take-all — nothing here goes into the hand.
    */
   autoDiscarded?: boolean;
+  /**
+   * The cards are still on their way to the stage, which takes no press until they have landed (`ConsoleRevealOverlay`,
+   * the gate `reveal-busy`): the same verbs stand in the same places, not lit — a swallowed window is declared.
+   */
+  arriving?: boolean;
 };
 
 /**
@@ -60,6 +65,10 @@ export type DrawnRevealCommandCtx = {
  * a draw is not cancellable, and offering «назад» would promise otherwise.
  */
 export function drawnRevealCommandRun(ctx: DrawnRevealCommandCtx): Array<ConsoleCommand> {
+  const run = verbsOfTheBatch(ctx);
+  return ctx.arriving === true ? run.map((cmd) => ({...cmd, enabled: false})) : run;
+}
+function verbsOfTheBatch(ctx: DrawnRevealCommandCtx): Array<ConsoleCommand> {
   if (ctx.peeking === true) {
     return [{control: 'stickL', label: 'Back to the cards', priority: 1}, {control: 'back', label: 'Back to the cards'}];
   }

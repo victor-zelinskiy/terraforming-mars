@@ -38,7 +38,8 @@ import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {createFlowRun} from '@/client/console/session/flowRun';
 import {batchHadItsScene, CardSceneEnd, endBatchScene, resetBatchSceneRecord} from '@/client/console/cardScene/batchSceneRecord';
-import {workspaceClaimOwnsArrival, workspaceOutcomeArrivalFlown} from '@/client/console/consoleWorkspaceOutcome';
+import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
+import {markWorkspaceOutcomeArrivalDone, workspaceClaimOwnsArrival, workspaceClaimsRevealBatch, workspaceOutcomeArrivalFlown} from '@/client/console/consoleWorkspaceOutcome';
 
 export type DeckDrawPhase =
   | 'idle'
@@ -528,6 +529,12 @@ export function abortDeckDraw(end: CardSceneEnd = {kind: 'given-up', why: 'abort
   }
   // (The outcome is written before the run ends and before the staging that names the batch is cleared.)
   endBatchScene('deck-draw', deckDrawState.stagedEventId, end, () => run.end());
+  // A BATCH WHOSE SCENE GAVE UP HAS ARRIVED ALL THE SAME: its cards stand open in the workspace that claimed it, and nobody else will say so. Its gate waited for
+  // the claim's own backstop — «A Take card» lit for five seconds over a stage that took no press (the pilots' measure of 2026-12-28, one play in two).
+  const shown = currentRevealEvent();
+  if (end.kind === 'given-up' && shown !== undefined && shown.id === deckDrawState.stagedEventId && workspaceClaimsRevealBatch(shown) && !workspaceClaimOwnsArrival(shown)) {
+    markWorkspaceOutcomeArrivalDone();
+  }
   releaseDeckDisplay();
   const h = handle;
   handle = undefined;

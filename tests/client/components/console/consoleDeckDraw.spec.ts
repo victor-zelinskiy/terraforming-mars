@@ -8,7 +8,8 @@ import {
 } from '@/client/console/deckDraw/consoleDeckDraw';
 import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {displayedDeckSize, holdDeckDisplay, isDeckDisplayHeld, isDeckDisplaySeeded} from '@/client/console/consoleDeckDisplay';
-import {claimWorkspaceOutcome, markWorkspaceOutcomeArrivalFlown, releaseWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
+import {drawnCardsState, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {claimWorkspaceOutcome, markWorkspaceOutcomeArrivalFlown, markWorkspaceOutcomePresenting, releaseWorkspaceOutcome, workspaceOutcomeArrivalPending} from '@/client/console/consoleWorkspaceOutcome';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardDrawRevealModel} from '@/common/models/CardDrawRevealModel';
 import {CardName} from '@/common/cards/CardName';
@@ -193,6 +194,31 @@ describe('consoleDeckDraw', () => {
       registerDeckDrawHandle({abort: () => aborted++});
       abortDeckDraw();
       expect(aborted).to.eq(1);
+    });
+
+    /*
+     * THE PILOTS' MEASURE of 2026-12-28 (one play in two of a page whose deck has no place to deal from): the scene gave up, the cards stood open in the hand's
+     * workspace with «A Take card» lit — and the claim's gate took every press until its own backstop, five seconds later.
+     */
+    it('a claimed batch whose scene gave up can be taken at once — unless the workspace deals it itself', () => {
+      const deal = (host: 'hand' | 'card-actions'): void => {
+        reconcileDrawnCards([{id: 9, cards: [{name: CardName.ANTS}], source: {type: 'card', cardName: CardName.RESEARCH}}] as never);
+        claimWorkspaceOutcome(host, CardName.RESEARCH, ['draw']);
+        markWorkspaceOutcomePresenting();
+        arm(9);
+        expect(workspaceOutcomeArrivalPending(), 'the premise: the stage waits for its cards').to.eq(true);
+        abortDeckDraw({kind: 'given-up', why: 'no-deck-anchor'});
+      };
+      try {
+        deal('hand');
+        expect(workspaceOutcomeArrivalPending(), 'they stand there').to.eq(false);
+        releaseWorkspaceOutcome('spec', {force: true});
+        deal('card-actions');
+        expect(workspaceOutcomeArrivalPending(), 'the composer\'s own flight says when').to.eq(true);
+      } finally {
+        releaseWorkspaceOutcome('spec', {force: true});
+        drawnCardsState.events = [];
+      }
     });
 
     it('abort is idempotent and safe with no scene', () => {
