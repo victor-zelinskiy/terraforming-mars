@@ -65,6 +65,9 @@ Status: **IN PROGRESS** — phase 0. Owner's framing: «имплементаци
       same layout at a quarter of the pixels) ran GMO's four tv4k tests in 7.9–11.1 s against 9.3 / 7.8 /
       11.0 / 8.8 s at the real 4K — identical. The GPU rasters 4K for free; the time is motion and holds.
       The switch stays as an experiment's tool; the specs keep their 4K viewport.
+      **CORRECTION (2026-12-29): the measurement compared 4K with 4K.** The switch overrode the `viewport` option, and a
+      spec's own `test.use({viewport})` stands above that: no page changed its size. It is set on the open page now; what
+      the raster costs has not been measured since.
 - [x] **fhd per card is GONE** (2026-10-22, `scripts/e2e-codemod-drop-fhd.mjs`): the second profile DOUBLED
       every card spec for a layout the profile sweeps already cover. The codemod dropped the `fhd` line of the
       PROFILES / PRESETS table in **103 specs** — the suite is **1396 → 1172 tests (−16 %)** in the same 373
