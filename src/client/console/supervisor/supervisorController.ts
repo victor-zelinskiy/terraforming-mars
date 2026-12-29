@@ -52,7 +52,6 @@ import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/l
 import {initialOutlivedSpell, observeOutlived} from '@/client/console/supervisor/outlivedWitness';
 import {parliamentChoiceOutlived} from '@/client/console/parliament/consoleParliamentFlow';
 import {parliamentPromptBridge} from '@/client/console/parliament/consoleParliamentModel';
-import type {StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {pageLeaves} from '@/client/console/loadingScreenState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -145,7 +144,6 @@ export type SupervisorPort = {
   parliamentLeaving: boolean,
   readonly placementActive: boolean,
   readonly playerView: PlayerViewModel,
-  readonly stagedVoteModel: StagedVoteModel | undefined,
   restoreDeferredTask(): void,
   readonly startSceneMounted: boolean,
   readonly startShadowNow: {expected: StartOwner, actual: ActualStartOwner, held: string | undefined, prompt: string},
@@ -777,7 +775,7 @@ export function createSupervisorController(shell: SupervisorPort) {
       }
       //  · NO OPENING OUTLIVES ITS GENERATION, NO CHOICE ITS QUESTION (`outlivedWitness.ts` — stage 9): at rest past the server's word that it is over.
       const choiceOver = cursorFrame.kind === 'parliament' && workspaceFrameAnchor('parliament')?.type === 'prompt' &&
-        parliamentChoiceOutlived(parliamentPromptBridge(shell.playerView.waitingFor, shell.stagedVoteModel));
+        parliamentChoiceOutlived(parliamentPromptBridge(shell.playerView.waitingFor)); // (a staged door stands on no question's anchor)
       const outlivedLook = observeOutlived(outlivedSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`,
         // (Cards the opening drew and the player has not taken keep it: it leaves with the last of them.)
