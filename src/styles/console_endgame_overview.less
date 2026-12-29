@@ -1971,6 +1971,12 @@
     align-items: center;
     align-content: safe center;
 }
+/* (The bot's tracks are figures of one kind: they stand in columns.) */
+.con-ovpl__tags--tracks {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 0.8rem;
+}
 .con-ovpl__tag {
     display: inline-flex;
     align-items: center;

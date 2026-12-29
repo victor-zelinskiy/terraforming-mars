@@ -230,7 +230,7 @@ describe('ConsoleOvTabPlayers — how the strategies differed', () => {
     const bot = {...vm.players.players[2], corporation: 'CrediCor / Ecoline / Tharsis Republic'};
     consoleOverviewUi.playerIdx = 0;
     const hero = tab({...vm, players: {...vm.players, players: [bot]}}).find('.con-ovpl__hero');
-    expect(hero.find('.con-ovpl__corp').text()).to.eq('CrediCor / Ecoline / Tharsis Republic');
+    expect(hero.find('.con-ovpl__corp').text(), 'the stroke holds to the name before it: no line begins with one').to.eq('CrediCor\u00a0/ Ecoline\u00a0/ Tharsis Republic');
     expect(hero.find('.con-ovpl__corp .con-ovpl__diff').exists(), 'the difficulty is not the corporations\'').to.eq(false);
     expect(hero.find('.con-ovpl__id .con-ovpl__diff').text()).to.eq('Hard');
   });
