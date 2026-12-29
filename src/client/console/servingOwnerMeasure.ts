@@ -186,6 +186,8 @@ const RUNGS_OF_OWNER: Readonly<Record<string, ReadonlyArray<string>>> = {
   'repeat-pick': ['repeatPick'],
   // (The hand's own flows: the play composer of a card taken from it, a pick its album hosts.)
   'hand': ['pendingPlay', 'handPick'],
+  // (…and the track's: each of them hands the press to its section — a pick made on it, a stage's reward, a frame of it over the hand.)
+  'hydro': ['deltaPick', 'deltaReward', 'handCovered'],
 };
 
 /**
@@ -577,15 +579,19 @@ export function noteOwnerEdgeLook(shape: string, atEdge: {answer: string, facts:
  * stood, and what ended it (the latches catching up by themselves, the question moving on, the scene leaving, the
  * net itself). That table is what a derivation has to be right about: a span the latches close by themselves in a
  * few hundred milliseconds is a hand-off the director's word would cut short — or a beat the director does not know.
- * Counted under `opening`: one row per judged state (`opening-agree` · `-disagree` · `-held` · `-out`). STATS ONLY.
+ * Counted under `opening`: one row per judged state (`opening-agree` · `-disagree` · `-held` · `-step` · `-out`). STATS ONLY.
  */
 export type OpeningLook = {
   /** The server's question without its id (`or:corporationInitialAction`, `space:`, `—` for none). */
   question: string,
   expected: string,
   actual: string,
-  /** The start shadow's verdict of this state; `out` — not the start's business (out of scope, behind the curtain). */
-  verdict: 'agree' | 'disagree' | 'held' | 'out',
+  /**
+   * The start shadow's verdict of this state; `out` — not the start's business (out of scope, behind the curtain); `step` — a step still stands on
+   * the start under the game's menu: another owner's state (`startDirector.startLevelDoorMay` — the step's conclusion and the strand's door end it,
+   * and each names what it had to end). Counted, and no disagreement of the opening's.
+   */
+  verdict: 'agree' | 'disagree' | 'held' | 'out' | 'step',
   /** What the director would do about a disagreement (`startDirectorCure`); the block's name for a held prompt. */
   cure: string,
 };
@@ -707,7 +713,7 @@ export function noteOwedSpan(key: string, ended: string, now: number): void {
 export function noteOpeningLook(look: OpeningLook, now: number): void {
   const row = servingOwnerLog.rows['opening'] ?? (servingOwnerLog.rows['opening'] = {});
   const state = `${look.expected}>${look.actual}`;
-  const apart = look.verdict === 'disagree' || look.verdict === 'held';
+  const apart = look.verdict === 'disagree' || look.verdict === 'held' || look.verdict === 'step';
   const key = apart ? `${look.question} · ${state} · ${look.verdict === 'held' ? `held:${look.cure}` : look.cure}` : '';
   if (openingSpans.get('stage')?.key !== key || !apart) {
     row[`opening-${look.verdict}`] = (row[`opening-${look.verdict}`] ?? 0) + 1;

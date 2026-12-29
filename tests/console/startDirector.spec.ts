@@ -5,7 +5,7 @@ import {START_STRAND_DOOR_QUIET_FRAMES, START_STRAND_DOOR_QUIET_MS} from '../../
 import {CONCLUSION_DOOR_QUIET_FRAMES, CONCLUSION_DOOR_QUIET_MS} from '../../src/client/console/supervisor/staleFreeTurnClock';
 import {
   ActualStartSignals, StartTruth, actualStartOwner, expectedStartOwner, resetStartShadowLog,
-  START_LEVEL_DOOR_QUIET_FRAMES, START_LEVEL_DOOR_QUIET_MS, startDirectorCure, startLevelDoorMay, startOwnersAgree, startShadowInScope, startShadowLog,
+  START_LEVEL_DOOR_QUIET_FRAMES, START_LEVEL_DOOR_QUIET_MS, startDirectorCure, startLevelDoorMay, startOwnersAgree, stepUnderTheGamesMenu, startShadowInScope, startShadowLog,
   startShadowVerdict,
 } from '../../src/client/console/startDirector';
 
@@ -225,6 +225,9 @@ describe('startDirector — phase 1, the cure of a confirmed finding', () => {
 
 describe('startDirector — the level door', () => {
   it('opens for every cure the director has — heal, yield, release — and for nothing it would not cure', () => {
+    expect(stepUnderTheGamesMenu({expected: 'game', actual: 'step'}), 'a step\'s own end').is.true;
+    expect(startLevelDoorMay({kind: 'disagree', expected: 'game', actual: 'step'}), '…is the step\'s door\'s').is.false;
+    expect(stepUnderTheGamesMenu({expected: 'game', actual: 'firstAction'}), 'a stage is the start\'s').is.false;
     expect(startLevelDoorMay({kind: 'disagree', expected: 'queue', actual: 'none'}), 'heal: the start\'s own question, nobody serving it').is.true;
     expect(startLevelDoorMay({kind: 'disagree', expected: 'step', actual: 'queue'}), 'yield: the shell\'s step under a standing start').is.true;
     expect(startLevelDoorMay({kind: 'disagree', expected: 'board', actual: 'none'}), 'yield: a placement under a standing start').is.true;

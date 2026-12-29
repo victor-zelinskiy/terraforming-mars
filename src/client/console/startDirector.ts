@@ -312,7 +312,12 @@ export function startLevelDoorMay(f: Pick<StartShadowFinding, 'kind' | 'expected
   if (f.kind !== 'disagree' || startDirectorCure(f) === 'none') {
     return false;
   }
-  return !(f.expected === 'game' && f.actual === 'step');
+  return !stepUnderTheGamesMenu(f);
+}
+
+/** The one state that is not the opening's door's (above) — and so no disagreement of the opening's measure: its own row there. */
+export function stepUnderTheGamesMenu(f: Pick<StartShadowFinding, 'expected' | 'actual'>): boolean {
+  return f.expected === 'game' && f.actual === 'step';
 }
 
 /** What the director acts on: the server's owner beside the screen's (`startShadowNow`). */

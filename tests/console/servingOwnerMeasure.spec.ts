@@ -87,6 +87,10 @@ describe('servingOwnerMeasure — the pad\'s rung against the function, counted'
     expect(padRungVerdict(serves('task', 'hand'), 'section:hand')).to.eq('pad-agree');
     // The hand's own flows are the hand's: the play composer of a card taken from it, a pick its album hosts.
     expect(padRungVerdict(serves('hand'), 'pendingPlay')).to.eq('pad-agree');
+    // …and the track's are the track's, each handing the press to its section: a pick on it, a stage's reward, its frame over the hand.
+    for (const rung of ['deltaPick', 'deltaReward', 'handCovered']) {
+      expect(padRungVerdict(serves('hydro'), rung), rung).to.eq('pad-agree');
+    }
     // …and a workspace that owns the question hands the pad to the steps of its flow standing above it.
     expect(padRungVerdict(serves('start'), 'section:colonies')).to.eq('pad-MISS:section:colonies');
     expect(padRungVerdict(serves('start'), 'section:colonies', ['colonies'])).to.eq('pad-agree');
@@ -306,6 +310,11 @@ describe('servingOwnerMeasure — the pad\'s rung against the function, counted'
     noteOpeningLook(look('game', 'game', 'out'), 3900);
     expect(servingOwnerLog.spans['opening|space: · board>none · held:remote-landing → out']).to.deep.eq({n: 1, ms: 900, max: 900});
     expect(servingOwnerLog.rows['opening']).to.deep.eq({'opening-agree': 2, 'opening-disagree': 1, 'opening-held': 1, 'opening-out': 1});
+    // A step that still stands under the game's menu is the step's own end — another door's state: a row of its own, its span kept.
+    noteOpeningLook(look('game', 'step', 'step', 'release', 'or:actionMenu'), 4000);
+    noteOpeningLook(look('game', 'beat', 'agree', '', 'or:actionMenu'), 4300);
+    expect(servingOwnerLog.spans['opening|or:actionMenu · game>step · release → agree:game>beat']).to.deep.eq({n: 1, ms: 300, max: 300});
+    expect(servingOwnerLog.rows['opening']).to.deep.eq({'opening-agree': 3, 'opening-disagree': 1, 'opening-held': 1, 'opening-out': 1, 'opening-step': 1});
     // THE STRAND is a track of its own: it rises, the net confirms it (a span ends, the healed one begins), it clears.
     noteOpeningSpan('strand', 'STRAND space: · plan queue-returned', 'cleared', 5000);
     noteOpeningSpan('strand', 'STRAND space: · plan queue-returned · HEALED queue-returned', 'confirmed', 7500);
