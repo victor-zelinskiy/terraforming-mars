@@ -57,6 +57,7 @@
  *   listeners       every listener the page adds to `window` / `document` is remembered and removed with the page (a
  *                   real reload gets a new window; the bottle keeps jsdom's one).
  */
+import {SHEET_ONE_SHOTS} from '../../testing/sheetOneShots';
 type Globals = Record<string, unknown>;
 
 export type BottlePage = {
@@ -621,9 +622,40 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
       }
     }), ms);
   };
+  // ── THE SHEET's ONE-SHOTS (`tests/testing/sheetOneShots.ts`) ── played once for as long as their element wears the class: one that loses it, or is made anew,
+  // was cancelled, as a browser cancels it.
+  const playing = new Map<string, Map<Element, object>>(SHEET_ONE_SHOTS.map((shot) => [shot.name, new Map()]));
+  /** (A class is often worn by an ancestor: whoever plays is asked again at every change, not only the one that changed.) */
+  const dropCancelled = (): void => {
+    for (const shot of SHEET_ONE_SHOTS) {
+      for (const el of [...playing.get(shot.name)!.keys()].filter((one) => !one.isConnected || !one.matches(shot.at))) {
+        playing.get(shot.name)!.delete(el);
+      }
+    }
+  };
+  const playOneShots = (el: Element): void => {
+    for (const shot of SHEET_ONE_SHOTS) {
+      const mine = playing.get(shot.name)!;
+      if (el.matches(shot.at) && !mine.has(el)) {
+        const spell = {};
+        mine.set(el, spell);
+        const row = el.closest('[style*="--i"]') as HTMLElement | null;
+        const later = globals.setTimeout as (fn: () => void, ms: number) => unknown;
+        const frame = globals.requestAnimationFrame as (fn: () => void) => unknown;
+        later(() => frame(() => {
+          if (mine.get(el) === spell && displayed(el)) {
+            const PageEvent = win.Event as new (type: string, init?: object) => Event;
+            el.dispatchEvent(Object.assign(new PageEvent('animationend', {bubbles: true}), {animationName: shot.name}));
+          }
+        }), shot.ms + (shot.delayMs?.(Number(row?.style.getPropertyValue('--i') ?? 0) || 0) ?? 0));
+      }
+    }
+  };
+  const ONE_SHOTS = SHEET_ONE_SHOTS.map((shot) => shot.at).join(', ');
   const Observer = win.MutationObserver as (new (cb: (records: Array<{addedNodes: ArrayLike<Node>, target: Node, type: string}>) => void) => {observe(target: Node, init: object): void, disconnect(): void}) | undefined;
   if (Observer !== undefined) {
     const lifetimes = new Observer((records) => {
+      dropCancelled();
       for (const record of records) {
         const roots = record.type === 'attributes' ? [record.target] : Array.from(record.addedNodes);
         for (const root of roots) {
@@ -631,13 +663,15 @@ export function takePage(nodeRequire: (id: string) => unknown, url: string, stor
             continue;
           }
           armLifetime(root as Element);
+          playOneShots(root as Element);
+          (root as Element).querySelectorAll(ONE_SHOTS).forEach(playOneShots);
           if (record.type !== 'attributes') {
             (root as Element).querySelectorAll('[style*="animation-duration"]').forEach(armLifetime);
           }
         }
       }
     });
-    lifetimes.observe(doc.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['style']});
+    lifetimes.observe(doc.documentElement, {childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class']});
     saved.push(() => lifetimes.disconnect());
   }
 

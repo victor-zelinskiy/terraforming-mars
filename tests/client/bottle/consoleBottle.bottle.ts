@@ -224,6 +224,32 @@ describe('THE CONSOLE IN A BOTTLE — the real shell and the real server in one 
     expect(pageSays()).to.be.a('string');
   });
 
+  it('4c · a one-shot of the sheet plays while its element wears the class: its end comes by name, once; taken off in the middle it never ends, worn again it plays again', async () => {
+    bottle = await bootBottle(await bottleServer().bootFixture(FIXTURE));
+    await bottle.advance(1_000);
+    const live = bottle;
+    const doc = (globalThis as unknown as {window: {document: Document}}).window.document;
+    const slot = doc.body.appendChild(doc.createElement('div'));
+    slot.innerHTML = '<div class="con-tender"></div>';
+    const ends: Array<string> = [];
+    slot.addEventListener('animationend', (event) => ends.push((event as AnimationEvent).animationName));
+    const wear = async (ms: number): Promise<void> => {
+      slot.className = 'con-bidding__slot--taking';
+      await live.advance(ms);
+    };
+    await wear(400);
+    slot.className = '';
+    await bottle.advance(1_000);
+    expect(ends, 'cancelled in the middle').to.deep.equal([]);
+    await wear(1_500);
+    expect(ends, 'played once, however long the class stays').to.deep.equal(['con-tender-taking']);
+    slot.className = '';
+    await bottle.advance(50);
+    await wear(1_500);
+    expect(ends).to.deep.equal(['con-tender-taking', 'con-tender-taking']);
+    slot.remove();
+  });
+
   /*
    * A CSS ANIMATION'S END (the bottle's stand-in — `bottleDom.ts` § CSS lifetime). The product binds a notification
    * card's lifetime to the end of its bar's shrink; without the stand-in a card never left a bottle's page by itself.
