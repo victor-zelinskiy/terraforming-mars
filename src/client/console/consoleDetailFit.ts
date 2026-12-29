@@ -33,20 +33,17 @@
  *
  * Mechanics: one element, one attribute (`data-fit`), pure CSS below it —
  * so a step costs one class flip, never a re-render. Measurement is
- * post-layout, batched inside a single frame, and hysteretic: the ladder only
- * relaxes when there is real slack (`SLACK`), so a panel can never oscillate
- * between two neighbouring steps on a one-pixel difference.
+ * post-layout, batched inside a single frame, and always asked FROM THE TOP:
+ * the answer is a function of the content and the box, never of the step
+ * before it, so a panel takes its concessions back with the next content.
+ * (It used to start where it stood and «relax while there is slack» — read
+ * off `scrollHeight`, which is never less than the box's own height: no real
+ * box ever showed slack, and one long action kept the panel of the card
+ * actions dense for every action after it, 2026-12-29.)
  */
 
 /** The last rung of the ladder. */
 export const DETAIL_FIT_MAX = 6;
-
-/**
- * Extra room (px) the content must have SPARE before the composer relaxes a
- * step. Without it, a step that exactly fits would immediately overflow again
- * — the classic two-state flicker.
- */
-const SLACK = 10;
 
 /** Overflow smaller than this is not worth a concession (sub-pixel rounding). */
 const TOLERANCE = 1;
@@ -94,23 +91,13 @@ export function resolveDetailFit(
   panel: HTMLElement,
   content: HTMLElement,
   apply: (level: number) => void,
-  start = 0,
 ): number {
-  let level = Math.max(0, Math.min(DETAIL_FIT_MAX, start));
+  let level = 0;
   apply(level);
   // Step DOWN the ladder while the content genuinely does not fit.
   while (level < DETAIL_FIT_MAX && content.scrollHeight > panel.clientHeight + TOLERANCE) {
     level += 1;
     apply(level);
-  }
-  // …and back UP while there is room to spare (hysteresis: SLACK, not 0).
-  while (level > 0) {
-    apply(level - 1);
-    if (content.scrollHeight > panel.clientHeight - SLACK) {
-      apply(level);
-      break;
-    }
-    level -= 1;
   }
   return level;
 }
