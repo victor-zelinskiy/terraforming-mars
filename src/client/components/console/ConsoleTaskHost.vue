@@ -263,7 +263,8 @@
                    bottom command bar only, never repeated in the panel. -->
               <template v-else>
                 <div class="con-task__stepper">
-                  <i v-if="amountIconClass !== ''" :class="amountIconClass" class="con-task__stepper-icon" aria-hidden="true"></i>
+                  <BarButtonIcon v-if="deltaPayment !== undefined" name="hydronetwork" class="con-task__stepper-icon con-task__stepper-icon--track" data-dial-glyph="hydronetwork" />
+                  <i v-else-if="amountIconClass !== ''" :class="amountIconClass" class="con-task__stepper-icon" aria-hidden="true"></i>
                   <div class="con-task__stepper-readout">
                     <span class="con-task__stepper-value">{{ value }}</span>
                     <span v-if="amountUnit !== ''" class="con-task__stepper-unit">{{ amountUnit }}</span>
@@ -676,6 +677,7 @@ import {probeTick} from '@/client/console/probeTick';
 import {useEventListener, useResizeObserver} from '@vueuse/core';
 import Card from '@/client/components/card/CardFace.vue';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
+import BarButtonIcon from '@/client/components/overview/BarButtonIcon.vue';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleVariantChoice from '@/client/components/console/foundation/ConsoleVariantChoice.vue';
 import ConsolePreludeVariantStep from '@/client/components/console/foundation/ConsolePreludeVariantStep.vue';

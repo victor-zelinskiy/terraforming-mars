@@ -225,4 +225,26 @@ describe('ConsoleTaskHost', () => {
     host.handleIntent(A);
     expect(wrapper.emitted('submit')).to.deep.eq([[{type: 'deltaProject', amount: 1}]]);
   });
+
+  /* The rare state's own picture, 2026-12-28: «how much energy to spend — 3» under the energy's icon, of a seat that has one, beside a chip «модульные гидрозатворы». */
+  it('an advance paid with more than energy is dialled in STEPS: no energy over the figure, and the card it takes from by its name as printed', async () => {
+    const payments = [{energy: 1, steel: 0, cardSteel: 0}, {energy: 1, steel: 1, cardSteel: 1}];
+    const wrapper = mountHost({type: 'deltaProject', title: 'Move the marker', buttonLabel: 'Move', promptId: 6, validSteps: [1, 3], payments} as unknown as PlayerInputModel,
+      {kind: 'amount', flavor: 'delta'});
+    stateOf(wrapper).handleIntent(nav('right'));
+    await nextTick();
+    expect(wrapper.find('.con-task__stepper-value').text()).to.eq('3');
+    expect(wrapper.find('.con-task__stepper .resource_icon--energy').exists(), 'the figure counts no energy').to.eq(false);
+    expect(wrapper.find('.con-task__stepper [data-dial-glyph="hydronetwork"]').exists(), 'it counts the stages of the track').to.eq(true);
+    expect(wrapper.findAll('.con-task__stepper-formula .action-effect-chip')).to.have.length(3);
+    const named = wrapper.find('.con-task__stepper-formula .action-effect-chip__note');
+    expect(named.text()).to.eq('Modular Floodgates');
+    expect(named.classes(), 'a name keeps its case').to.include('action-effect-chip__note--sentence');
+  });
+
+  it('…and one that is paid with energy alone keeps the energy\'s own dial', () => {
+    const wrapper = mountHost({type: 'deltaProject', title: 'Move the marker', buttonLabel: 'Move', promptId: 6, validSteps: [1]} as unknown as PlayerInputModel, {kind: 'amount', flavor: 'delta'});
+    expect(wrapper.find('.con-task__stepper .resource_icon--energy').exists()).to.eq(true);
+    expect(wrapper.find('[data-dial-glyph]').exists()).to.eq(false);
+  });
 });
