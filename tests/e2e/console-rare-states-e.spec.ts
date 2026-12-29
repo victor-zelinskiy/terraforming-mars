@@ -1,6 +1,7 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, pressUntil, pressUntilVisible, reloadConsole, settle,
+  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, loadFixtureSeats, openConsole, openHandPlayComposer, pressUntil, pressUntilVisible,
+  reloadConsole, settle, waitForBoardHome,
 } from './consoleStart';
 
 /**
@@ -16,7 +17,8 @@ const BLUE = 'p-player1-id';
 const RED = 'p-player2-id';
 
 type SavedCard = {name: string};
-type Saved = {players: Array<{id: string, playedCards: Array<SavedCard>}>, projectDeck: {drawPile: Array<string>}, gameLog: Array<unknown>};
+type SavedSeat = {id: string, color: string, playedCards: Array<SavedCard>, cardsInHand: Array<string>, deltaProject?: {position: number}};
+type Saved = {players: Array<SavedSeat>, projectDeck: {drawPile: Array<string>}, gameLog: Array<unknown>};
 const arranged = (change: (save: Saved) => void) => (serialized: Record<string, unknown>): void => change(serialized as unknown as Saved);
 const tableOf = (save: Saved, id: string): Array<SavedCard> => {
   const seat = save.players.find((p) => p.id === id);
@@ -35,7 +37,7 @@ async function drawn(page: Page, states: Readonly<Record<string, string>>): Prom
     await expect(page.locator(`.${state}`).first(), what).toBeVisible({timeout: 20_000});
   }
 }
-type Wire = {thisPlayer: {tableau: Array<{name: string}>}};
+type Wire = {thisPlayer: {color: string, tableau: Array<{name: string}>}};
 const tableau = async (request: APIRequestContext, seat: string): Promise<Array<string>> =>
   (await fetchPlayerModel(request, seat) as unknown as Wire).thisPlayer.tableau.map((c) => c.name);
 
@@ -146,5 +148,46 @@ test.describe('the rare states · every game\'s screens', () => {
       'con-govsupport__card--space': 'the ocean asks for a cell', 'con-govsupport__card-place': '…and says so',
     });
     await rest(page, 'the World Government with one parameter at its end');
+  });
+
+  test('Corporate Espionage at a table of three: a rival nobody can push back, and the owner waits while the other one chooses', async ({page, request}) => {
+    test.setTimeout(420_000);
+    // THE DIFFERENCE: the card is in blue's hand, and the three markers stand at 3 (blue), 2 (pink — one back is a stage that asks what to take) and 0 (the bot).
+    const track: Readonly<Record<string, number | undefined>> = {blue: 3, pink: 2, red: 0};
+    const seats = await loadFixtureSeats(request, 'field-hydro-terminal', arranged((save) => {
+      const pile = save.projectDeck.drawPile;
+      pile.splice(pile.indexOf('Corporate Espionage'), 1);
+      for (const seat of save.players) {
+        const stands = track[seat.color];
+        if (stands === undefined || seat.deltaProject === undefined) {
+          throw new Error(`the table has a seat the stand does not know: ${seat.color}`);
+        }
+        seat.deltaProject.position = stands;
+        if (seat.color === 'blue') {
+          seat.cardsInHand.push('Corporate Espionage');
+        }
+      }
+    }));
+    const colours = await Promise.all(seats.map(async (id) => (await fetchPlayerModel(request, id) as unknown as Wire).thisPlayer.color));
+    const blue = seats[colours.indexOf('blue')];
+    expect(blue, 'the premise: blue is at the table').toBeDefined();
+    await openConsole(page, blue, COUCH.query);
+    await waitForBoardHome(page, 25);
+    await openHandPlayComposer(page, 'Corporate Espionage');
+
+    // The one rival who can be pushed is chosen already; the row still opens the list of all of them.
+    const pick = '.con-hydro__layer--esppick';
+    expect(await pressUntil(page, 'ArrowUp', async () => await page.locator('.con-composer--play .con-composer__row--focused').count() > 0, {tries: 6, settleMs: 500}),
+      'the cursor stands on the row of the target').toBe(true);
+    expect(await pressUntilVisible(page, 'Enter', pick, {tries: 3, settleMs: 1500}), 'A opens the rivals on the track').toBe(true);
+    await drawn(page, {'con-hydro__esprow--blocked': 'the bot at the start of the track', 'con-hydro__esprow-block': '…with the reason'});
+    await rest(page, 'the rivals of Corporate Espionage');
+    expect(await pressUntil(page, 'Enter', async () => await page.locator(pick).count() === 0, {tries: 6, settleMs: 1500}), 'A takes the rival under the cursor').toBe(true);
+
+    // THE COMMIT: pink's own stage asks pink, and blue's screen says whose decision it waits for.
+    await expect(page.locator('.con-composer--play .con-composer__cta--ready'), 'the play is ready').toBeVisible({timeout: 15_000});
+    expect(await pressUntilVisible(page, 'Enter', '.con-hydro__espline-wait', {tries: 2, settleMs: 20_000}), 'the owner waits for the rival').toBe(true);
+    await drawn(page, {'con-hydro__espline-gets': 'what the rival receives'});
+    await rest(page, 'the owner waiting for the rival\'s choice');
   });
 });
