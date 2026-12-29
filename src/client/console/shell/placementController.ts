@@ -3,6 +3,7 @@
  *
  * THE PLACEMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {promptViewIsIdle} from '@/client/console/promptSequence';
 import {Ownership, questionStands} from '@/client/console/servingOwner';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
@@ -807,10 +808,11 @@ export function createPlacementController(shell: PlacementPort) {
    * ledger's beat): the alternative Venus board's bonus band behind the step's story, a placement held for the scales.
    * While one waits, a story parked under a screen of the player's ages as before — its safety is that question's bound.
    * (Behind a reveal nobody waits for the story: the question and the scales both wait for the take, and that is the player's time — the gate's else9,
-   * 2026-12-29: a card read in the viewer over an ocean owed, and the temperature let go without its glide.)
+   * 2026-12-29: a card read in the viewer over an ocean owed, and the temperature let go without its glide. Asked of the reveal itself: the admission's
+   * signals read every hold of the screen, and this question needs one word.)
    */
   function boardStoryWaiter(): string | undefined {
-    if (shell.rawAdmissionSignals.revealOpen) {
+    if (drawnRevealOffersTake()) {
       return undefined;
     }
     if (shell.playerView.waitingFor?.venusBonusPrompt !== undefined && scaleBonusOwesStory.value) {

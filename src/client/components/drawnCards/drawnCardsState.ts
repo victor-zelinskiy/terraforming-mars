@@ -1,5 +1,5 @@
 import {answerInTime} from '@/client/console/session/answerInTime';
-import {reactive, shallowRef} from 'vue';
+import {reactive, shallowReactive, shallowRef} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
 import {CardDrawRevealModel, CardDrawRevealSource, CardDrawRevealStep, CardIntakeBatchRef, CardIntakePendingAnswer, CardIntakeSegment, ColonyTradeRevealSegment, DrawSearchModel, tradeSegmentsOf} from '@/common/models/CardDrawRevealModel';
@@ -152,14 +152,14 @@ export function reconcileDrawnCards(reveals: ReadonlyArray<CardDrawRevealModel>)
   }
   // A follow-up hold can only ever hold a batch that still EXISTS. Its own doc
   // says "or the batch is gone", but nothing enforced it: the id is a module
-  // `let` with no reset path, and its single release runs off a CTA gated on a
+  // value with no reset path, and its single release runs off a CTA gated on a
   // server prompt (`discardPrompt.colonyBonus`). When that prompt vanished — an
   // undo, a poll that resolved it elsewhere — the CTA never enabled, the batch
   // stayed "current" with every card taken, and `hasVisibleReveal()` blocked the
   // whole presentation for the rest of the session. The server dropping the
   // batch IS the honest end of the hold.
-  if (followUpHoldId !== undefined && !incomingIds.has(followUpHoldId)) {
-    followUpHoldId = undefined;
+  if (followUpHoldId.value !== undefined && !incomingIds.has(followUpHoldId.value)) {
+    followUpHoldId.value = undefined;
   }
   // The presented latch follows the batches it describes (bounded set).
   for (const id of presentedIds) {
@@ -220,21 +220,34 @@ export function untakenNameMultiset(): Map<CardName, number> {
  * keeps the foreground, input stays routed to it, and the follow-up prompt's own
  * surface is not opened behind it. The overlay releases the hold when the player
  * presses the discard CTA — the only way out of the modal.
+ *
+ * A REF, for `currentRevealEvent` is read by caches: as a plain value the hold was no edge, and whoever read the queue between
+ * the last take and the hold kept «no batch» for good — the closing step stood with an A that opened nothing (a trade on Venus,
+ * 2026-12-29).
  */
-let followUpHoldId: number | undefined;
+const followUpHoldId = shallowRef<number | undefined>(undefined);
 
 /** Keep a fully-taken batch on screen for its mandatory follow-up step. */
 export function holdRevealForFollowUp(id: number): void {
-  followUpHoldId = id;
+  followUpHoldId.value = id;
+}
+
+/**
+ * THE LAST CARD OF A BATCH IS TAKEN, and what the batch still owes is decided a tick later: held FIRST, taken second, so there is
+ * no moment in between when the batch is gone. The caller releases the hold where nothing is owed.
+ */
+export function takeLastOfBatch(id: number): void {
+  holdRevealForFollowUp(id);
+  markAllTaken(id);
 }
 
 /** The player took the follow-up step (or the batch is gone) — let it close. */
 export function releaseRevealFollowUp(): void {
-  followUpHoldId = undefined;
+  followUpHoldId.value = undefined;
 }
 
 export function isRevealHeldForFollowUp(id: number | undefined): boolean {
-  return id !== undefined && followUpHoldId === id;
+  return id !== undefined && followUpHoldId.value === id;
 }
 
 /*
@@ -311,7 +324,7 @@ export function pendingRevealEvents(): ReadonlyArray<DrawnCardEntry> {
  * discipline as the reveal's `ownedBatchKey`. Cleared with the batch itself
  * (reconcile), never mid-life.
  */
-const presentedIds = new Set<number>();
+const presentedIds = shallowReactive(new Set<number>());
 
 /** The overlay reports: this batch is ON the scene (its first presenting frame). */
 export function markRevealPresented(id: number): void {

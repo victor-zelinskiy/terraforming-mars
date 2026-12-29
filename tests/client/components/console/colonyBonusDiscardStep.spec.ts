@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {computed, watch} from 'vue';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {
   bonusDiscardOfBatch, bonusDiscardOwnsBatch, bonusDiscardStep, bonusZones, segmentlessZoneBatch,
@@ -6,7 +7,7 @@ import {
 } from '@/client/console/colonyTrade/colonyBonusDiscardStep';
 import {
   drawnCardsState, currentRevealEvent, holdRevealForFollowUp, isRevealHeldForFollowUp,
-  markAllTaken, markCardTaken, releaseRevealFollowUp,
+  markAllTaken, markCardTaken, releaseRevealFollowUp, takeLastOfBatch,
 } from '@/client/components/drawnCards/drawnCardsState';
 
 /*
@@ -126,6 +127,26 @@ describe('the colony bonus sequence', () => {
       markCardTaken(77, 0);
       expect(currentRevealEvent()?.id).to.eq(77);
       expect(isRevealHeldForFollowUp(77)).to.eq(false);
+    });
+
+    it('is an edge every cache sees: a value read before the hold is not kept after it', () => {
+      const current = computed(() => currentRevealEvent()?.id);
+      markAllTaken(77);
+      expect(current.value, 'read between the take and the hold').to.eq(undefined);
+      holdRevealForFollowUp(77);
+      expect(current.value, 'the hold is said to whoever cached the answer').to.eq(77);
+      releaseRevealFollowUp();
+      expect(current.value, 'and so is its release').to.eq(undefined);
+    });
+
+    it('the last take leaves no moment without the batch, whoever listens', () => {
+      const seen: Array<number | undefined> = [];
+      const stop = watch(() => currentRevealEvent()?.id, (id) => seen.push(id), {flush: 'sync'});
+      takeLastOfBatch(77);
+      stop();
+      expect(seen, 'nobody was told the batch had gone').to.deep.eq([]);
+      expect(currentRevealEvent()?.id).to.eq(77);
+      expect(currentRevealEvent()?.takenIndices.size).to.eq(2);
     });
 
     it('holds only the batch it was asked to hold', () => {
