@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayCardResultMeta, PlayResultContext} from '@/client/console/consolePlayCardResult';
+import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayCardResultMeta, PlayResultContext, tagsAsResult} from '@/client/console/consolePlayCardResult';
 import {Tag} from '@/common/cards/Tag';
 import {CardVictoryPointsDetail} from '@/common/game/VictoryPointsBreakdown';
 
@@ -143,6 +143,16 @@ describe('consolePlayCardResult.derivePlayResultSections', () => {
     const sections = derivePlayResultSections(meta(), ctx);
     expect(sections.map((s) => s.kind), 'no «applied after confirming» beside the row that says what is applied').to.deep.eq([]);
     expect(isFallbackOnlyResult(sections, ctx)).to.eq(false);
+  });
+
+  it('a card that brings nothing but its tags: they are the result — and only then', () => {
+    const wild = derivePlayResultSections(meta({tags: [Tag.WILD]}), noImmediate);
+    expect(tagsAsResult(wild, noImmediate, true), 'Research Coordination').to.deep.equal([Tag.WILD]);
+    expect(tagsAsResult(wild, noImmediate, false), 'the face prints something the preview did not compute').to.deep.equal([]);
+    expect(tagsAsResult(wild, {hasImmediate: true, hasFollowUp: false}, true), 'beside a result the face shows them').to.deep.equal([]);
+    expect(tagsAsResult(wild, {hasImmediate: false, hasFollowUp: true}, true)).to.deep.equal([]);
+    expect(tagsAsResult(derivePlayResultSections(meta({tags: [Tag.WILD], victoryPoints: 1}), noImmediate), noImmediate, true)).to.deep.equal([]);
+    expect(tagsAsResult(derivePlayResultSections(meta({tags: [Tag.WILD], isEvent: true}), noImmediate), noImmediate, true), 'an event keeps no tag').to.deep.equal([]);
   });
 
   it('an immediate-effect card needs no fallback (the chips carry the result)', () => {
