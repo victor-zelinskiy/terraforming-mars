@@ -342,7 +342,7 @@ import {
   draftPacketKey, draftJourneyPhases, draftFlowPresentation, draftCompactContext,
   draftCrumb, draftNeighbor, draftCollectedNames,
   beginDraftCompletion, markDraftCompletionFlightsDone, finishDraftCompletion,
-  draftPicksKey, rememberDraftPicks, recallDraftPicks, draftPaymentPending, draftVariantOn,
+  draftPicksKey, rememberDraftPicks, recallDraftPicks, draftPaymentPending, questionBehindReceipt, draftVariantOn,
   DraftStage, DraftJourneyInput,
 } from '@/client/console/draft/consoleDraftFlow';
 import {whenParliamentSurfaceGone} from '@/client/console/parliament/consoleParliamentFlow';
@@ -355,6 +355,7 @@ import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
 import {availabilityContextFor} from '@/client/console/cardAvailability';
 import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {workspaceFrameScope} from '@/client/console/consoleWorkspaceStack';
+import {until} from '@/client/console/kernel/flowScope';
 import {span} from '@/client/console/session/sessionWaits';
 import {untilCeiling} from '@/client/console/waitGraph/ceilingWait';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
@@ -1425,7 +1426,12 @@ function armDoneBeat(): void {
   }, () => draftWorkspaceState.completion === 'done', beat);
   // A run of the beat: a throw is its `failed` end, said once — never a promise nobody holds.
   void beat.run('the terminal beat reads, then lets the frame go', async (scope) => {
-    await span(consoleMotionMs(2100), scope);
+    // (Its read is cut by a question of the game's: the player is asked, and the plate stands in the way — `questionBehindReceipt`.)
+    const readMs = consoleMotionMs(2100);
+    await Promise.race([
+      span(readMs, scope),
+      scope.wait(until('a question asked behind the receipt', () => questionBehindReceipt(props.playerView)), {bound: {ms: readMs, quiet: 'the receipt has been read'}}),
+    ]);
     await delivered;
     // NEVER finish while the post-buy payment stands: the completion latch
     // is what keeps the frame's whole pay stage alive, and finishing it

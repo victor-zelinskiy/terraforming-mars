@@ -22,6 +22,7 @@
  * journey types are structural twins of ConsoleJourneyRail's).
  */
 
+import {promptViewIsIdle} from '@/client/console/promptSequence';
 import {reactive} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {Color} from '@/common/Color';
@@ -166,6 +167,15 @@ export const betweenGenDraftLive = betweenGenResearchLive;
 /** Does THIS game draft between generations (the picks chapter exists)? */
 export function draftVariantOn(view: PlayerViewModel): boolean {
   return view.game.gameOptions.draftVariant === true;
+}
+
+/**
+ * THE SEAT IS ASKED SOMETHING BEHIND THE RECEIPT — neither its turn's menu nor the purchase's own payment: a rival's first move against it, a card it
+ * played on another device. The receipt is the last thing of a finished purchase, and it is never read over a question
+ * (`replayReceiptYieldsToAQuestion.bottle.ts`).
+ */
+export function questionBehindReceipt(view: PlayerViewModel): boolean {
+  return !promptViewIsIdle(view.waitingFor) && !draftPaymentPending(view);
 }
 
 export function draftPaymentPending(view: PlayerViewModel): boolean {
