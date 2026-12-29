@@ -1066,7 +1066,10 @@ export function createHandController(shell: HandPort) {
     }
     const stays = hostedStepStaysFor({
       step: 'hand', stepServes: workspaceKindSpec('hand').serves, host: stepHost, hostServes: workspaceKindSpec(stepHost).serves,
-      task: taskFor(shell.playerView), ownership: servingOwnerOf(shell.questionFactsNow()), phaseAsks: betweenGenResearchLive(shell.playerView),
+      task: taskFor(shell.playerView), ownership: servingOwnerOf(shell.questionFactsNow()),
+      // (A sitting that began under a flow of the turn asks for itself: its winner's cell was read as the next step of a discard made on another
+      //  device, and the finished action stood over it for as long as the player let it — the monkey, 2026-12-28, `parliament-chairman-quest-bot`.)
+      phaseAsks: betweenGenResearchLive(shell.playerView) || (shell.playerView.game.parliament?.phase !== undefined && workspaceFrameIndex('parliament') === -1),
     });
     if (stays) {
       hostedStepPrompt = id; // a step's question — its own kind, or a continuation it hosts: it stays for it
