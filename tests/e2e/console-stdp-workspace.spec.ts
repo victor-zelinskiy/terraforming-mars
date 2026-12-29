@@ -321,13 +321,9 @@ test('the Standard-Projects workspace owns the whole flow (nested steps, B-retur
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter'); // absorbed by the executing phase
   await page.keyboard.press('Enter');
-  // Wait for the PHRASE to be under way — any of its poses. (Waiting for the
-  // `--committed` class specifically is a race against a ~300 ms window; the
-  // record above is the honest account of what actually played.)
-  await page.waitForSelector(
-    '.con-stdp__card--pressing, .con-stdp__card--committing, .con-stdp__card--committed',
-    {timeout: 10_000});
-  await shoot(page, '07-terminal-commit-beat');
+  // The phrase was under way — read off the RECORD: a live wait for a pose of ~300 ms missed all three on a starved runner (the census of 2026-12-29),
+  // and the workspace had closed by the time it looked.
+  await phrase.waitFor((pose) => pose !== '', {timeoutMs: 10_000, message: 'the commit phrase plays'});
   await page.waitForSelector('.con-stdp', {state: 'detached', timeout: 10_000});
   // The poses in order: the empty «no phrase row» states dropped, repeats collapsed (the sampler's own fold).
   const poses = (await phrase.stop()).map((s) => s.v).filter((tag) => tag !== '')
