@@ -57,7 +57,7 @@ on:
         required: false
         default: ''
       raster:
-        description: 'The page of a STAND: the true 4K of the couch (what is authored in px is scaled only there), or 1920×1080'
+        description: 'The page of a stand and of the suite: the true 4K of the couch (what is authored in px is scaled only there), or 1920×1080'
         required: false
         type: choice
         options: ['4k', '1080']
@@ -252,6 +252,7 @@ jobs:
           # that chooses no viewport plays the field's 1920×1080 page — its own choices still win.
           TM_E2E_CENSUS_PROFILE: tv
           TM_E2E_DEFAULT_VIEWPORT: 1920x1080
+          TM_E2E_TV_RASTER: ${{ inputs.raster != '1080' && '2160' || '' }}
           # (What no rule asks is seen by eye: a figure against its own rule, a word beside another — `shots: yes` keeps the screens.)
           TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
         run: |
