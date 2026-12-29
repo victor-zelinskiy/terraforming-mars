@@ -31,6 +31,8 @@ export type ParliamentSectionPort = {
   readonly embedded: boolean,
   // ── computeds the bodies read
   readonly sittingUp: boolean,
+  /** A sitting has begun and this section does not stand it up yet: another stage holds the screen it rises in. */
+  readonly sittingWaits: boolean,
   /** The standing sitting HOSTS the question in its own field (the position reads an ask of this seat) — or nothing is asked. */
   readonly sittingHostsQuestion: boolean,
   readonly questGate: {generation: number} | undefined,
@@ -133,12 +135,14 @@ export function owedToTheNextFrame(record: {live: boolean, beat: string}, succes
  * to report its ending. So `true` only when, after this door's action, a stage of this section really serves the
  * question (`standingQuestionServed` — the quest stage for the gate, the seat / grant / pick mode for those), or
  * will by its own pending fold (a finished stage folding to the overview whose door opens the question on the next
- * tick). A door that cannot serve — embedded, warm, leaving, a stage at work for something else, an overview whose
+ * tick). A SITTING THAT HAS BEGUN IS SUCH A QUESTION (2026-12-29, the gate's else9): the seat's own vote was being told — «Party effect gained» — while the
+ * generation ended elsewhere; the told vote stayed on the stage for a sitting that rises only from the overview, twenty seconds of a screen that took no
+ * press, until the ghost's net tore it down. A door that cannot serve — embedded, warm, leaving, a stage at work for something else, an overview whose
  * door stays shut (a walk owed in front of the quest gate) — does NOTHING and answers `false`: the conclusion stays
  * owed, never an orphan the owe no longer tracks.
  */
 export function serveStandingQuestion(self: ParliamentSectionPort): boolean {
-  if (self.warm || self.leaving || self.embedded || !self.standingDoorOwed()) {
+  if (self.warm || self.leaving || self.embedded || (!self.standingDoorOwed() && !self.sittingWaits)) {
     return false;
   }
   // A stage at work FOR this very question serves it already — nothing to do.
@@ -146,7 +150,7 @@ export function serveStandingQuestion(self: ParliamentSectionPort): boolean {
     return true;
   }
   // Everything below folds back to the overview and asks its doors: worth doing only when a door there OPENS it.
-  if (!self.overviewServesQuestion()) {
+  if (!self.sittingWaits && !self.overviewServesQuestion()) {
     return false;
   }
   const stage = parliamentFlow.stage;

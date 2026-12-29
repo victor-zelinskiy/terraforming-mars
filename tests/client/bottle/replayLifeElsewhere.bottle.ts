@@ -169,6 +169,39 @@ const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: Re
       ['ArrowLeft', 290], ['ArrowUp', 207], ['ArrowUp', 184], ['Enter', 200],
     ],
   },
+  {
+    seed: 'else9',
+    table: 'special-design-armed',
+    what: 'the seat\'s own vote is being told while the generation ends into its sitting: the told vote folds for it (`sitting-rise:door-refused`, `ghost-forced/parliament`)',
+    steps: [
+      {elsewhere: [1926288777]}, ['ArrowLeft', 729], ['ArrowRight', 930], ['ArrowRight', 342], ['Comma', 6819], ['ArrowLeft', 5215],
+      ['ArrowRight', 274], ['Period', 1267], ['ArrowDown', 315], ['Enter', 1031], ['ArrowRight', 254], 'seats', ['ArrowUp', 298], ['Enter', 1555],
+      ['Comma', 257], ['Period', 969], ['Comma', 485], ['Period', 282], ['Escape', 5482], ['ArrowLeft', 1083], ['Period', 387], ['ArrowRight', 236],
+      ['ArrowRight', 278], ['Enter', 202], 'seats', ['ArrowUp', 1855], ['Escape', 361], ['Escape', 1142], ['Period', 670], ['ArrowDown', 169],
+      ['Enter', 377], ['Enter', 134], ['ArrowLeft', 825], ['ArrowRight', 383], ['Period', 1642], ['ArrowDown', 184], ['ArrowUp', 259], 'seats',
+      ['Enter', 354], ['Enter', 720], ['ArrowUp', 399], {elsewhere: [883978912, 1150352385, 1762610279, 355041878, 162226694, 231162055]},
+      ['Enter', 1790], ['ArrowDown', 1863], ['ArrowRight', 427], ['ArrowRight', 196], ['ArrowDown', 393], ['ArrowLeft', 613], ['Enter', 1616],
+      ['ArrowLeft', 421], 'seats', ['ArrowLeft', 1588], ['ArrowLeft', 457], ['ArrowRight', 1248], ['ArrowDown', 278], ['ArrowLeft', 454],
+      ['ArrowRight', 738], ['ArrowDown', 483],
+    ],
+  },
+  {
+    seed: 'else9',
+    table: 'arabia-receive',
+    what: 'a card read in the viewer over an ocean owed: the question and the scales both wait for the take, and the story keeps (`story-due/board-beat-park`)',
+    steps: [
+      ['ArrowUp', 1185], ['Period', 6557], ['Comma', 406], ['Period', 1994], ['Enter', 287], ['ArrowLeft', 367], ['Enter', 339],
+      {elsewhere: [447531328, 349629125, 1877196444]}, ['Enter', 145], ['ArrowDown', 430], ['Escape', 415], 'seats', ['ArrowRight', 1120],
+      ['Period', 279], ['Comma', 221], ['Period', 465], ['Comma', 648], ['Period', 5551], ['Comma', 246], ['ArrowUp', 180], ['Period', 749],
+      ['Escape', 375], ['ArrowLeft', 830], {elsewhere: [1354696299, 1827326033, 643591606, 1457630938]}, 'seats', ['Period', 497], ['Escape', 230],
+      ['Period', 692], ['ArrowRight', 243], ['Comma', 775], ['ArrowLeft', 273], ['Period', 228], ['Escape', 329], ['KeyX', 373], ['Enter', 368],
+      ['KeyX', 724], ['ArrowDown', 1045], 'seats', ['Escape', 297], ['Escape', 1134], ['Enter', 370], ['ArrowLeft', 325], ['Escape', 460],
+      ['Enter', 222], ['KeyX', 870], ['ArrowDown', 453], ['KeyX', 262], ['KeyX', 1107],
+      {elsewhere: [309437420, 2015329823, 1185484960, 439230959, 1035557620, 1115887097]}, ['ArrowRight', 7353], 'seats', ['Enter', 345],
+      ['ArrowDown', 419], ['Enter', 1332], ['Enter', 1794], ['Enter', 459], ['Enter', 406], ['ArrowUp', 1067], ['KeyC', 122], ['KeyC', 1298],
+      ['Enter', 307], ['ArrowUp', 460], ['Enter', 4013], 'seats', ['Enter', 213],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
