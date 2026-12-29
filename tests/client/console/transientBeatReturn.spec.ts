@@ -345,6 +345,7 @@ describe('② …and the standard projects\' flow-driven endings take their own 
       reconcileComposerSerial: noop,
       reconcileConvertPlants: noop,
       reconcileRevealAck: noop,
+      reconcileTaskSpacePick: noop,
       releaseFinaleCommitAfterAnswer: noop,
       resolveAnsweredCommit: noop,
       coloniesForRail: [],

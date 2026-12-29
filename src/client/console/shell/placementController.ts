@@ -4,6 +4,8 @@
  * THE PLACEMENT CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
 import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
+import {initialPlacementCursor} from '@/client/console/tilePlacement/placementCursorStart';
+import {pickOfTheQuestion, TaskSpacePick} from '@/client/console/taskSpacePick';
 import {promptViewIsIdle} from '@/client/console/promptSequence';
 import {Ownership, questionStands} from '@/client/console/servingOwner';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
@@ -160,7 +162,7 @@ export function createPlacementController(shell: PlacementPort) {
   const boardStoryCoverFor = ref('');
   /** A task's nested space-type option being picked on the board. */
   // A latch of the QUESTION (session/questionScope.ts): the branch belongs to the prompt it was sent for and ends with it.
-  const taskSpacePending = scopedState('task-space-pending', undefined as {index: number, spacePrompt: PlayerInputModel} | undefined, questionScope);
+  const taskSpacePending = scopedState('task-space-pending', undefined as TaskSpacePick | undefined, questionScope);
   /** The board pick out right now came from the FINALE's placement branch. */
   const finalGreeneryPickPending = scopedState('final-greenery-pick-pending', false, questionScope);
   /** …and the board COMMITTED it. `waitingFor` still holds the finale
@@ -1088,6 +1090,24 @@ export function createPlacementController(shell: PlacementPort) {
     });
   }
 
+  /** The pick that is out follows the question that stands — asked by the view-apply reaction (`taskSpacePick.ts`). */
+  function reconcileTaskSpacePick(): void {
+    const pick = taskSpacePending.value;
+    if (pick === undefined) {
+      return;
+    }
+    const finale = finalGreeneryPickPending.value;
+    const live = pickOfTheQuestion(finale ? finalGreeneryRawVm.value?.placeIndex ?? -1 : pick.index, shell.playerView.waitingFor);
+    taskSpacePending.value = live;
+    finalGreeneryPickPending.value = finale && live !== undefined;
+    // The cursor of a pick stands on a cell it may take (the board's own law under «Available only»): the cell of the answer that landed is taken now.
+    const cells = live?.spacePrompt.type === 'space' ? live.spacePrompt.spaces : [];
+    const here = consoleState.boardSpaceId;
+    if (cells.length > 0 && here !== undefined && !consoleState.freeRoam && !cells.includes(here as SpaceId)) {
+      consoleState.boardSpaceId = initialPlacementCursor({cells: shell.playerView.game.spaces, legal: cells, viewer: shell.playerView.thisPlayer.color}) ?? here;
+    }
+  }
+
   function onTaskSpacePick(payload: {index: number, spacePrompt: PlayerInputModel}): void {
     taskSpacePending.value = payload;
     goBoardHome();
@@ -1695,6 +1715,7 @@ export function createPlacementController(shell: PlacementPort) {
   }, 146);
 
   return {
+    reconcileTaskSpacePick,
     releaseFinaleCommitAfterAnswer,
     placementLiveLatch,
     boardStoryCoverFor,

@@ -62,6 +62,7 @@ export type ViewApplyPort = {
   reconcileComposerSerial: UnwrapRef<PlayCardController['reconcileComposerSerial']>,
   reconcileConvertPlants: UnwrapRef<ConvertController['reconcileConvertPlants']>,
   reconcileRevealAck: UnwrapRef<RevealController['reconcileRevealAck']>,
+  reconcileTaskSpacePick: UnwrapRef<PlacementController['reconcileTaskSpacePick']>,
   releaseFinaleCommitAfterAnswer: UnwrapRef<PlacementController['releaseFinaleCommitAfterAnswer']>,
   resolveAnsweredCommit: UnwrapRef<OutcomeController['resolveAnsweredCommit']>,
   coloniesForRail: UnwrapRef<ColonyController['coloniesForRail']>,
@@ -184,6 +185,7 @@ export function createViewApplyController(shell: ViewApplyPort) {
     // anything: the COLONY FOCUS STAGE is reactive — its CTA drops and
     // the verdict states the reason, an honest dossier, not a stale form.)
     shell.reconcileConvertPlants(shell.playerView, shell.thisPlayer.canConvertPlants === true);
+    shell.reconcileTaskSpacePick();
     // The sell-patents window closed externally → drop the stale sale mode
     // (and fold the hand STEP it was standing in, if the std-projects flow
     // hosted one — a step whose mode died must not keep the descent).
