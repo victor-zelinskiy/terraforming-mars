@@ -28,9 +28,11 @@ const SEEDS = range === null ? (env.TM_BOTTLE_CAMPAIGN_SEEDS ?? '1').split(',').
 /** The viewer: the creator of the campaign, its first seat (`campaignDraw.campaignGameConfig`). */
 const VIEWER = 'Seat 1';
 /** The verbs that carry a campaign on, by the words of the bar. */
-const ONWARD = /^(Take the tender|Next mission|Open the bidding|Launch the mission|Enter the mission|Confirm|Continue|Carry|Execute|Select|Done|Skip)/;
-/** The presses one interlude may take before its page is said to stand. */
+const ONWARD = /^(Take the tender|Next mission|Open the bidding|Launch the mission|Enter the mission|Confirm|Continue|Carry|Execute|Done|Skip|Game results)/;
+/** The presses one interlude may take before its page is said to stand… */
 const INTERLUDE_PRESSES = 320;
+/** …and of every forty, the last fifteen of a player who has looked around enough: only what carries on, and out of everything else. */
+const wantsOn = (press: number): boolean => press % 40 >= 25;
 const IDLE_MS = 25_000;
 
 type Filed = {cls: string, shape: string, tier: string, family: string, page: number, count: number, lines: number, atMs: number, title: string, dims: Record<string, string>};
@@ -162,8 +164,13 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
               const offered = bottle.offered();
               const onward = offered.filter((one) => ONWARD.test(one.label));
               const steps: ReadonlyArray<BottleKey> = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'];
-              const key: BottleKey = onward.length > 0 && rng() < 0.55 ? onward[Math.floor(rng() * onward.length)].key :
-                offered.length > 0 && rng() < 0.55 ? offered[Math.floor(rng() * offered.length)].key : steps[Math.floor(rng() * steps.length)];
+              // (The endgame's actions are a row: the campaign's own one is looked for in it, never confirmed blind.)
+              const action = (globalThis as unknown as {window: {document: Document}}).window.document.querySelector('.con-eg__action--focused')?.textContent ?? '';
+              const key: BottleKey = wantsOn(i) ?
+                action !== '' && !/Next mission|Campaign/.test(action) ? (['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'] as const)[Math.floor(rng() * 4)] :
+                  onward.find((one) => one.key !== 'Escape')?.key ?? onward[0]?.key ?? 'Escape' :
+                onward.length > 0 && rng() < 0.55 ? onward[Math.floor(rng() * onward.length)].key :
+                  offered.length > 0 && rng() < 0.55 ? offered[Math.floor(rng() * offered.length)].key : steps[Math.floor(rng() * steps.length)];
               const said = bottle.bar().replace(/\s+/g, ' ').slice(0, 160);
               const echo = await bottle.press(key);
               await bottle.advance(rng() < 0.7 ? 250 + rng() * 600 : 1_500 + rng() * 2_500);
@@ -178,6 +185,9 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
               between = `not launched by the pad: my turn to bid ${model.bidding?.yourTurn === true}, my cards ${seat?.status ?? '-'}, launch ${model.canLaunch ? 'open' : model.launchBlockers.join(' · ')}`;
               if (!model.canLaunch) {
                 // (A launch that is open and was not pressed is the pilot's own luck; a choice of the viewer's that three hundred presses never made is the screen's.)
+                // …and the campaign goes on all the same, by the door: what the missions after it would have shown is not lost to it.
+                const seated = model.missions[slot].yourPlayerId;
+                await post(`/api/campaign/carryover?id=${id}`, {playerId: seated, cards: []});
                 records.push(filed('campaign/interlude-stands', 'defect', 1, `${between} — last ${last} under «${bottle.bar().replace(/\s+/g, ' ').slice(0, 160)}» · ${bottle.frames().join(' > ') || 'no frame'} · ${tableWord}`));
               }
             }
