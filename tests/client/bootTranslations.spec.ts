@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {loadBootTranslations} from '@/client/bootTranslations';
+import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 
 /*
  * THE PRODUCT BOOTS IN ITS LANGUAGE — OR SAYS, AS A DEFECT, THAT IT DID NOT (FREEZE ZERO, stage M ⑩ — audit A30).
@@ -87,6 +88,32 @@ describe('bootTranslations — the locale at boot', () => {
       const table = await loadBootTranslations('ru', async () => ok(body), noWait);
       expect(table, JSON.stringify(body)).to.eq(undefined);
       expect(said.length).to.eq(1);
+    }
+  });
+
+  it('a server that took the ask and never answered holds each try no longer than its bound: the page opens, and says it', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    try {
+      let asked = 0;
+      let table: unknown = 'the page waits';
+      void loadBootTranslations('ru', (_url, signal) => {
+        asked++;
+        return new Promise((_resolve, reject) => {
+          signal?.addEventListener('abort', () => reject(Object.assign(new Error('signal is aborted without reason'), {name: 'AbortError'})));
+        });
+      }, noWait).then((words) => {
+        table = words;
+      });
+      for (let i = 0; i < 3; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(table, `try ${i + 1}`).to.equal('the page waits');
+        clock.advance(10_000);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect({asked, table}).to.deep.equal({asked: 3, table: undefined});
+    } finally {
+      setFlowClock(undefined);
     }
   });
 });

@@ -1,3 +1,4 @@
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {reactive, shallowRef} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
@@ -398,10 +399,10 @@ export function setAcking(eventId: number, value: boolean): void {
  * lingering hidden entry is reconciled out by the next poll / input.
  */
 export function acknowledgeDraw(viewId: string, id: number): void {
-  fetch(
+  answerInTime('the drawn cards\' acknowledgement', (signal) => fetch(
     apiUrl(paths.ACKNOWLEDGE_DRAW) + '?id=' + viewId + '&revealId=' + id,
-    {method: 'POST'},
-  )
+    {method: 'POST', signal},
+  ))
     .then((resp) => {
       if (!resp.ok) {
         setAcking(id, false);

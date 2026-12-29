@@ -15,6 +15,7 @@
  * retention keeps the LB/RB round trip warm). A failed fetch keeps the stale
  * entry and clears the in-flight latch, so the next ensure retries.
  */
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {reactive} from 'vue';
 import {Color} from '@/common/Color';
 import {EffectOverlayStat} from '@/common/events/aggregate';
@@ -72,8 +73,10 @@ export function ensureEffectStats(view: EffectStatsView, color: Color): void {
   const url = apiUrl(paths.API_GAME_EFFECT_STATS) +
     '?id=' + encodeURIComponent(id) +
     '&color=' + encodeURIComponent(color);
-  fetch(url)
-    .then((r) => (r.ok ? r.json() : undefined))
+  answerInTime('the effects\' figures', async (signal) => {
+    const r = await fetch(url, {signal});
+    return r.ok ? await r.json() as unknown : undefined;
+  })
     .then((answer) => {
       // A newer ask superseded this one while it was on the wire — drop it
       // (the newer answer will land with its own version).

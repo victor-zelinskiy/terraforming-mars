@@ -8,6 +8,7 @@
 // there is no per-`gameStateVersion` memo here (listed in the derived-cache
 // guard's NOT_A_CACHE set, like adminRollbackState).
 
+import {answerInTime, MAKING_BOUND_MS} from '@/client/console/session/answerInTime';
 import {reactive} from 'vue';
 import {paths} from '@/common/app/paths';
 import {CampaignId, PlayerId} from '@/common/Types';
@@ -225,6 +226,24 @@ export function resetCampaignState(): void {
   campaignState.submittingTender = false;
 }
 
+const TENDER_FAILED = 'Could not execute the tender. Please try again.';
+
+/** One of the seat's own answers to the campaign: posted, and answered within its bound. `refused` — the server's refusal is a text for the player; this, when it gave none. */
+function postCampaign(what: string, path: string, id: CampaignId, body: object | undefined,
+  opts: {refused?: string, query?: string, within?: number} = {}): Promise<string> {
+  return answerInTime(what, async (signal) => {
+    const res = await fetch(apiUrl(path) + `?id=${encodeURIComponent(id)}${opts.query ?? ''}`, {
+      method: 'POST', signal,
+      ...(body === undefined ? {} : {body: JSON.stringify(body), headers: {'Content-Type': 'application/json'}}),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      throw new HttpStatusError(res.status, res.statusText, opts.refused === undefined || text === '' ? opts.refused : text);
+    }
+    return text;
+  }, opts.within);
+}
+
 /**
  * The viewer's PICK at the open tender bidding (the «Тендеры» mode). The
  * bearer is the viewer's seat in the SOURCE mission (the model names it); the
@@ -240,16 +259,7 @@ export async function submitCampaignBid(instance: string): Promise<boolean> {
   }
   campaignState.submittingBid = true;
   try {
-    const res = await fetch(apiUrl(paths.API_CAMPAIGN_BID) + `?id=${encodeURIComponent(id)}`, {
-      method: 'POST',
-      body: JSON.stringify({playerId, instance}),
-      headers: {'Content-Type': 'application/json'},
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      throw new HttpStatusError(res.status, res.statusText);
-    }
-    const next = JSON.parse(text) as CampaignModel;
+    const next = JSON.parse(await postCampaign('the campaign\'s bid', paths.API_CAMPAIGN_BID, id, {playerId, instance})) as CampaignModel;
     if (campaignState.model === undefined || next.rev >= campaignState.model.rev) {
       campaignState.model = next;
     }
@@ -280,16 +290,7 @@ export async function submitCampaignTender(instance: string): Promise<boolean> {
   }
   campaignState.submittingTender = true;
   try {
-    const res = await fetch(apiUrl(paths.API_CAMPAIGN_TENDER) + `?id=${encodeURIComponent(id)}`, {
-      method: 'POST',
-      body: JSON.stringify({playerId, instance}),
-      headers: {'Content-Type': 'application/json'},
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      throw new HttpStatusError(res.status, res.statusText, text || 'tender failed');
-    }
-    const next = JSON.parse(text) as CampaignModel;
+    const next = JSON.parse(await postCampaign('the campaign\'s tender', paths.API_CAMPAIGN_TENDER, id, {playerId, instance}, {refused: TENDER_FAILED})) as CampaignModel;
     if (campaignState.model === undefined || next.rev >= campaignState.model.rev) {
       campaignState.model = next;
     }
@@ -297,7 +298,8 @@ export async function submitCampaignTender(instance: string): Promise<boolean> {
     return true;
   } catch (err) {
     requestFailed('the campaign tender execution', err);
-    campaignState.error = err instanceof Error && err.message.length > 0 ? err.message : 'Could not execute the tender. Please try again.';
+    // (The server's own refusal is the player's to read; what a browser says of a lost request is not.)
+    campaignState.error = err instanceof HttpStatusError ? err.message : TENDER_FAILED;
     return false;
   } finally {
     campaignState.submittingTender = false;
@@ -318,12 +320,7 @@ export async function launchCampaignMission(): Promise<{gameId: string, yourPlay
   campaignState.error = '';
   try {
     const name = viewerNameForCampaign();
-    const res = await fetch(apiUrl(paths.API_CAMPAIGN_LAUNCH) + `?id=${encodeURIComponent(id)}&name=${encodeURIComponent(name)}`, {method: 'POST'});
-    const text = await res.text();
-    if (!res.ok) {
-      throw new HttpStatusError(res.status, res.statusText);
-    }
-    const json = JSON.parse(text) as {gameId: string, yourPlayerId?: PlayerId, model?: CampaignModel};
+    const json = JSON.parse(await postCampaign('the campaign\'s launch', paths.API_CAMPAIGN_LAUNCH, id, undefined, {query: `&name=${encodeURIComponent(name)}`, within: MAKING_BOUND_MS})) as {gameId: string, yourPlayerId?: PlayerId, model?: CampaignModel};
     if (json.model !== undefined) {
       campaignState.model = json.model;
     }
@@ -349,16 +346,7 @@ export async function submitCampaignCarryover(playerId: PlayerId, cards: Readonl
   }
   campaignState.submittingCarryover = true;
   try {
-    const res = await fetch(apiUrl(paths.API_CAMPAIGN_CARRYOVER) + `?id=${encodeURIComponent(id)}`, {
-      method: 'POST',
-      body: JSON.stringify({playerId, cards, preludes}),
-      headers: {'Content-Type': 'application/json'},
-    });
-    const text = await res.text();
-    if (!res.ok) {
-      throw new HttpStatusError(res.status, res.statusText);
-    }
-    const model = JSON.parse(text) as CampaignModel;
+    const model = JSON.parse(await postCampaign('the campaign\'s carryover', paths.API_CAMPAIGN_CARRYOVER, id, {playerId, cards, preludes})) as CampaignModel;
     if (campaignState.model === undefined || model.rev >= campaignState.model.rev) {
       campaignState.model = model;
     }

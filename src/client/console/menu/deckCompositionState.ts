@@ -1,3 +1,4 @@
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {reactive, watch} from 'vue';
 import {paths} from '@/common/app/paths';
 import {apiUrl} from '@/client/utils/runtimeConfig';
@@ -30,16 +31,18 @@ export const deckCompositionState = reactive<{
 
 export type DeckCompositionFetcher = (body: NewGameConfig) => Promise<DeckCompositionModel>;
 
-async function serverFetch(body: NewGameConfig): Promise<DeckCompositionModel> {
-  const res = await fetch(apiUrl(paths.API_DECK_COMPOSITION), {
-    method: 'PUT',
-    body: JSON.stringify(body),
-    headers: {'Content-Type': 'application/json'},
+function serverFetch(body: NewGameConfig): Promise<DeckCompositionModel> {
+  return answerInTime('the deck\'s composition', async (signal) => {
+    const res = await fetch(apiUrl(paths.API_DECK_COMPOSITION), {
+      method: 'PUT', signal,
+      body: JSON.stringify(body),
+      headers: {'Content-Type': 'application/json'},
+    });
+    if (!res.ok) {
+      throw new HttpStatusError(res.status, res.statusText);
+    }
+    return await res.json() as DeckCompositionModel;
   });
-  if (!res.ok) {
-    throw new HttpStatusError(res.status, res.statusText);
-  }
-  return await res.json() as DeckCompositionModel;
 }
 
 let fetcher: DeckCompositionFetcher = serverFetch;

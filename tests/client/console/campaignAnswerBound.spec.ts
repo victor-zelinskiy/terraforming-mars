@@ -1,7 +1,10 @@
 import {expect} from 'chai';
-import {campaignState, refreshCampaign, resetCampaignState} from '@/client/console/campaign/campaignState';
+import {
+  campaignState, launchCampaignMission, refreshCampaign, resetCampaignState, submitCampaignBid, submitCampaignCarryover, submitCampaignTender,
+} from '@/client/console/campaign/campaignState';
 import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
-import type {CampaignId} from '@/common/Types';
+import type {CampaignId, PlayerId} from '@/common/Types';
+import type {CampaignModel} from '@/common/campaign/CampaignModel';
 
 /*
  * THE CAMPAIGN's OWN ANSWER IS BOUNDED (FREEZE ZERO, stage 3 — the census of waits: `campaignState.rearmPoll`, read as
@@ -51,5 +54,37 @@ describe('the campaign\'s own answer is bounded — a server that never answers 
     // (…and that ask lets go too — no flight is left standing for whatever runs next.)
     clock.advance(60_000);
     await flushPromises();
+  });
+
+  /*
+   * …AND SO ARE THE SEAT'S OWN ANSWERS (2026-12-29): a bid, a tender, a carryover, a launch. Each holds the screen while it is on the wire — «Executing…»,
+   * B included — and a host that took the request and went held it for good.
+   */
+  it('a bid, a tender, a carryover and a launch let go at their bound, and say what they say of a lost request', async () => {
+    const clock = createManualClock(0);
+    setFlowClock(clock);
+    (globalThis as {fetch?: unknown}).fetch = (_url: string, init?: {signal?: AbortSignal}) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('signal is aborted without reason'), {name: 'AbortError'})));
+    });
+    const seat = 'p-spec' as PlayerId;
+    campaignState.id = 'cmp-spec' as CampaignId;
+    campaignState.model = {rev: 1, bidding: {sourceSlot: 0}, carryover: {sourceSlot: 0}, missions: [{yourPlayerId: seat}]} as unknown as CampaignModel;
+    const asks: ReadonlyArray<[string, () => Promise<unknown>, () => boolean, string]> = [
+      ['bid', () => submitCampaignBid('a'), () => campaignState.submittingBid, 'Could not submit the pick. Please try again.'],
+      ['tender', () => submitCampaignTender('a'), () => campaignState.submittingTender, 'Could not execute the tender. Please try again.'],
+      ['carryover', () => submitCampaignCarryover(seat, []), () => campaignState.submittingCarryover, 'Could not save the project selection. Please try again.'],
+      ['launch', () => launchCampaignMission(), () => campaignState.launching, 'Could not launch the mission. Please try again.'],
+    ];
+    for (const [what, ask, held, says] of asks) {
+      let answer: unknown = 'on the wire';
+      void ask().then((value) => {
+        answer = value;
+      });
+      await flushPromises();
+      expect([answer, held()], `${what}: the screen waits`).to.deep.equal(['on the wire', true]);
+      clock.advance(31_000);
+      await flushPromises();
+      expect([answer === 'on the wire', held(), campaignState.error], `${what}: and is let go`).to.deep.equal([false, false, says]);
+    }
   });
 });

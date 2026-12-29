@@ -271,6 +271,7 @@
  * intent handling resolves SEMANTIC actions (consoleActionOf) instead of
  * pattern-matching raw buttons.
  */
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch} from 'vue';
 import {paths} from '@/common/app/paths';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
@@ -1306,7 +1307,7 @@ async function executeGamesDelete(): Promise<void> {
   gamesError.value = false;
   try {
     const query = confirm.kind === 'all' ? 'all=1' : 'id=' + encodeURIComponent(confirm.game.id);
-    const res = await fetch(apiUrl(paths.API_LOCAL_GAME_DELETE) + '?' + query, {method: 'POST'});
+    const res = await answerInTime('the local game\'s delete', (signal) => fetch(apiUrl(paths.API_LOCAL_GAME_DELETE) + '?' + query, {method: 'POST', signal}));
     if (!res.ok) {
       throw new HttpStatusError(res.status, res.statusText);
     }
