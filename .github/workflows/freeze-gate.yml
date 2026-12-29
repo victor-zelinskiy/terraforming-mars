@@ -79,11 +79,12 @@ jobs:
           ONLY: ${{ inputs.only }}
           # A SEED SAYS WHOSE HANDS WALK IT: `mash…` — impatient (bursts, held buttons, one rolling into the next); `mashg…` — impatient and guided by the bar.
           # `brink…` — guided, and every table one step short of what its scales pay. `else…` — guided, and the seat goes on on another device once in 14 presses. `page…` — guided, and once in 12 presses each the page is reloaded, not looked at, put to sleep with its machine. `wire…` — guided, and once in 6 presses the next request breaks. (The replays of the closed classes are the ordinary seeds' part.)
-          HANDS: ${{ startsWith(matrix.seed, 'brink') && '--brink --guided --skip-replays' || startsWith(matrix.seed, 'else') && '--elsewhere 14 --guided --skip-replays' || startsWith(matrix.seed, 'page') && '--page 12 --guided --skip-replays' || startsWith(matrix.seed, 'wire') && '--fault 6 --guided --skip-replays' || startsWith(matrix.seed, 'mashg') && '--impatient --guided --skip-replays' || startsWith(matrix.seed, 'mash') && '--impatient --skip-replays' || '' }}
+          HANDS: ${{ startsWith(matrix.seed, 'brink') && '--brink --guided --skip-replays' || startsWith(matrix.seed, 'else') && '--elsewhere 14 --guided --skip-replays' || startsWith(matrix.seed, 'page') && '--page 12 --guided --skip-replays' || startsWith(matrix.seed, 'wire') && '--fault 6 --presses 30 --guided --skip-replays' || startsWith(matrix.seed, 'mashg') && '--impatient --guided --skip-replays' || startsWith(matrix.seed, 'mash') && '--impatient --skip-replays' || '' }}
           # Two bottles side by side hold two whole applications and the game server each.
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
-          ARGS="--seed ${{ matrix.seed }} --shards 8 --parallel 2 $HANDS"
+          # (A page reloaded and slept through is another whole application held by its process: the same tables in three times as many of them.)
+          ARGS="--seed ${{ matrix.seed }} --shards ${{ startsWith(matrix.seed, 'page') && 24 || 8 }} --parallel 2 $HANDS"
           if [ -n "$ONLY" ]; then ARGS="$ARGS --only $ONLY"; fi
           node scripts/freeze-gate.mjs $ARGS
       # WHAT THE RUN FOUND, in the one shape every workflow speaks (scripts/ci/findings.mjs): a NEW cause class, a stall
