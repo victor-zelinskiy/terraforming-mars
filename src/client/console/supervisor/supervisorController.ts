@@ -44,6 +44,7 @@ import {CEREMONIES, initialCrumbSpell, observeCrumb, painted, readCrumb} from '@
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
 import {initialHiddenSpell, observeHiddenCards, readHiddenCards} from '@/client/console/supervisor/hiddenCardWitness';
 import {noteLooked} from '@/client/console/supervisor/shadowBook';
+import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {submitInFlight} from '@/client/console/session/pressState';
@@ -707,7 +708,9 @@ export function createSupervisorController(shell: SupervisorPort) {
     }
     //  THE SCREEN'S LAWS (stage 9), on every page: judged on the stack's own top surface AT REST. Each was a shadow first
     //  (`shadowBook.ts`: counted on a pilot's page until it was measured), and says itself once, with what stood.
-    const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() ? undefined : workspaceStackTop();
+    //  (…and the results of a finished game are PUT BY while the player walks its board: their frame stands on in the stack, and what is on the
+    //   screen — the table of played cards, a colony — is no part of it. A campaign's pilot, 2026-12-28: «cursor-lost» of results nobody saw.)
+    const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() || (consoleEndgameUi.collapsed && workspaceStackTop()?.kind === 'endgame') ? undefined : workspaceStackTop();
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
     if (cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&
