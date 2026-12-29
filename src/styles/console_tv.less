@@ -2376,7 +2376,9 @@ html.con-profile-tv {
     /* WHOM TO PUSH BACK, WHOM TO BLOCK: a question about one rival is the whole plate under the track — the card that asks it, the question as the
        plate's title, the rival's row at the height of a choice. (Everything but the name stood at the floor, in the plate's upper third.) */
     .con-hydro__bonus-source .con-src__card :is(.card-container, .pcard) { zoom: calc(.85 * var(--con-ui-scale, 1)); }
-    .con-hydro__layer:is(.con-hydro__layer--esppick, .con-hydro__layer--blockpick, .con-hydro__layer--blockexec) {
+    /* (…and WHICH STAGE'S REWARD, asked by a card on the same plate: the question and what the stage under the cursor gives.) */
+    .con-hydro__layer--rewardpick .con-hydro__gains { zoom: 1.5; }
+    .con-hydro__layer:is(.con-hydro__layer--esppick, .con-hydro__layer--blockpick, .con-hydro__layer--blockexec, .con-hydro__layer--rewardpick) {
         .con-hydro__panelbody { justify-content: center; }
         .con-hydro__detail-status { font-size: 1.6rem; line-height: 1.25; }
         .con-hydro__commit-stage { font-size: 1.6rem; }
