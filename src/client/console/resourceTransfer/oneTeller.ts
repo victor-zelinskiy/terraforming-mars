@@ -80,7 +80,9 @@ export type TellerBlockFacts = {
   /** The press's chain is over: the seat is asked nothing, or stands on its turn's menu again. */
   chainOver: boolean,
 };
-type TellerBlock = {view: object, snapshot: () => HeldSnapshot, opened: HeldSnapshot, facts: TellerBlockFacts, suspects: Array<Suspect>};
+/** What the response's own play brought, per row: paid by it, and held by its scene. */
+type PlayGains = {paid: Record<string, number>, held: Record<string, number>};
+type TellerBlock = {view: object, snapshot: () => HeldSnapshot, opened: HeldSnapshot, facts: TellerBlockFacts, suspects: Array<Suspect>, play: PlayGains};
 let tellerBlock: TellerBlock | undefined;
 
 /**
@@ -104,7 +106,7 @@ export function openTellerBlock(view: object | undefined, snapshot: () => HeldSn
   if (tellerBlock !== undefined) {
     noteTransferTrail('teller:block-dropped', {suspects: tellerBlock.suspects.length});
   }
-  tellerBlock = view === undefined ? undefined : {view, snapshot, opened: snapshot(), facts, suspects: []};
+  tellerBlock = view === undefined ? undefined : {view, snapshot, opened: snapshot(), facts, suspects: [], play: {paid: {}, held: {}}};
 }
 
 /**
@@ -122,6 +124,21 @@ export function suspectUntold(
   }
   block.suspects.push({teller, rows, at: block.snapshot(), speak, unpaid});
   return true;
+}
+
+/**
+ * WHAT THE PLAY OF THIS RESPONSE BRINGS BY ITSELF — its own printed gains the server paid (`paid`), and those of them its scene holds (`held`). No debt of an
+ * earlier press is paid by them: Inventrix, merged over Sagitta, brings its 45 M€, and Sagitta's own 4 were still behind the next question (campaign 9.5).
+ */
+export function notePlayGains(view: object | undefined, paid: Readonly<Record<string, number>>, held: Readonly<Record<string, number>>): void {
+  if (tellerBlock === undefined || tellerBlock.view !== view) {
+    return;
+  }
+  for (const [into, from] of [[tellerBlock.play.paid, paid], [tellerBlock.play.held, held]] as const) {
+    for (const [row, amount] of Object.entries(from)) {
+      into[row] = (into[row] ?? 0) + amount;
+    }
+  }
 }
 
 /** Close the open block (the transport, after its last seeder): every suspect judged against the tellers after it. */
@@ -153,10 +170,10 @@ export function closeTellerBlock(): void {
 /** The debts of earlier responses against this one: paid and told, paid and told by nobody, or never paid. */
 function settleDebts(block: TellerBlock, now: HeldSnapshot): void {
   const {gains, chainOver} = block.facts;
-  debts = debts.filter((debt) => {
+  debts = debts.map((debt) => ({...debt, from: debt.from + (block.play.paid[debt.row] ?? 0)})).filter((debt) => {
     const paid = (gains?.[debt.row] ?? 0) - debt.from;
     if (paid >= debt.amount) {
-      if ((now[debt.row] ?? 0) > (block.opened[debt.row] ?? 0)) {
+      if ((now[debt.row] ?? 0) > (block.opened[debt.row] ?? 0) + (block.play.held[debt.row] ?? 0)) {
         noteTransferTrail('teller:owed-told', {teller: debt.teller, row: debt.row});
       } else {
         noteTransferTrail('teller:nobody-tells', {teller: debt.teller, rows: debt.row});

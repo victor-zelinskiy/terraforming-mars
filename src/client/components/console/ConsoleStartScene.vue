@@ -10879,7 +10879,10 @@ function armStartHero(name: CardName, landing: PressLanding): void {
     // server plays the corporation, THEN charges the fee — in this very answer when the fee pays itself. Its gains are
     // held only on the rows that answer moved by exactly them: a held 30 M€ read Interplanetary Cinematics' merge on
     // Teractor's 60 at 18, a number the game never had.
-    rewardsAgainstAnswer: corpMergePrompt.value !== undefined || corpCandidatePick.value,
+    // …and so is every corporation of a LINEAGE after its first: each pays the fee again, every mission (campaign 9.5 — Sagitta's own 4 M€, paid behind
+    // the next question, were called untold beside a fee nobody had named).
+    rewardsAgainstAnswer: corpMergePrompt.value !== undefined || corpCandidatePick.value ||
+      (getCard(name)?.type === CardType.CORPORATION && corporationCardNames(props.playerView).length > 0),
     rail: playRails.get(name),
     // THE PRICE LEAVES FIRST (P52 · FH — PL-104 / PL-099): a prelude's printed price (Industrial Complex's 18 M€)
     // comes off the rail's row sideways into the card before the lift; the result's wave follows the landing.
