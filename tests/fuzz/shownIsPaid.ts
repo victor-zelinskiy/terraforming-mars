@@ -4,6 +4,7 @@ import {ParliamentModel} from '../../src/common/models/ParliamentModel';
 import {getResolution} from '../../src/client/parliament/ClientParliamentManifest';
 import {colonyLedgerOf} from '../../src/client/console/parliament/colonyLedgerModel';
 import {enactedYieldsOf, resolvingYieldsOf} from '../../src/client/console/parliament/influenceYieldModel';
+import {sittingPagesOf} from '../../src/client/console/parliament/consoleSittingFlow';
 import {IGame} from '../../src/server/IGame';
 import {getParliamentModel} from '../../src/server/parliament/ParliamentModel';
 
@@ -16,6 +17,10 @@ import {getParliamentModel} from '../../src/server/parliament/ParliamentModel';
  *
  * The judge stands a seat's page at every answer of a live sitting — the CLIENT's own pure readings over the model the
  * server would send that seat — keeps what it showed, and holds the record to it the moment it is written.
+ *
+ * SHOWED is the word: the page has to be there. A chain paused before the law's effects (the winner's marker wakes a card that asks) has the verdict and the
+ * enactment to read and no reward yet, and the rating may still rise on the way to it: thirty was read off a page nobody could open, and thirty-two were paid
+ * (the fuzz's 2081600337, #561).
  */
 export type ShownFinding = {parts: ReadonlyArray<string>, what: string, seat: Color};
 
@@ -76,7 +81,7 @@ export class ShownIsPaid {
       const seat = player.color;
       const recorded = (summary.outcomes ?? []).some((o) => o.player === seat && o.kind !== 'reaction');
       if (!recorded) {
-        if (model.phase !== undefined) {
+        if (model.phase !== undefined && sittingPagesOf(model.phase.step, model.phase.final).includes('reward')) {
           this.looks++;
           this.shown.set(seat, {sitting, reading: this.before(resolution, model, seat)});
         }
