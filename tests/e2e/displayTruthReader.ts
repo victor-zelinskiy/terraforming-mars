@@ -55,7 +55,9 @@ type ViewRead = {
   answersTaken?: number,
   game?: Record<string, unknown> & {milestones?: Array<RaceRead>, awards?: Array<RaceRead>, automa?: {lastTurn?: {id?: number}},
     /** What cards paid for a step of a scale, with the seat that raised it (`GameModel.scaleStepRewards`). */
-    scaleStepRewards?: ReadonlyArray<{seq: number, owner: string, by?: string, gain: {kind: string, resource: string, amount: number}}>},
+    scaleStepRewards?: ReadonlyArray<{seq: number, owner: string, by?: string, gain: {kind: string, resource: string, amount: number}}>,
+    /** What a tile laid beside another seat's tile paid its owner (`GameModel.aresAdjacencyGrants`). */
+    aresAdjacencyGrants?: ReadonlyArray<{seq: number, placerColor: string, ownerPayouts: ReadonlyArray<{ownerColor: string, megacredits: number}>}>},
 };
 
 /** A forecast as the page printed it (`poolPromise.ts`): its two figures, or the bare delta alone. `fall`: it stands after the card's
@@ -244,7 +246,11 @@ export function plantViewWitness(): void {
       //  was; what it paid is taken off, and not a unit more — a raise of the viewer's own is the press's, and the sheet owes it.)
       const paidBefore = new Set((before.game?.scaleStepRewards ?? []).map((r) => r.seq));
       const byOthers = (after.game?.scaleStepRewards ?? []).filter((r) => !paidBefore.has(r.seq) && r.owner === after.thisPlayer?.color && r.by !== undefined && r.by !== r.owner &&
-        r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, first?.byOthers ?? 0);
+        r.gain.kind === 'stock' && pool === `stock/${r.gain.resource}`).reduce((sum, r) => sum + r.gain.amount, first?.byOthers ?? 0) +
+        // (…AND SO IS A TILE another seat laid beside the viewer's own: its owner is paid in the same answer — «+0» of a purchase came to +1, game 351000.)
+        (pool !== 'stock/megacredits' ? [] : after.game?.aresAdjacencyGrants ?? []).filter((g) => g.placerColor !== after.thisPlayer?.color &&
+          !(before.game?.aresAdjacencyGrants ?? []).some((known) => known.seq === g.seq)).flatMap((g) => g.ownerPayouts)
+          .filter((payout) => payout.ownerColor === after.thisPlayer?.color).reduce((sum, payout) => sum + payout.megacredits, 0);
       const now = w.__tmTruthPool!(after, pool);
       const is = now === undefined ? undefined : now - byOthers;
       if (was === undefined || is === undefined || is === was) {
