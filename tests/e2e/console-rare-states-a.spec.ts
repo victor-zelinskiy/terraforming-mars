@@ -2,8 +2,8 @@ import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
   answerPrompt, bootFixtureSeats, cinematicBeat, composerLoaded, createGameWithCards, fetchPlayerModel, fillPicks, focusInfoZone,
   loadFixtureSeats, openCardActions, openConsole, openQuickWheel, pickCards, press, pressUntil, pressUntilGone, pressUntilVisible,
-  seedGameOverApi, sendPlayerInput, settle, soloGameConfig, stepKind, stepSubject, submitSummary, takeRevealCards, waitPressable, waitQueueIdle,
-  waitStepDealSettled, walkToSummary,
+  seedGameOverApi, sendPlayerInput, settle, soloGameConfig, stepKind, stepSubject, submitSummary, waitPressable, waitQueueIdle, waitStepDealSettled,
+  walkToSummary,
 } from './consoleStart';
 import {campaignBase, campaignModelAs, createCampaign, devCommit, launchMission, seedIdentity} from './campaignFixtures';
 import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
@@ -660,33 +660,28 @@ test.describe('rare states · the start of a game', () => {
     await walkToSummary(page);
     await submitSummary(page);
     await page.waitForSelector('.con-start__queue [data-queue-slot]', {timeout: 60_000});
-    const table = async () => {
-      const model = await fetchPlayerModel(request, alice!) as Wire;
-      return {age: Number(model.game.gameAge), played: (model.thisPlayer.tableau as Array<Wire>).map((card) => String(card.name))};
-    };
-    const briefing = page.locator('.con-start__firstact');
-    const strip = page.locator(`.con-start__played [data-splayed-fam="corporation"] .con-splayed__strip[data-played-key="${OLDEST}"]`);
-    let read = false;
-    for (let i = 0; i < 16 && await briefing.count() === 0; i++) {
+    const wire = async (): Promise<Wire> => await fetchPlayerModel(request, alice!) as Wire;
+    const played = async (): Promise<Array<string>> => ((await wire()).thisPlayer.tableau as Array<Wire>).map((card) => String(card.name));
+    const family = page.locator('.con-start__played [data-splayed-fam="corporation"]');
+    // ONE PRESS, ONE CORPORATION: the lineage from its oldest, then the mission's own — counted on the table (the game's age moves with the rival too).
+    for (let laid = 0; laid < 5; laid++) {
       await waitQueueIdle(page);
-      if (await page.locator('.con-start .con-reveal').count() > 0) {
-        await takeRevealCards(page);
-        continue;
-      }
-      const {age, played} = await table();
-      if (!read && played.includes(OLDEST) && played.length >= 4) {
-        await expect(strip, `${OLDEST} is named on the shelf under ${played.length - 1} others`).toBeVisible();
+      if (laid === 4) {
+        await expect(family.locator('.con-splayed__cap-count'), 'four lie on the shelf').toHaveText('4', {timeout: 30_000});
+        await expect(family.locator(`.con-splayed__strip[data-played-key="${OLDEST}"]`), `${OLDEST} is named under the three others`).toBeVisible();
         await standOn(page, 'the shelf of a lineage of four');
-        read = true;
       }
       await press(page, 'Enter', 700);
       await expect.poll(async () => {
         await brunoMoves();
-        return await briefing.count() > 0 || (await table()).age > age;
-      }, {timeout: 40_000, message: `the press moved the start on (the table: ${played.join(', ')})`}).toBe(true);
+        return (await played()).length;
+      }, {timeout: 40_000, message: `corporation ${laid + 1} of five is on the table`}).toBeGreaterThan(laid);
     }
-    expect((await table()).played, 'the premise: the whole lineage is played').toEqual(expect.arrayContaining([OLDEST, 'Ecoline', 'ThorGate', 'PhoboLog']));
-    expect(read, 'the shelf was read with the oldest under the others').toBe(true);
+    expect(await played(), 'the premise: the whole lineage is played').toEqual(expect.arrayContaining([OLDEST, 'Ecoline', 'ThorGate', 'PhoboLog']));
+    await expect.poll(async () => {
+      await brunoMoves();
+      return (await wire()).waitingFor?.startGamePrompt?.kind;
+    }, {timeout: 60_000, message: 'the server asks the first action'}).toBe('corporationInitialAction');
     await expectDrawn(page, {'.con-start__firstact': 'the briefing of the first action'}, 60_000);
     await standOn(page, 'the first action of the oldest of the lineage');
   });
