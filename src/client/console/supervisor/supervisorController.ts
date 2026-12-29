@@ -19,6 +19,7 @@ import {consoleCardActionsUi} from '@/client/console/consoleCardActions';
 import {serverUnreachable, transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
 import {lookAtViewDebt, ViewDebtLook, viewFetchOnWire} from '@/client/console/transport/viewDelivery';
 import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
+import {remoteLandingHeldByPlayerAlone} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
@@ -1242,7 +1243,11 @@ export function createSupervisorController(shell: SupervisorPort) {
       // seconds — «overdue» over a table where nothing was wrong. The review takes its own press; no clock runs over it.
       // (A node of its own: a cinematic still owed when the review closes begins its own bound then, not half a minute ago.)
       const reviewStands = block === 'presentation' && isTurnTheaterOpen();
-      const id = `admission:${family}:${block}${reviewStands ? ':review' : ''}`;
+      // …AND SO IS A SCREEN OF THEIR OWN OVER THE BOARD ANOTHER SEAT'S TILE WAITS FOR («РАЗЫГРАНО», an album): the landing's own clock stands behind it, and
+      // the placement held by that landing is held by the player's look (the gate's `parliament-research-vote`, 2026-12-29: thirty-eight seconds of a card
+      // being read said as a landing that is late). The tile lands when they close it; a node of its own, for the same reason.
+      const lookStands = block === 'remote-landing' && remoteLandingHeldByPlayerAlone();
+      const id = `admission:${family}:${block}${reviewStands ? ':review' : lookStands ? ':look' : ''}`;
       // (One node per family: the question, a held conclusion and the start's hosted step may all wait on the same door.)
       if (out.some((node) => node.id === id)) {
         return id;
@@ -1256,8 +1261,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       out.push({
         id, family: 'admission', owner: 'consolePromptAdmission',
         targets: block === 'reveal' ? [{kind: 'player', what: 'take the revealed cards', ...(revealStands ? {accepts: true} : {})}] :
-          reviewStands ? [{kind: 'player', what: 'close the turn review', accepts: true}] : [{kind: 'motion', what: block}],
-        ...(block === 'reveal' || reviewStands ? {} : {boundMs: WAIT_ADMISSION_BOUND_MS[block]}),
+          reviewStands ? [{kind: 'player', what: 'close the turn review', accepts: true}] :
+            lookStands ? [{kind: 'player', what: 'close the screen of their own over the board', accepts: true}] : [{kind: 'motion', what: block}],
+        ...(block === 'reveal' || reviewStands || lookStands ? {} : {boundMs: WAIT_ADMISSION_BOUND_MS[block]}),
         detail: `${family} held by ${block}${reviewStands ? ' — the turn review the player reads' : ''}${block === 'table-answer' ? ` — ${cardReactionWords()}` : ''}`,
       });
       return id;

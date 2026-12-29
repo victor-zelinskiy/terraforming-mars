@@ -1,5 +1,5 @@
 /*
- * THE SEAT GOES ON ON ANOTHER DEVICE — three walks of the monkey's seed `else6` (2026-12-29), kept whole: each named a class no replay had, and each is
+ * THE SEAT GOES ON ON ANOTHER DEVICE — walks of the monkey's seeds `else…` (2026-12-29), kept whole: each named a class no replay had, and each is
  * the presses and the moves that made it. A walk is read by its classes: none may be named, the last word included.
  */
 import {expect} from 'chai';
@@ -8,8 +8,9 @@ import {bottleServer} from './bottleNode';
 import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
 
 type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-const WALKS: ReadonlyArray<{table: string, what: string, steps: ReadonlyArray<Step>}> = [
+const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: ReadonlyArray<Step>}> = [
   {
+    seed: 'else6',
     table: 'scenario-parliament',
     what: 'two draws in one answer, a walk of the Agenda behind them: the player reads, and nobody is late (`agendaWalk` flow:walk, the first presentation\'s bound)',
     steps: [
@@ -27,6 +28,7 @@ const WALKS: ReadonlyArray<{table: string, what: string, steps: ReadonlyArray<St
     ],
   },
   {
+    seed: 'else6',
     table: 'bot-rumours',
     what: 'a sitting held and answered without this page: another seat\'s tile waits for no sitting that is over (`sittingRise`)',
     steps: [
@@ -43,6 +45,7 @@ const WALKS: ReadonlyArray<{table: string, what: string, steps: ReadonlyArray<St
     ],
   },
   {
+    seed: 'else6',
     table: 'pluto-settlements-empty-hand',
     what: 'Pluto\'s second discard made on another device: the trade put aside leaves with its end (`colonyBonusSequence`, `whenColonyResolutionLiveChanges`)',
     steps: [
@@ -55,6 +58,58 @@ const WALKS: ReadonlyArray<{table: string, what: string, steps: ReadonlyArray<St
       ['ArrowRight', 1471], ['ArrowUp', 197], ['ArrowLeft', 1118], ['Comma', 727], ['ArrowRight', 457], ['Period', 202], ['Escape', 180],
       ['Enter', 406], 'seats', ['Enter', 758], ['Period', 486], ['ArrowDown', 470], ['ArrowRight', 121], ['ArrowDown', 294], ['ArrowDown', 170],
       ['Enter', 451], ['KeyX', 602], ['ArrowUp', 150], ['ArrowLeft', 270], ['ArrowRight', 367], ['ArrowDown', 1935], 'seats', ['Escape', 1554],
+    ],
+  },
+  {
+    seed: 'else4',
+    table: 'nuclear-warhead-locked',
+    what: 'a card marked for the sale is played on another device: the sale sells what is in the hand (`letGoOfCardsThatLeft`)',
+    steps: [
+      ['Comma', 4853], ['ArrowUp', 123], ['Enter', 181], ['Enter', 4712], ['Escape', 314], ['Enter', 1593], ['ArrowRight', 469], ['Enter', 296],
+      ['Enter', 697], ['ArrowLeft', 145], ['Enter', 3350], 'seats', ['ArrowUp', 1869], ['Enter', 960],
+      {elsewhere: [613527361, 1330122559, 428172254, 82403841, 26736735, 1420319284]}, ['ArrowRight', 172], ['KeyX', 445], ['ArrowDown', 357],
+      ['ArrowDown', 1347], ['ArrowDown', 220], ['Enter', 142], ['KeyX', 317], ['ArrowUp', 1680],
+      {elsewhere: [1997568420, 1539705473, 922885675, 484573872, 553833373]}, 'seats', ['Enter', 359], ['ArrowLeft', 1362], ['Enter', 1089],
+      ['ArrowRight', 479], ['Enter', 6565], ['ArrowDown', 394], ['Enter', 276], ['Enter', 684], ['ArrowDown', 4778], ['ArrowUp', 205],
+      ['Enter', 146], ['Period', 145], 'seats', ['KeyX', 131], ['Enter', 147], ['Comma', 1626], ['Escape', 457], ['Period', 170], ['Escape', 1482],
+      ['Comma', 233], ['Period', 1760], ['Escape', 1203], ['Comma', 491], ['Escape', 1434], ['Comma', 485], 'seats', ['Period', 418],
+      ['Escape', 172], ['Period', 131], ['Comma', 338], ['Period', 246], ['Comma', 426], ['Period', 354], ['ArrowRight', 693], ['Enter', 386],
+      ['ArrowRight', 302], ['ArrowLeft', 1901], ['Escape', 422], 'seats', ['Escape', 238],
+    ],
+  },
+  {
+    seed: 'else3',
+    table: 'nationalist-movement-reds-rule',
+    what: 'neutral delegates of a card played elsewhere, the Parliament open here: with nobody to play the rally nothing is held back (`neutralRallyHostFor`)',
+    steps: [
+      ['Period', 314], ['Comma', 275], ['Period', 4406], ['ArrowUp', 172], ['KeyX', 1412], ['KeyX', 453], ['Enter', 157], ['Enter', 229],
+      ['Enter', 1730], ['Escape', 1712], {elsewhere: [1670046670, 1653924735, 809114095, 1755029757, 647574063]}, 'seats', ['ArrowLeft', 261],
+      ['ArrowUp', 859], ['Comma', 187], ['Period', 1285], ['KeyQ', 1330], ['ArrowDown', 1834], ['ArrowUp', 133], ['ArrowRight', 131],
+      ['ArrowUp', 7960], {elsewhere: [2021796413, 354460751, 1634824713, 2060173617, 380513467, 738875885]}, ['Enter', 1638], ['KeyX', 342], 'seats',
+      ['ArrowLeft', 1143], ['Escape', 1970], ['KeyX', 139], ['KeyX', 194], ['KeyX', 176], ['Escape', 126], ['Escape', 440], ['KeyX', 1066],
+      {elsewhere: [1506138632, 1613357105, 625472677, 73695177, 700460827]}, ['KeyC', 499], ['ArrowDown', 365], ['Escape', 208], 'seats',
+      ['ArrowDown', 1051], ['Escape', 1115], ['ArrowRight', 286], ['Enter', 1083], ['ArrowLeft', 861], ['ArrowDown', 270], ['KeyX', 294],
+      ['KeyX', 347], ['KeyE', 1769], ['KeyX', 1101], ['KeyX', 485], ['KeyX', 172], 'seats', ['Escape', 217], ['ArrowDown', 198], ['ArrowUp', 406],
+      ['KeyX', 817], ['Escape', 278], ['Enter', 447], ['ArrowUp', 239], ['ArrowUp', 247], ['Period', 399], ['ArrowRight', 482], ['Enter', 283],
+      ['Escape', 682], 'seats', ['KeyX', 1417],
+    ],
+  },
+  {
+    seed: 'else1',
+    table: 'parliament-research-vote',
+    what: 'a card read over the board another seat\'s tile waits for: the placement behind it is the player\'s time (`admission:placement:remote-landing:look`)',
+    steps: [
+      ['ArrowDown', 240], {elsewhere: [1159551878, 1088924047, 1780433311, 55246466, 1052434918, 1807852558]}, ['Period', 287],
+      {elsewhere: [2104739446]}, ['ArrowRight', 281], ['KeyX', 499], ['ArrowRight', 386], {elsewhere: [853033781, 955331762]}, ['ArrowUp', 1320],
+      ['Enter', 323], ['Escape', 179], 'seats', ['ArrowUp', 444], {elsewhere: [1412776644, 603314745, 1512739248, 445654835]}, ['Escape', 490],
+      {elsewhere: [17450893, 39525639]}, ['Enter', 1883], ['Escape', 235], ['ArrowRight', 3070], ['ArrowDown', 241], ['Enter', 178], ['Escape', 203],
+      ['ArrowUp', 1094], ['Enter', 404], 'seats', ['ArrowLeft', 1585], ['ArrowUp', 1724], ['ArrowLeft', 480], ['ArrowDown', 1359], ['Escape', 237],
+      ['ArrowLeft', 261], ['Escape', 1316], ['Period', 309], ['ArrowRight', 479], ['ArrowDown', 182], ['KeyY', 1123], ['Enter', 166], 'seats',
+      ['Enter', 227], ['Escape', 322], ['ArrowDown', 149], ['KeyY', 167], ['KeyX', 398], ['ArrowUp', 458], ['Enter', 183], ['Escape', 389],
+      ['Enter', 176], {elsewhere: [1136102775, 1277433953, 16648905, 20813160, 926250117, 1927649866]}, ['KeyX', 5588], ['ArrowUp', 313], 'seats',
+      ['KeyX', 181], ['Enter', 164], ['KeyX', 205], ['KeyX', 273], {elsewhere: [449224947, 201658033, 365985677, 945060549, 416735415]},
+      ['ArrowRight', 4617], ['KeyX', 406], ['Escape', 1195], ['KeyX', 1681], ['KeyX', 1367], ['Escape', 7746], ['ArrowRight', 429], 'seats',
+      ['KeyX', 124],
     ],
   },
 ];
@@ -70,7 +125,7 @@ describe('replay · walks with a life elsewhere', function() {
   });
   for (const walk of WALKS) {
     it(`${walk.table}: ${walk.what}`, async () => {
-      restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`else6:${walk.table}:world`)());
+      restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${walk.seed}:${walk.table}:world`)());
       const table = await bottleServer().bootFixture(walk.table);
       let live = await bootBottle(table);
       await live.advance(3_000);
