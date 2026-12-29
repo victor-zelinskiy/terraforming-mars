@@ -30,6 +30,8 @@
 import {bootBottle, ConsoleBottle, disposeLiveBottle, PageLeave} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {lastWord, leaveFinding, MonkeyHands, MonkeyMode, monkeyRng, MonkeyStep, monkeyWalk, replayNames, replayToLeave, stepLine} from './monkeyWalk';
+import {oneOfEachCard} from './oneOfEachCard';
+import type {SerializedGame} from '@/server/SerializedGame';
 import {shrinkSteps} from './shrink';
 import type {StoriesFiled} from '../../testing/storyTally';
 
@@ -55,6 +57,13 @@ const SLEEP_EVERY = env.TM_BOTTLE_MONKEY_SLEEP === undefined ? undefined : Numbe
  */
 const BRINK = env.TM_BOTTLE_MONKEY_BRINK === '1';
 type SavedScales = {venusScaleLevel?: number, oxygenLevel: number, temperature: number, players: Array<{megaCredits: number, plants: number, heat: number, isMarsBot?: boolean}>};
+/** How every table of the walk is set: one of each card, and — asked for — a step short of what its scales pay. */
+const dressed = (game: SerializedGame): void => {
+  oneOfEachCard(game);
+  if (BRINK) {
+    toTheBrink(game);
+  }
+};
 function toTheBrink(game: object): void {
   const saved = game as SavedScales;
   saved.venusScaleLevel = Math.max(saved.venusScaleLevel ?? 0, 6);
@@ -166,7 +175,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
       let left: PageLeave | undefined;
       try {
         seedWorld(seed);
-        const table = await bottleServer().bootFixture(fixture, BRINK ? toTheBrink : undefined);
+        const table = await bottleServer().bootFixture(fixture, dressed);
         // (`coverage=1` — the page marks how much of the kernel's state space the walk went through.)
         bottle = await bootBottle(table, {query: 'coverage=1', layout: LAYOUT});
         await bottle.advance(3_000);
@@ -250,7 +259,7 @@ describe('THE MONKEY IN THE BOTTLE — the box monkey\'s walk, on the laptop, on
         bottle = undefined;
         const names = async (candidate: ReadonlyArray<MonkeyStep>): Promise<boolean> => {
           seedWorld(seed);
-          const table = await bottleServer().bootFixture(fixture, BRINK ? toTheBrink : undefined);
+          const table = await bottleServer().bootFixture(fixture, dressed);
           let replayed = await bootBottle(table, {layout: LAYOUT});
           try {
             await replayed.advance(3_000);
