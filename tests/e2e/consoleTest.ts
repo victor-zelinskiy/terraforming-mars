@@ -957,10 +957,15 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     await use(replaySafeRequest(request));
   },
 
-  // `viewport` is a self-referencing option fixture; `screen` is not one (Playwright refuses the override) —
-  // the raster is the viewport, `window.screen` only reports.
-  viewport: async ({viewport}, use) => {
-    await use(rasterViewport(viewport));
+  // THE RASTER IS SET ON THE OPEN PAGE, never through the `viewport` option: a spec's own `test.use({viewport})` stands above an override of the option
+  // here, so for two months the switch changed nothing in any spec that names its size — nearly all of them. (`window.screen` only reports.)
+  page: async ({page}, use) => {
+    const size = page.viewportSize();
+    const asked = rasterViewport(size);
+    if (asked !== null && asked !== size) {
+      await page.setViewportSize(asked);
+    }
+    await use(page);
   },
   /**
    * WHERE THE SECONDS GO (the e2e speed iteration, phase 0 — `tests/e2e/timing.ts`): the driver's waits book
@@ -978,7 +983,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     // …and every OTHER context the test opens (a second seat) gets the same page harness and the same sleep book.
     const originalNewContext = browser.newContext.bind(browser);
     browser.newContext = async (options?: Parameters<Browser['newContext']>[0]) => {
-      const extra = await originalNewContext(options);
+      const extra = await originalNewContext(options?.viewport ? {...options, viewport: rasterViewport(options.viewport)} : options);
       await extra.addInitScript(pageHarnessScript);
       extra.on('page', (p) => book(p));
       return extra;
