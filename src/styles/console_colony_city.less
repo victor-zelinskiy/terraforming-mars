@@ -249,6 +249,11 @@ html.con-profile-handheld .con-coltile__head > .con-colcity {
 .con-colfocus__verdict--reserved {
     visibility: hidden;
 }
+/* …and the source of the payout floats IN that box: under it, on a colony with a line of its own, it ran out of the stage's bottom edge
+   (the census, 2026-12-29). */
+.con-colfocus__verdict--reserved + .con-colfocus__srcctx--float {
+    top: 0;
+}
 
 /* The stage's result rail — «РАЗМЕЩЕНИЕ ГОРОДА»: three facts and one calm note. */
 .con-colfocus__cityfacts {
