@@ -1780,6 +1780,20 @@ export function handFrameToQuestion(kind: WorkspaceFrameKind): void {
   frame.anchor = {type: 'always'};
 }
 
+/**
+ * …AND ONE THAT STAYS OPEN AFTER ITS QUESTION IS THE PLAYER's LOOK: the chairman's delegate is given up, the chamber stands on to be read. Left on the
+ * question's anchor, everything done there afterwards was judged as that question's — the turn's own vote, opened on it, read as a choice nobody asks for.
+ */
+export function handFrameToPlayer(kind: WorkspaceFrameKind): void {
+  const frame = workspaceStackState.frames.find((f) => f.kind === kind);
+  if (frame === undefined || frame.anchor.type !== 'prompt' || frame.loan !== undefined) {
+    return;
+  }
+  traceVerb('handFrameToPlayer:' + kind);
+  frame.anchor = {type: 'always'};
+  frame.serves = [...WORKSPACE_KINDS[kind].serves];
+}
+
 /*
  * ── ADOPTION — A FRAME EARNS THE SERVER's QUESTION ONLY THROUGH THE QUESTION's DOOR (L1) ──────────────────────────────
  * The owning flow may take a frame that already STANDS for its question, in place — the colonies the player opened from

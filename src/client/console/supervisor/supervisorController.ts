@@ -50,7 +50,9 @@ import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {initialOutlivedSpell, observeOutlived} from '@/client/console/supervisor/outlivedWitness';
-import {parliamentChooses, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
+import {parliamentChoiceOutlived} from '@/client/console/parliament/consoleParliamentFlow';
+import {parliamentPromptBridge} from '@/client/console/parliament/consoleParliamentModel';
+import type {StagedVoteModel} from '@/common/models/ActionPreviewModel';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {pageLeaves} from '@/client/console/loadingScreenState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -143,6 +145,7 @@ export type SupervisorPort = {
   parliamentLeaving: boolean,
   readonly placementActive: boolean,
   readonly playerView: PlayerViewModel,
+  readonly stagedVoteModel: StagedVoteModel | undefined,
   restoreDeferredTask(): void,
   readonly startSceneMounted: boolean,
   readonly startShadowNow: {expected: StartOwner, actual: ActualStartOwner, held: string | undefined, prompt: string},
@@ -773,8 +776,8 @@ export function createSupervisorController(shell: SupervisorPort) {
         lawBroken(`flow-landing:${landingLook.say.cls}`, landingLook.say.what);
       }
       //  · NO OPENING OUTLIVES ITS GENERATION, NO CHOICE ITS QUESTION (`outlivedWitness.ts` — stage 9): at rest past the server's word that it is over.
-      const choiceOver = cursorFrame.kind === 'parliament' && workspaceFrameAnchor('parliament')?.type === 'prompt' && parliamentChooses(parliamentFlow.stage) &&
-        shell.playerView.waitingFor?.type !== 'party';
+      const choiceOver = cursorFrame.kind === 'parliament' && workspaceFrameAnchor('parliament')?.type === 'prompt' &&
+        parliamentChoiceOutlived(parliamentPromptBridge(shell.playerView.waitingFor, shell.stagedVoteModel));
       const outlivedLook = observeOutlived(outlivedSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`,
         // (Cards the opening drew and the player has not taken keep it: it leaves with the last of them.)
@@ -807,7 +810,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       const question = shell.playerView.waitingFor;
       const hiddenLook = observeHiddenCards(hiddenSpell, {
         screen: `${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}|${asked}`,
-        cards: rest ? readHiddenCards(cursorRoot, question?.type === 'card' ? (question as SelectCardModel).cards.map((card) => card.name) : undefined) :
+        // (Asked only of a row A acts on: what is already picked is laid out to be looked at — the draft's «Drafted» — and no question offers it.)
+        cards: rest ? readHiddenCards(cursorRoot, question?.type === 'card' && bar.some((verb) => verb.control === 'confirm' && verb.enabled) ?
+          (question as SelectCardModel).cards.map((card) => card.name) : undefined) :
           {hidden: [], rejected: [], unasked: []}, rest,
       });
       hiddenSpell = hiddenLook.state;
