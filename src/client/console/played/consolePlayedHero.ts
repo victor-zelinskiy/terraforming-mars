@@ -85,7 +85,7 @@ import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {declareStory} from '@/client/console/story/storyBook';
 import {runToldTransfers} from '@/client/console/resourceTransfer/toldTransfers';
-import {suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
+import {notePlayGains, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
 import {paidOnRow} from '@/client/console/resourceTransfer/railTruth';
 import {armedEffectsChange, releaseArmedEffectHolds, releaseStagedArmedSpends, settleArmedEffectHolds, shipArmedEffects} from '@/client/console/armedEffectFlight';
 import {Tag} from '@/common/cards/Tag';
@@ -1453,7 +1453,17 @@ function withTheScalesOwnSteps(rail: RailReward | undefined, before?: PlayerView
 /** The gains the press promised that THIS answer paid. */
 function rewardsOfThisAnswer(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): ReadonlyArray<ResourceTransferSpec> {
   const carried = rewardsThisAnswerCarries(pendingRewards, before, after);
-  return rewardsAgainstAnswer && carried.length > 0 ? rewardsTheAnswerPaid(carried, before, after) : carried;
+  const held = rewardsAgainstAnswer && carried.length > 0 ? rewardsTheAnswerPaid(carried, before, after) : carried;
+  const gainsOf = (specs: ReadonlyArray<ResourceTransferSpec>): Record<string, number> => {
+    const rows: Record<string, number> = {};
+    for (const spec of specs.filter((each) => each.direction !== 'loss')) {
+      rows[railRowKey(spec)] = (rows[railRowKey(spec)] ?? 0) + spec.amount;
+    }
+    return rows;
+  };
+  // (…and nobody's earlier debt is read as paid by them.)
+  notePlayGains(after, gainsOf(carried), gainsOf(held));
+  return held;
 }
 
 /**
