@@ -17,10 +17,6 @@
           <span v-if="opt.id === currentLang" class="cm-lang__current-tag">{{ $t('Current') }}</span>
         </button>
       </div>
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Select') }}</span>
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Close') }}</span>
-      </div>
     </div>
   </div>
 </template>
@@ -37,8 +33,8 @@ import {computed, ref} from 'vue';
 import {$t} from '@/client/directives/i18n';
 import {LANGUAGES, LANGUAGE} from '@/common/constants';
 import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
-import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {reloadWithCurtain} from '@/client/console/loadingScreenState';
 
 type LangOption = {id: LANGUAGE, code: string, native: string};
@@ -59,6 +55,12 @@ const cursor = ref(Math.max(0, SHOWN.findIndex((o) => o.id === currentLang.value
 const options = computed((): ReadonlyArray<LangOption> => {
   return SHOWN.map((o) => ({...o, native: LANGUAGES[o.id][0]}));
 });
+speakMenuVerbs(() => [
+  {control: 'dpad', label: 'Navigate'},
+  {control: 'confirm', label: 'Select'},
+  {control: 'back', label: 'Close'},
+]);
+
 /** Host-routed pad intents. Returns true when consumed. */
 function handleIntent(intent: GamepadIntent): boolean {
   if (intent.kind === 'nav' && (intent.dir === 'up' || intent.dir === 'down')) {

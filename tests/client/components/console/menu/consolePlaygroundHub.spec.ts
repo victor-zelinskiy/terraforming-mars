@@ -14,6 +14,7 @@ import {defineComponent, h, nextTick} from 'vue';
 import {globalConfig} from '../../getLocalVue';
 import {$t} from '@/client/directives/i18n';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsolePlaygroundHub from '@/client/components/console/menu/ConsolePlaygroundHub.vue';
 import ConsolePlaygroundStand from '@/client/components/console/menu/ConsolePlaygroundStand.vue';
 
@@ -21,12 +22,6 @@ import ConsolePlaygroundStand from '@/client/components/console/menu/ConsolePlay
 type HubReach = {handleIntent(intent: GamepadIntent): boolean};
 
 // (Render functions, not template strings: the runtime compiler is not in this build.)
-const GlyphStub = defineComponent({
-  name: 'GamepadGlyph',
-  props: {control: String},
-  render: () => h('i', {class: 'glyph-stub'}),
-});
-
 /** The stand's scroll area: its slot, and a record of every distance it was asked to scroll. */
 const scrolled: Array<number> = [];
 const ScrollStub = defineComponent({
@@ -78,7 +73,7 @@ function mountUnderHost() {
     global: {
       ...globalConfig.global,
       // The stand is teleported to the body in the product; here it stays inside the wrapper.
-      stubs: {GamepadGlyph: GlyphStub, ConsoleScrollArea: ScrollStub, VaporAsyncComponentWrapper: ShowcaseStub, teleport: true},
+      stubs: {ConsoleScrollArea: ScrollStub, VaporAsyncComponentWrapper: ShowcaseStub, teleport: true},
     },
   });
   return {
@@ -129,8 +124,7 @@ describe('ConsolePlaygroundHub — the menu\'s list of dev stands', () => {
     expect(rows.every((row) => row.find('.cm-pg__sub').text() !== ''), 'every stand says what it shows').to.eq(true);
     expect(cursor()).to.eq(0);
 
-    expect(wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text())).to.deep.eq([$t('Open'), $t('Back')]);
-    expect(wrapper.findAllComponents(GlyphStub).map((glyph) => glyph.props('control'))).to.deep.eq(['confirm', 'back']);
+    expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Open', 'Back']);
     expect(stand().exists()).to.eq(false);
     expect(wrapper.find('.showcase-stub').exists(), 'no showcase is mounted before its stand is opened').to.eq(false);
   });

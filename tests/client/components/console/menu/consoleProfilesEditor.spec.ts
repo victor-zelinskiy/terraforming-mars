@@ -16,6 +16,7 @@ import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {PlayerProfile, profilesState} from '@/client/components/mainMenu/profilesState';
 import {identityState} from '@/client/components/mainMenu/identity/identityState';
 import {menuPadState} from '@/client/console/menu/consoleMenuPad';
+import {menuVerbs} from '@/client/console/menu/menuVerbs';
 import ConsoleProfilesEditor from '@/client/components/console/menu/ConsoleProfilesEditor.vue';
 
 /** What the menu reads through its ref — the component's whole contract with its parent. */
@@ -82,7 +83,7 @@ function mountUnderHost() {
     cursor: () => wrapper.findAll('.cm-profile').map((row) => row.classes().includes('cm-field--cursor')),
     names: () => wrapper.findAll('.cm-profile:not(.cm-profile--add) .cm-profile__name').map((name) => name.text()),
     activeNames: () => wrapper.findAll('.cm-profile--active .cm-profile__name').map((name) => name.text()),
-    hints: () => wrapper.findAll('.cm-overlay__foot-hint').map((hint) => hint.text()),
+    verbs: () => menuVerbs.value?.map((v) => v.label),
   };
 }
 
@@ -130,7 +131,7 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
   });
 
   it('a dialog of the saved profiles and the «New profile» row — the active one marked, a cube and a delete button per profile, the cursor on the first', () => {
-    const {wrapper, cursor, names, activeNames, hints} = mountUnderHost();
+    const {wrapper, cursor, names, activeNames, verbs} = mountUnderHost();
     const dialog = wrapper.find('.cm-overlay');
     expect(dialog.classes()).to.include.members(['cm-overlay', 'cm-overlay--nested']);
     expect(dialog.attributes('role')).to.eq('dialog');
@@ -150,8 +151,7 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
 
     expect(wrapper.find('.cm-field__issue').exists(), 'no issue line while nothing was refused').to.eq(false);
     expect(wrapper.findComponent(KeyboardStub).exists(), 'the keyboard stands only during a name entry').to.eq(false);
-    expect(hints()).to.deep.eq([$t('Select'), $t('Delete'), $t('Back')]);
-    expect(wrapper.findAll('.cm-overlay__foot .glyph-stub')).to.have.length(3);
+    expect(verbs()).to.deep.eq(['Navigate', 'Select', 'Delete', 'Back']);
   });
 
   it('a PARENT\'s ref sees `handleIntent` and nothing else', () => {
@@ -166,7 +166,7 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
   });
 
   it('the pad THROUGH THE REF: ↑ / ↓ walk the rows between two walls and keep the cursored one in view; A switches the profile; X deletes it; B is the host\'s', async () => {
-    const {wrapper, reach, cursor, names, activeNames, hints} = mountUnderHost();
+    const {wrapper, reach, cursor, names, activeNames, verbs} = mountUnderHost();
     expect(reach().handleIntent(nav('down'))).to.eq(true);
     await nextTick();
     expect(cursor()).to.deep.eq([false, true, false, false]);
@@ -190,7 +190,7 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
     reach().handleIntent(nav('down'));
     await nextTick();
     expect(cursor(), 'the «New profile» row is the last wall').to.deep.eq([false, false, true]);
-    expect(hints(), 'on it A adds, and there is nothing to delete').to.deep.eq([$t('Add'), $t('Back')]);
+    expect(verbs(), 'on it A adds, and there is nothing to delete').to.deep.eq(['Navigate', 'Add', 'Back']);
     expect(reach().handleIntent(X), 'X is consumed there and deletes nothing').to.eq(true);
     expect(reach().handleIntent(nav('left')), 'a sideways step is consumed and moves nothing').to.eq(true);
     await nextTick();
@@ -253,9 +253,9 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
 
   it('the ONLY profile cannot be deleted: no delete button, no «Delete» verb, and X on it is refused in words', async () => {
     profilesState.profiles = [profile('p1', 'Victor', 'blue')];
-    const {wrapper, reach, names, hints} = mountUnderHost();
+    const {wrapper, reach, names, verbs} = mountUnderHost();
     expect(wrapper.find('button.cm-friend__remove').exists()).to.eq(false);
-    expect(hints()).to.deep.eq([$t('Select'), $t('Back')]);
+    expect(verbs()).to.deep.eq(['Navigate', 'Select', 'Back']);
     expect(reach().handleIntent(X)).to.eq(true);
     await nextTick();
     expect(wrapper.find('.cm-field__issue').text()).to.eq($t('Can\'t delete your only profile'));

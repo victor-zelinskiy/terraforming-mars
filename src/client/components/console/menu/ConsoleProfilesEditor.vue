@@ -47,12 +47,6 @@
       </ConsoleScrollArea>
 
       <div v-if="issue !== ''" class="cm-field__issue">{{ $t(issue) }}</div>
-
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ onAddRow ? $t('Add') : $t('Select') }}</span>
-        <span v-if="canDeleteCursor" class="cm-overlay__foot-hint"><GamepadGlyph control="inspect" />{{ $t('Delete') }}</span>
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-      </div>
     </div>
 
     <ConsoleVirtualKeyboard
@@ -82,6 +76,7 @@
  */
 import {computed, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue';
 import {$t} from '@/client/directives/i18n';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -122,6 +117,13 @@ const onAddRow = computed((): boolean => {
 const canDeleteCursor = computed((): boolean => {
   return !onAddRow.value && profiles.value.length > 1;
 });
+
+speakMenuVerbs(() => [
+  {control: 'dpad', label: 'Navigate'},
+  {control: 'confirm', label: onAddRow.value ? 'Add' : 'Select'},
+  ...(canDeleteCursor.value ? [{control: 'inspect', label: 'Delete'} as const] : []),
+  {control: 'back', label: 'Back'},
+]);
 
 /** Host-routed pad intents. Returns true when consumed. */
 function handleIntent(intent: GamepadIntent): boolean {

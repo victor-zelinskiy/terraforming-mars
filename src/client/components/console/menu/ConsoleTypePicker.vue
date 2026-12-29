@@ -23,10 +23,6 @@
           <span v-if="!opt.enabled && opt.disabledReasonKey !== undefined" class="cm-type__blocked">{{ $t(opt.disabledReasonKey) }}</span>
         </button>
       </div>
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Select') }}</span>
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Cancel') }}</span>
-      </div>
     </div>
   </div>
 </template>
@@ -41,8 +37,8 @@
  */
 import {PropType} from 'vue';
 import {$t} from '@/client/directives/i18n';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {ParticipantTypeOption} from '@/client/console/menu/consoleCreateModel';
-import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 
 defineOptions({name: 'ConsoleTypePicker'});
 defineProps({
@@ -50,4 +46,9 @@ defineProps({
   cursor: {type: Number, required: true},
 });
 defineEmits(['pick', 'cursor']);
+speakMenuVerbs(() => [
+  {control: 'dpadH', label: 'Navigate'},
+  {control: 'confirm', label: 'Select'},
+  {control: 'back', label: 'Cancel'},
+]);
 </script>

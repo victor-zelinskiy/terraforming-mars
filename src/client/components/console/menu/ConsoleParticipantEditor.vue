@@ -101,10 +101,6 @@
         <div v-if="target.kind === 'bot'" class="cm-editor__note" data-extra-corporations-note>{{ $t(extraCorporationsDesc) }}</div>
         <div v-if="target.kind === 'bot'" class="cm-editor__note cm-editor__note--dim">{{ $t('The cube colour is assigned automatically at game start.') }}</div>
       </div>
-
-      <div class="cm-overlay__foot">
-        <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Done') }}</span>
-      </div>
     </div>
 
     <ConsoleVirtualKeyboard
@@ -140,10 +136,6 @@
             </div>
           </div>
         </ConsoleScrollArea>
-        <div class="cm-overlay__foot">
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Select') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Cancel') }}</span>
-        </div>
       </div>
     </div>
   </div>
@@ -162,6 +154,7 @@
  */
 import {computed, nextTick, onBeforeUnmount, PropType, ref, useTemplateRef} from 'vue';
 import {Color, PLAYER_COLORS} from '@/common/Color';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {handPadTo} from '@/client/console/padHandOver';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
@@ -272,6 +265,22 @@ const friendPickRows = computed((): ReadonlyArray<FriendPickRow> => {
   }));
   rows.push({kind: 'type'});
   return rows;
+});
+
+speakMenuVerbs(() => {
+  if (pickingFriend.value) {
+    const row = friendPickRows.value[friendCursor.value];
+    return [
+      {control: 'dpad', label: 'Navigate'},
+      {control: 'confirm', label: 'Select', enabled: row !== undefined && !(row.kind === 'friend' && row.seated)},
+      {control: 'back', label: 'Cancel'},
+    ];
+  }
+  return [
+    {control: 'dpad', label: 'Navigate'},
+    {control: 'confirm', label: fields.value[props.cursor]?.id === 'remove' ? 'Remove' : 'Change'},
+    {control: 'back', label: 'Done'},
+  ];
 });
 
 /** Screen-root routed intents. Returns true when consumed. */

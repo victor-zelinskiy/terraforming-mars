@@ -34,10 +34,6 @@
             </button>
           </div>
         </ConsoleScrollArea>
-        <div class="cm-overlay__foot">
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="confirm" />{{ $t('Open') }}</span>
-          <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-        </div>
       </template>
 
       <!-- ── DETAIL: rollback one game ─────────────────────────────────── -->
@@ -104,11 +100,6 @@
               </button>
             </div>
           </div>
-          <div v-else class="cm-overlay__foot">
-            <span class="cm-overlay__foot-hint"><GamepadGlyph control="dpad" />{{ $t('Adjust') }}</span>
-            <span class="cm-overlay__foot-hint" :class="{'cm-admin__hint--off': isNoop}"><GamepadGlyph control="confirm" />{{ $t('Roll back') }}</span>
-            <span class="cm-overlay__foot-hint"><GamepadGlyph control="back" />{{ $t('Back') }}</span>
-          </div>
         </template>
       </template>
     </div>
@@ -140,6 +131,7 @@
  * one, so it stays with its neighbours.)
  */
 import {computed, nextTick, onMounted, ref, useTemplateRef} from 'vue';
+import {speakMenuVerbs} from '@/client/console/menu/menuVerbs';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf} from '@/client/console/composables/consoleActionModel';
 import {stepIndex} from '@/client/console/consoleRouter';
@@ -229,6 +221,21 @@ const deletesText = computed((): string => {
 const confirmQuestion = computed((): string => {
   return translateTextWithParams('Delete ${0} save(s) and roll back? This cannot be undone.', [String(deletes.value)]);
 });
+speakMenuVerbs(() => {
+  if (view.value === 'list') {
+    return [{control: 'dpad', label: 'Navigate'}, {control: 'confirm', label: 'Open', enabled: games.value.length > 0}, {control: 'back', label: 'Back'}];
+  }
+  if (confirming.value) {
+    const enabled = !state.submitting;
+    return [{control: 'confirm', label: 'Roll back', enabled}, {control: 'back', label: 'Cancel', enabled}];
+  }
+  // (Rolled back, still loading, or nothing to show: the press only leads back.)
+  if (done.value || history.value === undefined) {
+    return [{control: 'back', label: 'Back'}];
+  }
+  return [{control: 'dpad', label: 'Adjust'}, {control: 'confirm', label: 'Roll back', enabled: !isNoop.value}, {control: 'back', label: 'Back'}];
+});
+
 /** Host-routed pad intents. Returns true when consumed. */
 function handleIntent(intent: GamepadIntent): boolean {
   const action = consoleActionOf(intent);
