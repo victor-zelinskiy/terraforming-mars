@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import {playCardReactionPrices, playCardReactions} from '@/client/console/played/receivingStageModel';
+import {EffectForecastFact} from '@/common/models/EffectForecastModel';
 import {watch} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {Tag} from '@/common/cards/Tag';
@@ -596,6 +598,36 @@ describe('consolePlayedHero (the animation transaction)', function() {
           await drive(runPlayedHero(after, view([])));
           seedPlayedHeroRewardHold(view([]), after);
           expect(playedHeroState.reactions, answered ? 'known' : 'the control: unknown, the check refuses').to.match(reads);
+          await drive(endPlayedHero());
+        }
+      } finally {
+        console.warn = warn;
+      }
+    });
+
+    /* The campaign's pilot, 2026-12-28 — Regolith Eaters under Pharmacy Union: the science tag takes a disease off it, the microbe tag lays one on. */
+    it('what the table\'s own answers take off a card is known to the answer that lands on it', async () => {
+      const union = CardName.PHARMACY_UNION;
+      const view = (tableau: ReadonlyArray<{name: CardName, resources: number}>): PlayerViewModel => ({
+        id: 'p-blue', thisPlayer: {megacredits: 30, tableau}, waitingFor: undefined,
+      } as unknown as PlayerViewModel);
+      const answer = (tag: Tag, direction: 'gain' | 'cost'): EffectForecastFact => ({
+        id: tag, source: {kind: 'corporation', name: union, owner: 'blue', channel: 'card-played-by-any'}, certainty: 'exact', recipient: {kind: 'you'}, timing: 'before-card-choices',
+        effects: [{direction, icon: 'disease', amount: 1, current: 1, resulting: direction === 'cost' ? 0 : 2, note: 'on this card'}], reasonTag: tag,
+      } as unknown as EffectForecastFact);
+      const facts = [answer(Tag.SCIENCE, 'cost'), answer(Tag.MICROBE, 'gain')];
+      const warn = console.warn;
+      console.warn = () => {};
+      try {
+        mountStandingCard();
+        for (const [prices, reads] of [[[], /^mismatch/], [playCardReactionPrices(facts), /^held$/]] as const) {
+          armPlayedHero(CardName.REGOLITH_EATERS, false, {manualTableOpen: false, reactions: playCardReactions(facts), answeredGains: prices});
+          const before = view([{name: union, resources: 1}]);
+          const after = view([{name: union, resources: 1}, {name: CardName.REGOLITH_EATERS, resources: 0}]);
+          expect(detectPlayedHero(after)).to.not.be.undefined;
+          await drive(runPlayedHero(after, before));
+          seedPlayedHeroRewardHold(before, after);
+          expect(playedHeroState.reactions, prices.length > 0 ? 'known' : 'the control: unknown, the check refuses').to.match(reads);
           await drive(endPlayedHero());
         }
       } finally {

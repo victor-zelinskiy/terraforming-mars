@@ -553,6 +553,21 @@ export function answeredCardGains(
   return out;
 }
 
+/**
+ * …AND WHAT THE TABLE'S ANSWERS TAKE OFF CARDS, as the losses they are (the campaign's pilot, 2026-12-28: Regolith Eaters under Pharmacy Union — the science tag
+ * removes a disease for a TR, the microbe tag adds one: a capsule promised +1 stood where it was, and its token was refused). Flown by nobody here — the loss is the
+ * reactor's own story; the check of an answer landing on the same capsule knows it.
+ */
+export function playCardReactionPrices(facts: ReadonlyArray<EffectForecastFact> | undefined): Array<ResourceTransferSpec> {
+  return (facts ?? [])
+    .filter((fact) => fact.certainty === 'exact' && fact.recipient.kind === 'you' && (fact.source.kind === 'card' || fact.source.kind === 'corporation'))
+    .flatMap((fact) => fact.effects.flatMap((effect) => {
+      const target = (effect.host ?? (effect.note === 'on this card' ? fact.source.name : undefined)) as CardName | undefined;
+      return effect.direction !== 'cost' || effect.amount <= 0 || target === undefined || effect.icon === 'resources' || effect.unit !== undefined ? [] :
+        [{channel: 'card-resource' as const, resource: effect.icon, amount: effect.amount, targetCard: target, direction: 'loss' as const}];
+    }));
+}
+
 export function playCardReactions(facts: ReadonlyArray<EffectForecastFact> | undefined): Array<PlayReaction> {
   const out: Array<PlayReaction> = [];
   for (const fact of facts ?? []) {
