@@ -60,4 +60,19 @@ describe('replay · the delegates of a played card sent from another device', fu
       expect(live.liveness().defects.map((defect) => defect.cls).filter((cls) => !/board-glide|board-fit|board-geometry/.test(cls))).to.deep.equal([]);
     });
   }
+
+  it('the seat\'s own delegate, given up there: the Parliament the question raised leaves with it', async () => {
+    const server = bottleServer();
+    const table = await server.bootFixture('parliament-seat');
+    const viewer = table.seats[0].id;
+    const live = await bootBottle(table, {layout: 'synthetic'});
+    await live.advance(6_000);
+    expect([live.frames().join('>'), server.seatTruth(viewer).waitingFor], `the premise: the pick stands — «${live.bar()}»`).to.deep.equal(['parliament:configure', 'party']);
+    await server.seatAnswersRandomly(viewer, 7, 1);
+    expect(server.seatTruth(viewer).waitingFor, 'the premise: it is answered').to.not.equal('party');
+    await live.advance(12_000);
+    expect(live.offered().map((verb) => verb.label).filter((label) => /delegate/.test(label)), `no verb of the pick — «${live.bar()}»`).to.deep.equal([]);
+    expect(live.frames(), 'and no Parliament nobody opened').to.deep.equal([]);
+    expect(live.liveness().defects.map((defect) => defect.cls).filter((cls) => !/board-glide|board-fit|board-geometry/.test(cls))).to.deep.equal([]);
+  });
 });

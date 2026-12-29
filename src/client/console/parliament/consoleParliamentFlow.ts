@@ -3,6 +3,7 @@ import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {consoleSessionScope, sessionState} from '@/client/console/session/consoleSession';
 import {motionCeilingMs} from '@/client/components/motion/motionTokens';
 import type {StagedReceipt} from '@/client/console/stagedPlay';
+import type {ParliamentPromptBridge} from '@/client/console/parliament/consoleParliamentModel';
 import type {GrantSeriesKey} from '@/client/console/parliament/grantSeries';
 import {Color} from '@/common/Color';
 import {DelegatePromptMeta, DelegateTargetProjection, SupportPromptMeta, BannerPromptMeta, VoteSupportProjection} from '@/common/models/PlayerInputModel';
@@ -265,9 +266,34 @@ export type ParliamentStage = 'browse' | 'vote' | 'seat' | 'quest' | 'submitting
   /** THE ACCESS SCENE (2026-10-25): the vote landed the delegate that won a party's effect — the hall plays it. */
   'access';
 
-/** The stages that CHOOSE for a party question the server asks now (a vote, a support, a delegate, a banner): with no such question they answer nobody. */
-export function parliamentChooses(stage: ParliamentStage): boolean {
-  return stage === 'vote' || stage === 'support' || stage === 'delegate' || stage === 'banner';
+/**
+ * THE STAGE CHOOSES — a vote, a support area, a delegate, a banner, the seat's own delegate — and nothing is sent. A pick already committed plays its answer
+ * on the same stage, and is no choice any more.
+ */
+export function parliamentChoosing(): boolean {
+  const f = parliamentFlow;
+  switch (f.stage) {
+  case 'vote':
+  case 'seat': return true;
+  case 'support': return !f.supportCommitted;
+  case 'delegate': return !f.delegateCommitted;
+  case 'banner': return !f.bannerCommitted;
+  default: return false;
+  }
+}
+
+/** …WITH NOTHING ASKING FOR IT: what the server asks (`bridge`, the one reading: a live question, the turn's own vote, a staged door) holds no such choice. */
+export function parliamentChoiceOutlived(bridge: ParliamentPromptBridge): boolean {
+  if (!parliamentChoosing()) {
+    return false;
+  }
+  switch (parliamentFlow.stage) {
+  case 'vote': return bridge.vote === undefined && bridge.grant === undefined;
+  case 'support': return bridge.supportPick === undefined;
+  case 'delegate': return bridge.delegatePick === undefined;
+  case 'banner': return bridge.bannerPick === undefined;
+  default: return bridge.seat === undefined;
+  }
 }
 
 /**

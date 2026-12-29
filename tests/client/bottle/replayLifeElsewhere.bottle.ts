@@ -112,6 +112,32 @@ const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: Re
       ['KeyX', 124],
     ],
   },
+  {
+    seed: 'else4',
+    table: 'scenario-parliament',
+    what: 'the delegate the Parliament rose for is chosen there: no «Recruit the delegate» stands over nothing (`choice-outlived`)',
+    steps: [
+      ['Period', 7948], ['ArrowLeft', 309], ['Escape', 228], ['KeyX', 475], ['ArrowDown', 1955], ['ArrowDown', 158], ['ArrowLeft', 309],
+      ['Enter', 398], ['ArrowUp', 839], ['ArrowLeft', 257], ['ArrowLeft', 298], 'seats', ['ArrowLeft', 751], ['KeyX', 173],
+      {elsewhere: [1741179909, 1146883357, 197398780]}, ['ArrowRight', 286], ['Enter', 328], {elsewhere: [480235286, 1699295060]},
+    ],
+  },
+  {
+    seed: 'else4',
+    table: 'robotics-factory-one',
+    what: 'a grant\'s vote is given there and a generation goes by: the Parliament does not stand over the purchase (`choice-outlived`)',
+    steps: [
+      ['Period', 6268], ['ArrowDown', 129], ['Enter', 1619], ['ArrowUp', 1393], {elsewhere: [2023841803, 1017154948]}, ['ArrowUp', 864],
+      ['ArrowUp', 351], ['Enter', 388], ['ArrowLeft', 1527], ['KeyX', 3236], ['Enter', 194], 'seats', ['KeyX', 491], ['KeyX', 185], ['Escape', 440],
+      ['Escape', 129], ['ArrowLeft', 189], ['KeyQ', 426], ['Enter', 198], ['ArrowDown', 145], ['ArrowDown', 1562],
+      {elsewhere: [539602129, 701921698, 1171095331, 541663526, 1131147883, 736136927]}, ['KeyX', 1241], ['Escape', 1840], 'seats',
+      ['ArrowLeft', 325], {elsewhere: [427622758, 1372681716, 810570489]}, ['Escape', 1868], ['Escape', 498], ['Enter', 374], ['KeyX', 183],
+      ['ArrowUp', 416], ['Escape', 260], ['Escape', 452], {elsewhere: [529894808]}, ['Enter', 144], ['ArrowDown', 827], 'seats', ['ArrowDown', 474],
+      ['KeyX', 139], ['ArrowLeft', 155], ['KeyX', 399], ['KeyX', 219], ['KeyX', 1258], ['ArrowLeft', 293], ['ArrowRight', 1027], ['KeyX', 402],
+      ['ArrowDown', 898], {elsewhere: [1190695202, 749466917, 1317854238, 394318890]}, ['Enter', 397], 'seats', ['Enter', 144], ['ArrowLeft', 1254],
+      ['Enter', 498], ['ArrowUp', 133], ['Enter', 1860], ['Enter', 283], {elsewhere: [1825492358, 1392525842, 1923257095, 1425326917, 1499017312]},
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
