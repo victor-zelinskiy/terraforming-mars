@@ -48,6 +48,7 @@ import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
 import {initialOutlivedSpell, observeOutlived} from '@/client/console/supervisor/outlivedWitness';
+import {parliamentChooses, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
 import {submitInFlight} from '@/client/console/session/pressState';
 import {pageLeaves} from '@/client/console/loadingScreenState';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -765,15 +766,18 @@ export function createSupervisorController(shell: SupervisorPort) {
       if (landingLook.say !== undefined) {
         lawBroken(`flow-landing:${landingLook.say.cls}`, landingLook.say.what);
       }
-      //  · NO OPENING OUTLIVES ITS GENERATION (`outlivedWitness.ts` — stage 9): the start at rest past the server's word that it is over.
+      //  · NO OPENING OUTLIVES ITS GENERATION, NO CHOICE ITS QUESTION (`outlivedWitness.ts` — stage 9): at rest past the server's word that it is over.
+      const choiceOver = cursorFrame.kind === 'parliament' && workspaceFrameAnchor('parliament')?.type === 'prompt' && parliamentChooses(parliamentFlow.stage) &&
+        shell.playerView.waitingFor?.type !== 'party';
       const outlivedLook = observeOutlived(outlivedSpell, {
-        frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView),
+        frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`,
+        over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView) ? 'opening' : choiceOver ? 'choice' : undefined,
         // (Whoever has the pad: the plate of the next question was already up under the dead opening, and every other law read «the pad is elsewhere».)
         rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0,
       });
       outlivedSpell = outlivedLook.state;
       if (outlivedLook.say !== undefined) {
-        lawBroken('opening-outlived', outlivedLook.say);
+        lawBroken(outlivedLook.say.law, outlivedLook.say.what);
       }
       //  · ONE STAGE, ONE INSTANCE (`twinWitness.ts` — stage 9): a surface of the stack painted more often than it has frames.
       const kinds = [...new Set(workspaceStackState.frames.map((frame) => frame.kind))];

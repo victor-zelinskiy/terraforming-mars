@@ -23,7 +23,7 @@ import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSect
 import ConsoleParliamentSection from '@/client/components/console/ConsoleParliamentSection.vue';
 import {ParliamentInspectRequest} from '@/client/console/parliament/parliamentInspect';
 import {preloadResolutionArt} from '@/client/console/parliament/parliamentArtTier';
-import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
+import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
 import {agendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {neutralRallyFlow} from '@/client/console/parliament/neutralRally';
 import {HostedParliamentStepKind, hostedStepOwedTo} from '@/client/console/parliament/hostedParliamentStep';
@@ -860,6 +860,27 @@ export function createParliamentController(shell: ParliamentPort) {
     }
   }
 
+  /**
+   * THE HOSTED STEP LIVES FOR ITS QUESTION — the hand's rule (`handController.whenHostedHandQuestionChanges`, #399), for the party question a card, an action
+   * or a colony asked inside its own workspace. Answered on another device it had no ending: with one move made there the level door took it down from over the
+   * free turn, with two or more nobody did — «A Send the delegates» stood lit over somebody else's turn, and B folded it into the Parliament's own list inside
+   * a play that was over (autopilot 315518, 2026-12-29). An answer sent from this page ends with its own landing, as ever.
+   */
+  let hostedAnswerIsOurs = false;
+  function whenHostedPartyQuestionChanges(): void {
+    const hosted = workspaceFrameHost('parliament') !== undefined && workspaceFrameAnchor('parliament')?.type === 'prompt';
+    if (!hosted || shell.playerView.waitingFor?.type === 'party') {
+      hostedAnswerIsOurs = false;
+      return;
+    }
+    if (parliamentFlow.stage === 'submitting' || parliamentFlow.stage === 'paying') {
+      hostedAnswerIsOurs = true;
+    }
+    if (!hostedAnswerIsOurs) {
+      onParliamentFlowComplete('answered elsewhere');
+    }
+  }
+
   function onParliamentFlowComplete(kind: string): void {
     if (kind === 'seat') {
       return;
@@ -1679,6 +1700,7 @@ export function createParliamentController(shell: ParliamentPort) {
     whenParliamentShownChanges,
     whenStagedVoteCommittingChanges,
     whenBonusActionLedgerOwedChanges,
+    whenHostedPartyQuestionChanges,
   };
 }
 
