@@ -49,6 +49,8 @@ export const QUEUE_MAX_ZOOM = 1;
 export const QUEUE_HARD_MIN_ZOOM = 0.34;
 /** The share of a line's exact fit a row's cards take when the floor yields to the WIDTH — the focused card stands a step larger. */
 export const QUEUE_LINE_SLACK = 0.985;
+/** What a second line must bring to be opened: cards larger by a fifth. */
+export const QUEUE_SECOND_LINE_WORTH = 1.2;
 /** THE SHELF «РАЗЫГРАНО»: its face zoom by design, and the floor it may yield to on a low screen (both × uiScale). */
 export const SHELF_ZOOM = 0.42;
 export const SHELF_MIN_ZOOM = 0.26;
@@ -80,6 +82,8 @@ export type StartQueueLayout = {
   cardH: number;
   /** The card stands at its hard minimum: the row has no size left to give — its groups stand smaller too (the sheet's `data-queue-tight`). */
   tight: boolean;
+  /** ONE LINE, AND IT HOLDS WHAT STANDS IN IT: the sheet may not break it (`data-queue-line`). A row of two, or a line past its hard minimum, wraps. */
+  line: boolean;
 };
 
 /** The rows `count` cards may stand in, the first being the one a tie goes to. */
@@ -90,10 +94,13 @@ export function startQueueRowChoices(count: number): ReadonlyArray<1 | 2> {
 /**
  * ONE LINE OR TWO — the plan that holds the cards larger. Five cards and more always took two rows, solved for half the height each: on the couch
  * a finale's six (two corporations to merge, three preludes) stood at the hard minimum, 125 px wide in a line of their own in the middle of 1600
- * empty ones — the sheet wraps by width, and cards that small never wrapped. (A hair of advantage does not turn a line into two.)
+ * empty ones — the sheet wraps by width, and cards that small never wrapped.
+ *
+ * A SECOND LINE IS PAID FOR. It breaks the order the start is read in, and beside groups the row breaks where the width ends, never in halves: at 4K
+ * two lines were 3.03 % larger than one, the bar stood at 3, and a campaign's second mission opened with one prelude alone under the row (2026-12-29).
  */
 export function largerQueuePlan<T extends StartQueueLayout>(plans: ReadonlyArray<T>): T {
-  return plans.reduce((best, plan) => plan.zoom > best.zoom * 1.03 ? plan : best);
+  return plans.reduce((best, plan) => plan.zoom > best.zoom * QUEUE_SECOND_LINE_WORTH ? plan : best);
 }
 
 /** Solve the queue card's zoom for `count` cards in `box`, at `remPx` px per root rem and the profile's `uiScale`, standing in `asked` rows. */
@@ -130,7 +137,9 @@ export function startQueueLayout(box: StartQueueBox, count: number, remPx: numbe
       zoom = Math.max(QUEUE_HARD_MIN_ZOOM * s, Math.min(zoom, lineZoom));
     }
   }
-  return {zoom, rows, cols, cardW: CARD_NATURAL_W * zoom, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9};
+  const cardW = CARD_NATURAL_W * zoom;
+  const line = rows === 1 && n * cardW + box.othersWidth + (n - 1 + box.others) * gap <= box.width + 1;
+  return {zoom, rows, cols, cardW, cardH: CARD_NATURAL_H * zoom, tight: zoom <= QUEUE_HARD_MIN_ZOOM * s + 1e-9, line};
 }
 
 /**

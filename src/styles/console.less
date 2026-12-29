@@ -30035,6 +30035,9 @@ body.con-start-barshold .con-status {
        (#373, the stand's second reading: the lines FIT their box — what did not was what hangs over them). There the
        room is the box's own padding: the lines are laid out under it, and what a low box cannot hold goes down. */
     &__queue[data-queue-tight] { padding-top: .8rem; }
+    /* ONE LINE IS ONE LINE. Where the solver says the row stands in one (`data-queue-line`) the sheet has no second answer: a wrapping row let a
+       prelude fall under the others by the share of a pixel, and over «РАЗЫГРАНО». */
+    &__queue[data-queue-line] &__queue-row { flex-wrap: nowrap; > * { flex-shrink: 0; } }
     &__queue[data-queue-yielded] { --con-qcard-resize-ms: calc(340ms * var(--motion-scale, 1)); }
     /* A VERDICT NEVER LEAVES ITS CARD'S COLUMN. The reading line is a root-rem word hung under its card, out of flow;
        a card of a low queue is narrower than «Можно разыграть», and two neighbours' lines stood over each other —
