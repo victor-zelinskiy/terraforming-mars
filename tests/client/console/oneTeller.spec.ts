@@ -6,7 +6,7 @@ import {CardReactionRecord} from '@/common/models/CardReactionModel';
 import {RATING_RAIL_KEY, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {clearPanelRewardHold, heldStock} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetRailRewards, seedRailReward} from '@/client/console/resourceTransfer/railReward';
-import {SCALE_STEP_RATING_UNIT, TOLD_TWICE, claimTeller, closeTellerBlock, heldRowKey, openTellerBlock, suspectUntold, tellerOf} from '@/client/console/resourceTransfer/oneTeller';
+import {SCALE_STEP_RATING_UNIT, TOLD_TWICE, claimTeller, closeTellerBlock, heldRowKey, openTellerBlock, suspectUntold, tellerOf, notePlayGains} from '@/client/console/resourceTransfer/oneTeller';
 import {resetScaleStepRating, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {cardReactionPending, resetCardReactions, seedCardReactionHolds, snapshotRailHolds} from '@/client/console/cardReaction/cardReactionDirector';
 
@@ -155,12 +155,15 @@ describe('oneTeller — the response\'s other tellers (stage 8, slice 3)', () =>
       spoke = [];
     });
     /** One response: what the server counted by then, whether the chain goes on, what a teller holds in it. */
-    const response = (gains: number | undefined, chainOver: boolean, seeds: {promise?: number, held?: number} = {}) => {
+    const response = (gains: number | undefined, chainOver: boolean, seeds: {promise?: number, held?: number, play?: {paid: number, held: number}} = {}) => {
       const view = {};
       const held: Record<string, number> = {};
       openTellerBlock(view, () => ({...held}), {...(gains === undefined ? {} : {gains: {[MC]: gains}}), chainOver});
       if (seeds.promise !== undefined) {
         suspectUntold(view, 'hero', [MC], () => spoke.push('hero'), {[MC]: seeds.promise});
+      }
+      if (seeds.play !== undefined) {
+        notePlayGains(view, {[MC]: seeds.play.paid}, {[MC]: seeds.play.held});
       }
       held[MC] = seeds.held ?? 0;
       closeTellerBlock();
@@ -172,6 +175,16 @@ describe('oneTeller — the response\'s other tellers (stage 8, slice 3)', () =>
       expect(response(44, false), 'another question of the chain').deep.eq([]);
       expect(response(48, false, {held: 4}), 'paid, and held by its teller').deep.eq([]);
       expect(response(60, true), 'settled once: nothing is left to judge').deep.eq([]);
+    });
+
+    it('WHAT THE NEXT PLAY BRINGS PAYS NOBODY\'S DEBT (campaign 9.5): a corporation merged over it, its capital held or not — the 4 are judged when they come', () => {
+      response(31, false, {promise: 4});
+      expect(response(76, false, {play: {paid: 45, held: 0}}), 'the fee of the merge rode the row: the 45 are not held').deep.eq([]);
+      expect(response(80, false, {held: 4}), 'the 4, paid and told').deep.eq([]);
+      response(100, false, {promise: 4});
+      expect(response(149, false, {play: {paid: 45, held: 45}, held: 49}), 'both in one answer, each told').deep.eq([]);
+      response(200, false, {promise: 4});
+      expect(response(249, false, {play: {paid: 45, held: 45}, held: 45}), 'the 4 came with the 45, and only the 45 are held').deep.eq(['hero']);
     });
 
     it('paid and told by nobody: it speaks in the response that paid it', () => {
