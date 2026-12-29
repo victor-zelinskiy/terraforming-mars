@@ -584,9 +584,46 @@ export function workspaceOutcomeZone(): string {
   return '';
 }
 
-/** The embedded surface names its stage for the workspace breadcrumb. */
+/** WHO wrote the standing name: a surface's own handle, or undefined — the workspace handed it on, nobody's to withdraw. */
+let stageNamedBy: object | undefined;
+
+/** The workspace hands the crumb's tail on to the coming stage. A surface names ITS OWN stage by `workspaceOutcomeStageName`. */
 export function setWorkspaceOutcomePhase(key: string): void {
+  stageNamedBy = undefined;
   workspaceOutcomeState.phaseKey = key;
+}
+
+export type WorkspaceOutcomeStageName = {
+  /** Name the stage this surface is showing; an empty name withdraws its own. */
+  publish(key: string): void;
+  /** Withdraw the name — only if it is still the one this surface wrote. */
+  retract(): void;
+};
+
+/**
+ * THE STAGE'S NAME IS WITHDRAWN BY WHO WROTE IT. Two surfaces trade places inside one claim, and the one that comes mounts
+ * before the one that goes is gone: a leaving surface that blanked the name blanked its successor's, and the crumb fell back
+ * to «ДОБОР КАРТ» over a question about a tile. One handle per surface, made in its set-up.
+ */
+export function workspaceOutcomeStageName(): WorkspaceOutcomeStageName {
+  const me = {};
+  const retract = (): void => {
+    if (stageNamedBy === me) {
+      stageNamedBy = undefined;
+      workspaceOutcomeState.phaseKey = '';
+    }
+  };
+  return {
+    publish(key: string): void {
+      if (key === '') {
+        retract();
+        return;
+      }
+      stageNamedBy = me;
+      workspaceOutcomeState.phaseKey = key;
+    },
+    retract,
+  };
 }
 
 /**
@@ -838,6 +875,7 @@ function performRelease(reason: string): void {
   workspaceOutcomeState.stage = 'idle';
   workspaceOutcomeState.embedSlot = '';
   workspaceOutcomeState.phaseKey = '';
+  stageNamedBy = undefined;
 }
 
 /** The reason of the one release that is not an ending (`workspaceOutcomeState.lastRelease`). */

@@ -43,6 +43,7 @@ import {placementKicker} from '@/client/console/consoleTaskSummary';
 import {orOptionResponse, orWrappedResponse} from '@/client/console/taskResponses';
 import {setConsoleTaskSpacePlacement} from '@/client/console/consoleLeakDetector';
 import {endPreludePlayChain, preludeChainOn, preludeChainOwesHand, preludeChainYieldsToBoard, preludePlayChainState} from '@/client/console/deckPick/preludePlayChain';
+import {PLACEMENT_ORDER_STAGE_NAME} from '@/client/console/preludeVariant/preludeVariantModel';
 import {workspaceClaimsRevealSource, releaseWorkspaceOutcome} from '@/client/console/consoleWorkspaceOutcome';
 import {boardBeatParkPending, boardBeatParkState, drainBoardBeatsIfDue, noteBoardBeatDrainGated} from '@/client/console/boardBeatPark';
 import {armBoardCardBonus, isBoardCardBonusFieldPhase} from '@/client/console/boardCardBonus/consoleBoardCardBonus';
@@ -1324,7 +1325,7 @@ export function createPlacementController(shell: PlacementPort) {
   /** …its crumb: «КАРТЫ В РУКЕ › <карта> › ОЧЕРЁДНОСТЬ» — the stage handed up to the chain's host frame. */
   function whenChainPlacementOrderEmbeddedChanges(now: boolean): void {
     if (now) {
-      setWorkspaceFrameStage(preludePlayChainState.host, 'Order');
+      setWorkspaceFrameStage(preludePlayChainState.host, PLACEMENT_ORDER_STAGE_NAME);
     }
   }
 
