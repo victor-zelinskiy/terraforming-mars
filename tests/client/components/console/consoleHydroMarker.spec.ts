@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {watch} from 'vue';
+import {computed, watch} from 'vue';
 import {
   abortHydroMarker, armHydroMarker, armHydroMarkerTraversal, detectHydroMarker, enableHydroStepTrace,
   endHydroMarker, hydroActiveStepSourceCard, hydroMarkerNetsArmed, hydroMarkerState, hydroPlanDeclaresSource,
@@ -296,6 +296,31 @@ describe('consoleHydroMarker', () => {
         expect(seen).to.deep.eq([1, 2, 3]);
         expect(isHydroMarkerActive()).to.eq(false);
         expect(hydroMarkerState.settledPosition).to.eq(3);
+      } finally {
+        stop();
+      }
+    });
+
+    it('a plan that ends is an edge for whoever reads it, at whatever moment they read', async () => {
+      const stop = autoDirector();
+      try {
+        hydroMarkerState.reducedMotion = true;
+        armHydroMarkerTraversal(0, [
+          {position: 1, transfers: []},
+          {position: 2, transfers: [], sourceCard: CardName.AI_CENTRAL},
+        ], 'blue');
+        hydroMarkerState.reducedMotion = true;
+        const declares = computed(() => hydroPlanDeclaresSource(CardName.AI_CENTRAL));
+        // Somebody listens to the walk itself and asks in the same breath — between two writes of the plan's end.
+        const unwatch = watch(() => hydroMarkerState.planCursor, () => void declares.value, {flush: 'sync'});
+        expect(declares.value, 'the plan stands').to.eq(true);
+        detectHydroMarker();
+        await runHydroMarker();
+        endHydroMarker();
+        await until(() => !hydroTraversalPending());
+        unwatch();
+        expect(hydroPlanDeclaresSource(CardName.AI_CENTRAL), 'the plan is over').to.eq(false);
+        expect(declares.value, 'and the cache knows: a card of that source is nobody\'s later step').to.eq(false);
       } finally {
         stop();
       }

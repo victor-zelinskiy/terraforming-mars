@@ -22,7 +22,7 @@
  * (tests/client/components/console/consoleStartState.spec.ts).
  */
 
-import {reactive} from 'vue';
+import {reactive, shallowRef} from 'vue';
 import * as constants from '@/common/constants';
 import {CAMPAIGN_MERGE_COST, campaignDeploymentLosses, campaignFinalePicksCorporation} from '@/common/campaign/CampaignTypes';
 import {CardName} from '@/common/cards/CardName';
@@ -856,10 +856,10 @@ const JOURNEY_LABEL_BASE: Record<StartWizardStepId, string> = {
  * mission deploys the accumulated trio with no pick. Set by the start scene
  * from the mission contract; undefined in ordinary games.
  */
-let startCampaignCorpStage: 'merge' | 'hq' | undefined;
+const startCampaignCorpStage = shallowRef<'merge' | 'hq' | undefined>(undefined);
 
 export function setStartCampaignCorpStage(stage: 'merge' | 'hq' | undefined): void {
-  startCampaignCorpStage = stage;
+  startCampaignCorpStage.value = stage;
 }
 
 /**
@@ -951,7 +951,7 @@ export function startCardPrice(base: number, cardCostDelta: number, subsidies: n
 }
 
 export function startCorpStageLabel(): string {
-  switch (startCampaignCorpStage) {
+  switch (startCampaignCorpStage.value) {
   case 'merge': return 'Merger stage';
   case 'hq': return 'Headquarters';
   default: return 'Corporation';

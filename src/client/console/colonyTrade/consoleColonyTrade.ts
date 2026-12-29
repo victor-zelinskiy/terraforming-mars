@@ -38,7 +38,7 @@
  * guards a double-play within a session).
  */
 
-import {reactive, watch} from 'vue';
+import {reactive, shallowReactive, watch} from 'vue';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {Color} from '@/common/Color';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -307,7 +307,7 @@ const ctx: TradeCtx = {
 };
 
 /** Trades already presented this session — a poll replay can never re-play one. */
-const seenTradeIds = new Set<string>();
+const seenTradeIds = shallowReactive(new Set<string>());
 
 /**
  * THE RECEIPT'S BASE (`colonyTradeReceipt.ts`), remembered for the

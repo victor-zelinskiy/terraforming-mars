@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {computed} from 'vue';
 import {mount} from '@vue/test-utils';
 import {globalConfig} from '../components/getLocalVue';
 import {Color} from '@/common/Color';
@@ -19,7 +20,9 @@ import {
 import {clearPanelRewardHold, heldStock, takeDeclaredAnswers} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {parliamentCrumbStage, parliamentCrumbSubject, parliamentFlow, resetParliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
 import {parliamentCommandsOf} from '@/client/console/parliament/parliamentCommands';
-import {chairmanQuestRunLive, chairmanQuestStalled, killChairmanQuestBeats, noteChairmanQuestHandedBack, settleChairmanQuestBeats} from '@/client/console/parliament/chairmanQuestDirector';
+import {
+  chairmanQuestRunLive, chairmanQuestStalled, killChairmanQuestBeats, noteChairmanQuestHandedBack, settleChairmanQuestBeats, startChairmanQuestBeats,
+} from '@/client/console/parliament/chairmanQuestDirector';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 
 /*
@@ -266,6 +269,17 @@ describe('«ПРЕДСЕДАТЕЛЬСТВО» — the chairman-quest flow', () 
     expect(chairmanQuestFlow.beat).eq('done');
     expect(chairmanQuestStalled(), 'a finished flow is not stalled — A closes it').is.false;
     killChairmanQuestBeats();
+    resetChairmanQuestFlow();
+  });
+
+  it('…and the bar hears it: beats that are cut under an answered flow are an edge for whoever cached «not stalled»', () => {
+    armChairmanQuestFlow(model(), BLUE);
+    startChairmanQuestBeats({onStage: () => undefined} as never);
+    chairmanQuestFlow.answered = true;
+    const stalled = computed(() => chairmanQuestStalled());
+    expect(stalled.value, 'the beats run: they will end the flow').is.false;
+    killChairmanQuestBeats();
+    expect(stalled.value, 'nothing runs any more — the bar offers its A').is.true;
     resetChairmanQuestFlow();
   });
 
