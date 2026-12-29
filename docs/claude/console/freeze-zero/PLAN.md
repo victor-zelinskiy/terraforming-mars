@@ -3353,6 +3353,24 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      holds a page more) and `wire…` (30 presses: a silence is waited out for a minute each time).
      **A walk recorded on cured code proves nothing**: guided hands press what the bar offers, so the cure changes the road. Steps are kept from the code that failed.
      **A slow laptop answers with yesterday's file**: a run that did not start leaves the last one's verdict in its place — read the time of the file, too.
+  30. *The first whole pass of the page's own life, three seeds more of a life elsewhere, and a request with no end* (29 December, the day). `page1` and `page2`
+     walked every table reloaded, unseen and asleep, and named nothing; `wire1` the same on a broken wire. `else7`, `else8`, `else9` named five things:
+     - **a rule written for one caller is asked by others**: «a page still being laid out hosts no question of the server's» took the patent sale — the player's own
+       step — for a question, and laid the hand under the panel that had asked for it: an empty screen with «Sell» on its bar. The browser said so, and no law did.
+       Whose step an opening hand is (`HandStep`) is an argument no door can leave out; the law of the cursor asks what is painted over it (`covered`);
+     - **the chamber is the sitting's too**: a choice, a told vote, a finished mode stayed on the stage of a sitting that rises only from the overview — fifteen to twenty
+       seconds of a dead screen in three shapes. The door that folds a finished stage for the next question did not know a sitting for one (`sittingWaits`);
+     - **a step over what the seat holds, when it holds it no more**: «Your effects» emptied under the player, «A Open» lit over nothing (`settleParliamentEffectsHost`);
+     - **letting go is a verb, as taking is**: a park dropped by the stack's bare verb left «set aside» standing with nothing to come back to (`dropParkedChain`);
+     - **what leaves after a press is that press's**: a pick off the deck sends first and clears its row later; the refusal came between, and one of two cards was gone
+       (`SourcesTicket.leave`);
+     - **a clock given to the wrong waiter**: a placement and the scales' story both waited for the player's take, and the story aged on the placement's behalf.
+     **A request has an end** (`answerInTime`, the guard `requestBound.spec`): read by eye while proving an input gate, not by any walk — `fetch` has none of its own, and
+     fourteen requests held the screen for as long as a host that had gone was silent: the campaign's bid, tender, carryover, launch, the menu's deletes, the
+     rematch, the page's own words at boot. No walker had ever broken the campaign's requests: the campaign pilot has a quick mode now, the missions answered by the
+     server and only the interludes pressed, on a wire that breaks (`TM_BOTTLE_CAMPAIGN_DOORS`, `TM_BOTTLE_CAMPAIGN_FAULT`).
+     **A table holds one of each card** (`oneOfEachCard`): 264 fixtures of 648 kept a card in the deck that also lay on the table, and a walk was dealt it twice.
+     **The whole of `tests/console` before a push**: a row of the supervisor's port, a module's new state, a file that names `fetch` — three guards said it after.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
