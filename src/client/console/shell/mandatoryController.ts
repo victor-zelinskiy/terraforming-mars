@@ -11,7 +11,7 @@ import {DiscardPromptMeta} from '@/common/models/PlayerInputModel';
 import {botTurnReviewState} from '@/client/components/marsbot/botTurnReviewState';
 import {isMandatoryPromptsHeldByScreen} from '@/client/components/presentation/presentationFlow';
 import {phaseWorkspaceConcluding} from '@/client/console/draft/phaseWorkspaceConcluding';
-import {blockingAnimationHoldCount, blockingHoldsPlaying} from '@/client/components/presentation/animationHold';
+import {blockingAnimationHoldCount, blockingHoldsPlaying, holdHeldForPlayerNow} from '@/client/components/presentation/animationHold';
 import {isTransientBeat} from '@/client/console/workspaceBeatStall';
 import {notificationFeedReadForDecision, acknowledgeFlowHoldingCards} from '@/client/components/notifications/notificationState';
 import {maFocusState} from '@/client/console/consoleMaFocus';
@@ -819,7 +819,8 @@ export function createMandatoryController(shell: MandatoryPort) {
       reviewHeld: isMandatoryPromptsHeldByScreen(),
       revealMode: shell.consoleRevealMode,
       drawnRevealOffersTake: drawnRevealOffersTake(),
-      playingHolds: blockingHoldsPlaying().length,
+      // (A hold whose own word is that it waits for the player plays nothing: the bonus of a walk stands behind the very cards they are reading.)
+      playingHolds: blockingHoldsPlaying().filter((label) => holdHeldForPlayerNow(label) === undefined).length,
       blockingHolds: blockingAnimationHoldCount(),
       playersLook: playersLookOver(),
       feedRead: notificationFeedReadForDecision(),

@@ -76,7 +76,7 @@ describe('announceWhoseTime — the bound of a first presentation is the game\'s
   it('THE SHELL PASSES THE REVEAL\'S OWN WORD and the live gates — never a literal (the source, read)', () => {
     const source = fs.readFileSync(path.resolve(__dirname, '../../src/client/console/shell/mandatoryController.ts'), 'utf8');
     expect(source, 'the take term is the reveal\'s registry').to.include('drawnRevealOffersTake: drawnRevealOffersTake(),');
-    expect(source, 'a hold is asked whether it plays').to.include('playingHolds: blockingHoldsPlaying().length,');
+    expect(source, 'a hold is asked whether it plays').to.include('playingHolds: blockingHoldsPlaying().filter((label) => holdHeldForPlayerNow(label) === undefined).length,');
     expect(source, 'the gates are the live registry').to.include('globalGates: activeInputAbsorbers(undefined, true).length,');
     expect(source, 'the decision is the pure one').to.include('return presentationHeldByThePlayerFrom({');
   });

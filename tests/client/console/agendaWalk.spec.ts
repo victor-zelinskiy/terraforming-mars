@@ -38,6 +38,7 @@ import {thresholdBreakdown} from '@/common/parliament/resolutionCounts';
 import {FlowScope, waitTable} from '@/client/console/kernel/flowScope';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {installMotionClock, MotionClock} from '../testing/motionClock';
+import {registerRevealTakeOffer} from '@/client/components/console/consoleRevealOverlayState';
 
 /*
  * «КАРЬЕРА» — a card's WALK of the Agenda track (TR04 Minority Representation),
@@ -382,6 +383,13 @@ describe('«КАРЬЕРА» — a card\'s walk of the Agenda track (the pure ha
       const node = () => collectWaitNodes(Date.now()).find((n) => n.id.startsWith('flow:walk#'));
       expect(node()?.targets.map((t) => t.kind), 'owed, the pose not opened: the host owes it — a motion').deep.eq(['motion']);
       expect(node()?.boundMs).eq(12_000);
+      // (Cards drawn by the same answer stand before the player, and the host opens its pose behind them: their reading has no bound.)
+      let offered = true;
+      const off = registerRevealTakeOffer(() => offered);
+      expect([node()?.targets.map((t) => t.kind), node()?.boundMs]).deep.eq([['player'], undefined]);
+      offered = false;
+      expect(node()?.boundMs, 'taken: the host owes it again').eq(12_000);
+      off();
       agendaWalkFlow.live = true;
       agendaWalkFlow.beat = 'walk';
       expect(node()?.targets.map((t) => t.kind), 'the marker moving').deep.eq(['motion']);

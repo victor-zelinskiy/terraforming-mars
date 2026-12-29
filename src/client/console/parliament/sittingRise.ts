@@ -119,9 +119,15 @@ function endRefusedDoor(how: 'met' | 'ceiling' | 'end'): void {
 /**
  * SEED — the apply block of BOTH roads (the transport's own submit, a poll / socket frame), BEFORE every other
  * parliament seeder: a view with NO sitting followed by the viewer's sitting of the same generation is the response
- * that ran it.
+ * that ran it. And a view with no sitting ENDS a rise still owed: it was held and answered while this page had not stood it up (another device, a look
+ * kept open), and nothing is on its way any more. Owed on, it kept the board for its fifteen seconds, the next sitting's rise began them anew, and another
+ * seat's tile waited through both (the monkey with a life elsewhere, 2026-12-29 — `bot-rumours`).
  */
 export function noteSittingRise(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): void {
+  if (sittingRiseState.owed && after !== undefined && after.game.parliament?.phase === undefined) {
+    resetSittingRise();
+    return;
+  }
   if (before === undefined || after === undefined || before.game.parliament?.phase !== undefined) {
     return;
   }
