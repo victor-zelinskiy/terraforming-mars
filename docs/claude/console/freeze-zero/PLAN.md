@@ -3333,6 +3333,26 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
        for nothing else — one that never came kept the pad for thirty-five seconds.
      **A name a judge does not know is a judge that throws**: the wait graph's source threw at every look, its class (`wait-graph/source-threw`) was in the walk's
      file, and a reading that looked for other words took the walk for green. A walk is read by its classes, never by a search for the class one hopes is gone.
+  29. *The seat goes on elsewhere, over every table; the page's own life; a broken wire* (28 – 29 December, the night). Eight seeds `else…` (5,200 walks), twelve
+     campaigns, forty-eight games (315500–315547, all to their ends, two findings), the first slices of `page…` and `wire…`. Read with the walks in hand:
+     - **a step outlives its question** — five of the night's classes are one shape. The page stands in a step of a flow; another device answers, and the edge that
+       would have ended the step never comes to it: the colonies a trade opened inside an action (`foldStepsOf`), the hand of a discard over the sitting after it,
+       the delegates of a played card (`whenHostedPartyQuestionChanges`), Pluto's second discard (`noticeColonyBonusSequence` — the turn's menu ends a payout), a
+       sitting that came and went (`noteSittingRise`). **A step lives for its question, and a view that says the question is over ends it**;
+     - **what the page had marked or frozen stays while the table moves**: the purchase showed the LAST generation's four cards over the next one's question, and the
+       refusal repeated itself (`freezeBuyRow`); a sale counted a card played elsewhere (`letGoOfCardsThatLeft`). A frozen picture names the question it is of;
+     - **held back for a teller there is none of**: a rally of neutral delegates was owed to a Parliament standing on its own, which has nobody to play it
+       (`neutralRallyHostFor`): the bills stood without their delegates for as long as the player looked;
+     - **the player's reading said as the game's lateness**, four times (a walk, a first presentation, a placement behind a landing, the opening's drawn cards): a
+       wait says whose time it is, by asking what stands before the player — not by its own clock;
+     - **the campaigns**: the oldest of four corporations had no strip on the shelf to rise from (`shelfStripsShown`); every later corporation of a lineage pays the
+       fee again, and a debt was read as paid by what the next play brought (`notePlayGains`);
+     - **the forecast**: a city that asks no cell is paid with the card, and stood under «After the tile is placed» (`landsWithTheCard`).
+     Laws the page gained: `opening-outlived`, `choice-outlived`, `card-hidden:unasked`; the landing law looks at the turn's menu too (it read the menu as a task and
+     judged only while nobody was asked). Seeds the nightly gate gained: `page…` (reloads, an unseen page, the machine asleep at any moment — in 24 processes, each
+     holds a page more) and `wire…` (30 presses: a silence is waited out for a minute each time).
+     **A walk recorded on cured code proves nothing**: guided hands press what the bar offers, so the cure changes the road. Steps are kept from the code that failed.
+     **A slow laptop answers with yesterday's file**: a run that did not start leaves the last one's verdict in its place — read the time of the file, too.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
