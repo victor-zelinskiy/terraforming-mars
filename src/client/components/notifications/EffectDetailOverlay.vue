@@ -46,6 +46,7 @@
 </template>
 
 <script setup vapor lang="ts">
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
 import {paths} from '@/common/app/paths';
 import {displayNameForColor} from '@/client/components/marsbot/marsBotDisplay';
@@ -138,10 +139,10 @@ async function fetchStats(): Promise<void> {
   loading.value = true;
   try {
     const url = `${apiUrl(paths.API_GAME_EFFECT_STATS)}?id=${encodeURIComponent(props.viewerId)}&color=${encodeURIComponent(color)}`;
-    const res = await fetch(url);
-    if (res.ok) {
-      stats.value = await res.json() as ReadonlyArray<EffectOverlayStat>;
-    }
+    stats.value = await answerInTime('the effect\'s figures', async (signal) => {
+      const res = await fetch(url, {signal});
+      return res.ok ? await res.json() as ReadonlyArray<EffectOverlayStat> : undefined;
+    });
   } catch (e) {
     // ignore — the panel degrades to the base rule + note
   } finally {

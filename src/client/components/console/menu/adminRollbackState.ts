@@ -1,3 +1,4 @@
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {reactive} from 'vue';
 import {apiUrl} from '@/client/utils/runtimeConfig';
 import {HttpStatusError, requestFailed} from '@/client/diagnostics/requestFailure';
@@ -51,18 +52,25 @@ function nameQuery(name: string): string {
   return 'name=' + encodeURIComponent(name);
 }
 
+/** One ask of the tool: answered whole within its bound, or lost. */
+function askRollback<T>(what: string, path: string, init: {method?: string} = {}): Promise<T> {
+  return answerInTime(what, async (signal) => {
+    const resp = await fetch(apiUrl(path), {...init, signal});
+    if (!resp.ok) {
+      throw new HttpStatusError(resp.status, resp.statusText);
+    }
+    return await resp.json() as T;
+  });
+}
+
 /** Load the full games list (fresh generation per game). */
 export async function loadAdminGames(name: string): Promise<void> {
   adminRollbackState.loadingGames = true;
   adminRollbackState.gamesError = false;
   try {
-    const resp = await fetch(apiUrl(paths.API_ADMIN_ROLLBACK_GAMES + '?' + nameQuery(name)));
-    if (!resp.ok) {
-      throw new HttpStatusError(resp.status, resp.statusText);
-    }
-    adminRollbackState.games = await resp.json() as ReadonlyArray<AdminRollbackGameSummary>;
+    adminRollbackState.games = await askRollback<ReadonlyArray<AdminRollbackGameSummary>>('the rollback tool\'s games', paths.API_ADMIN_ROLLBACK_GAMES + '?' + nameQuery(name));
   } catch (err) {
-    requestFailed('the rollback tool\'sgames list fetch', err);
+    requestFailed('the rollback tool\'s games list fetch', err);
     adminRollbackState.gamesError = true;
   } finally {
     adminRollbackState.loadingGames = false;
@@ -76,13 +84,10 @@ export async function loadAdminHistory(name: string, gameId: GameId): Promise<vo
   adminRollbackState.historyError = false;
   adminRollbackState.history = undefined;
   try {
-    const resp = await fetch(apiUrl(paths.API_ADMIN_ROLLBACK_HISTORY + '?id=' + encodeURIComponent(gameId) + '&' + nameQuery(name)));
-    if (!resp.ok) {
-      throw new HttpStatusError(resp.status, resp.statusText);
-    }
-    adminRollbackState.history = await resp.json() as AdminRollbackHistory;
+    adminRollbackState.history = await askRollback<AdminRollbackHistory>('the rollback tool\'s history',
+      paths.API_ADMIN_ROLLBACK_HISTORY + '?id=' + encodeURIComponent(gameId) + '&' + nameQuery(name));
   } catch (err) {
-    requestFailed('the rollback tool\'shistory fetch', err);
+    requestFailed('the rollback tool\'s history fetch', err);
     adminRollbackState.historyError = true;
   } finally {
     adminRollbackState.loadingHistory = false;
@@ -94,15 +99,10 @@ export async function performAdminRollback(name: string, gameId: GameId, saveId:
   adminRollbackState.submitting = true;
   adminRollbackState.submitError = false;
   try {
-    const resp = await fetch(
-      apiUrl(paths.API_ADMIN_ROLLBACK + '?id=' + encodeURIComponent(gameId) + '&saveId=' + saveId + '&' + nameQuery(name)),
-      {method: 'POST'});
-    if (!resp.ok) {
-      throw new HttpStatusError(resp.status, resp.statusText);
-    }
-    return await resp.json() as AdminRollbackResult;
+    return await askRollback<AdminRollbackResult>('the rollback itself',
+      paths.API_ADMIN_ROLLBACK + '?id=' + encodeURIComponent(gameId) + '&saveId=' + saveId + '&' + nameQuery(name), {method: 'POST'});
   } catch (err) {
-    requestFailed('the rollback tool\'srollback request', err);
+    requestFailed('the rollback tool\'s rollback request', err);
     adminRollbackState.submitError = true;
     return undefined;
   } finally {

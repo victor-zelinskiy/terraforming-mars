@@ -14,11 +14,14 @@
  */
 import {invariantBroken} from '@/client/diagnostics/invariant';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
+import {answerInTime} from '@/client/console/session/answerInTime';
 
 /** What a boot fetch answers — the slice of `Response` the loader reads (a spec hands in a double). */
 export type BootFetchAnswer = {ok: boolean, status: number, json: () => Promise<unknown>};
 
 const TRIES = 3;
+/** …each within its bound: the page opens on this answer, and a server that took the ask and went held it on a dark screen for good. */
+const TRY_BOUND_MS = 10_000;
 const PAUSE_MS = 300;
 
 function isWordTable(body: unknown): body is Record<string, string> {
@@ -27,7 +30,7 @@ function isWordTable(body: unknown): body is Record<string, string> {
 
 export async function loadBootTranslations(
   lang: string,
-  ask: (url: string) => Promise<BootFetchAnswer> = (url) => fetch(url),
+  ask: (url: string, signal: AbortSignal | undefined) => Promise<BootFetchAnswer> = (url, signal) => fetch(url, {signal}),
   // (The pause between two tries is the PAGE's own wait — the kernel's app scope, never a raw timer: the kernel's
   // ledger holds every file at zero, `tests/console/kernelCoverage.spec.ts`.)
   wait: (ms: number) => Promise<void> = async (ms) => {
@@ -37,11 +40,13 @@ export async function loadBootTranslations(
   let why = '';
   for (let attempt = 1; attempt <= TRIES; attempt++) {
     try {
-      const res = await ask(`assets/locales/${lang}.json`);
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const body = await res.json();
+      const body = await answerInTime('the words of the page', async (signal) => {
+        const res = await ask(`assets/locales/${lang}.json`, signal);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
+      }, TRY_BOUND_MS);
       if (!isWordTable(body)) {
         throw new Error('the body is not a table of words');
       }

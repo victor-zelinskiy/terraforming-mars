@@ -21,6 +21,7 @@
 // component: the menu's command bar reads it reactively, and a return from
 // the Campaign Map (a full navigation) restores it through sessionStorage.
 
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {reactive} from 'vue';
 import {paths} from '../../../common/app/paths';
 import {CampaignId} from '../../../common/Types';
@@ -315,10 +316,12 @@ export async function deleteCampaignCascade(id: CampaignId): Promise<boolean> {
     const path = paths.API_CAMPAIGN_DELETE;
     const base = endpoint !== undefined ? `${endpoint.apiBase}/${path}` : apiUrl(path);
     const query = '?id=' + encodeURIComponent(id) + '&name=' + encodeURIComponent(name);
-    const res = await fetch(base + query, {method: 'POST'});
-    if (!res.ok) {
-      const text = await res.text().catch(() => '');
-      campaignsState.deleteError = text.includes('creator') ?
+    const refused = await answerInTime('the campaign\'s delete', async (signal) => {
+      const res = await fetch(base + query, {method: 'POST', signal});
+      return res.ok ? undefined : await res.text().catch(() => '');
+    });
+    if (refused !== undefined) {
+      campaignsState.deleteError = refused.includes('creator') ?
         'Only the campaign creator can delete the campaign' :
         'Could not delete the campaign';
       return false;

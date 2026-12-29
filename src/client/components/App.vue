@@ -253,6 +253,7 @@
 </template>
 
 <script setup vapor lang="ts">
+import {answerInTime} from '@/client/console/session/answerInTime';
 import {computed, nextTick, onErrorCaptured, onMounted, onUnmounted, provide, ref, useTemplateRef, watch} from 'vue';
 import * as constants from '@/common/constants';
 
@@ -921,14 +922,14 @@ function applyRoute(): void {
     updatePlayer();
   } else if (currentPathname === paths.GAME) {
     const url = apiUrl(paths.API_GAME) + identitySearch();
-    fetch(url)
-      .then((resp) => {
-        if (!resp.ok) {
-          throw new HttpStatusError(resp.status, resp.statusText);
-        }
-        return resp.json();
-      })
-      .then((appGame: SimpleGameModel) => {
+    answerInTime('the game\'s own page', async (signal) => {
+      const resp = await fetch(url, {signal});
+      if (!resp.ok) {
+        throw new HttpStatusError(resp.status, resp.statusText);
+      }
+      return await resp.json() as SimpleGameModel;
+    })
+      .then((appGame) => {
         screen.value = 'game-home';
         game.value = appGame;
         window.history.replaceState(
