@@ -57,18 +57,17 @@ import {motionSpan} from '@/client/console/session/sessionWaits';
 import {Phase} from '@/common/Phase';
 import {getGlobalParameterTracks} from '@/common/boards/GlobalParameterTracks';
 import {BoardName} from '@/common/boards/BoardName';
-import {venusStepsBetween} from '@/common/venus/venusScale';
 import {GameModel} from '@/common/models/GameModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {ScaleMarkerAccent, scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
+import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {BoardStageBudget, boardStageBudget, BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
-import {HeldGlobalParams} from '@/client/console/planetFocus';
 import {
   boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
 } from '@/client/console/boardBeatPark';
+import {SCALES, ScaleStepMove, ScaleStepRatingAccent, scaleSteps, scaleStepsMade} from '@/client/console/scaleStepReward/scaleStepsMade';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {
   beginPanelRewardHold, heldStock, noteTransferTrail, releasePanelRewardHold,
@@ -90,15 +89,6 @@ import {flightNotBegun, runToldTransfers} from '@/client/console/resourceTransfe
 /** The beat's own name — its notification-only hold, its ledger story, its park membership. */
 export const SCALE_STEP_RATING_KEY = 'scale-step-rating';
 /**
- * The Venus level whose crossing pays the track's one-time TR — the MAP's (`getGlobalParameterTracks`: 16 %; 22 % on
- * Amazonis Planitia). Its chip as the BOARD marks it (`Board.bonusZoneProps` → `claimKey` `<scale>-<step>` →
- * `data-arc-marker`, `venus-<level>`) carries the token's birth. It read the zone DEFINITION's key `v-tr-16` until
- * P89 · EE (PL-1436), which no element carries: the lookup always missed and the token silently fell back to the rim.
- */
-function venusTrBonusLevel(game: GameModel): number | undefined {
-  return getGlobalParameterTracks(game.gameOptions?.boardName ?? BoardName.THARSIS).venus.find((t) => t.bonus === 'tr')?.value;
-}
-/**
  * The temperature track's printed PRODUCTION bonuses — the heat steps (−24 / −20 °C) on every map and Amazonis
  * Planitia's plant step (−12 °C) — PL-1841 ②: the step that crosses one pays +1 production, and that token is the
  * SCALE's (born on the bonus chip the board prints there, `temperature-<step>` → `data-arc-marker`, once the marker has
@@ -119,17 +109,6 @@ const SCALE_STEP_RATING_STORY = declareStory('token:scale-step-rating', {
   witness: 'touchdown',
   measured: true,
 });
-
-/** The scales this beat tells: a rail-less ocean is the tile's own beat. */
-export type ScaleStepRatingAccent = Exclude<ScaleMarkerAccent, 'oceans'>;
-
-/** One scale the response moved, with the steps it made and where it rests now. */
-export type ScaleStepMove = {
-  accent: ScaleStepRatingAccent;
-  key: keyof HeldGlobalParams;
-  steps: number;
-  after: number;
-};
 
 /** What the response PAID the viewer for the steps it made — the beat's promise, read off the diff (pure). */
 export type ScaleStepRatingPlan = {
@@ -156,17 +135,6 @@ export type ScaleStepRatingPlan = {
   plantBonus?: ReadonlyArray<number>;
 };
 
-const SCALES: ReadonlyArray<{accent: ScaleStepRatingAccent, key: keyof HeldGlobalParams, field: keyof GameModel, unit: number}> = [
-  {accent: 'temperature', key: 'temperature', field: 'temperature', unit: 2},
-  {accent: 'oxygen', key: 'oxygenLevel', field: 'oxygenLevel', unit: 1},
-  {accent: 'venus', key: 'venusScaleLevel', field: 'venusScaleLevel', unit: 2},
-];
-
-/** The steps a scale made — Venus walks 1 % steps above 30 % (Amazonis Planitia), the engine's own arithmetic. */
-function scaleSteps(scale: {accent: ScaleStepRatingAccent, unit: number}, from: number, to: number): number {
-  return scale.accent === 'venus' ? venusStepsBetween(from, to) : (to - from) / scale.unit;
-}
-
 /**
  * THE PROMISE OFF THE DIFF (pure): the viewer's own rating rose, in the action
  * phase, by exactly the steps the temperature / oxygen / Venus scales made in
@@ -192,24 +160,11 @@ export function scaleStepRatingPlan(
   if (rating <= 0) {
     return undefined;
   }
-  const moves: Array<ScaleStepMove> = [];
-  for (const scale of SCALES) {
-    const a = before.game[scale.field];
-    const b = after.game[scale.field];
-    if (typeof a !== 'number' || typeof b !== 'number' || b <= a) {
-      continue;
-    }
-    moves.push({accent: scale.accent, key: scale.key, steps: scaleSteps(scale, a, b), after: b});
-  }
-  const steps = moves.reduce((sum, move) => sum + move.steps, 0);
-  if (steps <= 0 || moves.some((move) => !Number.isInteger(move.steps))) {
+  const made = scaleStepsMade(before.game, after.game);
+  if (made === undefined) {
     return undefined;
   }
-  const venusBefore = before.game.venusScaleLevel;
-  const venusAfter = after.game.venusScaleLevel;
-  const trLevel = venusTrBonusLevel(after.game);
-  const venusBonus = trLevel !== undefined && typeof venusBefore === 'number' && typeof venusAfter === 'number' &&
-    venusBefore < trLevel && venusAfter >= trLevel;
+  const {moves, steps, venusBonus, trLevel} = made;
   // A rise SHORT of the steps is honest only when the server says why in the same response: P57's mark flipped
   // `armed → spent` (it ate the first rating step). Any other shortfall is not the scales' story — refused (PL-1810).
   const paid = steps + (venusBonus ? 1 : 0);

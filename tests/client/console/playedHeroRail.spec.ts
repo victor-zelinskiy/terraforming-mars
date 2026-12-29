@@ -120,6 +120,33 @@ describe('the played-card scene\'s rail half — PL-001 for plays', () => {
       expect(blockingAnimationHoldCount(), 'a held reward holds the foreground').greaterThan(0);
     });
 
+    /*
+     * A SCALE STEPS ON BY ITSELF (the pass at the brink, 2026-12-28 — Atmospheric Enhancers at 7 % of oxygen, in the opening): two steps are printed, the mark of
+     * 8 % raises the temperature, and the rating rises by three. Two were promised, the check refused them all, and nobody told any.
+     */
+    it('the step a scale\'s own mark makes is told by the card that crossed it — on its printed icon, with the rest', () => {
+      const branch = {...bribedBranch(), effects: [
+        {direction: 'gain', icon: 'oxygen', amount: 2, unit: '%'}, {direction: 'gain', icon: 'tr', amount: 2, implied: true},
+      ]} as ActionPreviewBranch;
+      const at = (tr: number, oxygenLevel: number, temperature: number) => {
+        const seen = view({tr, mc: 60});
+        return {...seen, game: {...seen.game, oxygenLevel, temperature, venusScaleLevel: 6}} as typeof seen;
+      };
+      const play = (): void => armPlayedHero(BRIBED, true, {manualTableOpen: false, rail: playRailReward(branch, branch.effects, {}, {}, undefined, [], {startHost: true})});
+      const born = (): Array<string | undefined> => railRewardState.entries.flatMap((e) => e.cause.map((spec) => spec.bornOn));
+      play();
+      seedPlayedHeroRewardHold(at(20, 7, -2), at(23, 9, 0));
+      expect(heldStock(RATING_RAIL_KEY)).eq(3);
+      expect(born()).deep.eq(['oxygen', 'oxygen', 'oxygen']);
+      // (A rise that is not the scales' own arithmetic is held by nobody, as before.)
+      abortPlayedHero();
+      resetRailRewards();
+      clearPanelRewardHold();
+      play();
+      seedPlayedHeroRewardHold(at(20, 7, -2), at(24, 9, 0));
+      expect(heldStock(RATING_RAIL_KEY)).eq(0);
+    });
+
     it('the card\'s own gains and its TR are held side by side (the Dome: the production wave, then the TR)', () => {
       armPlayedHero(DOME, false, {
         manualTableOpen: false,
