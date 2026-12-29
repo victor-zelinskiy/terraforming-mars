@@ -26,7 +26,7 @@ import {noteBonusGainRows} from '@/client/console/startBonusGain';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
 import {consoleState, closeConsoleLayers, stepIndex, stepSelectable} from '@/client/console/consoleRouter';
 import {isSurfaceAwaitingHandoff} from '@/client/console/surfaceMotion/surfaceMotionState';
-import {cancelConsoleHandPick} from '@/client/console/consoleHandPick';
+import {cancelConsoleHandPick, consoleHandPickState} from '@/client/console/consoleHandPick';
 import {cancelConsoleRepeatPick} from '@/client/console/consoleRepeatPick';
 import {cancelConsolePlayPick} from '@/client/console/consolePlayPick';
 import {findSellPatentsAction, promptIdentityKey} from '@/client/console/turnIntents';
@@ -86,6 +86,23 @@ export function createViewApplyController(shell: ViewApplyPort) {
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
   // A fresh playerView: reconfigure the board-info fetcher (facts may have
   // changed), clamp transient indices to the fresh lists.
+  /**
+   * A MARK IS OF A CARD IN THE HAND. The question a card was marked for may stand on — one menu of the turn after another is one question to the page — while
+   * the card itself was played on another device: the sale counted it («Sell 2»), sent it, and was refused, «Card Mining Expedition not found» (the monkey with
+   * a life elsewhere, 2026-12-29 — `nuclear-warhead-locked`). The cards of a sale on its way are its scene's, and are not touched.
+   */
+  function letGoOfCardsThatLeft(view: PlayerViewModel): void {
+    if (isPatentSaleActive()) {
+      return;
+    }
+    const inHand = new Set<string>([...view.cardsInHand, ...(view.preludeCardsInHand ?? [])].map((card) => card.name));
+    for (const marks of [consoleState.sale, consoleState.select, consoleHandPickState] as ReadonlyArray<{selected: Array<string>}>) {
+      if (marks.selected.some((name) => !inHand.has(name))) {
+        marks.selected = marks.selected.filter((name) => inHand.has(name));
+      }
+    }
+  }
+
   function whenPlayerViewChanges(newView: PlayerViewModel, oldView: PlayerViewModel | undefined): void {
     shell.releaseFinaleCommitAfterAnswer();
     shell.resolveAnsweredCommit(newView);
@@ -180,6 +197,7 @@ export function createViewApplyController(shell: ViewApplyPort) {
         shell.rollbackStdProjectFlow('sale-closed');
       }
     }
+    letGoOfCardsThatLeft(newView);
     // THE STD-PROJECTS FLOW answers its own round trip BEFORE the generic
     // prompt-identity reconciliation below: a terminal project's response
     // re-arrives on the SAME action-menu identity, so the identity block

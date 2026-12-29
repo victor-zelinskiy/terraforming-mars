@@ -758,7 +758,9 @@ export function createSupervisorController(shell: SupervisorPort) {
       //  · WHERE A FINISHED FLOW LANDS (`landingWitness.ts` — stage 9): past its commit, and on its own list again over a free turn.
       const landingLook = observeLanding(landingSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, kind: cursorFrame.kind, phase: cursorFrame.phase,
-        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase', lent: workspaceFrameOnLoan(cursorFrame.kind),
+        ofPhase: workspaceFrameAnchor(cursorFrame.kind)?.type === 'phase',
+        // (…and a look no press of this page ever answered from: its commit was made on another device, and the look is the player's again.)
+        lent: workspaceFrameOnLoan(cursorFrame.kind) || !workspaceStackState.frames.some((frame) => frame.sent === true),
         // (The menu is a task by the router's word: read as «no task» alone, the law looked only while nobody was asked.)
         free: ['actionMenu', undefined].includes(taskFor(shell.playerView)?.kind), rest,
       });
@@ -774,7 +776,9 @@ export function createSupervisorController(shell: SupervisorPort) {
         shell.playerView.waitingFor?.type !== 'party';
       const outlivedLook = observeOutlived(outlivedSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`,
-        over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView) ? 'opening' : choiceOver ? 'choice' : undefined,
+        // (Cards the opening drew and the player has not taken keep it: it leaves with the last of them.)
+        over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView) && !drawnRevealOffersTake() ? 'opening' :
+          choiceOver ? 'choice' : undefined,
         // (Whoever has the pad: the plate of the next question was already up under the dead opening, and every other law read «the pad is elsewhere».)
         rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0,
       });

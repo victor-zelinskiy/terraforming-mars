@@ -45,6 +45,7 @@ import {RailRelease, releaseRailReward, seedRailReward} from '@/client/console/r
 import {parliamentHolds} from './parliamentDisplayHolds';
 import {registerWaitSource} from '@/client/console/waitGraph/waitGraph';
 import {frameOwnedRecord} from '@/client/console/frameOwnedRecords';
+import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
 import {startHostedStepHeldBy} from './startHostedHold';
 
 /**
@@ -166,8 +167,12 @@ export function detectNeutralRally(before: PlayerViewModel | undefined, after: P
 
 /**
  * WHO WOULD PLAY a rally that arrives now — read off the stack: the hand the
- * card was played from, with its descent standing; else a Parliament already
- * open on its own; else the start's opening; else nobody. The same reading as the walk's (`agendaWalkHostFor`).
+ * card was played from, with its descent standing; else the start's opening; else nobody.
+ *
+ * A PARLIAMENT STANDING ON ITS OWN IS NOBODY: a walk's record is glided by its Agenda tier, a rally has no such player there. The card was played on another
+ * device while the player read the Parliament, and its delegates were held back for a scene no one was to play: the areas and the bills stood without them
+ * for as long as the player looked (the monkey with a life elsewhere, 2026-12-29 — `nationalist-movement-reds-rule`). With nobody to tell it the view is the
+ * truth at once.
  */
 export function neutralRallyHostFor(): NeutralRallyHost | undefined {
   if (workspaceFrameDescended('hand')) {
@@ -180,9 +185,6 @@ export function neutralRallyHostFor(): NeutralRallyHost | undefined {
     // — a Parliament «standing on its own» has no rally player and would only hide the cubes). The start pushes the
     // rally step of its own once those steps are done (`ConsoleShell.startHostedStepDue`).
     return 'start';
-  }
-  if (workspaceFrameKnown('parliament')) {
-    return 'parliament';
   }
   return undefined;
 }
@@ -465,11 +467,15 @@ registerWaitSource('flow:rally', () => {
   }
   const aside = !flow.live && workspaceFrameParked(flow.owed.host);
   const held = !flow.live && !aside && flow.owed.host === 'start' ? startHostedStepHeldBy() : undefined;
+  // (…and while drawn cards on the screen offer their take: the host opens its pose behind them — the walk's own rule, `agendaWalk` flow:walk; the monkey
+  //  with a life elsewhere, 2026-12-29, `nationalist-movement-reds-rule`.)
+  const take = !flow.live && !aside && held === undefined && drawnRevealOffersTake();
   return [{
     id: `flow:rally#${flow.owed.seq}`, family: 'flow', owner: `neutralRally:${flow.owed.host}`,
     targets: [aside ? {kind: 'player', what: `the ${flow.owed.host} comes back from the park (its plate)`} :
-      held ?? {kind: 'motion', what: flow.live ? `the rally pose (${flow.beat})` : `the ${flow.owed.host} opens the rally pose`}],
-    ...(aside || (held !== undefined && held.kind !== 'motion') ? {} : {boundMs: flow.live || held !== undefined ? 40_000 : 12_000}),
+      take ? {kind: 'player', what: 'the drawn cards on the screen are taken', accepts: true} :
+        held ?? {kind: 'motion', what: flow.live ? `the rally pose (${flow.beat})` : `the ${flow.owed.host} opens the rally pose`}],
+    ...(aside || take || (held !== undefined && held.kind !== 'motion') ? {} : {boundMs: flow.live || held !== undefined ? 40_000 : 12_000}),
     detail: flow.queued.length > 0 ? `${flow.queued.length} queued` : undefined,
   }];
 });
