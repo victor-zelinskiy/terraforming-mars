@@ -2,12 +2,13 @@ import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
   answerPrompt, bootFixtureSeats, cinematicBeat, composerLoaded, createGameWithCards, fetchPlayerModel, fillPicks, focusInfoZone,
   loadFixtureSeats, openCardActions, openConsole, openQuickWheel, pickCards, press, pressUntil, pressUntilGone, pressUntilVisible,
-  seedGameOverApi, sendPlayerInput, settle, soloGameConfig, stepKind, stepSubject, submitSummary, waitPressable, waitStepDealSettled,
-  walkToSummary,
+  seedGameOverApi, sendPlayerInput, settle, soloGameConfig, stepKind, stepSubject, submitSummary, takeRevealCards, waitPressable, waitQueueIdle,
+  waitStepDealSettled, walkToSummary,
 } from './consoleStart';
 import {campaignBase, campaignModelAs, createCampaign, devCommit, launchMission, seedIdentity} from './campaignFixtures';
 import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
 import {readSettled} from './settledRead';
+import {passAs} from './parliamentDrive';
 import {armWitness} from './witness';
 
 /**
@@ -626,6 +627,68 @@ test.describe('rare states · the start of a game', () => {
     await submitSummary(page);
     await expectDrawn(page, {'.con-cards__pickband--legacy': 'the band of the carried prelude'}, 90_000);
     await standOn(page, 'the queue with a carried prelude');
+  });
+
+  test('a lineage of four: the oldest corporation owes its first action, and keeps its strip on the shelf under the others', async ({page, request}) => {
+    test.setTimeout(480_000);
+    // Tharsis Republic is the only one of the five whose first action is still to come (a city); the shelf shows two strips under its top card.
+    const OLDEST = 'Tharsis Republic';
+    const {id} = await createCampaign(request, {expansions: {
+      corpera: true, promo: false, venus: false, colonies: false, prelude: false, prelude2: false, turmoil: false, community: false,
+      ares: false, moon: false, pathfinders: false, ceo: false, starwars: false, underworld: false, deltaProject: false,
+    }, customCorporationsList: ['Teractor', 'Saturn Systems', 'CrediCor', 'Interplanetary Cinematics']}, {missionCount: 5});
+    await launchMission(request, id);
+    await devCommit(request, id, [0, 1], {lineages: {0: [OLDEST, 'Ecoline', 'ThorGate', 'PhoboLog'], 1: ['Helion']}});
+    const {yourPlayerId: alice} = await launchMission(request, id);
+    const bruno = (await campaignModelAs(request, id, 'Bruno')).missions[1]?.yourPlayerId;
+    expect(alice, 'the creator\'s seat in the second mission').toBeTruthy();
+    expect(bruno, 'the second seat in the second mission').toBeTruthy();
+    /** The other seat never holds the table: its setup is answered, its turn is a pass. */
+    const brunoMoves = async (): Promise<void> => {
+      const model = await fetchPlayerModel(request, bruno!) as Wire;
+      if (model.waitingFor === undefined) {
+        return;
+      }
+      if (model.game.phase === 'action' && model.waitingFor.type === 'or') {
+        await passAs(request, bruno!);
+      } else {
+        await sendPlayerInput(request, bruno!, answerPrompt(model.waitingFor, {}));
+      }
+    };
+    await brunoMoves();
+    await openConsole(page, alice!, TV);
+    await walkToSummary(page);
+    await submitSummary(page);
+    await page.waitForSelector('.con-start__queue [data-queue-slot]', {timeout: 60_000});
+    const table = async () => {
+      const model = await fetchPlayerModel(request, alice!) as Wire;
+      return {age: Number(model.game.gameAge), played: (model.thisPlayer.tableau as Array<Wire>).map((card) => String(card.name))};
+    };
+    const briefing = page.locator('.con-start__firstact');
+    const strip = page.locator(`.con-start__played [data-splayed-fam="corporation"] .con-splayed__strip[data-played-key="${OLDEST}"]`);
+    let read = false;
+    for (let i = 0; i < 16 && await briefing.count() === 0; i++) {
+      await waitQueueIdle(page);
+      if (await page.locator('.con-start .con-reveal').count() > 0) {
+        await takeRevealCards(page);
+        continue;
+      }
+      const {age, played} = await table();
+      if (!read && played.includes(OLDEST) && played.length >= 4) {
+        await expect(strip, `${OLDEST} is named on the shelf under ${played.length - 1} others`).toBeVisible();
+        await standOn(page, 'the shelf of a lineage of four');
+        read = true;
+      }
+      await press(page, 'Enter', 700);
+      await expect.poll(async () => {
+        await brunoMoves();
+        return await briefing.count() > 0 || (await table()).age > age;
+      }, {timeout: 40_000, message: `the press moved the start on (the table: ${played.join(', ')})`}).toBe(true);
+    }
+    expect((await table()).played, 'the premise: the whole lineage is played').toEqual(expect.arrayContaining([OLDEST, 'Ecoline', 'ThorGate', 'PhoboLog']));
+    expect(read, 'the shelf was read with the oldest under the others').toBe(true);
+    await expectDrawn(page, {'.con-start__firstact': 'the briefing of the first action'}, 60_000);
+    await standOn(page, 'the first action of the oldest of the lineage');
   });
 });
 

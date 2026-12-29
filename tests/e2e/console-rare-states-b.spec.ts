@@ -716,6 +716,25 @@ test.describe('rare states · the hand and the plays', () => {
     await look(page, 'the payment with a part of the heat kept');
   });
 
+  test('Helion holds Stormcraft too: the lane of heat counts the floaters in and names the card they lie on', async ({page, request}) => {
+    test.setTimeout(240_000);
+    // THE ARRANGEMENT: Stormcraft Incorporated beside Helion with 3 floaters (2 heat each), 8 heat, a card without a requirement in hand.
+    const {playerId} = await bootFixtureSeats(page, request, 'ma-claim-helion', {query: TV, arrange: arranged((game) => {
+      layOnTable(game, 'blue', 'Stormcraft Incorporated', 3);
+      putInHand(game, 'blue', 'Acquired Company');
+      seatOf(game, 'blue').heat = 8;
+    })});
+    await expectOffered(request, playerId, 'projectCard', 'Acquired Company');
+    await openHandPlayComposer(page, 'Acquired Company');
+    const lane = page.locator(`${PLAY} .con-payrow[data-pay-unit="heat"]`);
+    await expectDrawn(page, {[`${PLAY} .con-payrow[data-pay-unit="heat"] [data-pay-source="Stormcraft Incorporated"]`]: 'the card whose floaters are counted in'});
+    await expect(lane.locator('.con-payrow__after'), '8 heat and 3 floaters at 2 each').toHaveText('14');
+    await look(page, 'the payment with heat and floaters in one lane');
+    // …and while the lane pays: a change on the row, its dial beside the name.
+    expect(await pressUntil(page, 'KeyE', async () => await lane.locator('.con-payrow__arrow').count() > 0, {tries: 4, settleMs: 400}), 'RB puts heat to the price').toBe(true);
+    await look(page, 'the same lane at work');
+  });
+
   test('the count shown on the board: the beat of what is not counted lights its line', async ({page, request}) => {
     test.setTimeout(240_000);
     await bootFixture(page, request, 'composting-initiative', {query: TV});
