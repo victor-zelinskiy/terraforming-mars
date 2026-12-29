@@ -496,6 +496,9 @@ const port: ParliamentSectionPort = {
   get sittingUp() {
     return sittingUp.value;
   },
+  get sittingWaits() {
+    return sitting.value !== undefined && !sittingUp.value;
+  },
   get sittingHostsQuestion() {
     return !sittingForeignQuestion.value;
   },

@@ -46,6 +46,7 @@ function section(over: Record<string, unknown> = {}): Stub {
     leaving: false,
     embedded: false,
     sittingUp: false,
+    sittingWaits: false,
     sittingHostsQuestion: true,
     questGate: undefined,
     rallyOwedHere: false,
@@ -129,6 +130,27 @@ describe('ConsoleParliamentSection — wait graph R1 / W2: the question door say
       expect(serveStandingQuestion(stub), flag).is.false;
       expect(stub.calls, flag).deep.eq([]);
     }
+  });
+
+  it('a SITTING that has begun is a question of this screen: a told vote and a finished mode fold for it, a stage at work does not', () => {
+    for (const stage of ['landed', 'access'] as const) {
+      const stub = section({sittingWaits: true});
+      parliamentFlow.stage = stage;
+      expect(serveStandingQuestion(stub), stage).is.true;
+      expect([parliamentFlow.stage, stub.calls], `${stage}: the overview, where the sitting rises`).deep.eq(['browse', ['closeVote']]);
+    }
+    const finished = section({sittingWaits: true});
+    finishedMode(finished, 'support');
+    expect(serveStandingQuestion(finished)).is.true;
+    expect(parliamentFlow.stage).eq('browse');
+    const working = section({sittingWaits: true});
+    parliamentFlow.stage = 'support';
+    parliamentFlow.supportBeat = 'discard';
+    expect(serveStandingQuestion(working), 'its cubes are in the air').is.false;
+    expect(parliamentFlow.stage).eq('support');
+    const embedded = section({sittingWaits: true, embedded: true});
+    parliamentFlow.stage = 'landed';
+    expect(serveStandingQuestion(embedded), 'a step of another workspace ends with its host').is.false;
   });
 
   it('R1 — a FINISHED mode (support / banner / delegate `done`) folds back by its own close; the overview\'s doors are asked on the next tick', () => {
