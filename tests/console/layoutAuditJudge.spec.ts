@@ -440,6 +440,12 @@ describe('e2e layout-honesty judge', () => {
       expect(out.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['frame-out', 'frame/out/div.con-src__plate/div.con-context__source', 23]]);
     });
 
+    it('A CARD LIES ACROSS NO PLATE BUT ITS OWN: named by what holds the card and by the plate', () => {
+      const out = judgeLayout({viewport: [3840, 2160], page: [3840, 2160], texts: [], skipped: 0,
+        across: [{sig: 'div.con-start__qcard', plate: 'aside.con-start__played', label: 'Research Network', box: [1957, 1007, 384, 552], px: 166}]});
+      expect(out.map((f) => [f.kind, f.cls, f.px])).to.deep.equal([['unit-across', 'unit/across/div.con-start__qcard/aside.con-start__played', 166]]);
+    });
+
     it('ONE SCREEN AT A TIME: another screen standing with the board\'s quick wheel is named by it; the wheel alone is silent', () => {
       const together = judgeLayout({...screen([text()]), wheelWith: 'reveal'});
       expect(together.map((f) => [f.kind, f.cls])).to.deep.equal([['over-wheel', 'surfaces/over-wheel/reveal']]);

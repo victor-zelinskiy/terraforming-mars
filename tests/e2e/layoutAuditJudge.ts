@@ -204,6 +204,8 @@ export type LayoutRead = {
   empties?: Array<{sig: string, label: string, box: [number, number, number, number]}>,
   /** A plate in the flow that runs out of its column sideways: the first ancestor it is wider than, and by how much. */
   jutting?: Array<{sig: string, column: string, label: string, box: [number, number, number, number], px: number}>,
+  /** The cards that lie across the edge of a plate that is not theirs (absent in a read older than the question): what holds the card, the plate, how deep. */
+  across?: Array<{sig: string, plate: string, label: string, box: [number, number, number, number], px: number}>,
   /** The pictures painted at their FILE's size in a smaller box — a corner of them shows (absent in a read older than the question):
    *  the file's size and the box's, both in the box's own pixels. */
   crops?: Array<{sig: string, label: string, box: [number, number, number, number], art: [number, number], own: [number, number], file: string}>,
@@ -213,7 +215,7 @@ export type LayoutRead = {
   holes?: Array<{sig: string, label: string, box: [number, number, number, number], key: string}>,
 };
 
-export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'faint' | 'unscaled' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
+export type LayoutFindingKind = 'cut' | 'ellipsis' | 'column' | 'off-screen' | 'scrolls' | 'cursor-cut' | 'cursor-over' | 'unit-cut' | 'unit-across' | 'covered' | 'beneath' | 'overlap' | 'outside' | 'tiny' | 'faint' | 'unscaled' | 'echo' | 'empty-frame' | 'frame-out' | 'warning-sign' | 'template' | 'hang' | 'step' | 'cropped' | 'squeezed' | 'missing' | 'over-wheel';
 export type LayoutFinding = {
   /** `text/<kind>/<signature>` · `text/covered/<signature>/<what covers it>` · `page/scrolls[/<the page's root>]` · `cursor/cut/<signature>` · `unit/cut/<signature>/<what cuts it>`. */
   cls: string,
@@ -547,6 +549,12 @@ export function judgeLayout(read: LayoutRead): Array<LayoutFinding> {
     findings.push({
       cls: `frame/out/${j.sig}/${j.column}`, kind: 'frame-out', sig: j.sig, label: j.label, px: j.px,
       detail: `a plate of ${j.box[2]}×${j.box[3]} at ${j.box[0]},${j.box[1]} stands ${j.px} px past the edge of ${j.column}`,
+    });
+  }
+  for (const a of read.across ?? []) {
+    findings.push({
+      cls: `unit/across/${a.sig}/${a.plate}`, kind: 'unit-across', sig: a.sig, label: a.label, px: a.px,
+      detail: `a card of ${a.box[2]}×${a.box[3]} at ${a.box[0]},${a.box[1]} lies ${a.px} px over the edge of ${a.plate}, which is not its own`,
     });
   }
   for (const c of read.crops ?? []) {
