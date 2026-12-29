@@ -14,7 +14,7 @@
  *   TM_LIT_ONLY (a regex over fixture names) · TM_LIT_SHARD (`k/n`) · TM_LIT_PRESSES (160) · TM_LIT_OUT (a file the findings are appended to).
  */
 import {expect} from 'chai';
-import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, ConsoleBottle, disposeLiveBottle, START_FACES} from './consoleBottle';
 import {BottleKey} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -63,7 +63,7 @@ describe('EVERY LIT BUTTON ANSWERS — each offered verb, on every screen a tabl
         if (gone !== undefined) {
           game.gameLog.push({message: 'You discarded ${0}', data: [{type: LogMessageDataType.COLONY, value: gone}], timestamp: Date.now()} as never);
         }
-      }), {layout: 'synthetic'});
+      }), {layout: 'synthetic', onscreen: START_FACES});
       for (let i = 0; i < 20 && (i < 3 || (live.ready().absorbers ?? []).length > 0); i++) {
         await live.advance(1_000); // (the curtain of the page's own opening keeps the pad, by name)
       }
