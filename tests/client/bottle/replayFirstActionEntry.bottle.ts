@@ -136,6 +136,32 @@ describe('THE FIRST ACTION RISES IN ONE PHRASE', function() {
   });
 
   /*
+   * THE WAY OUT IS THE STAGE's OWN BEAT, WHOEVER GAVE THE ANSWER. Performed here, the stage knew it (`performing`, its leave due). Answered on another
+   * device it still STOOD, and for the frame its leave is confirmed in the start said «the first action is served» under the game's own menu — every
+   * walk of the gate with life elsewhere had it (`or:actionMenu · game>firstAction`, 16 ms, thirteen tables of nine seeds).
+   */
+  it('answered on another device: the stage that stands goes straight into its leave', async () => {
+    const live = await bootBottle(await bottleServer().bootFixture('first-action-owed-opening'));
+    expect(await live.until(() => start(live).firstAct.stage === 'standing', 10_000, 100), `the first action stands — stage «${start(live).firstAct.stage}»`).to.equal(true);
+    await live.advance(1_000);
+    const answered = await bottleServer().answerAs(live.seatId, {type: 'or', index: 0, response: {type: 'option'}} as never);
+    expect(answered.status, answered.body.slice(0, 200)).to.equal(200);
+    // (Its three cards are the player's to take here.)
+    for (let i = 0; i < 40 && start(live).firstAct.stage !== 'idle'; i++) {
+      await live.advance(500);
+      if (/take/i.test(offers(live, 'Enter') ?? '')) {
+        await live.press('Enter');
+      }
+    }
+    expect(start(live).firstAct.stage, `the stage has left — bar «${live.bar()}», frames ${live.frames().join(' > ')}`).to.equal('idle');
+    await live.advance(3_000);
+    const measured = live.servingOwner() as unknown as {rows: Record<string, Record<string, number>>, spans?: Record<string, {n: number}>} | undefined;
+    expect(Object.keys(measured?.spans ?? {}).filter((key) => /^opening\|or:actionMenu · game>firstAction/.test(key)), 'no frame says the first action is still served')
+      .to.deep.equal([]);
+    expect(measured?.rows.opening?.['opening-disagree'] ?? 0, 'the opening agrees with its screen').to.equal(0);
+  });
+
+  /*
    * THE OTHER SIDE OF «A HAND-OVER IS ONE TURN»: the turns are closed, and the entry itself is no beat. A stage left
    * between its two beats with nothing in the air serves nothing, says so, and the opening's door ends it by its own
    * heal — as it did before. Counted as a beat (`staging` as motion), this stage would stand empty with no net.

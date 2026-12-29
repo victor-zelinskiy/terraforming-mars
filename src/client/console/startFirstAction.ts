@@ -174,6 +174,11 @@ export function firstActionActionable(view: PlayerViewModel, corp: CardName | un
   return corpActionOptionIndexFor(startFlowCorpPrompt(view), corp) !== -1;
 }
 
+/** THE CORPORATION's MOVE IS MADE, on whatever device: the ledger does not owe it, and no live option offers it. */
+export function firstActionTaken(view: PlayerViewModel, corp: CardName | undefined): boolean {
+  return corp !== undefined && !(view.pendingInitialActions ?? []).includes(corp) && !firstActionActionable(view, corp);
+}
+
 /**
  * The printed first-action ASK — the live option's buttonLabel (the server's
  * `initialActionText`, structural, translation-proof). `undefined` while the

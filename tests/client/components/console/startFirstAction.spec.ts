@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {
   firstActionActionable, firstActionAsk, firstActionBeatInFlight, firstActionBranch, firstActionCandidates, firstActionDrawExpected,
-  firstActionOwed, firstActionPreviewable, firstActionStageCorp, startFlowOtherPromptStands,
+  firstActionOwed, firstActionPreviewable, firstActionStageCorp, firstActionTaken, startFlowOtherPromptStands,
   startWaitMate,
 } from '@/client/console/startFirstAction';
 import {ACTION_MENU_FIRST_TITLE} from '@/common/inputs/actionMenuTitles';
@@ -168,6 +168,15 @@ describe('startFirstAction (the first-action stage model)', () => {
     expect(firstActionActionable(live, 'Valley Trust' as never)).to.be.true;
     expect(firstActionActionable(live, 'Point Luna' as never), 'a corp with no live option is not actionable').to.be.false;
     expect(firstActionActionable(live, undefined)).to.be.false;
+  });
+
+  it('TAKEN on whatever device: the ledger does not owe the corporation\'s move, and no live option offers it', () => {
+    const valley = 'Valley Trust' as never;
+    expect(firstActionTaken(view({pending: ['Valley Trust'], prompt: true}), valley), 'asked').to.be.false;
+    expect(firstActionTaken(view({pending: ['Valley Trust']}), valley), 'owed, and somebody else moves').to.be.false;
+    expect(firstActionTaken(view({pending: []}), valley), 'made').to.be.true;
+    expect(firstActionTaken(view({pending: ['Point Luna']}), valley), 'made, and the other corporation (Merger) still owes its own').to.be.true;
+    expect(firstActionTaken(view({pending: []}), undefined), 'nobody is seated').to.be.false;
   });
 
   it('the ASK is the live option\'s buttonLabel (the server\'s initialActionText), structural', () => {
