@@ -64,7 +64,7 @@ describe('startFirstAction (the first-action stage model)', () => {
    */
   describe('the sequence law: another prompt means the stage before this one is still live', () => {
     const otherPrompt = (title: string | undefined = 'Select 2 card(s) to keep') =>
-      ({waitingFor: {type: 'card', title, cards: []}} as unknown as PlayerViewModel);
+      ({...view(), waitingFor: {type: 'card', title, cards: []}} as unknown as PlayerViewModel);
 
     it('nothing on the wire is quiet at BOTH edges (the turn-wait pose)', () => {
       expect(startFlowOtherPromptStands(view({pending: ['Valley Trust']}))).to.be.false;
@@ -80,6 +80,14 @@ describe('startFirstAction (the first-action stage model)', () => {
     it('ANY other prompt blocks — a deck pick the previous stage raised included', () => {
       expect(startFlowOtherPromptStands(otherPrompt())).to.be.true;
       expect(startFlowOtherPromptStands(otherPrompt(), {allowActionMenu: true})).to.be.true;
+    });
+
+    /** The generation was finished on another device, and this page never saw the menu: the next one's purchase kept the opening standing for good. */
+    it('…and NO prompt is this stage\'s once the opening is behind the seat: a later generation, its own pass, the turns over', () => {
+      const later = (game: object) => ({...otherPrompt(), game: {...view().game, ...game}} as unknown as PlayerViewModel);
+      for (const over of [{generation: 2, phase: Phase.RESEARCH}, {passedPlayers: ['red']}, {phase: Phase.PRODUCTION}]) {
+        expect(startFlowOtherPromptStands(later(over), {allowActionMenu: true}), JSON.stringify(over)).to.be.false;
+      }
     });
 
     it('the ACTION MENU ends the LEAVE edge and never opens the ENTRY one', () => {
@@ -100,7 +108,7 @@ describe('startFirstAction (the first-action stage model)', () => {
    */
   it('the stage\'s own beat absorbs B — the rise, the wire, the return, and a performed stage nothing asks of', () => {
     const at = (stage: string, submitting = false) => ({stage, submitting});
-    const asked = (title: string) => ({waitingFor: {type: 'or', title, options: []}} as unknown as PlayerViewModel);
+    const asked = (title: string) => ({...view(), waitingFor: {type: 'or', title, options: []}} as unknown as PlayerViewModel);
     const quiet = view();
     expect(firstActionBeatInFlight(at('staging'), quiet), 'the rise').to.be.true;
     expect(firstActionBeatInFlight(at('leaving'), quiet), 'the return').to.be.true;
