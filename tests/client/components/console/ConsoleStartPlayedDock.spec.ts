@@ -280,6 +280,21 @@ describe('ConsoleStartPlayedDock (the compact «РАЗЫГРАНО · owner» de
     wrapper.unmount();
   });
 
+  it('A LINEAGE OF FOUR, the first action of its oldest: its strip stands while the action is owed, while the card is away, and for its way home', async () => {
+    const strips = (): Array<string> => wrapper.findAll('[data-splayed-fam="corporation"] .con-splayed__strip').map((s) => s.attributes('data-played-key') ?? '—');
+    const four = [CardName.THARSIS_REPUBLIC, CardName.ECOLINE, CardName.THORGATE, CardName.VALLEY_TRUST];
+    const wrapper = make(view(four));
+    expect(strips(), 'nothing is owed: the newest two').to.deep.eq([CardName.ECOLINE, CardName.THORGATE]);
+    await wrapper.setProps({playerView: {...view(four), pendingInitialActions: [CardName.THARSIS_REPUBLIC]}});
+    expect(strips()).to.deep.eq([CardName.THARSIS_REPUBLIC, CardName.THORGATE]);
+    // The seat calls it, the action is answered, the card is still out — and then comes home onto its own strip.
+    await wrapper.setProps({called: CardName.THARSIS_REPUBLIC, awayCard: CardName.THARSIS_REPUBLIC, playerView: view(four)});
+    expect(strips()).to.deep.eq([CardName.THARSIS_REPUBLIC, CardName.THORGATE]);
+    await wrapper.setProps({awayCard: undefined});
+    expect(strips()).to.deep.eq([CardName.THARSIS_REPUBLIC, CardName.THORGATE]);
+    wrapper.unmount();
+  });
+
   /**
    * THE FACE A WITNESS READS IS THE FACE THE SHELF PAINTS (FREEZE ZERO stage 8 — `console-campaign-merge-seat`, both of
    * its roads red on the box with ONE «twin» each). While the merged card presides in the start's source seat it is on

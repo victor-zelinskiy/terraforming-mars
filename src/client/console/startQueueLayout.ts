@@ -219,6 +219,16 @@ export function stageSeatZoom(zoneHeight: number, chrome: number, cardNaturalH: 
   return Math.max(STAGE_SEAT_MIN_ZOOM * s, Math.min(design, (zoneHeight - Math.max(0, chrome)) / cardNaturalH));
 }
 
+/**
+ * WHICH CARDS UNDER THE TOP ONE SHOW A STRIP — `cap` of them, oldest first, as they lie. A card the start will still call from the shelf (`called`, the
+ * most pressing first) comes before a newer one with nothing left to do: a card with no strip has no face to rise from (a campaign's lineage of four, 2026-12-28).
+ */
+export function shelfStripsShown<T>(under: ReadonlyArray<T>, cap: number, called: ReadonlyArray<T>): ReadonlyArray<T> {
+  const kept = [...called.filter((card) => under.includes(card)), ...[...under].reverse()];
+  const shown = new Set([...new Set(kept)].slice(0, cap));
+  return under.filter((card) => shown.has(card));
+}
+
 /** The height of the shelf's stack at `zoom`, as the shelf rounds it (a card and its kept strips, each to the pixel). */
 export function shelfStackHeight(zoom: number, cardNaturalH: number, stripNaturalH: number): number {
   return Math.round(cardNaturalH * zoom) + SHELF_STRIPS_KEPT * Math.round(stripNaturalH * zoom);
