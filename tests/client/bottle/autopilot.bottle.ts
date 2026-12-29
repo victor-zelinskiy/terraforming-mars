@@ -25,6 +25,7 @@
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
+import {oneOfEachCard} from './oneOfEachCard';
 import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
 import {INJECTED, WIRE_FAULTS, WireFault} from './bottleNet';
 import type {BottleTable} from './server/bottleServerHost';
@@ -170,7 +171,7 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
         let targets: ReadonlyArray<string> = [];
         let startTargets: ReadonlyArray<string> = [];
         if (scenario !== undefined) {
-          table = await bottleServer().bootFixture(scenario);
+          table = await bottleServer().bootFixture(scenario, oneOfEachCard);
           tableWord = `scenario ${scenario}`;
           targets = SCENARIO_TARGETS[scenario];
         } else {
