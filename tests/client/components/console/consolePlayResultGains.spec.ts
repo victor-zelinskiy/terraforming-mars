@@ -38,7 +38,7 @@ const GlyphStub = defineComponent({
   },
 });
 
-type Gain = {kind: 'effect' | 'action', icon: string, label: string};
+type Gain = {kind: 'effect' | 'action', icon: string, label: string} | {kind: 'tag', url: string, label: string};
 type Vp = {kind: 'fixed' | 'formula' | 'variable', value: string, formula?: ScoreFormula};
 
 function gainsOf(props: {gains?: ReadonlyArray<Gain>, vp?: Vp}) {
@@ -61,6 +61,14 @@ describe('ConsolePlayResultGains — what the play adds beyond its resources', (
     expect(w.findAllComponents(IconStub).map((i) => i.props('name'))).to.deep.eq(['effects', 'actions']);
     expect(w.findAllComponents(IconStub).map((i) => i.classes().includes('con-resgain__icon')), 'the icon wears the chip\'s own class').to.deep.eq([true, true]);
     expect(w.find('[data-result-vp]').exists()).to.eq(false);
+  });
+
+  it('a tag that is the whole of a result: its own picture on the same chip', () => {
+    const w = gainsOf({gains: [{kind: 'tag', url: tagIconUrl(Tag.WILD), label: 'Wild tag'}]});
+    const chip = w.find('span.con-resgain[data-result-gain="tag"]');
+    expect(chip.find('img.con-resgain__icon').attributes('src')).to.eq(tagIconUrl(Tag.WILD));
+    expect(chip.find('.con-resgain__label').text()).to.eq('Wild tag');
+    expect(w.findComponent(IconStub).exists(), 'no glyph of a screen').to.eq(false);
   });
 
   it('with nothing to say it renders nothing; a printed VP is one chip — the shield, the number, its kind, no formula', () => {

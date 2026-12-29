@@ -983,13 +983,14 @@ import ConsolePlayedReceivingStage from '@/client/components/console/played/Cons
 //  `consolePlayedTargetPreview`. Two hosts render this selector now, and a
 //  builder written twice explains the same mechanic two ways the first time a
 //  step shape changes.)
-import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayResultSection} from '@/client/console/consolePlayCardResult';
+import {derivePlayResultSections, isFallbackOnlyResult, playHasFollowUp, PlayResultSection, tagsAsResult} from '@/client/console/consolePlayCardResult';
 import {effectsAfterPrice, stockAfterPrice, StockPrice, stockPriceOf} from '@/client/console/afterPrice';
 import {PassLine, PassWarnings} from '@/client/console/passWarnings';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
 import ConsoleTableImpact from '@/client/components/console/foundation/ConsoleTableImpact.vue';
 import {TableImpactView, tableImpactStepOf, tableImpactView} from '@/client/console/tableImpact/tableImpactModel';
 import PremiumModifierMarks from '@/client/components/premiumCard/PremiumModifierMarks.vue';
+import {tagIconUrl} from '@/client/components/premiumCard/premiumCardIcons';
 import PremiumPartyRequirementGlyph from '@/client/components/premiumCard/PremiumPartyRequirementGlyph.vue';
 import {ComposerConsumeNote, ComposerRequirementView, composerConsumeNotes, composerRequirementViews, requirementStateText} from '@/client/console/composerRequirementRow';
 import {armedEffectBadge, armedEffectFormula} from '@/client/console/requirementEasingText';
@@ -1488,6 +1489,10 @@ const resultGains = computed((): ReadonlyArray<ResultGain> => {
   }
   if (cardHasAction(props.cardName)) {
     gains.push({kind: 'action', icon: 'actions', label: 'Action'});
+  }
+  const printsNothing = getCard(props.cardName)?.metadata.renderData === undefined;
+  for (const tag of tagsAsResult(resultSections.value, {hasImmediate: hasImmediateResult.value, hasFollowUp: hasFollowUpResult.value}, printsNothing)) {
+    gains.push({kind: 'tag', url: tagIconUrl(tag), label: tag === Tag.WILD ? 'Wild tag' : 'Tag'});
   }
   return gains;
 });
