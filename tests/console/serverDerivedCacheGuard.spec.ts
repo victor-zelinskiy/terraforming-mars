@@ -77,6 +77,8 @@ const VERSIONED = [
  * to silence the guard.
  */
 const NOT_A_CACHE = new Map<string, string>([
+  [path.join('src', 'client', 'console', 'session', 'answerInTime.ts'),
+    'the bound every request is asked under — it asks nothing itself and keeps nothing'],
   [path.join('src', 'client', 'console', 'session', 'pageServed.ts'),
     'asks only whether anybody answers — the answer itself is never read, and nothing of it is kept'],
   [path.join('src', 'client', 'console', 'deckPick', 'preludePick.ts'),

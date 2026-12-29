@@ -146,6 +146,7 @@ export function checkPreselectReask(
 export function resetPreselectWitness(): void {
   pending = [];
   pendingHead = undefined;
+  pendingAt = Number.POSITIVE_INFINITY;
 }
 
 /*
