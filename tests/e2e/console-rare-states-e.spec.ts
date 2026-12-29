@@ -1,6 +1,6 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, pressUntil, pressUntilVisible, settle,
+  bootFixtureSeats, cinematicBeat, fetchPlayerModel, focusInfoZone, pressUntil, pressUntilVisible, reloadConsole, settle,
 } from './consoleStart';
 
 /**
@@ -100,5 +100,50 @@ test.describe('the rare states · every game\'s screens', () => {
     await expect(show, 'the premise: the entry under the cursor has cells to show').not.toHaveCount(0);
     expect(await pressUntilVisible(page, 'KeyC', '.con-journal--peek', {tries: 3, settleMs: 700}), 'L3 shows them').toBe(true);
     await rest(page, 'the journal aside, its cells lit on the board');
+  });
+
+  test('the colony of an entry is read from the journal: its dossier stands by itself, and nothing is built from it', async ({page, request}) => {
+    test.setTimeout(240_000);
+    await bootFixtureSeats(page, request, 'journal-chips', {query: COUCH.query});
+    expect(await pressUntilVisible(page, 'KeyR', '.con-journal', {tries: 4, settleMs: 1200}), 'the journal opens').toBe(true);
+    await settle(page);
+    const colony = page.locator('.con-journal .con-journal__node--focused .journal-token--colony');
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      if (await colony.count() === 0) {
+        await pressUntil(page, key, async () => await colony.count() > 0, {tries: 14, settleMs: 300});
+      }
+    }
+    await expect(colony.first(), 'the cursor stands on the entry of the colony').toBeVisible();
+    expect(await pressUntilVisible(page, 'KeyX', '.con-colinspect--standalone', {tries: 2, settleMs: 1200}), 'X opens the dossier over the journal').toBe(true);
+    await drawn(page, {'con-colinspect--readonly': 'it is only read', 'con-colinspect__head': 'and wears a head of its own'});
+    await rest(page, 'the dossier of a colony, opened from the journal');
+  });
+
+  test('the World Government chooses: a parameter at its end is closed with the reason, an ocean asks for a cell', async ({page, request}) => {
+    test.setTimeout(240_000);
+    // THE DIFFERENCE: the oxygen is at its end — and the page is asked the solar phase's own question (the server puts it to a table with Venus, once a
+    // generation), without the answer that is spent.
+    await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: (serialized) => {
+      (serialized as unknown as {oxygenLevel: number}).oxygenLevel = 14;
+    }});
+    await page.route('**/api/player*', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.waitingFor = {
+        type: 'or', promptId: 9306, title: 'Select action for World Government Terraforming', buttonLabel: 'Confirm', worldGovernmentPrompt: {source: 'solar-phase'},
+        options: [
+          {type: 'option', title: 'Increase temperature', buttonLabel: 'Confirm'},
+          {type: 'space', title: 'Add an ocean', buttonLabel: 'Confirm', spaces: ['04', '13', '19']},
+        ],
+      };
+      await route.fulfill({response, json: body});
+    });
+    await reloadConsole(page);
+    await page.waitForSelector('.con-govsupport', {state: 'visible', timeout: 40_000});
+    await drawn(page, {
+      'con-govsupport__card--disabled': 'the oxygen is closed', 'con-govsupport__card-blocked': '…with its reason',
+      'con-govsupport__card--space': 'the ocean asks for a cell', 'con-govsupport__card-place': '…and says so',
+    });
+    await rest(page, 'the World Government with one parameter at its end');
   });
 });
