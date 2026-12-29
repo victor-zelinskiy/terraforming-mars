@@ -1,6 +1,6 @@
 {
   "name": "terraforming-mars",
-  "version": "1.2.3812",
+  "version": "1.2.3813",
   "description": "Terraforming Mars Game",
   "engines": {
     "node": "24.23.0"
