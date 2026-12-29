@@ -104,7 +104,7 @@
           </div>
           <!-- WHAT THE STAGE PAYS, AT A GLANCE (the couch): a closed cell stood tall and empty, and the choice of where to stop asked for a walk over
                nine of them. The pictures alone, on a layer of their own: it lets go as the cell opens, and no width ever depends on it. -->
-          <div v-if="stop.vm.stage.rewardOptions.length > 0" class="con-hydro__stop-peek" :data-hydro-peek="stop.position" aria-hidden="true">
+          <div v-if="stop.vm.stage.rewardOptions.length > 0" class="con-hydro__stop-peek" :class="{'con-hydro__stop-peek--open': stop.vm.isSelected}" :data-hydro-peek="stop.position" aria-hidden="true">
             <template v-for="(chips, oi) in stop.vm.stage.rewardOptions" :key="'peek-' + oi">
               <span v-if="oi > 0" class="con-hydro__stop-peek-or">{{ $t('or') }}</span>
               <HydroReward :chips="chips" :compact="true" />
