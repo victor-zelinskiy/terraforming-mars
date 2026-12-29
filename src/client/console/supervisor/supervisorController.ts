@@ -45,7 +45,7 @@ import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/s
 import {CEREMONIES, initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
 import {initialHiddenSpell, observeHiddenCards, readHiddenCards} from '@/client/console/supervisor/hiddenCardWitness';
-import {noteLooked} from '@/client/console/supervisor/shadowBook';
+import {noteLooked, noteShadow} from '@/client/console/supervisor/shadowBook';
 import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
 import {boardPeekState} from '@/client/console/boardPeek';
 import {initialLandingSpell, observeLanding} from '@/client/console/supervisor/landingWitness';
@@ -216,6 +216,7 @@ export function createSupervisorController(shell: SupervisorPort) {
   let statusSpellTold = '';
   /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
   let statusStanding = initialStatusStanding();
+  let statusIdleStanding = initialStatusStanding();
   /** A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts`) — the broken promise standing, and the one said. */
   let promiseSpell = initialPromiseSpell();
   /** AN OFFERED A THAT IS TAKEN AND DOES NOTHING (`unansweredIntent.ts`) — the question's book of A presses. */
@@ -393,6 +394,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     unanswerableTold = '';
     statusSpellTold = '';
     statusStanding = initialStatusStanding();
+    statusIdleStanding = initialStatusStanding();
     promiseSpell = initialPromiseSpell();
     intentSpell = initialIntentSpell();
     cursorSpell = initialCursorSpell();
@@ -621,8 +623,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     // heartbeat (which every gate reads) must not call it a stall.
     const quietMs = pageNow() - livenessStateSnapshot().progressAt;
     const bar = barVerbs();
-    const statusOnly = statusWithoutBeat({
-      asked: wf !== undefined && wf.optional !== true,
+    const statusFacts = {
       bar,
       beat: beat !== undefined,
       inFlight,
@@ -633,12 +634,22 @@ export function createSupervisorController(shell: SupervisorPort) {
       stackOffStage: workspaceStackCollapsed() || stackYieldedToBoard() || shell.placementActive,
       padOwnedElsewhere: document.querySelector(PAD_OWNING_OVERLAY_SELECTOR) !== null,
       barStands: workspaceStackTop() !== undefined && document.querySelector('.con-cmdbar') !== null,
-    });
+    };
+    const statusOnly = statusWithoutBeat({asked: wf !== undefined && wf.optional !== true, ...statusFacts});
     // (The grace is the STATUS's own standing, never the picture's stillness before it: a player who thought for a
     //  minute on an enabled bar must not have the first second of a status judged — `observeStatusStanding`.)
     const statusStood = observeStatusStanding(statusStanding, pageNow(), statusOnly, signature);
     statusStanding = statusStood.state;
     const statusJudged = statusOnly && statusStood.stoodMs >= LIVENESS_GRACE_MS;
+    // THE SAME SCREEN WHILE NOBODY HERE IS ASKED — measured, judged by nothing yet (`shadowBook.ts`): another seat's turn makes a status true, and a workspace
+    // that offers no way out of itself for ten seconds is a trap all the same, whoever is moving. How many healthy screens stand so is what the book will say.
+    const statusIdle = !statusOnly && workspaceStackTop() !== undefined && statusWithoutBeat({asked: true, ...statusFacts});
+    const idleStood = observeStatusStanding(statusIdleStanding, pageNow(), statusIdle, signature);
+    statusIdleStanding = idleStood.state;
+    if (statusIdle && idleStood.stoodMs >= LIVENESS_GRACE_MS) {
+      noteShadow(`status-nobody-asked:${workspaceStackState.frames.map((frame) => `${frame.kind}:${frame.phase}`).join('>')}`,
+        `bar «${barWords(bar)}» · ${Math.round(idleStood.stoodMs / 1000)} s`);
+    }
     // (…AND A STEP DRAWN NOWHERE takes no press: the pad is its, and absorbs every one — `workspaceStackAwaitsZone`. Believed by its phase alone, a step whose
     // zone had gone for good read as a screen that accepts, and seventy seconds of an empty bar over a sitting's question were nobody's stall — #567.)
     const accepting = beat === undefined && leakDetectorState.stranded === undefined && !isSurfaceAwaitingHandoff() &&
