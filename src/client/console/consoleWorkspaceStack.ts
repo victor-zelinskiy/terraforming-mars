@@ -655,6 +655,9 @@ export interface WorkspaceFrame {
   loan?: FrameLoan;
   /** RUNTIME. The phase its surface stood in when the frame stepped aside for the board (`stepAsideForBoard`); read only while it is aside. */
   asideIn?: WorkspacePhase;
+  /** RUNTIME. A press was SENT while the frame stood live (`onSubmitTicket`), and it has not been folded to its browse layer since: what the server asks
+   *  next may be its own step. Without it a frame at `configure` is a page the player is laying out — nobody's question belongs to it (`hostsAStep`). */
+  sent?: true;
 }
 
 /** What an adopted frame was before its adoption — handed back at the flow's end. */
@@ -1084,8 +1087,17 @@ const STEPS_OF_A_RETURNING_FLOW: ReadonlySet<TaskKind> = new Set(['colony', 'han
  */
 export function yieldedStackHosts(kind: TaskKind): boolean {
   const top = boardYielded[boardYielded.length - 1];
-  return top !== undefined && STEPS_OF_A_RETURNING_FLOW.has(kind) && hostsAStep(top, true) &&
+  return top !== undefined && STEPS_OF_A_RETURNING_FLOW.has(kind) && hostsAStep(top, {aside: true}) &&
     !boardYielded.some((frame) => anchorDead(frame.anchor));
+}
+
+/**
+ * WHAT STANDS ASIDE IS ONLY A LOOK: opened by the player (never a phase's own, never a question's), nothing of it sent and nothing past its commit. It
+ * comes back over a quiet board — and never over a question that has opened on a screen of its own meanwhile: a return REPLACES the live stack.
+ */
+export function yieldedStackIsALook(): boolean {
+  return boardYielded.length > 0 && boardYielded.every((frame) => frame.anchor.type === 'always' && frame.sent !== true &&
+    ['browse', 'configure'].includes(frame.asideIn ?? frame.phase));
 }
 
 /** Which frame serves `kind`, if any (for routing a prompt to its host) —
@@ -1134,13 +1146,13 @@ export function parkServes(kind: TaskKind): boolean {
  * own claim, tear the hand out and show the start screen with the project's
  * effect still unresolved. Registry-driven, so a new host is a row.
  */
-export function workspaceHostForStep(): WorkspaceFrameKind | undefined {
+export function workspaceHostForStep(of: 'question' | 'player' = 'question'): WorkspaceFrameKind | undefined {
   // THE TOP FRAME OR NOBODY. A step teleports into the zone published by the
   // frame IMMEDIATELY below it, so walking further down would name a host whose
   // zone the new frame can never reach — it would render nowhere, forever,
   // which is the exact shape of the strand this module exists to remove.
   const top = workspaceStackState.frames[workspaceStackState.frames.length - 1];
-  return top !== undefined && hostsAStep(top) ? top.kind : undefined;
+  return top !== undefined && hostsAStep(top, {of}) ? top.kind : undefined;
 }
 
 /**
@@ -1148,11 +1160,17 @@ export function workspaceHostForStep(): WorkspaceFrameKind | undefined {
  * surface and its record says «browse» all flow long. While it was a host whatever it stood in, a question the list did not cause — asked by the seat's own press
  * on another device — was pushed into a list that is only READ: no place for a step is published there, the colonies rendered nowhere, and the pilot's game 315113
  * stood twenty-five seconds with no button lit. `aside` — the frame stands off the live stack, where no surface reports for it.
+ *
+ * NOR INTO A PAGE THE PLAYER IS STILL LAYING OUT (the monkey with a life elsewhere, 2026-12-28 — `parliament-results-colonial-three`): the vote stood
+ * open in the Parliament with no delegate sent, a card was played on another device, and its colony was pushed into the vote, which publishes no
+ * place for one — four seconds of a screen with no button lit. `configure` is before the commit: a question of the server's is this flow's own step
+ * only if a press of it was sent (`frame.sent`). A step the PLAYER opens from it (`of: 'player'` — a card of the hand chosen for the composer) sends
+ * nothing, and is its own at any phase past the list.
  */
-function hostsAStep(frame: WorkspaceFrame, aside = false): boolean {
+function hostsAStep(frame: WorkspaceFrame, {of = 'question', aside = false}: {of?: 'question' | 'player', aside?: boolean} = {}): boolean {
   const hosts = WORKSPACE_KINDS[frame.kind].hosts;
   const phase = (aside ? frame.asideIn : surfacePhaseOf(frame.kind)) ?? frame.phase;
-  return hosts === 'always' || (hosts === 'inFlow' && phase !== 'browse');
+  return hosts === 'always' || (hosts === 'inFlow' && phase !== 'browse' && (phase !== 'configure' || of === 'player' || frame.sent === true));
 }
 
 // ── the breadcrumb ──────────────────────────────────────────────────────────
@@ -2849,6 +2867,9 @@ function writeFramePhase(frame: WorkspaceFrame, phase: WorkspacePhase): void {
   if (phase === 'browse' && frame.phase !== 'browse') {
     noteTrail(`phase:${frame.kind} ${frame.phase}→browse`, verbCallers());
   }
+  if (phase === 'browse') {
+    delete frame.sent; // (its flow is over: the next object laid out has sent nothing yet)
+  }
   const runtime = frameRuntimes.get(toRaw(frame));
   if (runtime === undefined || runtime.scope.ended !== undefined) {
     frame.phase = phase;
@@ -3039,6 +3060,20 @@ onSubmitTicket((ticket) => {
       staleRefusalsInARow = 0;
     }
   });
+  // (THE PRESS IS THIS FLOW's: whatever the server asks next may be its step — unless the press did not land.)
+  if (ticket.accepted) {
+    const frames = [...workspaceStackState.frames];
+    frames.forEach((frame) => {
+      frame.sent = true;
+    });
+    void ticket.settled.then((settle) => {
+      if (submitDidNotLand(settle.status)) {
+        frames.forEach((frame) => {
+          delete frame.sent;
+        });
+      }
+    });
+  }
   const now = currentStretch();
   lastTicket = {ticket, stretch: now};
   for (const runtime of [...frameRuntimes.values()]) {
@@ -3138,7 +3173,7 @@ export const WORKSPACE_STACK_SCHEMA = 1;
  * a component that has not rendered yet. They come back as '' and the host
  * fills them, exactly as it does on a first open.
  */
-export type SerializedWorkspaceFrame = Omit<WorkspaceFrame, 'slot' | 'sourceCard' | 'nested' | 'loan' | 'asideIn'>;
+export type SerializedWorkspaceFrame = Omit<WorkspaceFrame, 'slot' | 'sourceCard' | 'nested' | 'loan' | 'asideIn' | 'sent'>;
 
 export type SerializedWorkspaceStack = {
   v: number,

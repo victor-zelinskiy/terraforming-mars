@@ -1,3 +1,4 @@
+import {announceSubmitTicket} from '@/client/console/transport/submitTicket';
 import {expect} from 'chai';
 import {navigateWithCurtain, resetSceneTransitionForTest} from '@/client/console/loadingScreenState';
 import {leakDetectorState, registerScreenCureExecutor, registerScreenShadowContext, runLeakDetection, runScreenCure, screenShadowHeldBy, screenShadowStanding, setConsoleTaskDeferred, setConsoleTaskSpacePlacement, stopConsoleLeakDetector} from '@/client/console/consoleLeakDetector';
@@ -180,10 +181,19 @@ describe('screen shadow — positive controls through the leak detector', () => 
   it('a STEP of a flow in progress is served by the flow\'s HOST (an action\'s discard in the card centre) — told apart', () => {
     enterWorkspace('card-actions');
     setWorkspaceFramePhase('card-actions', 'configure');
+    announceSubmitTicket({accepted: true, id: 'submit#1', settled: Promise.resolve({id: 'submit#1', status: 'applied'})});
     paint('con-cardactions');
     passes(handSelectView(), 4);
     expect(screenShadowLog.findings).length(0);
     expect(screenShadowLog.stats.owners.handSelect).deep.eq({'card-actions@host': 4});
+  });
+
+  it('…but a page still being LAID OUT, with nothing sent, is no host either: the question is another device\'s, and it is misserved there', () => {
+    enterWorkspace('card-actions');
+    setWorkspaceFramePhase('card-actions', 'configure');
+    paint('con-cardactions');
+    passes(handSelectView(), SCREEN_SHADOW_CONFIRM_TICKS);
+    expect(screenShadowLog.findings.map((finding) => finding.kind)).deep.eq(['misserved']);
   });
 
   // (The fault census's question 65, #523: the bonus advance of the Hydronetwork had the player choose which action to repeat, on a page of its own
