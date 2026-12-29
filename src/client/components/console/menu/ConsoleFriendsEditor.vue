@@ -48,7 +48,7 @@
  * Console-native FRIENDS editor (reached from the player profile) — the
  * primitive local list of remembered names offered as quick picks when
  * inviting participants to a new game. A cursor over the friend rows; A adds a
- * name (through the on-screen keyboard — never the device kb), Y removes the
+ * name (through the on-screen keyboard — never the device kb), X removes the
  * one under the cursor, B closes (the host returns to the profile). Every
  * change persists immediately via friendsState (case-insensitive de-dup).
  *
@@ -83,7 +83,7 @@ const friends = computed((): ReadonlyArray<string> => {
 speakMenuVerbs(() => [
   {control: 'dpad', label: 'Navigate'},
   {control: 'confirm', label: 'Add friend'},
-  ...(friends.value.length > 0 ? [{control: 'inspect', label: 'Remove'} as const] : []),
+  ...(friends.value.length > 0 ? [{control: 'secondary', label: 'Remove'} as const] : []),
   {control: 'back', label: 'Back'},
 ]);
 

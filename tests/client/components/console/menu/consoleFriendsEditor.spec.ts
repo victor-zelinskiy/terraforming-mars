@@ -84,7 +84,8 @@ function mountUnderHost() {
 const nav = (dir: 'up' | 'down' | 'left'): GamepadIntent => ({kind: 'nav', dir, repeat: false});
 const A: GamepadIntent = {kind: 'press', button: 'confirm'};
 const B: GamepadIntent = {kind: 'press', button: 'back'};
-const X: GamepadIntent = {kind: 'press', button: 'secondary'};
+/** The button the BAR names for a verb — what is printed is what is pressed («Y Remove» stood there, and only X did it). */
+const named = (label: string): GamepadIntent => ({kind: 'press', button: menuVerbs.value?.find((v) => v.label === label)?.control} as GamepadIntent);
 
 function forgetStoredFriends(): void {
   try {
@@ -163,7 +164,7 @@ describe('ConsoleFriendsEditor — the profile\'s friends overlay', () => {
     await nextTick();
     expect(cursor()).to.deep.eq([false, false, true]);
 
-    expect(reach().handleIntent(X)).to.eq(true);
+    expect(reach().handleIntent(named('Remove'))).to.eq(true);
     await nextTick();
     expect(names(), 'the cursored friend is gone').to.deep.eq(['Nastya', 'Victor']);
     expect(friendsState.friends).to.deep.eq(['Nastya', 'Victor']);

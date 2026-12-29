@@ -121,7 +121,7 @@ const canDeleteCursor = computed((): boolean => {
 speakMenuVerbs(() => [
   {control: 'dpad', label: 'Navigate'},
   {control: 'confirm', label: onAddRow.value ? 'Add' : 'Select'},
-  ...(canDeleteCursor.value ? [{control: 'inspect', label: 'Delete'} as const] : []),
+  ...(canDeleteCursor.value ? [{control: 'secondary', label: 'Delete'} as const] : []),
   {control: 'back', label: 'Back'},
 ]);
 

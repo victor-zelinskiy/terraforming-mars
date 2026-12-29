@@ -91,6 +91,8 @@ const nav = (dir: 'up' | 'down' | 'left'): GamepadIntent => ({kind: 'nav', dir, 
 const A: GamepadIntent = {kind: 'press', button: 'confirm'};
 const B: GamepadIntent = {kind: 'press', button: 'back'};
 const X: GamepadIntent = {kind: 'press', button: 'secondary'};
+/** The button the BAR names for a verb — what is printed is what is pressed («Y Delete» stood there, and only X did it). */
+const named = (label: string): GamepadIntent => ({kind: 'press', button: menuVerbs.value?.find((v) => v.label === label)?.control} as GamepadIntent);
 
 function profile(id: string, displayName: string, cubeColor: PlayerProfile['cubeColor']): PlayerProfile {
   return {id, displayName, normalizedName: normalizePlayerName(displayName), cubeColor};
@@ -179,7 +181,7 @@ describe('ConsoleProfilesEditor — the profile editor\'s roster overlay', () =>
     expect(profilesState.activeId).to.eq('p2');
     expect(activeNames(), 'the mark moved; the overlay stays open').to.deep.eq(['Nastya']);
 
-    expect(reach().handleIntent(X)).to.eq(true);
+    expect(reach().handleIntent(named('Delete'))).to.eq(true);
     await nextTick();
     expect(names(), 'the cursored profile is gone').to.deep.eq(['Victor', 'Olga']);
     expect(activeNames(), 'and the first one left is the active one').to.deep.eq(['Victor']);

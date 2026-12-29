@@ -123,7 +123,7 @@ test.describe('rare states · the main menu', () => {
     await pressUntil(page, 'ArrowUp', async () => /cm-field--cursor/.test(await profiles.getAttribute('class') ?? ''), {tries: 6, settleMs: 200});
     expect(await pressUntilVisible(page, 'Enter', '.cm-profile', {tries: 3, settleMs: 500}), 'A opens the saved profiles').toBe(true);
     await expect(page.locator('.cm-profile:not(.cm-profile--add)'), 'the premise: one profile').toHaveCount(1);
-    expect(await pressUntilVisible(page, 'KeyY', '.cm-field__issue', {tries: 3, settleMs: 500}), 'Y on it is refused, with the reason').toBe(true);
+    expect(await pressUntilVisible(page, 'KeyX', '.cm-field__issue', {tries: 3, settleMs: 500}), 'X on it is refused, with the reason').toBe(true);
     await standOn(page, 'the only profile, which cannot be deleted');
   });
 
