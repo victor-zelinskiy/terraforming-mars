@@ -10,18 +10,30 @@
  *
  * OPT-IN: `TM_BOTTLE_CAMPAIGN=1 npm run test:client:one -- tests/client/bottle/campaignPilot.bottle.ts`
  *   TM_BOTTLE_CAMPAIGN_SEEDS (`<from>-<to>` or a list; default `1`) · TM_BOTTLE_CAMPAIGN_OUT (default `.e2e-remote/bottle-campaign`) ·
- *   TM_BOTTLE_CAMPAIGN_DEBUG (every press between two missions, with the bar it was pressed under)
+ *   TM_BOTTLE_CAMPAIGN_DEBUG (every press between two missions, with the bar it was pressed under) ·
+ *   TM_BOTTLE_CAMPAIGN_DOORS=1 (the missions are answered by the server's own draw, every seat of them, and the pad walks only what stands between two:
+ *   an interlude in minutes instead of an hour) · TM_BOTTLE_CAMPAIGN_FAULT=<n> (between two missions, once in n presses, the campaign's next request breaks)
  */
 import type {CampaignModel} from '@/common/campaign/CampaignModel';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer, nodeProcess, nodeRequire} from './bottleNode';
-import {monkeyRng} from './monkeyWalk';
+import {WIRE_FAULTS} from './bottleNet';
+import {monkeyRng, waitOutSilence} from './monkeyWalk';
 import {autopilotGame, AutopilotResult, gameLastWord} from './autopilot';
 
 const env = nodeProcess().env;
 const ENABLED = env.TM_BOTTLE_CAMPAIGN === '1';
 const OUT = env.TM_BOTTLE_CAMPAIGN_OUT ?? '.e2e-remote/bottle-campaign';
 const DEBUG = env.TM_BOTTLE_CAMPAIGN_DEBUG === '1';
+const DOORS = env.TM_BOTTLE_CAMPAIGN_DOORS === '1';
+const FAULT = Number(env.TM_BOTTLE_CAMPAIGN_FAULT ?? 0);
+/** Whatever the page asks of the campaign: its model, and every answer of the seat's. */
+const ofTheCampaign = (_method: string, url: string): boolean => url.startsWith('/api/campaign');
+/** A mission nobody pressed: what the pilot's report holds of one. */
+const byTheDoors = (seatMoves: number): AutopilotResult => ({
+  end: 'finished', presses: 0, generation: 0, phase: 'end', byUi: {}, byApi: {}, shapes: {}, sent: {}, passes: {ui: 0, api: 0}, seatMoves, tookMs: 0, soak: [], doors: [], findings: [],
+  log: ['[ANSWERED BY THE SERVER]'],
+} as unknown as AutopilotResult);
 const range = /^(\d+)-(\d+)$/.exec(env.TM_BOTTLE_CAMPAIGN_SEEDS ?? '1');
 const SEEDS = range === null ? (env.TM_BOTTLE_CAMPAIGN_SEEDS ?? '1').split(',').map(Number) :
   Array.from({length: Number(range[2]) - Number(range[1]) + 1}, (_, i) => Number(range[1]) + i);
@@ -84,6 +96,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
       }
       const id = (JSON.parse(created.body) as CampaignModel).id;
       const rng = monkeyRng(`campaign:${n}:between`);
+      const wire = monkeyRng(`campaign:${n}:wire`);
       const missions = (await campaignOf(id, VIEWER)).missionCount;
       let bottle: ConsoleBottle | undefined;
 
@@ -130,6 +143,21 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
           }
           tableWord = `mission ${slot + 1} of ${missions} · ${model.rewardMode ?? 'titles'} · ${table.seats.length}h${model.progression.botCorporation === undefined ? '' : '+bot'} ${board}`;
           await disposeLiveBottle();
+          let answers = 0;
+          if (DOORS) {
+            const draw = monkeyRng(`${seed}:doors`);
+            for (let asked = table.seats.find((one) => server.seatTruth(one.id).waitingFor !== undefined); asked !== undefined && answers < 8_000;
+              asked = table.seats.find((one) => server.seatTruth(one.id).waitingFor !== undefined)) {
+              // (Half of the menus terraform when they can: answered at random alone, a mission of two seats may never fill its scales.)
+              if (draw() >= 0.5 || await server.seatTerraforms(asked.id, draw()) === undefined) {
+                await server.seatAnswersRandomly(asked.id, draw(), 0.35);
+              }
+              answers++;
+            }
+            if (server.seatTruth(yourPlayerId).phase !== 'end') {
+              throw new Error(`mission ${slot + 1} did not end by the server's draw: ${answers} answers, phase ${server.seatTruth(yourPlayerId).phase}`);
+            }
+          }
           bottle = await bootBottle(table, {seat: table.seats.findIndex((seat) => seat.id === yourPlayerId), query: 'coverage=1'});
           await bottle.advance(3_000);
           const named = new Set<string>();
@@ -149,7 +177,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
             }
           };
           const mission = bottle;
-          played = await autopilotGame(mission, table.seats, seed, {rivalThinks: true, finalePresses: final ? 60 : 8, afterPress: () => {
+          played = DOORS ? byTheDoors(answers) : await autopilotGame(mission, table.seats, seed, {rivalThinks: true, finalePresses: final ? 60 : 8, afterPress: () => {
             sayWhatIsNew(mission, 'the mission');
             return Promise.resolve();
           }});
@@ -195,8 +223,15 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
                 onward.length > 0 && rng() < 0.55 ? onward[Math.floor(rng() * onward.length)].key :
                   offered.length > 0 && rng() < 0.55 ? offered[Math.floor(rng() * offered.length)].key : steps[Math.floor(rng() * steps.length)];
               const said = bottle.bar().replace(/\s+/g, ' ').slice(0, 160);
+              if (FAULT > 0 && wire() < 1 / FAULT) {
+                const fault = WIRE_FAULTS[Math.floor(wire() * WIRE_FAULTS.length)];
+                bottle.wire.faultNext(ofTheCampaign, fault);
+                walk.push(`[FAULT ${fault}]`);
+              }
+              const broken = bottle.wire.faulted.length;
               const echo = await bottle.press(key);
               await bottle.advance(rng() < 0.7 ? 250 + rng() * 600 : 1_500 + rng() * 2_500);
+              await waitOutSilence(bottle, broken);
               walk.push(`${key}:${echo}`);
               sayWhatIsNew(bottle, `press ${i} of the interlude (${key} under «${said}»)`);
               if (DEBUG) {
@@ -233,7 +268,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
           file: 'campaignPilot.bottle.ts', title: `campaign ${n} · mission ${slot + 1}`, retry: 0, status, records,
           ...(coverage !== undefined ? {coverage} : {}), ...(owner !== undefined ? {owner} : {}), ...(stories !== undefined ? {stories} : {}),
           monkey: {
-            seed, fixture: `campaign-${n}-${slot + 1}`, mode: 'campaign', layout: 'none', landing: 'boot', duo: false, reload: false, hidden: false, faults: [],
+            seed, fixture: `campaign-${n}-${slot + 1}`, mode: 'campaign', layout: 'none', landing: 'boot', duo: false, reload: false, hidden: false, faults: bottle?.wire.faulted.map((one) => one.fault) ?? [],
             presses: (played?.presses ?? 0) + walk.length, perturb: {netMs: 0, cpu: 0, motion: ''}, bottle: true, why: records.filter((row) => row.tier === 'defect').map((row) => row.cls),
           },
           between, walk: `${played?.log.join(' ') ?? ''} ‖ ${walk.join(' ')}`,
