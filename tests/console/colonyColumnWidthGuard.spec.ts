@@ -48,4 +48,15 @@ describe('the planet\'s column of a colony stage has one width — the variable 
       .map((r) => `${f}: ${r.replace(/\s+/g, ' ').slice(0, 120)}`));
     expect(own, 'set --colfocus-hero-w instead').to.deep.equal([]);
   });
+
+  it('a stage lowered for its act gives the TARGET STEP the trade\'s height back: the cards are sized by it', () => {
+    // (The couch lowered the build's plate to its content, and the cards of «ЦЕЛЬ НАГРАДЫ» lost a third of their size — the census, 2026-12-29.)
+    const tv = sheets.find((s) => s.f === 'console_tv.less')?.text ?? '';
+    const heights = [...tv.matchAll(/((?:&--[\w-]+(?:, )?)+|[^{}]*?) ?\{[^{}]*?--colfocus-h: ([\d.]+)rem/g)].map((m) => ({at: m.index, sel: m[1].trim(), rem: Number(m[2])}));
+    const target = heights.find((h) => h.sel.includes('&--targeting'));
+    const trade = /\n {8}--colfocus-h: ([\d.]+)rem;/.exec(tv);
+    expect(heights.some((h) => h.sel.includes('&--build')), 'the premise: an act has a height of its own').to.equal(true);
+    expect(target?.rem, 'the target step has the trade\'s').to.equal(Number(trade?.[1]));
+    expect(heights.filter((h) => h.rem < target!.rem && h.at > target!.at).map((h) => h.sel), 'no lower act outweighs it: same weight, so it stands after them').to.deep.equal([]);
+  });
 });
