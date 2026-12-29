@@ -176,6 +176,12 @@ export function standingQueueGroups(queueBox: HTMLElement): Array<HTMLElement> {
     .filter((el) => !el.classList.contains('con-start-shift-leave-active'));
 }
 
+/** The width the row has: the queue's box less the room the sheet keeps at its sides. */
+export function queueRowWidth(queueBox: HTMLElement): number {
+  const sides = getComputedStyle(queueBox);
+  return queueBox.clientWidth - (parseFloat(sides.paddingLeft) || 0) - (parseFloat(sides.paddingRight) || 0);
+}
+
 /** …and the width they take, IN LAYOUT — the queue's own is (`clientWidth`): a client rect is the picture, scaled with whatever moves the scene. */
 export function standingGroupsWidth(groups: ReadonlyArray<HTMLElement>): number {
   return groups.reduce((sum, group) => sum + group.offsetWidth, 0);
