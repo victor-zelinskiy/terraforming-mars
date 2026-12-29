@@ -78,8 +78,11 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
     return [];
   }
   const top = workspaceStackTop();
-  // (No frame — the board is only settling.)
-  const targets: Array<WaitTarget> = [top !== undefined ? boardParkTarget(top) : {kind: 'motion', what: 'the board becomes watchable'}];
+  // (No frame — the board is only settling, unless a screen of the player's that is no frame stands over it: the played cards, opened with the opening set
+  // aside. Said a motion of the game's, their reading was thirty seconds of a board that would not come — #562.)
+  const look = playersOwnScreen();
+  const targets: Array<WaitTarget> = [top !== undefined ? boardParkTarget(top) :
+    look !== undefined ? {kind: 'player', what: `leave «${look}» for the board`} : {kind: 'motion', what: 'the board becomes watchable'}];
   // THE STORY WAITS FOR A BOARD OUT OF THE PLAYER's VIEW (`OwedStory.waitsOn` — the ledger's own word): the wait is the
   // player's then, and it has no bound of the wall's — the debt does not age behind a screen they chose to look at.
   // In view, or behind a cover of the game's, the park's bound is the node's as before.
@@ -105,7 +108,7 @@ export function parkWaitNodes(): Array<WaitNodeInput> {
   }
   // (Under a screen of the player's own the park has let its story go, and keeps the board's beats for their return: the wait is theirs, and as
   // long as they like — thirty seconds of a hand being read were an overdue motion, the pilot's game 600303.)
-  if (targets[0].kind === 'player' && playersOwnScreen() !== undefined) {
+  if (targets[0].kind === 'player' && look !== undefined) {
     return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, recovery: 'park-release', detail: 'the board waits for the player to come back'}];
   }
   return [{id: 'park:board-beat', family: 'park', owner: 'boardBeatPark', targets, boundMs: BOARD_BEAT_PARK_SAFETY_MS, recovery: 'park-release', detail: 'no story of it in the ledger'}];

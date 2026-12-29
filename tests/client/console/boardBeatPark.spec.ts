@@ -995,6 +995,31 @@ describe('boardBeatPark', () => {
       });
     });
 
+    /* …NOR A SCREEN OF THEIRS THAT IS NO FRAME: the played cards opened over the board, the opening set aside (#562 — the gate's `venus-l1-shade-start`). */
+    it('the board under a look of the player\'s own, with no workspace on the stack: the wait is theirs, and has no bound', () => {
+      withClock(({advance, said}) => {
+        const unregister = registerWaitSource('park', parkWaitNodes);
+        let look: string | undefined;
+        registerPlayersScreenProbe(() => look);
+        try {
+          drawnCardsState.events.push(venusEntry(95));
+          watchable = false;
+          expect(parkWaitNodes()[0].targets, 'nothing of theirs stands: the board is only settling').to.deep.eq([{kind: 'motion', what: 'the board becomes watchable'}]);
+          look = 'a look';
+          expect(parkWaitNodes()[0]).to.deep.include({detail: 'the board waits for the player to come back'});
+          expect(parkWaitNodes()[0].targets).to.deep.eq([{kind: 'player', what: 'leave «a look» for the board'}]);
+          for (let s = 0; s < 46; s++) {
+            advance(1_000);
+            tickWaitGraph({now: Date.now(), accepting: true, requestInFlight: false, serverOwes: false});
+          }
+          expect(said.filter((line) => line.includes('overdue park:board-beat'))).to.deep.eq([]);
+        } finally {
+          registerPlayersScreenProbe(undefined);
+          unregister();
+        }
+      });
+    });
+
     /* …AND ONLY WHAT THE PARK HOLDS (#149 again — the bottle's game 298016): the card stands before the player, who reads it. */
     it('a card the player READS on an open board is no wait for the park: no node, whatever the reading takes', () => {
       withClock(({advance, said}) => {
