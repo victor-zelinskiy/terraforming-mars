@@ -119,7 +119,7 @@ export function armFault(bottle: ConsoleBottle, fault: WireFault, target: FaultT
  * AFTER A PRESS: a fault the press's own request TOOK, and that no answer will ever end (`silent` · `lost`), is waited
  * out — the minute after which the transport gives the request up. The same rule for a walk and for its replay.
  */
-async function waitOutSilence(bottle: ConsoleBottle, takenBefore: number): Promise<void> {
+export async function waitOutSilence(bottle: ConsoleBottle, takenBefore: number): Promise<void> {
   const taken = bottle.wire.faulted.slice(takenBefore);
   if (taken.some((f) => f.fault === 'silent' || f.fault === 'lost')) {
     await bottle.advance(SILENCE_MS);
