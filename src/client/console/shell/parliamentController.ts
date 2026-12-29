@@ -39,7 +39,7 @@ import {resolutionName} from '@/client/parliament/ClientParliamentManifest';
 import {parliamentPlayerName, resolutionPlayOf} from '@/client/console/parliament/consoleParliamentModel';
 import {SittingInvitationFacts, sittingInvitationFacts} from '@/client/console/parliament/sittingInvitation';
 import {adoptWorkspaceFrame, handFrameToPlayer, closePhaseRoot, phaseRootAnywhere, endWorkspaceStep, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, workspaceFrameDescended, workspaceFrameIndex, workspaceFrameMounted, workspaceFrameRenders, workspaceFrameSlot, workspaceStackTop, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameTarget, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceFlowFrameMounted} from '@/client/console/consoleWorkspaceStack';
-import {draftMandatoryFlowBeat} from '@/client/console/draft/consoleDraftFlow';
+import {betweenGenResearchLive, draftMandatoryFlowBeat} from '@/client/console/draft/consoleDraftFlow';
 import {Phase} from '@/common/Phase';
 import {armPlayedHero, isPlayedHeroActive, playedHeroState} from '@/client/console/played/consolePlayedHero';
 import {CardType} from '@/common/cards/CardType';
@@ -824,7 +824,11 @@ export function createParliamentController(shell: ParliamentPort) {
     // stays in its frozen results pose until it has landed — bounded and named by the director — then the swap.
     handoffPendingEntries.add('draft');
     setConsoleTaskHandoffPending(true);
-    void waitScreenHandoff('sitting-into-draft', {alive: () => shell.playerView?.game !== undefined}).then((outcome) => {
+    // (…ALIVE while the purchase is, as every door into a phase: made on another device while this one waited, it stood a
+    // purchase up that was over — an empty workspace, three seconds, until the anchor rule's backstop took it: #566.)
+    void waitScreenHandoff('sitting-into-draft', {
+      alive: () => shell.playerView?.game !== undefined && betweenGenResearchLive(shell.playerView),
+    }).then((outcome) => {
       handoffPendingEntries.delete('draft');
       setConsoleTaskHandoffPending(handoffPendingEntries.size > 0);
       if (outcome === 'dead') {

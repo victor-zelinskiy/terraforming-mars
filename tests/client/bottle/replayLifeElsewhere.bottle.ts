@@ -202,6 +202,15 @@ const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: Re
       ['Enter', 307], ['ArrowUp', 460], ['Enter', 4013], 'seats', ['Enter', 213],
     ],
   },
+  {
+    seed: 'else20261229',
+    table: 'parliament-biodome-enact',
+    what: '«To the research» is pressed at the sitting\'s end and the purchase is made there: the door does not stand a purchase up that is over (`reaped/draft`, #566)',
+    steps: [
+      ['Enter', 268], ['Enter', 1915], ['ArrowRight', 440], ['Enter', 1345], ['Enter', 486], ['Enter', 230], ['Enter', 426], ['Escape', 1364],
+      ['Enter', 202], ['Enter', 359], ['Enter', 215], 'seats', ['ArrowUp', 448], ['Enter', 471], {elsewhere: [1874059393]},
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
