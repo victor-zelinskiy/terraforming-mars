@@ -28,7 +28,9 @@ const SEEDS = range === null ? (env.TM_BOTTLE_CAMPAIGN_SEEDS ?? '1').split(',').
 /** The viewer: the creator of the campaign, its first seat (`campaignDraw.campaignGameConfig`). */
 const VIEWER = 'Seat 1';
 /** The verbs that carry a campaign on, by the words of the bar. */
-const ONWARD = /^(Take the tender|Next mission|Open the bidding|Launch the mission|Enter the mission|Confirm|Continue|Carry|Execute|Done|Skip|Game results)/;
+const ONWARD = /^(Take the tender|Next mission|Open the bidding|Launch the mission|Enter the mission|Confirm|Continue|Carry|Choose projects|Keep|Execute|Done|Skip|Yes|Game results)/;
+/** …and of them the one that ENDS a choice, wherever it is offered: the cards to carry on are picked by A and settled by RT. */
+const SETTLES = /^(Keep the selection|Continue without|Yes\b)/;
 /** The presses one interlude may take before its page is said to stand… */
 const INTERLUDE_PRESSES = 320;
 /** …and of every forty, the last fifteen of a player who has looked around enough: only what carries on, and out of everything else. */
@@ -189,7 +191,7 @@ describe('WHOLE CAMPAIGNS IN THE BOTTLE — every mission and what stands betwee
               const action = (globalThis as unknown as {window: {document: Document}}).window.document.querySelector('.con-eg__action--focused')?.textContent ?? '';
               const key: BottleKey = wantsOn(i) ?
                 action !== '' && !/Next mission|Campaign/.test(action) ? (['ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'] as const)[Math.floor(rng() * 4)] :
-                  onward.find((one) => one.key !== 'Escape')?.key ?? onward[0]?.key ?? 'Escape' :
+                  (onward.find((one) => SETTLES.test(one.label)) ?? onward.find((one) => one.key !== 'Escape'))?.key ?? onward[0]?.key ?? 'Escape' :
                 onward.length > 0 && rng() < 0.55 ? onward[Math.floor(rng() * onward.length)].key :
                   offered.length > 0 && rng() < 0.55 ? offered[Math.floor(rng() * offered.length)].key : steps[Math.floor(rng() * steps.length)];
               const said = bottle.bar().replace(/\s+/g, ' ').slice(0, 160);
