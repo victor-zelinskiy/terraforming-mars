@@ -1487,7 +1487,7 @@ import {
 } from '@/client/components/startGameFlow/startGameFlowState';
 import {
   firstActionActionable, firstActionAsk, firstActionBranch, firstActionCandidates as firstActionCandidatesOf, firstActionDrawExpected,
-  firstActionBeatInFlight, firstActionOwed, firstActionPreviewable, firstActionStageCorp, startFlowOtherPromptStands,
+  firstActionBeatInFlight, firstActionOwed, firstActionPreviewable, firstActionStageCorp, firstActionTaken, startFlowOtherPromptStands,
   startWaitMate,
 } from '@/client/console/startFirstAction';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
@@ -11713,17 +11713,18 @@ watch(() => stageOwnsRoom.value, (owns: boolean, was: boolean | undefined) => {
 watch(() => props.playerView, () => {
   // The latch is the submit's own (R12): the answer ends it here, a refusal in the transport's battery, a silence at
   // its bounded safety.
-  if (endFirstActSubmit(undefined, 'answered')) {
-    // ACCEPTED = the seated corporation's option is GONE — even when the
-    // marked prompt is still live for ANOTHER owed corporation (Merger:
-    // the server re-raises it in the same response). Reading «the prompt
-    // is gone» kept the stage `standing` on a corp whose move was already
-    // taken, so the chain's quiet edge found no `performing` stage to
-    // re-stand and the second corporation never got its seat.
-    if ((state.firstAct.stage === 'standing' || state.firstAct.stage === 'staging') &&
-        !firstActionActionable(props.playerView, state.firstAct.corp)) {
-      state.firstAct.stage = 'performing';
-    }
+  const answeredHere = endFirstActSubmit(undefined, 'answered');
+  // ACCEPTED = the seated corporation's option is GONE — even when the
+  // marked prompt is still live for ANOTHER owed corporation (Merger:
+  // the server re-raises it in the same response). Reading «the prompt
+  // is gone» kept the stage `standing` on a corp whose move was already
+  // taken, so the chain's quiet edge found no `performing` stage to
+  // re-stand and the second corporation never got its seat.
+  // WHOEVER GAVE THE ANSWER: made on another device the move is made all the same (`firstActionTaken`), and a stage that went on
+  // standing brought its finished briefing back over the cards the player had just taken.
+  if ((state.firstAct.stage === 'standing' || state.firstAct.stage === 'staging') &&
+      (answeredHere ? !firstActionActionable(props.playerView, state.firstAct.corp) : firstActionTaken(props.playerView, state.firstAct.corp))) {
+    state.firstAct.stage = 'performing';
   }
 });
 /**
