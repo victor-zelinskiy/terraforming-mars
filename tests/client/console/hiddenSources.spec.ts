@@ -85,6 +85,27 @@ describe('a card hidden for a press that did not land is given back', () => {
     }
   });
 
+  it('…or leave once it is SENT: with nothing taken they are the press\'s on the wire; by its ticket, and it already refused, they do not leave at all', async () => {
+    const late = card();
+    const sent = press();
+    void applyDiscardExit([late]);
+    await sent.ends('refused');
+    expect(late.hasAttribute(DISCARD_EXIT_ATTR), 'given back').to.equal(false);
+    const [first, second] = [card(), card()];
+    const ticket = sourcesOfThePress();
+    const own = press();
+    void applyDiscardExit([first], {press: ticket});
+    await own.ends('failed');
+    await applyDiscardExit([second], {press: ticket});
+    expect([first, second].map((el) => el.hasAttribute(DISCARD_EXIT_ATTR))).to.deep.equal([false, false]);
+    const [landed] = [card()];
+    const good = sourcesOfThePress();
+    const answered = press();
+    void applyDiscardExit([landed], {press: good});
+    await answered.ends('applied');
+    expect(landed.hasAttribute(DISCARD_EXIT_ATTR), 'landed, it stays the answer\'s').to.equal(true);
+  });
+
   it('the control — one press\'s refusal undoes nothing of a press that landed before it', async () => {
     const [first, second] = [card(), card()];
     void applyDiscardExit([first]);

@@ -16,6 +16,10 @@
  *
  * THE REJECTED CARDS OF THE SAME ANSWER ARE NO DIFFERENT: they tumble to the discard by a mark on the element, before the press is made
  * (`leavesWithThePress`), and are hidden by it for good. What left before a press is that press's, whoever sends it.
+ *
+ * …AND ONES THAT LEAVE AFTER IT (2026-12-29, the monkey on a broken wire): a pick off the deck sends first and clears the row once the kept card has lifted.
+ * The refusal came sooner; the card then left for a press that was gone, and the question stood again with one of its two cards missing. Every press is
+ * therefore booked as it is sent, and who clears later takes its ticket at the press: `leave` says no when that press did not land.
  */
 import {sessionState} from '@/client/console/session/consoleSession';
 import {onPressUnlanded, pressCanBeTaken} from '@/client/console/transport/pressUnwind';
@@ -27,6 +31,8 @@ export const HIDDEN_SOURCE_CLASS = 'con-deal-hold';
 export type SourcesTicket = {
   /** Hide these cards: their copies stand over them. */
   hide(cards: ReadonlyArray<HTMLElement>): void,
+  /** A card is about to leave by a mark of its own, `giveBack` its way home. `false` — the press did not land, and nothing leaves. */
+  leave(giveBack: () => void): boolean,
 };
 
 /** One press's cards: how each is given back. `gone` — it did not land, and they were; `over` — its submit has ended. */
@@ -52,7 +58,7 @@ onSubmitTicket((ticket) => {
   if (!ticket.accepted) {
     return;
   }
-  if ((ofThePress.gone || ofThePress.over) && leaving.length > 0) {
+  if (ofThePress.gone || ofThePress.over) {
     ofThePress = {undo: leaving.splice(0), gone: false, over: false};
     pressArm.raiseForAnswer();
   }
@@ -90,6 +96,12 @@ export function sourcesOfThePress(): SourcesTicket {
       }
       cards.forEach((card) => card.classList.add(HIDDEN_SOURCE_CLASS));
       own.undo.push(() => cards.forEach((card) => card.classList.remove(HIDDEN_SOURCE_CLASS)));
+    },
+    leave: (giveBack) => {
+      if (!own.gone) {
+        own.undo.push(giveBack);
+      }
+      return !own.gone;
     },
   };
 }

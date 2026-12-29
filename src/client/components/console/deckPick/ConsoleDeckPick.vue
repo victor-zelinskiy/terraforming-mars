@@ -251,6 +251,7 @@ import {runBatchArrival, settleBatchProxiesOnto, BatchArrivalHandle} from '@/cli
 import {holdDeckDisplay, releaseDeckDisplay} from '@/client/console/consoleDeckDisplay';
 import {runHandIntake, handDockReachable} from '@/client/console/handDock/handDeliveryDirector';
 import {applyDiscardExit} from '@/client/console/cardDeal/cardExitDirector';
+import {sourcesOfThePress, SourcesTicket} from '@/client/console/cardFlight/hiddenSources';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {availabilityContextFor, buildCardAvailability, CardAvailabilityView} from '@/client/console/cardAvailability';
 import ConsoleCardAvailabilityPanel from '@/client/components/console/ConsoleCardAvailabilityPanel.vue';
@@ -1476,6 +1477,8 @@ function confirm(): void {
   variantChosen.value = undefined;
   // (Heard from the press: an answer refused within 30 ms has settled before the beats are over.)
   const settle = catchSubmitSettle();
+  // (…and the cards nobody took leave after it, by this very press's ticket.)
+  const press = sourcesOfThePress();
   // …and the price's payment (PL-1562), ADDRESSED to the payment the server raises behind the pick (its `cause` is the
   // source card) — a foreign question that jumps the queue never consumes it.
   if (answer !== undefined || payment !== undefined) {
@@ -1484,9 +1487,9 @@ function confirm(): void {
     emit('submit', cardsResponse(kept));
   }
   payStage.value = false;
-  void runOutgoing(kept, settle);
+  void runOutgoing(kept, settle, press);
 }
-async function runOutgoing(kept: ReadonlyArray<CardName>, settle: SettleHeard): Promise<void> {
+async function runOutgoing(kept: ReadonlyArray<CardName>, settle: SettleHeard, press: SourcesTicket): Promise<void> {
   const key = promptKey.value;
   if (frozen.value?.play === true) {
     try {
@@ -1507,7 +1510,7 @@ async function runOutgoing(kept: ReadonlyArray<CardName>, settle: SettleHeard): 
     const startClearing = (delayMs: number): Promise<void> => {
       if (clearing === undefined) {
         beginDeckPickClearing();
-        clearing = clearRest(kept, delayMs);
+        clearing = clearRest(kept, press, delayMs);
       }
       return clearing;
     };
@@ -1848,7 +1851,7 @@ async function sendToHand(kept: ReadonlyArray<CardName>, onLifted?: () => void):
  * played is exactly how the NEXT batch got the scene over cards that
  * were still saying goodbye (the 20260830201630 frame).
  */
-async function clearRest(kept: ReadonlyArray<CardName>, delayMs = 0): Promise<void> {
+async function clearRest(kept: ReadonlyArray<CardName>, press: SourcesTicket, delayMs: number): Promise<void> {
   const rest = entries.value
     .filter((e) => !kept.includes(e.name))
     .map((e) => slotEl(e.name))
@@ -1856,7 +1859,7 @@ async function clearRest(kept: ReadonlyArray<CardName>, delayMs = 0): Promise<vo
   if (rest.length === 0) {
     return;
   }
-  await applyDiscardExit(rest, {stepMs: 28, delayMs});
+  await applyDiscardExit(rest, {stepMs: 28, delayMs, press});
 }
 function slotEl(name: CardName): HTMLElement | null {
   // `?? undefined`: the ref is `null` before the mount and once the surface has left — the commit's own beats run on

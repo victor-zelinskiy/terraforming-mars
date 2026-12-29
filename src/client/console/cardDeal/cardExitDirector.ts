@@ -58,7 +58,7 @@ import {reactivePredicate} from '@/client/components/presentation/reactivityWitn
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
 import {addCardCarry} from '@/client/console/cardDeal/cardCarry';
 import {birthFrame} from '@/client/console/cardFlight/birthFrame';
-import {HIDDEN_SOURCE_CLASS, leavesWithThePress, sourcesOfThePress} from '@/client/console/cardFlight/hiddenSources';
+import {HIDDEN_SOURCE_CLASS, leavesWithThePress, sourcesOfThePress, SourcesTicket} from '@/client/console/cardFlight/hiddenSources';
 import {cardExitState, flightEl, nextFlightId, removeFlights} from '@/client/console/cardDeal/cardExitState';
 import {span} from '@/client/console/session/sessionWaits';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
@@ -659,10 +659,17 @@ export function clearDiscardExit(el: HTMLElement): void {
  * RESOLVES when the run's LAST animation has actually ENDED (per-element
  * `animationend`, joined) — the completion the deck pick's commit hold and
  * the scene lease wait on. One finished card never releases the batch.
+ *
+ * `press` — the ticket of the press these cards leave with, when they leave AFTER it was sent: refused meanwhile, they stay.
  */
-export function applyDiscardExit(els: ReadonlyArray<HTMLElement>, opts?: {stepMs?: number, delayMs?: number}): Promise<void> {
+export function applyDiscardExit(els: ReadonlyArray<HTMLElement>, opts?: {stepMs?: number, delayMs?: number, press?: SourcesTicket}): Promise<void> {
   if (els.length > 0) {
-    leavesWithThePress(() => els.forEach(clearDiscardExit)); // (the rejected cards of an answer that did not land are the question's again)
+    const giveBack = () => els.forEach(clearDiscardExit); // (the rejected cards of an answer that did not land are the question's again)
+    if (opts?.press === undefined) {
+      leavesWithThePress(giveBack);
+    } else if (!opts.press.leave(giveBack)) {
+      return Promise.resolve();
+    }
   }
   if (consoleReducedMotionActive() || els.length === 0) {
     els.forEach((el) => markDiscardExit(el, 'held'));
