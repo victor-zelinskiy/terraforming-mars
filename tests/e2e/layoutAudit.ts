@@ -1380,6 +1380,47 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
   }
   out.jutting = jutting;
 
+  // ── A CARD LIES ACROSS NO PLATE BUT ITS OWN ──────────────────────────────────
+  // (The last prelude of the start fell out of the queue's line and lay over the top edge of «РАЗЫГРАНО» — whole, no word of either touched, and every
+  //  law here silent. An eye, 2026-12-29.) A card and a plate of ONE layer, neither inside the other, both in the page's flow, the plate's edge running
+  // through the card. Not asked: a card moved on purpose (a place of its own, a transform between it and what holds both — a fan, a lift, a flight).
+  const across: Array<{sig: string, plate: string, label: string, box: Box, px: number}> = [];
+  const cardsHere = Array.from(document.querySelectorAll<HTMLElement>(unitsSelector)).slice(0, 400).filter((el) =>
+    visible(el) && el.closest(unitsNotAsked) === null && (el.parentElement?.closest(unitsSelector) ?? null) === null && through(el) >= 0.5);
+  const platesHere = cardsHere.length === 0 ? [] : Array.from(document.body.querySelectorAll<HTMLElement>('[class*="con-"], [class*="cm-"], [class*="ccard"], [class*="cleg"]')).filter((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 160 || r.height < 60 || r.width * r.height > 0.6 * window.innerWidth * window.innerHeight || el.closest(unitsSelector) !== null) {
+      return false;
+    }
+    const cs = getComputedStyle(el);
+    return cs.display !== 'inline' && cs.position !== 'fixed' && cs.position !== 'absolute' && (framed(cs) || /inset/.test(cs.boxShadow)) && visible(el) && through(el) >= 0.5;
+  });
+  for (const card of cardsHere) {
+    const c = card.getBoundingClientRect();
+    for (const plate of platesHere) {
+      if (across.length >= 20 || plate.contains(card) || card.contains(plate) || layerOf(plate) !== layerOf(card)) {
+        continue;
+      }
+      const p = plate.getBoundingClientRect();
+      const w = Math.min(c.right, p.right) - Math.max(c.left, p.left);
+      const h = Math.min(c.bottom, p.bottom) - Math.max(c.top, p.top);
+      const share = w <= 0 || h <= 0 ? 0 : w * h / (c.width * c.height);
+      if (share < 0.06 || share > 0.94) {
+        continue;
+      }
+      let placed = false;
+      for (let a: Element | null = card; a !== null && !a.contains(plate) && !placed; a = a.parentElement) {
+        const cs = getComputedStyle(a);
+        placed = cs.position === 'absolute' || cs.position === 'fixed' || (cs.transform !== 'none' && !/^matrix\(1, 0, 0, 1, 0, 0\)$/.test(cs.transform));
+      }
+      const host = card.parentElement === null ? sigOf(card) : sigOf(card.parentElement);
+      if (!placed && !across.some((f) => f.sig === host && f.plate === sigOf(plate))) {
+        across.push({sig: host, plate: sigOf(plate), label: labelOf(card), box: [r1(c.left), r1(c.top), r1(c.width), r1(c.height)], px: r1(Math.min(w, h))});
+      }
+    }
+  }
+  out.across = across;
+
   // ── A PICTURE LARGER THAN ITS BOX ───────────────────────────────────────────────────────────────────────────────
   // (A sprite whose rule says no size — `background: url(…) no-repeat` — is painted at its file's own: a box of 1.2em
   // shows a corner of it. The file's size is asked of the browser's own cache; a picture not read yet is asked on the

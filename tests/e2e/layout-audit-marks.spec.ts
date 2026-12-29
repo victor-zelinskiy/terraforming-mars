@@ -95,6 +95,28 @@ test('a line of words pinned over a card and wider than it is read off the page 
 });
 
 /**
+ * …AND OF A CARD OVER A PLATE THAT IS NOT ITS OWN: one that fell out of its row lies across the edge of the shelf under it. Not: the card inside its
+ * shelf, one that stands clear of it, one a hair over the edge, one placed there on purpose (a fan, a lifted card), and one of another layer.
+ */
+const FALLEN = `<html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px">
+  <style>.pcard { width: 100px; height: 140px; background: #a63 } .con-row { display: flex; gap: 20px; margin: 20px; height: 150px }
+    .con-shelf { height: 220px; margin: 0 20px; background: #124; display: flex; gap: 20px }</style>
+  <div class="con-row"><div class="con-clear"><div class="pcard">стоит</div></div>
+    <div class="con-fell" style="margin-top: 60px"><div class="pcard">упала</div></div>
+    <div class="con-hair" style="margin-top: 34px"><div class="pcard">на волос</div></div>
+    <div class="con-lift" style="transform: translateY(60px)"><div class="pcard">поднята</div></div>
+    <div class="con-pin" style="position: absolute; left: 700px; top: 90px"><div class="pcard">поставлена</div></div></div>
+  <div class="con-shelf"><div class="con-own"><div class="pcard">своя</div></div></div>
+  <div class="con-modal" style="position: fixed; left: 900px; top: 100px"><div class="pcard">в окне</div></div>
+</body></html>`;
+
+test('a card that lies across the edge of a plate that is not its own is read off the page — its own, a clear one, a placed one are not', async ({page}) => {
+  await page.setContent(FALLEN);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect((read.across ?? []).map((f) => `${f.sig} ← ${f.plate}`), JSON.stringify(read.across)).toEqual(['div.con-fell ← div.con-shelf']);
+});
+
+/**
  * …AND OF THE PAGE UNDER A MODAL'S VEIL: the command bar gone dim under the card viewer said «Выбрать» a line below the viewer's own. Named as
  * under another layer: the page's words, with the dialog open over a veil. Not: the dialog's words, and the same page once it is closed.
  */
