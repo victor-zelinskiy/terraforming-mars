@@ -278,12 +278,18 @@ test.describe('Septem Tribus:redux · the cubes on the parties\' banners', () =>
     // A ONLY while a beat plays (a press at rest would answer the gate): every beat of the walk is hurried.
     let presses = 0;
     const deadline = Date.now() + 45_000;
+    // (Read and pressed in ONE task of the page: between a driver's look and its key the beat ended on a slow machine, and the key closed the sitting.)
     while (Date.now() < deadline && await seated.count() === 0) {
-      const motion = await page.locator('.con-parl').first().getAttribute('data-sitting-motion');
-      if (motion !== null && motion !== '') {
-        await page.keyboard.press('Enter');
-        presses++;
-      }
+      const hurried = await page.evaluate(() => {
+        if ((document.querySelector('.con-parl')?.getAttribute('data-sitting-motion') ?? '') === '') {
+          return false;
+        }
+        for (const type of ['keydown', 'keyup']) {
+          window.dispatchEvent(new KeyboardEvent(type, {code: 'Enter', key: 'Enter', bubbles: true, cancelable: true}));
+        }
+        return true;
+      });
+      presses += hurried ? 1 : 0;
       await cinematicBeat(page, 120, 'the hurry is pressed beat by beat while the walk plays — a press at rest would answer the gate');
     }
     test.info().annotations.push({type: 'hurry presses', description: String(presses)});
