@@ -223,7 +223,7 @@
                 </div>
               </div>
             </div>
-            <div class="con-start__summary-block">
+            <div class="con-start__summary-block con-start__summary-projects">
               <div class="con-start__section-title">{{ $t('Projects') }} · {{ state.projects.length }}</div>
               <div v-if="state.projects.length > 0" class="con-start__minirow con-start__minirow--wrap">
                 <div v-for="(name, i) in state.projects" :key="name"
@@ -1600,6 +1600,7 @@ import {
   shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
   largerQueuePlan, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
+import {summaryLines} from '@/client/console/startSummaryLines';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
 import ConsoleTenderChip from '@/client/components/console/campaign/ConsoleTenderChip.vue';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
@@ -8473,6 +8474,8 @@ function fitSummary(): void {
   const NAT_W = 320;
   const NAT_H = 460;
   const ID_BOOST = 1.12;
+  /** …and the most they are drawn larger than a project: past it the two rows are no longer one picture. */
+  const ID_BOOST_MAX = 1.7;
   const titleH = 34 * ui;
   const gap = 14 * ui;
   const rowPad = 12 * ui;
@@ -8538,6 +8541,25 @@ function fitSummary(): void {
     }
   }
   apply(best);
+  // THE LINES of the projects: no line for one card, and even ones (`startSummaryLines.ts`). What a dropped line gives back goes to the corporation
+  // and the preludes — the subject of the page — as far as the pane still holds everything.
+  const row = pane.querySelector<HTMLElement>('.con-start__summary-projects .con-start__minirow');
+  pane.style.removeProperty('--con-start-summary-line');
+  if (row === null || projCount === 0) {
+    return;
+  }
+  const rowStyle = window.getComputedStyle(row);
+  const padding = (parseFloat(rowStyle.paddingLeft) || 0) + (parseFloat(rowStyle.paddingRight) || 0);
+  const plan = summaryLines(projCount, NAT_W * ui, parseFloat(rowStyle.columnGap) || gap, availW - padding, best);
+  pane.style.setProperty('--con-start-mini-zoom', plan.zoom.toFixed(3));
+  pane.style.setProperty('--con-start-summary-line', `${Math.ceil(plan.width + padding)}px`);
+  for (let boost = ID_BOOST + 0.06; boost <= ID_BOOST_MAX && plan.zoom * boost <= MAX_Z; boost += 0.06) {
+    pane.style.setProperty('--con-start-mini-id-zoom', (plan.zoom * boost).toFixed(3));
+    if (overflows()) {
+      pane.style.setProperty('--con-start-mini-id-zoom', (plan.zoom * (boost - 0.06)).toFixed(3));
+      break;
+    }
+  }
 }
 /** The height the strip may occupy. The status rail is now PINNED OUTSIDE
  *  the scrollable body (a frame-level element above the command bar), so
