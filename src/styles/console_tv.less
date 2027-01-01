@@ -2589,15 +2589,15 @@ html.con-profile-tv {
         .con-composer__next-glyph { font-size: 1.35rem; }
         .con-composer__next-tail { font-size: 1.05rem; }
     }
-    /* WHY THE POINTS CAME hangs beside the score, over the stage: under it the ticket lay on the money — the figure that is moving at that very moment. */
-    .con-score__reason {
-        top: 0;
-        left: calc(100% + 1.1rem);
+    /* WHY THE POINTS CAME hangs beside the score, over the stage: under it the ticket lay on the money — the figure that is moving at that very moment.
+       (With a workspace open its title stands there, and the ticket keeps its place under the cap.) */
+    .con-root:not(.con-root--ws-open) .con-main:not(.con-main--info) .con-score__reason {
+        top: var(--cr-pad);
+        left: calc(100% + var(--cr-aux-off));
         right: auto;
         width: max-content;
         max-width: 17rem;
         padding: .5rem .75rem;
-        z-index: 30;
     }
     .con-score__reason-line { font-size: .95rem; }
     /* A forecast names two or three effects on half a screen: their sentences are said whole there. */

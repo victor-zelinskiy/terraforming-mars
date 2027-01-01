@@ -70,20 +70,6 @@
             <PrivateScoreMask v-else compact />
           </span>
         </div>
-        <!-- THE NAMED CAUSE (TR55 — docs/claude/console/score-cell.md): a share of the score that had no body on this
-             screen to fly from ticks with the view, and says WHY here — «+1 ПО · Капитолий», «−3 ПО · Награда
-             «Землевладелец»: место 1 → 2». A ticket under the cap, over the rows, out of the flow (zero layout);
-             never while the own score is masked. -->
-        <transition name="con-score-reason">
-          <div v-if="vpReason !== undefined" :key="vpReason.seq" class="con-score__reason" data-vp-reason role="status">
-            <span v-for="(line, i) in vpReason.lines" :key="i" class="con-score__reason-line"
-                  :class="{'con-score__reason-line--loss': line.loss}">
-              <b class="con-score__reason-pts">{{ line.points }}</b>
-              <span class="con-score__reason-label">{{ line.label }}</span>
-            </span>
-            <span v-if="vpReason.more > 0" class="con-score__reason-more">{{ vpReasonMore }}</span>
-          </div>
-        </transition>
       </div>
 
       <!-- THE SIX STANDARD ROWS — ONE skeleton for EVERY seat. The bot fills
@@ -283,6 +269,21 @@
         </div>
       </section>
     </aside>
+    <!-- THE NAMED CAUSE (TR55 — docs/claude/console/score-cell.md): a share of the score that had no body on this
+         screen to fly from ticks with the view, and says WHY here — «+1 ПО · Капитолий», «−3 ПО · Награда
+         «Землевладелец»: место 1 → 2». A ticket out of the flow (zero layout), and OUT OF THE PANEL:
+         the panel clips what leaves it, and on the couch the ticket hangs beside the score, over the stage;
+         never while the own score is masked. -->
+    <transition name="con-score-reason">
+      <div v-if="vpReason !== undefined" :key="vpReason.seq" class="con-score__reason" data-vp-reason role="status">
+        <span v-for="(line, i) in vpReason.lines" :key="i" class="con-score__reason-line"
+              :class="{'con-score__reason-line--loss': line.loss}">
+          <b class="con-score__reason-pts">{{ line.points }}</b>
+          <span class="con-score__reason-label">{{ line.label }}</span>
+        </span>
+        <span v-if="vpReason.more > 0" class="con-score__reason-more">{{ vpReasonMore }}</span>
+      </div>
+    </transition>
 
     <!-- ДОП. РЕСУРСЫ satellite — an absolute column just RIGHT of the rail,
          each cell rendered at the SAME Y as a main resource row (shared
