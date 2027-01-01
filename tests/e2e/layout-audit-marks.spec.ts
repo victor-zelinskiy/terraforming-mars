@@ -263,8 +263,10 @@ test('a plate of the flow that runs out of its frame below is named — one that
 /**
  * A NOTICE HANGS OVER WHAT STANDS BELOW IT — but never over the plate that ASKS: «Открыть» is the word the player has to press. Named: that word under a
  * card of the feed. Not named: any other word there, and the same plate with the card hung under it.
+ * (The page is a SHARE of the screen: which layer a plate is on is read by how much of the screen holds both, and 1200 px is a screen at 1080 and a
+ * corner of one at 4K.)
  */
-const noticed = (host: string, top: number): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif; width: 1200px; height: 700px">
+const noticed = (host: string, top: number): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif; width: 62.5vw; height: 64.8vh">
   <div class="${host}" style="position: absolute; left: 400px; top: 60px; width: 420px; height: 60px"><span class="verb" style="position: absolute; left: 330px; top: 18px">Открыть</span></div>
   <div class="notifications-layer" style="position: fixed; left: 700px; top: ${top}px"><div class="card" style="width: 320px; height: 120px; background: rgb(12, 18, 28); color: #fff"><p style="margin: 0; padding: 70px 20px 0">Ход завершён</p></div></div>
 </body></html>`;
@@ -334,7 +336,7 @@ test('the words of a row that is being taken away are not asked — the same row
 });
 
 /** A NARROW RUN UNDER ANOTHER LAYER: the «1» of a board's scale behind the start scene is no more on the screen than the «12» beside it. */
-const digits = (scene: string): string => `<!doctype html><html><body style="margin: 0; font: 9px/12px sans-serif; width: 1200px; height: 700px">
+const digits = (scene: string): string => `<!doctype html><html><body style="margin: 0; font: 9px/12px sans-serif; width: 62.5vw; height: 64.8vh">
   <span class="one" style="position: absolute; left: 40px; top: 240px">1</span><span class="twelve" style="position: absolute; left: 80px; top: 240px">12</span>
   ${scene}</body></html>`;
 
