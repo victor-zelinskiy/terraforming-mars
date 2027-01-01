@@ -102,7 +102,7 @@
                quietly disables the line clamp on it). -->
           <div v-if="ruleText(tile) !== ''" class="con-cardactions__desc-slot">
             <p class="con-cardactions__desc"
-               :class="'con-cardactions__desc--' + descTier">{{ ruleText(tile) }}</p>
+               :class="'con-cardactions__desc--' + descTier">{{ softHyphenate(ruleText(tile)) }}</p>
           </div>
         </div>
 
@@ -156,6 +156,7 @@
  */
 import {computed, PropType} from 'vue';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {CardResource} from '@/common/CardResource';
 import {ReduxParty, ResolutionId} from '@/common/parliament/ParliamentTypes';
 import {ConsoleActionGroup, ConsoleActionTile, ParliamentActionSource} from '@/client/console/consoleCardActions';

@@ -168,7 +168,7 @@
                       <span v-else class="con-efx__graphic"><span class="con-efx__graphic-text">{{ ftileCanvasText(tile) }}</span></span>
                     </span>
                     <span v-if="ftileDesc(tile) !== ''" class="con-efx__desc-slot">
-                      <span class="con-efx__desc" :class="'con-efx__desc--' + ftileDescTier(tile)" v-i18n v-strip-effect-prefix>{{ ftileDesc(tile) }}</span>
+                      <span class="con-efx__desc" :class="'con-efx__desc--' + ftileDescTier(tile)">{{ captionOf(ftileDesc(tile)) }}</span>
                     </span>
                   </span>
                   <span class="con-efx__tile-meta">
@@ -281,7 +281,7 @@
                           </span>
                         </span>
                         <span v-if="tileDesc(tile) !== ''" class="con-efx__desc-slot">
-                          <span class="con-efx__desc" :class="'con-efx__desc--' + tileDescTier(tile)" v-i18n v-strip-effect-prefix>{{ tileDesc(tile) }}</span>
+                          <span class="con-efx__desc" :class="'con-efx__desc--' + tileDescTier(tile)">{{ captionOf(tileDesc(tile)) }}</span>
                         </span>
                       </span>
                       <span class="con-efx__tile-meta">
@@ -489,6 +489,8 @@ import {fitDescTiers, roomyCaptions} from '@/client/console/descTier';
 import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {$t, translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
+import {stripPrefix} from '@/client/directives/stripEffectPrefix';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {DOCK_DOCKED_SHORT_KEY} from '@/client/console/colonyTrade/fleetDockModel';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {reasonParams} from '@/client/cards/tagLabel';
@@ -1027,6 +1029,10 @@ function accessText(meta: {label: string, params: ReadonlyArray<string>}): strin
 }
 function tileOrdinal(tile: ExplorerTile): string {
   return `${translateText('Effect')} ${tile.entry.effectIndex + 1}`;
+}
+/** A tile's rule as it stands on the page: in the player's language, without the «Effect:» it is printed after, its long words ready to take a second line. */
+function captionOf(rule: string): string {
+  return softHyphenate(stripPrefix(translateText(rule)));
 }
 function tileDesc(tile: ExplorerTile): string {
   // The tile CAPTION: the card's curated short when the full rule is too
