@@ -5,6 +5,7 @@ import {
 import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
 import {openColoniesSection} from './cardTradeDoor';
 import {createCampaign, openMapAs} from './campaignFixtures';
+import {awaitSittingUp, passAs, passOnScreen, sittingStage, waitSittingAtRest} from './parliamentDrive';
 import {armWitness} from './witness';
 
 /**
@@ -22,7 +23,10 @@ const RED = 'p-player2-id';
 type SavedCard = {name: string, resourceCount?: number, targetCards?: Array<{card: {name: string}, resourceCount: number}>};
 type SavedSeat = {id: string, color: string, terraformRating: number, megaCredits: number, colonyTradeOffset: number, playedCards: Array<SavedCard>};
 type Claim = {name: string, playerId: string};
-type Saved = {players: Array<SavedSeat>, projectDeck: {drawPile: Array<string>}, claimedMilestones: Array<Claim>, fundedAwards: Array<Claim>};
+type Saved = {
+  players: Array<SavedSeat>, projectDeck: {drawPile: Array<string>}, claimedMilestones: Array<Claim>, fundedAwards: Array<Claim>,
+  parliament: {slots: Array<{instance: string, votes: Array<{owner: string, seq: number}>}>, lobby: Array<string>, voteSeq: number},
+};
 const arranged = (change: (save: Saved) => void) => (serialized: Record<string, unknown>): void => change(serialized as unknown as Saved);
 const seatOf = (save: Saved, id: string): SavedSeat => {
   const seat = save.players.find((p) => p.id === id);
@@ -211,6 +215,51 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
     await page.screenshot({path: 'screenshots/console-rare-states-f/tie.png'});
     await waitWithFrames(page, async () => await page.locator('.con-eg__actions').count() > 0, 200_000, 'the settled results');
     await rest(page, 'the results of a tie');
+  });
+
+  test('the second sitting of a game: the power goes from one party to another, seal by seal', async ({page, request}) => {
+    test.setTimeout(420_000);
+    // THE DIFFERENCE: blue's free delegate stands on the Greens' budget — the Reds rule, by the law of the generation before.
+    const {playerId, seats} = await bootFixtureSeats(page, request, 'parliament-heat-enacted', {query: COUCH.query, arrange: arranged(({parliament}) => {
+      const slot = parliament.slots.find((s) => s.instance.startsWith('RDX_GREENS_'));
+      expect(slot, 'the premise: a law of the Greens is up for the vote').toBeDefined();
+      expect(parliament.lobby, 'the premise: blue has its free delegate').toContain(BLUE);
+      parliament.voteSeq++;
+      slot!.votes.push({owner: BLUE, seq: parliament.voteSeq});
+      parliament.lobby = parliament.lobby.filter((id) => id !== BLUE);
+    })});
+    await passOnScreen(page, request, playerId);
+    await passAs(request, seats[1]);
+    await awaitSittingUp(page);
+    await expect.poll(() => sittingStage(page), {timeout: 180_000, message: 'the walk reaches the results'}).toBe('results');
+    await waitSittingAtRest(page, 60_000);
+    await expect(page.locator('[data-sit-results]:not([data-sit-results-hidden])'), 'the results stand').toHaveCount(1, {timeout: 30_000});
+    await drawn(page, {'con-sit__emblem--lost': 'the seal of the party that ruled', 'con-sit__handover': '…hands over to the one that rules now'});
+    await rest(page, 'the results of a sitting that changed the government');
+  });
+
+  test('the journal: a standard project inspected says what it costs', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const {playerId} = await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query});
+    const purse = async () => (await wireOf(request, playerId)).thisPlayer.megacredits;
+    const before = await purse();
+    expect(await pressUntilVisible(page, 'Comma', '.con-quick', {tries: 3, settleMs: 900}), 'the wheel of the basic actions').toBe(true);
+    expect(await pressUntilVisible(page, 'Enter', '.con-stdp', {tries: 3, settleMs: 1200}), 'A opens the standard projects').toBe(true);
+    const plant = page.locator('.con-stdp__card--focused[data-stdp-card^="Power Plant"]');
+    if (await plant.count() === 0) {
+      await pressUntil(page, 'ArrowRight', async () => await plant.count() > 0, {tries: 3, settleMs: 400});
+    }
+    await expect(plant, 'the cursor stands on the power plant').toHaveCount(1);
+    expect(await pressUntil(page, 'Enter', async () => await purse() < before, {tries: 4, settleMs: 2_500}), 'the power plant is built').toBe(true);
+    await settle(page, {timeoutMs: 30_000, notifications: true});
+    expect(await pressUntilVisible(page, 'KeyR', '.con-journal', {tries: 4, settleMs: 1200}), 'the journal opens').toBe(true);
+    await settle(page);
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+      await pressUntil(page, key, async () => await page.locator('.con-journal__node--focused', {hasText: /электростанция/i}).count() > 0, {tries: 12, settleMs: 300});
+    }
+    expect(await pressUntilVisible(page, 'KeyX', '.con-journal__inspect', {tries: 2, settleMs: 900}), 'X inspects the entry').toBe(true);
+    await drawn(page, {'con-journal__inspect-cost': 'what the project costs'});
+    await rest(page, 'a standard project read from the journal');
   });
 
   test('a campaign that has not begun: the legacy of a seat is still to come', async ({page, request}) => {
