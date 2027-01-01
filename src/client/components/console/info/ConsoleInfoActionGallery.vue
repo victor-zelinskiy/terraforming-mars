@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.few, 'con-roomy': roomy, 'con-roomy-page': roomyPage}" :data-dossier-gallery="groups.length"
+  <div ref="root" class="con-dgal" :class="{'con-dgal--sparse': sparse.few, 'con-roomy': roomy, 'con-roomy-page': roomyPage, 'con-dgal--three': sparse.cols === 3}" :data-dossier-gallery="groups.length"
        :style="{'--dgal-cols': sparse.cols, '--dgal-rows': rows, '--dgal-zoom': sparse.zoom}">
     <div v-if="groups.length > 0" class="con-dgal__page" :key="page">
       <div v-for="at in pageIndices" :key="groups[at].key" class="con-dgal__tile"
