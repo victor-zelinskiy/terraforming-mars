@@ -819,6 +819,18 @@ html.con-profile-handheld {
         &--done { color: @con-mint; }
     }
 }
+/* THE SIX ALONE (Venus 16 %: no wild, no card): they are the whole step, and on the couch they stood in it at the size they have under
+   two more zones — two thin rows in the middle of a plate as tall as the card. */
+html.con-profile-tv .con-wildstep:not(:has([data-wild-or], [data-wild-slot])) {
+    .con-wildstep__grid { gap: .8rem; }
+    .con-wildstep__lane { gap: .9rem; padding: .9rem 1.1rem .9rem .9rem; }
+    .con-wildstep__lane-icon { width: 3.6rem; height: 3.6rem; }
+    .con-wildstep__lane-body { gap: .3rem; }
+    .con-wildstep__lane-name { font-size: 1.1rem; }
+    .con-wildstep__lane-count { font-size: 1.1rem; }
+    .con-wildstep__lane-amount { min-width: 3rem; font-size: 2rem; }
+    .con-wildstep__status { font-size: .95rem; b { font-size: 1.3rem; } }
+}
 /* THE WILD-RESOURCE ROW (P43 · EN): the card's printed «?» — then its answer in chips (or the ask), the door last; the
    price stands once, in the formula above. A composer row like any other (its plate, its cursor) — laid out in ONE line. */
 .con-composer__row.con-composer__wildrow { flex-direction: row; align-items: center; }
