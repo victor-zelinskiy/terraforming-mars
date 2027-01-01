@@ -86,12 +86,15 @@ html.con-profile-tv .con-parl-fxhost__list--one.con-roomy {
     --act-desc-lines-dense: 8;                     /* 8×20×1.28 = 204.8 ≤ 208 */
 }
 /* (A FULL page of «Информация › Действия», three rows: the five lines of a long rule. 3 × (6.5rem and its frame, 12.7rem) and two gaps are
-   40rem of the page's 42.) */
+   40rem of the page's 42. There is no height left for a sixth: the formula gives a tenth of the tile to the rule, and the rule takes a smaller face —
+   «…производство М€ или энергии на 2. Можно то же…» was five lines and a word.) */
 html.con-profile-tv .con-dgal.con-roomy-page {
+    --act-canvas-w: 9.6rem;
+    --act-desc-fs-dense: .92rem;
     --act-canvas-h: 6.5rem;
     --act-desc-lines-brief: 3;                     /* 3×28×1.28 = 107.5 ≤ 130 */
     --act-desc-lines-reg: 4;                       /* 4×23×1.28 = 117.8 ≤ 130 */
-    --act-desc-lines-dense: 5;                     /* 5×20×1.28 = 128.0 ≤ 130 */
+    --act-desc-lines-dense: 5;                     /* 5×18.4×1.28 = 117.8 ≤ 130 */
 }
 /* (…and ONE OR TWO rows of three narrow columns there — five or six actions at the ordinary scale: the column is a third of the page, and the six lines
    of its rule ended «за каждую сброшенную метку…» over an empty half of the screen. The formula gives a tenth of the tile to the rule, as in the
@@ -2636,7 +2639,7 @@ html.con-profile-tv {
         .con-vpx__maent-vp { font-size: 2.4rem; }
         .con-vpx__maent-vp > span { font-size: 1.05rem; }
     }
-    .con-vpx__cat .con-vpx__empty { padding: 1rem .2rem; font-size: 1.4rem; }
+    :is(.con-vpx__cat, .con-vpx__table) .con-vpx__empty { padding: 1rem .2rem; font-size: 1.4rem; }
     /* (The three doors of the cards' points are always three.) */
     .con-vpx__groups {
         .con-vpx__group { min-height: 11.5rem; gap: .7rem; padding: 1.2rem 2.2rem 1.1rem 1.4rem; }
