@@ -302,6 +302,12 @@ test.describe('console planet focus · main-grid placement stage', () => {
     // arc band stands on the focused stage with no clip (the stage is
     // `overflow: hidden`, so that is exactly the frame where the player saw the
     // band sliced along the dock line).
+    // (…and the scale's accent is a pulse: it is RECORDED from here, not looked for once the board is back — a slow page was still
+    // answering «is the board back?» while the pulse came and went.)
+    const accentWatch = await armWitness(page, 'planet-focus-accent', () => ({
+      accent: document.documentElement.classList.contains('con-scale-focus-oceans'),
+      focused: document.querySelector('.con-board--pfocus') !== null,
+    }), {settled: true});
     const clipWatch = await armWitness<ClipSeen>(page, 'planet-focus-clip', () => {
       const stage = document.querySelector('.con-board__stage') as HTMLElement | null;
       if (stage === null) {
@@ -397,12 +403,8 @@ test.describe('console planet focus · main-grid placement stage', () => {
     await page.waitForSelector('.con-board--pfocus', {state: 'detached', timeout: 20_000});
     // …and ONLY THEN the scale story plays: the oceans accent pulse must
     // arrive strictly on the RESTORED board (never over a focused one).
-    const accentSeen = await page.waitForFunction(() => {
-      const html = document.documentElement.classList;
-      const focused = document.querySelector('.con-board--pfocus') !== null;
-      return html.contains('con-scale-focus-oceans') && !focused;
-    }, undefined, {timeout: 12_000});
-    expect(accentSeen).toBeTruthy();
+    await accentWatch.waitFor((v) => v.accent && !v.focused, {timeoutMs: 20_000, message: 'the oceans scale never pulsed on the restored board'});
+    await accentWatch.stop();
     await shoot(page, '04-scale-beat');
 
     // The HUD has told the raise since the commit; the board's story has now caught up with it.
