@@ -192,6 +192,12 @@ describe('servingOwner — who serves the question: one total function', functio
     }
   });
 
+  it('THE SITTING IS NEVER A STEP INSIDE ITSELF: opened under a trade of the office, it is the Parliament\'s below, and waits for no zone that leaves (#567)', () => {
+    const sitting: QuestionFacts = {...QUIET, task: {kind: 'parliamentPhase', stage: 'close'}, host: 'colonies', zoneAwaited: 'colonies', frames: ['parliament', 'card-actions', 'colonies']};
+    expect(ownerOf(sitting)).to.include({owner: 'parliament'}).and.to.not.have.any.keys('host', 'hold');
+    expect(ownerOf({...sitting, task: {kind: 'party'}}), 'a delegate of that trade IS its step, a second Parliament inside it').to.include({owner: 'parliament', host: 'colonies'});
+  });
+
   it('TOTAL: every shape × every fact × every hold names exactly ONE known owner — never nobody, never a set, never a throw', () => {
     let points = 0;
     for (const task of ALL_SHAPES.filter((t) => t.kind !== 'actionMenu')) {

@@ -260,7 +260,11 @@ export function servingOwnerOf(f: QuestionFacts): Ownership {
   // hosts no step by the stack's rule, and embeds the task host all the same.)
   const host = task.kind === 'externalDraw' && f.resolutionDraw ? 'parliament' :
     promptRow && !f.client && f.servingFrame !== undefined ? f.servingFrame : f.host;
-  const hosted = host !== undefined && host !== base.owner && base.basis !== 'start' && !ROOT_OWNERS.has(base.owner) && hostableStep(task.kind);
+  // (THE SITTING IS ONE, and it is never a step inside itself: a trade made from the office stands over the Parliament — parliament ⊃ card-actions ⊃
+  // colonies — when the sitting opens, and it opens on the Parliament below. Read as a step of the colonies, it waited for a zone that was leaving: the
+  // gate's `EXTRA:claim`, #567.)
+  const ownSitting = task.kind === 'parliamentPhase' && f.frames.includes('parliament');
+  const hosted = host !== undefined && host !== base.owner && !ownSitting && base.basis !== 'start' && !ROOT_OWNERS.has(base.owner) && hostableStep(task.kind);
   const owner: ServingOwner = hosted ? {...base, host} : base;
 
   // SET ASIDE — unless the player STANDS ON THE SURFACE THAT ANSWERS IT (the record's own «on-its-surface»,

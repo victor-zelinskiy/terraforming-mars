@@ -9,8 +9,8 @@ import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
 import {oneOfEachCard} from './oneOfEachCard';
 
 type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-/** `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
-const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, what: string, steps: ReadonlyArray<Step>}> = [
+/** `ends` — what the server asks at the end, over a board with nothing of the walk left on it: the player got THROUGH, not only past the judges. `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
+const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, ends?: string, what: string, steps: ReadonlyArray<Step>}> = [
   {
     seed: 'else6',
     table: 'scenario-parliament',
@@ -257,6 +257,74 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
       ['Period', 308], ['ArrowLeft', 372],
     ],
   },
+  {
+    seed: 'else14',
+    table: 'solo-pre-endgame',
+    dressed: true,
+    tail: 24_000,
+    what: 'the plants\' conversion is open on a cell and the planet is finished from another device: the scene does not wait for the pick\'s camera (`terraformed:armed-quiet`)',
+    steps: [
+      ['Comma', 426], ['ArrowLeft', 1724], {elsewhere: [223262731, 491030717, 749482110, 522857082, 1639878387]},
+    ],
+  },
+  {
+    seed: 'else16',
+    table: 'field-hydro-terminal',
+    dressed: true,
+    what: 'a question put by is answered elsewhere and one of the same words is asked: it is not «set aside» (`dangling/deferred`)',
+    steps: [
+      'seats', {elsewhere: [56273630]}, {elsewhere: [2014929476, 65750301]}, ['Escape', 348],
+      {elsewhere: [1129942486, 555559501, 314015851, 1346425523, 919573099]},
+    ],
+  },
+  {
+    seed: 'else16',
+    table: 'venus-trade-unity-bonus-2p',
+    dressed: true,
+    what: 'the opening is set aside, the colonies serve its question, B: they park over it with their claim (`host-gone/colonies`)',
+    steps: [
+      ['Enter', 284], {elsewhere: [2112987512, 1839824660]}, ['Escape', 435], {elsewhere: [306028937, 1434192842, 909978451, 1622534149]},
+      ['Escape', 1450], ['Escape', 338], ['Enter', 183], ['Escape', 496],
+    ],
+  },
+  {
+    seed: 'else20261230',
+    table: 'parliament-migration-vote',
+    dressed: true,
+    what: 'a standard project\'s colony is chosen elsewhere and a sitting asks: the project goes back to its list (`unanswered-intent/select:option`)',
+    steps: [
+      ['ArrowUp', 368], ['Period', 333], ['Comma', 1304], ['Period', 213], ['Comma', 271], ['ArrowUp', 446], ['ArrowRight', 186], ['Enter', 217],
+      ['ArrowRight', 329], ['ArrowDown', 455], ['Enter', 833], 'seats', ['KeyX', 231], ['Enter', 341], ['Escape', 330], {elsewhere: [1409099797]},
+      ['Enter', 212], ['Enter', 1046], {elsewhere: [1527567121, 1103561157, 1622426460]}, ['ArrowDown', 456], ['Enter', 427], ['Enter', 834],
+      ['Enter', 268], ['KeyY', 205], 'seats', ['Enter', 403], ['Enter', 147], ['KeyE', 419], ['KeyX', 446], ['ArrowRight', 3708],
+      ['ArrowRight', 980], ['KeyQ', 293], ['KeyQ', 361], ['ArrowUp', 386], ['KeyY', 232],
+      {elsewhere: [1650117479, 150711316, 1379940422, 547998750]}, ['ArrowRight', 1078], 'seats', ['Enter', 1120], ['KeyQ', 162], ['ArrowLeft', 345],
+      ['ArrowRight', 201], ['Enter', 1848], ['ArrowUp', 428], ['ArrowUp', 447], ['Enter', 257], ['Enter', 308], ['ArrowLeft', 1474],
+    ],
+  },
+  {
+    seed: 'else16',
+    table: 'venus-trade-unity-bonus-2p',
+    dressed: true,
+    ends: 'or',
+    what: 'a rival\'s trade asks a discard inside the opening: the colonies stand over it, and the card is taken, thrown away, the turn goes on (#580 — every press was the opening\'s, its scene over them)',
+    steps: [
+      ['Enter', 284], {elsewhere: [2112987512, 1839824660]}, ['Escape', 435], {elsewhere: [306028937, 1434192842, 909978451, 1622534149]},
+      ['Enter', 3500], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000],
+    ],
+  },
+  {
+    seed: 'else16',
+    table: 'venus-trade-unity-bonus-2p',
+    dressed: true,
+    ends: 'or',
+    what: '…and by the plate, the opening put by: the card waits behind the scales\' story, and the door shows it before the discard',
+    steps: [
+      ['Enter', 284], {elsewhere: [2112987512, 1839824660]}, ['Escape', 435], {elsewhere: [306028937, 1434192842, 909978451, 1622534149]},
+      ['Escape', 1450], ['Escape', 338], ['Enter', 183], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Escape', 496],
+      ['Enter', 4000], ['Enter', 4000], ['Enter', 4000],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
@@ -277,6 +345,9 @@ describe('replay · walks with a life elsewhere', function() {
       live = await replaySteps(live, table.seats.length, walk.steps.map(stepOf));
       await live.advance(walk.tail ?? 18_000);
       expect(live.liveness().defects.map((defect) => `${defect.cls} — ${defect.text.slice(0, 200)}`)).to.deep.equal([]);
+      if (walk.ends !== undefined) {
+        expect({asked: live.view()?.waitingFor?.type, frames: live.frames()}).to.deep.equal({asked: walk.ends, frames: []});
+      }
     });
   }
 });
