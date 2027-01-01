@@ -2115,8 +2115,16 @@ export function setWorkspaceFrameServes(kind: WorkspaceFrameKind, serves: Readon
  */
 export function setWorkspaceFrameSlot(kind: WorkspaceFrameKind, selector: string): void {
   const depth = workspaceFrameIndex(kind);
-  if (depth !== -1) {
-    workspaceStackState.frames[depth].slot = selector;
+  if (depth === -1) {
+    return;
+  }
+  workspaceStackState.frames[depth].slot = selector;
+  // A ZONE TAKEN AWAY from the step that stands in it is waited for as one that has not come (`awaitZone`): declared only at the step's arrival, a step
+  // whose host withdrew its page later stood nowhere for good, and nothing said so (#567 — a trade's step over a sitting).
+  const step = selector === '' ? workspaceStackState.frames[depth + 1] : undefined;
+  const runtime = step === undefined ? undefined : frameRuntimes.get(toRaw(step));
+  if (runtime !== undefined && runtime.scope.ended === undefined) {
+    awaitZone(runtime);
   }
 }
 

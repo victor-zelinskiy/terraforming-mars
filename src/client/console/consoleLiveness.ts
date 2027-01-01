@@ -90,6 +90,15 @@ export function lastLineStep(state: LastLineState, look: {spent: boolean, unserv
 /** A ledger story younger than this is «in flight» (its owner's own machinery still has the floor); older, it is a
  *  debt the arbiter may cut. Below every story's own due (30 s) by design. */
 export const LIVENESS_STORY_GRACE_MS = 8_000;
+
+/**
+ * THE STORIES IN FLIGHT: owed for less than the grace, and moving. One that WAITS — for the board under a screen that covers it — is not: its age stands still
+ * for as long as the screen does, and a screen that was itself stuck was «in flight» by the very story that waited for it to go. Two waits held each other for
+ * good, and the arbiter saw a console at work (#567). A story that says it waits on a MOTION of the game's is one.
+ */
+export function storiesInFlight(stories: ReadonlyArray<{id: string, ageMs: number, waitsOn?: string, waitsFor?: 'motion'}>): Array<string> {
+  return stories.filter((story) => story.ageMs < LIVENESS_STORY_GRACE_MS && (story.waitsOn === undefined || story.waitsFor === 'motion')).map((story) => `story:${story.id}`);
+}
 /** A submit whose answer ARRIVED but whose gates still hold the funnel is «in flight» this long; past it, the
  *  transport rung lets the funnel go. A request still on the wire is never cut by the arbiter. */
 export const LIVENESS_TRANSPORT_GRACE_MS = 12_000;
