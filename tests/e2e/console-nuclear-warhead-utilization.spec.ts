@@ -71,7 +71,7 @@ type ScoreProbe = {
 };
 
 /** One observation of the score cell, the energy row, the VP token and its contact beat, the named cause. */
-type ScoreObs = {vp: string, energy: string, chip: boolean, beat: boolean, reason: string};
+type ScoreObs = {vp: string, energy: string, chip: boolean, beat: boolean, reason: string, reasonCut: string};
 
 /**
  * The score probe — the VP cell, the energy row, the VP token's birth and its contact beat, the named causes. A
@@ -81,6 +81,17 @@ type ScoreObs = {vp: string, energy: string, chip: boolean, beat: boolean, reaso
 async function armScoreProbe(page: Page): Promise<Witness<ScoreObs>> {
   return armWitness(page, 'vp-score-cell', (): ScoreObs => {
     const text = (sel: string) => document.querySelector(sel)?.textContent?.trim() ?? '';
+    // WHO CLIPS THE NAMED CAUSE: the ticket hangs beside the rail's panel, and a panel that hides what leaves it swallowed the ticket whole.
+    const cutBy = (el: Element | null): string => {
+      const box = el?.getBoundingClientRect();
+      for (let host = el?.parentElement ?? null; box !== undefined && host !== null; host = host.parentElement) {
+        const view = host.getBoundingClientRect();
+        if (getComputedStyle(host).overflowX !== 'visible' && (box.right > view.right + 1 || box.left < view.left - 1 || box.bottom > view.bottom + 1)) {
+          return host.className;
+        }
+      }
+      return '';
+    };
     const painted = (el: Element | null) => el !== null && Number(getComputedStyle(el).opacity) > 0.05 && getComputedStyle(el).visibility !== 'hidden';
     return {
       vp: text('.con-res .con-score__cell--vp .con-score__value'),
@@ -89,6 +100,7 @@ async function armScoreProbe(page: Page): Promise<Witness<ScoreObs>> {
       chip: painted(document.querySelector('.con-transfer__chip--vp')),
       beat: painted(document.querySelector('.con-transfer__beat--vp')),
       reason: text('[data-vp-reason]'),
+      reasonCut: cutBy(document.querySelector('[data-vp-reason]')),
     };
   }, {settled: true});
 }
@@ -302,6 +314,7 @@ for (const preset of PROFILES) {
       expect(cut, 'E: the cause is never cut').toBe(false);
       const probe = await readScoreProbe(score);
       expect(probe.reasons.join(' | '), 'the ticket names the award and its place').toMatch(/\+5.*Награда «Собственник»: место 1/);
+      expect((await score.samples()).map((s) => s.v.reasonCut).filter((by) => by !== ''), 'E: nothing clips the ticket while it stands').toEqual([]);
       expect(probe.vpChipAt, 'no body on this screen — no token flies').toBeUndefined();
       expect(probe.vp.at(-1)?.[1]).toBe(String(v0 + 5));
     });

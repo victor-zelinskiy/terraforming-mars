@@ -339,6 +339,7 @@ describe('ConsoleResourcePanel — the VP cell ticks on its own tokens, and name
     const ticket = w.find('[data-vp-reason]');
     expect(ticket.exists()).is.true;
     expect(ticket.find('.con-score__reason-pts').text()).eq('+1');
+    expect(ticket.element.closest('.con-res'), 'the panel clips what leaves it — the ticket stands beside it').is.null;
     privateScoreState.enabled = true;
     await w.vm.$nextTick();
     expect(w.find('[data-vp-reason]').exists(), 'a masked cell tells nothing').is.false;
