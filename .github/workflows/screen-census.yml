@@ -63,7 +63,7 @@ on:
         options: ['4k', '1080']
         default: '4k'
       shots:
-        description: 'A PICTURE of every screen of the suite (jpg, ~0.4 MB each, in the artifacts) — for the review by eye'
+        description: 'A PICTURE of every screen of the suite and of the games, which then stand on `raster` too (jpg, ~0.4 MB each) — for the review by eye'
         required: false
         type: choice
         options: ['no', 'yes']
@@ -161,6 +161,10 @@ jobs:
           TM_E2E_MOTION: '1'
           TM_E2E_VISUAL_CENSUS: '1'
           TM_E2E_SCREEN_CENSUS_MAX: '400'
+          # (A REVIEW BY EYE — `shots: yes`: the game stands on the page `raster` names, every screen photographed. Its late generations — a full hand, a
+          # table of thirty cards, a journal of ten — are on no saved table; the nightly's own games keep the small page and its pace.)
+          TM_E2E_TV_RASTER: ${{ inputs.shots == 'yes' && inputs.raster != '1080' && '2160' || '' }}
+          TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == 'yes' && '1' || '0' }}
         run: npx playwright test tests/e2e/console-autopilot.spec.ts --project=chromium --workers=1 --retries=0 --reporter=list,github
       - name: Upload
         if: always()
