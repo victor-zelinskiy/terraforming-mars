@@ -34943,7 +34943,7 @@ html.console-mode {
     }
 
     /* ── Empty states ── */
-    &__empty { margin: auto; text-align: center; max-width: 23rem; padding: 1.5rem; }
+    &__empty { grid-column: 1 / -1; margin: auto; text-align: center; max-width: 23rem; padding: 1.5rem; } /* (the grid has two columns, and an empty one has none) */
     &__empty-mark { font-size: 2.3rem; color: fade(@con-cyan, 55%); }
     &__empty-title { margin-top: .6rem; font-size: 1.2rem; font-weight: 800; }
     &__empty-body { margin-top: .4rem; font-size: .85rem; color: @con-text-dim; line-height: 1.4; }
