@@ -18,6 +18,7 @@
  *  (D) the viewer's OWN placement through the UI onto a two-card cell (fhd + tv4k): the received-cards reveal stands
  *      when the scene arms — the scene WAITS for the take, then plays, then the board home;
  *  (E) a RIVAL finishes the planet (fhd + tv4k): the viewer's page plays the same scene off the poll / WS frame;
+ *  (K) over the player's OWN open pick of a cell (fhd + tv4k): the planet is finished from elsewhere — the show plays and the pick stands again;
  *  (F) a SKIP (fhd): a press after the camera is in ends the show at once — the return plays once, the HUD gold;
  *  (G) the finale's announce after the scene (fhd, PL-290): the prompt arriving mid-scene reaches its plate no later
  *      than the scene's own end + the read beat — the number is printed for the ledger;
@@ -492,6 +493,33 @@ test.describe('«Марс терраформирован» — the planet shows 
       expectScenePlayed(summary, preset, await rootFontPx(page));
       expect(diag.lastEnd).toBe('concluded');
       await shoot(page, preset.id, 'scene-rival-after');
+    });
+  }
+
+  for (const preset of PRESETS) {
+    test(`(K · ${preset.id}) over the player's OWN open pick of a cell: the last raise comes from elsewhere, the planet shows, and the pick stands again`, async ({page, request}) => {
+      test.setTimeout(300_000);
+      await page.setViewportSize(preset.viewport);
+      const {seats} = await bootFixtureSeats(page, request, 'terraformed-brink', {query: preset.query});
+      await settle(page).catch(() => undefined);
+      // LT → the plants' conversion (the left slot; the direction press IS the activation): a pick made on this page, its camera standing on a cell.
+      const picking = page.locator('.con-context__task-kicker');
+      expect(await pressUntil(page, 'Comma', async () => await page.locator('.con-quick').count() > 0, {tries: 4, settleMs: 1300}), 'LT opened').toBe(true);
+      expect(await pressUntil(page, 'ArrowLeft', async () => await picking.count() > 0, {tries: 3, settleMs: 2400}), 'the greenery\'s pick is open').toBe(true);
+      await settle(page).catch(() => undefined);
+      await armSampler(page);
+      // The same seat finishes the planet on another device. (The armed scene and the pick waited for each other, twenty seconds, to the ceiling.)
+      await finishFromApi(request, seats);
+      await waitShow(page);
+      await shoot(page, preset.id, 'scene-over-own-pick');
+      const diag = await waitSceneOver(page);
+      await cinematicBeat(page, 800, 'the title plate leaving after the scene ends');
+      const {summary} = await readSampler(page, `K:${preset.id}`);
+      expect(summary.showAt, 'the planet showed').toBeDefined();
+      expect(diag.lastEnd, 'by its own camera, not by a ceiling').toBe('concluded');
+      await expect(picking, 'the pick stands again').toHaveCount(1, {timeout: 15_000});
+      await expect(page.locator('.con-board--placing'), '…with its cells').toHaveCount(1);
+      await shoot(page, preset.id, 'scene-over-own-pick-after');
     });
   }
 
