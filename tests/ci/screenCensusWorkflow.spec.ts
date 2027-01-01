@@ -22,6 +22,19 @@ describe('the screen census workflow', () => {
     expect(workflow).to.contain('TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}');
   });
 
+  it('a game asked for with pictures stands on the page of the couch — and the nightly\'s keeps its own', () => {
+    const at = workflow.indexOf('\n  census:\n');
+    const game = workflow.slice(at, workflow.indexOf('\n  tour:\n', at));
+    expect(at, 'the job').to.be.greaterThan(0);
+    expect(game).to.contain('TM_E2E_TV_RASTER: ${{ inputs.shots == \'yes\' && inputs.raster != \'1080\' && \'2160\' || \'\' }}');
+    expect(game).to.contain('TM_E2E_SCREEN_CENSUS_SHOTS: ${{ inputs.shots == \'yes\' && \'1\' || \'0\' }}');
+    // (The pilot sets its page's size itself, after the fixture: the raster holds through a later resize, on every page of the test.)
+    const harness = readFileSync('tests/e2e/consoleTest.ts', 'utf8');
+    expect(readFileSync('tests/e2e/console-autopilot.spec.ts', 'utf8')).to.contain('page.setViewportSize({width: 1920, height: 1080})');
+    expect(harness).to.contain('page.setViewportSize = (size) => resize(rasterViewport(size));');
+    expect(harness.match(/^\s+keepRaster\((?:page|p)\);$/gm), 'the test\'s own page, and those of a second seat').to.have.length(2);
+  });
+
   it('it is no pass of the coverage ledger and no verdict of the games', () => {
     expect(workflow, 'no coverage ledger is written').not.to.contain('TM_E2E_COVERAGE');
     expect(workflow, 'no gate of the Autopilot').not.to.match(/coverage-ledger|monkey-report|--gate/);
