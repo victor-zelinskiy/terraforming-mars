@@ -140,7 +140,7 @@ export type WiringPort = {
   boardCoverReasons: UnwrapRef<PlacementController['boardCoverReasons']>,
   boardStoryWaiter: UnwrapRef<PlacementController['boardStoryWaiter']>,
   playerIsAsked: UnwrapRef<PlacementController['playerIsAsked']>,
-  cameraServesAnOwedPlacement: UnwrapRef<PlacementController['cameraServesAnOwedPlacement']>,
+  cameraStandsForAPick: UnwrapRef<PlacementController['cameraStandsForAPick']>,
   cardArrivalBusy: UnwrapRef<HandController['cardArrivalBusy']>,
   cardStageExitBusy: UnwrapRef<HandController['cardStageExitBusy']>,
   clearDepartingPlayCard: UnwrapRef<PlayCardController['clearDepartingPlayCard']>,
@@ -1152,8 +1152,10 @@ ${ownerEdge.facts}`;
         // #181: the final sitting asked a city of «Mars First Budget» behind its plate, the camera stood in for that
         // owed pick (`planetFocusTarget` reads the raw prompt), the armed scene waited for the camera, the plate for the
         // scene — fifteen seconds to the plate's bound. The ceremony takes an engaged camera's mode and gives the pick
-        // its own focus back at its end.)
-        const cameraFree = !isPlanetFocusEngaged() || (planetFocusState.phase === 'active' && shell.cameraServesAnOwedPlacement());
+        // its own focus back at its end.
+        // …AND A PICK THE PLAYER IS IN is no motion either — the gate's else14, #575: the plants' conversion open on a cell, the planet finished from
+        // another device, and the scene waited for the pick's camera while it took every press of the pick — twenty seconds of each other.)
+        const cameraFree = !isPlanetFocusEngaged() || (planetFocusState.phase === 'active' && shell.cameraStandsForAPick());
         return !boardSceneSettling() && !s.revealOpen && !s.revealPending && !s.cardArrival && !s.cardDiscard &&
           !s.playedHero && !s.tileHero && !s.boardBonus && cameraFree && !planetFocusState.arcsReturning &&
           // (A RISE THAT HANDS THE SCREEN OVER plays nothing — it waits for this very scene's hold: read as «mid-phrase»,

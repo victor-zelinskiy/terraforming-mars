@@ -801,7 +801,15 @@ export function createPlacementController(shell: PlacementPort) {
    * player thirty seconds in «Информация», `section · workspace · planet-focus`, filed as a defect.)
    */
   function cameraServesAnOwedPlacement(): boolean {
-    return !placementActive.value && placementSpaceModel.value !== undefined && planetFocusState.mode === 'placement' &&
+    return !placementActive.value && cameraStandsForAPick();
+  }
+
+  /**
+   * …whether or not the player is in that pick. A pick of their OWN — the plants' conversion, a task's tile, a staged play — is not held by a scene's
+   * block as the server's placement is: it stands on, active, while the scene arms, and its camera moves nothing (`registerTerraformedSceneProbes`).
+   */
+  function cameraStandsForAPick(): boolean {
+    return placementSpaceModel.value !== undefined && planetFocusState.mode === 'placement' &&
       (planetFocusState.phase === 'entering' || planetFocusState.phase === 'active');
   }
 
@@ -1775,6 +1783,7 @@ export function createPlacementController(shell: PlacementPort) {
     boardStoryWaiter,
     playerIsAsked,
     cameraServesAnOwedPlacement,
+    cameraStandsForAPick,
     onConvertPlantsSpacePicked,
     armBoardBonusIfCardCell,
     cancelPlacement: ownCancelPlacement,
