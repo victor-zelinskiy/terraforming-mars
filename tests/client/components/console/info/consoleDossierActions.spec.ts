@@ -10,6 +10,7 @@ import ConsoleDossierActions from '@/client/components/console/info/ConsoleDossi
 import {CardName} from '@/common/cards/CardName';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {$t} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {cardArtUrl, cardArtUrlAtTier, CARD_ART_FALLBACK_URL} from '@/client/cards/cardArt';
 import {partyAccent, partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
 import {DossierActionState, DossierActionTile, dossierPlateTiles} from '@/client/console/infoDossierModel';
@@ -37,7 +38,7 @@ describe('ConsoleDossierActions — the dossier\'s actions plate', () => {
       [CardName.AI_CENTRAL, 'blocked', '✕'],
       [CardName.DIRIGIBLES, 'used', '✓'],
     ]);
-    expect(cells.map((c) => c.find('.con-dact__name').text())).to.deep.eq(tiles.map((t) => $t(t.name)));
+    expect(cells.map((c) => c.find('.con-dact__name').text())).to.deep.eq(tiles.map((t) => softHyphenate($t(t.name))));
     expect(cells.every((c) => c.find('.con-dact__name > .con-dact__nametext').exists()), 'the text has a box of its own: on the couch a third line grows over the picture').to.eq(true);
     expect(cells[2].classes()).to.include.members(['con-dact', 'con-dact--blocked']);
     expect(cells[0].find('.con-dact__art').attributes('style')).to.contain(thumbOf(CardName.BIRDS));

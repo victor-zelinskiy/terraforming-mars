@@ -157,8 +157,9 @@ async function sideColumnGeometry(page: Page) {
       // just fails is a padding problem, not a «too much text» one).
       rulesShortfall: body === null ? 0 : Math.max(0, body.scrollHeight - body.clientHeight),
       // Every rule text the panel currently prints (de-duplication evidence).
+      // (A long word brings its soft hyphens — `softHyphenate`: read with them, «no temperature rule» was true of every rule.)
       ruleTexts: Array.from(document.querySelectorAll<HTMLElement>('.con-zoom-rules__text'))
-        .map((el) => el.innerText.replace(/\s+/g, ' ').trim()),
+        .map((el) => el.innerText.replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim()),
       ruleChips: Array.from(document.querySelectorAll<HTMLElement>('.con-zoom-rules__kind'))
         .map((el) => el.innerText.replace(/\s+/g, ' ').trim()),
       emptyGroups: Array.from(document.querySelectorAll<HTMLElement>('.con-zoom-rules__group'))

@@ -18,7 +18,7 @@
               <span v-if="group.special" class="con-zoom-rules__spark" aria-hidden="true">✱</span>
               {{ $t(group.labelKey) }}
             </span>
-            <p v-for="row in group.rows" :key="row.id" class="con-zoom-rules__text">{{ rowText(row) }}</p>
+            <p v-for="row in group.rows" :key="row.id" class="con-zoom-rules__text">{{ softHyphenate(rowText(row)) }}</p>
             <!-- A host's LIVE reading of this very group (the bot's dividend ledger under its printed box) —
                  inside the group, so it reads, scrolls and fits with the rule it explains. -->
             <slot name="group-extra" :group="group" :tier="lengthTier" />
@@ -59,6 +59,7 @@ import {useFlowScope} from '@/client/console/session/useFlowScope';
 import {actionRuleText} from '@/client/components/actions/actionDescription';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 import {$t} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 
 /** The reading order used when blocks carry no measurable graphic anchors
  *  (corporations): requirements bar → action frames → effect frames → the
