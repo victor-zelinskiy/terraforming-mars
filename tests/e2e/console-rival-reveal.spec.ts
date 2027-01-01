@@ -1,5 +1,5 @@
 import {test, expect} from './consoleTest';
-import {bootFixtureSeats, fetchPlayerModel, pressUntil, sendPlayerInput, settle} from './consoleStart';
+import {bootFixtureSeats, cinematicBeat, fetchPlayerModel, pressUntil, sendPlayerInput, settle} from './consoleStart';
 
 /**
  * A CARD ANOTHER SEAT TURNED OVER. «Search For Life» reveals the deck's top card to the whole table; the viewer hears of it by a notice that
@@ -22,6 +22,7 @@ test.describe('a rival turns a card over', () => {
     const notice = page.locator('.con-notif').filter({has: page.locator('.con-notif__revealline')});
     await expect(notice, 'the notice of a revealed card').toBeVisible({timeout: 30_000});
     await expect(notice).toContainText('Тихоходки');
+    await cinematicBeat(page, 1_500, 'the notice stands as the player reads it — no screen of the census had ever rested on one');
     const reveal = page.locator('.con-reveal__meta');
     // (The notice's detail is a HOLD of X, printed on the card: a tap is the surface's own inspect verb.)
     await page.keyboard.down('KeyX');
