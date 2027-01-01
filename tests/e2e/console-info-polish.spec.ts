@@ -218,12 +218,17 @@ for (const preset of PRESETS) {
           key: p.dataset.bonusPile ?? '',
           faces: p.querySelectorAll('.mb-face').length,
           over: p.scrollHeight - p.clientHeight,
+          /** The rules' type as it is drawn, in the root's rem. */
+          type: Array.from(p.querySelectorAll<HTMLElement>('.mb-face__line:not(.mb-face__line--muted)')).map((l) =>
+            Math.round(parseFloat(getComputedStyle(l).fontSize) * (l as HTMLElement & {currentCSSZoom?: number}).currentCSSZoom! /
+              parseFloat(getComputedStyle(document.documentElement).fontSize) * 100) / 100),
         }))), {message: 'the bonus piles'});
         expect(piles.map((p) => p.key), 'the discard and the destroyed piles').toEqual(expect.arrayContaining(['discard', 'destroyed']));
         expect(piles.find((p) => p.key === 'discard')?.faces, 'the discard pile shows its two faces').toBe(2);
         if (!preset.handheld) {
           for (const p of piles) {
             expect(p.over, `${preset.id}: the «${p.key}» pile holds its faces (overflow ${p.over}px)`).toBeLessThanOrEqual(1);
+            expect(Math.min(...p.type, 9), `${preset.id}: a short pile's rules are read from the couch («${p.key}»)`).toBeGreaterThanOrEqual(0.8);
           }
         }
         await shoot(page, preset.id, '06-bot-bonus');

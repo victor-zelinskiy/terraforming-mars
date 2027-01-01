@@ -65,6 +65,13 @@ describe('an album\'s state band stands on the picture, never on the print', () 
     expect(rule, 'a face with no picture keeps the band on its top edge').to.match(/\.con-cards__pickband\.con-cards__pickband \{ top: ~"calc\(anchor\(--con-hand-art top, -[\d.]+rem\) \+ [\d.]+rem\)"; \}/);
   });
 
+  it('on the couch a band over a small card of a grid is read: never under the floor, whatever the card\'s own size', () => {
+    const at = read('console_tv.less').match(/&__strip--grid > \.con-cards__slot > \.con-cards__pickband \{ zoom: (.+); \}/);
+    expect(at?.[1], 'the card\'s own zoom is divided back out, and a larger card keeps its larger band')
+      .to.eq('max(calc(1 / var(--con-ui-scale, 1)), calc(1 / var(--con-slot-z, var(--con-ui-scale, 1))))');
+    expect(base, 'the grid\'s slot says its zoom').to.match(/> \.con-cards__slot \{ --con-slot-z: var\(--con-cards-grid-zoom, [\d.]+\); zoom: var\(--con-slot-z\); \}/);
+  });
+
   it('CONTROL — the slot as it stood is told apart', () => {
     const stood = '\n.con-album-slot() {\n    position: relative;\n    .con-cards__pickband { zoom: ~"calc(1.35 / var(--con-hand-zoom, 0.66))"; }\n}\n';
     expect(standsOnThePrint(slotMixin(stood))).to.deep.equal([
