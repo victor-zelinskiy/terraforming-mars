@@ -17,6 +17,7 @@ import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {CardModel} from '@/common/models/CardModel';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {playedTargetSelfState, resetPlayedTargetSelf} from '@/client/console/played/consolePlayedTargetSelf';
@@ -142,11 +143,11 @@ describe('ConsolePlayedTargetStep — the embedded played-card target step', () 
     const faces = wrapper.findAllComponents(FaceStub);
     expect(faces.map((face) => face.props('name'))).to.deep.eq([NAMES[0], NAMES[1]]);
     expect(faces[0].props('card'), 'the LIVE model — the face prints the real count').to.deep.eq(model.owners[0].candidates[0].model);
-    expect(wrapper.find('.con-ptsel__railcard').text(), 'the rail names the card under the cursor').to.eq($t(NAMES[0]));
+    expect(wrapper.find('.con-ptsel__railcard').text(), 'the rail names the card under the cursor').to.eq(softHyphenate($t(NAMES[0])));
 
     await wrapper.setProps({focus: at(1)});
     expect(wrapper.findAll('[data-ptsel-cell]').map((cell) => cell.attributes('data-focused'))).to.deep.eq([undefined, '1']);
-    expect(wrapper.find('.con-ptsel__railcard').text()).to.eq($t(NAMES[1]));
+    expect(wrapper.find('.con-ptsel__railcard').text()).to.eq(softHyphenate($t(NAMES[1])));
 
     // A host that states the ask itself: no second instruction, no bar for a lone owner.
     expect(wrapper.find('.con-ptsel__contract').exists()).to.eq(true);
@@ -234,7 +235,7 @@ describe('ConsolePlayedTargetStep — the embedded played-card target step', () 
     expect(proxy.exists()).to.eq(true);
     expect(proxy.classes()).to.include('con-ptsel__self--focused').and.to.not.include('con-ptsel__self--locked');
     expect(proxy.find('.con-ptsel__self-kicker').text()).to.eq($t('This card'));
-    expect(proxy.find('.con-ptsel__self-name').text()).to.eq($t(NAMES[1]));
+    expect(proxy.find('.con-ptsel__self-name').text()).to.eq(softHyphenate($t(NAMES[1])));
     expect(proxy.attributes('data-zoom-slot'), 'X lifts the REAL card, never the proxy').to.eq(undefined);
     expect(wrapper.findAllComponents(FaceStub).map((face) => face.props('name')), 'the source card is not drawn twice').to.deep.eq([NAMES[0]]);
 
