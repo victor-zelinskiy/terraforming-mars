@@ -38,6 +38,7 @@ import {
   reloadConsole, settle, walkToSpace,
 } from './consoleStart';
 import {openHand} from './cardTradeDoor';
+import {armPressInWindow} from './pressInWindow';
 import {armWitness, pageNow, witnessOf} from './witness';
 
 const OUT = path.resolve('screenshots', 'tr70');
@@ -529,15 +530,15 @@ test.describe('«Марс терраформирован» — the planet shows 
     const {seats} = await bootFixtureSeats(page, request, 'terraformed-brink', {query: FHD.query});
     await settle(page).catch(() => undefined);
     await armSampler(page);
-    await finishFromApi(request, seats);
-    await waitShow(page);
-    // H — the skip is timed on the PAGE's clock: a reading before the press, the scene's first recorded `return` phase.
+    // H — the skip is timed on the PAGE's clock, and the PAGE sends the press in the task that brings the show in: the show lasts under a second,
+    // and a press of the driver's came after it on a slow machine (the honest answer then is «nothing to skip»).
     const phase = await armWitness(page, 'terraformed-phase', () =>
       (window as unknown as {__conTerraformedDiag?: () => {phase?: string}}).__conTerraformedDiag?.().phase ?? '');
-    const atShow = await pageNow(page);
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(() => (window as unknown as {__conTerraformedDiag: () => Diag}).__conTerraformedDiag().phase === 'return', undefined, {timeout: 2_000});
-    const toReturn = ((await phase.firstWhere((p) => p === 'return'))?.t ?? Infinity) - atShow;
+    const press = await armPressInWindow(page, 'terraformed-skip', 'Enter', () =>
+      document.querySelector('[data-terraformed-phase="show"]') !== null ? Date.now() : undefined);
+    await finishFromApi(request, seats);
+    const atShow = await press.sent();
+    const toReturn = (await phase.waitFor((p) => p === 'return', {timeoutMs: 10_000, message: 'the scene returns'})).t - atShow;
     const skipped = await diagOf(page);
     expect(skipped.skipped, 'the press SKIPPED').toBe(true);
     const diag = await waitSceneOver(page, 10_000);
