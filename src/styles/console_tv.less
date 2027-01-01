@@ -2088,12 +2088,29 @@ html.con-profile-tv {
     .con-bot-review {
         &__panel { width: min(78rem, 96vw); padding: 0.8rem 1.6rem 0; }
         &__title { font-size: var(--con-t-section); letter-spacing: 0.2rem; }
-        &__scroll { zoom: var(--con-ui-scale, 1); }
+        /* A REVIEW IS AS LARGE AS IT IS SHORT: the story's own scale over the couch's, rung by rung (`data-fit`, the measured
+           ladder — `consoleDetailFit.ts`). The card the turn was stands beside it; on the last rung it gives its column back. */
+        &__stage { --mbr-scale: 1.5; gap: 2rem; }
+        &__stage[data-fit='1'] { --mbr-scale: 1.4; }
+        &__stage[data-fit='2'] { --mbr-scale: 1.3; }
+        &__stage[data-fit='3'] { --mbr-scale: 1.2; }
+        &__stage[data-fit='4'] { --mbr-scale: 1.12; } /* (from here two columns of chains stand beside the card) */
+        &__stage[data-fit='5'] { --mbr-scale: 1.04; }
+        &__stage[data-fit='6'] { --mbr-scale: 1; .con-bot-review__face { display: none; } }
+        &__scroll { zoom: calc(var(--con-ui-scale, 1) * var(--mbr-scale)); }
+        &__face { padding-top: 1.1rem; > * { zoom: calc(var(--con-ui-scale, 1) * 1.3); } }
+        .mbr { --mbr-fz: 18px; --mbr-cap: 16px; }
+        .mbr__chains { column-width: 24em; }
+        /* What the card's face says is not said again beside it: its name, and the one line its rules open with. */
+        &__stage--faced:not([data-fit='6']) .mbr__card {
+            > :is(.mbr__card-chip, .mbr__bonus-chip), .mbr__card-essence { display: none; }
+            &:not(:has(.mbr__tags, .mbr__branch, .mbr__fate, .mbr__tech-list)) { display: none; }
+        }
         /* The LB/RB edge notice lives OUTSIDE the scroll viewport — same
            one-channel scaling. */
         .mbr-edge { zoom: var(--con-ui-scale, 1); }
         /* A NAME IN A LINE IS AS LARGE AS THE LINE: the journal's own chips kept the feed's 12 px in sentences of 17. */
-        .mbr :is(.journal-player, .journal-chip, .journal-token) { font-size: 16px; }
+        .mbr :is(.journal-player, .journal-chip, .journal-token) { font-size: 17px; }
         /* …and it is said whole, as in the feed: «Орбитальная разведка В…» stood in a row three quarters of which were empty. */
         .mbr .journal-chip__label { max-width: none; }
     }
