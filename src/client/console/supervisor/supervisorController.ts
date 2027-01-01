@@ -19,7 +19,7 @@ import {consoleCardActionsUi} from '@/client/console/consoleCardActions';
 import {serverUnreachable, transportDiagFacts, transportState, undeliveredQuestionSince} from '@/client/console/transport/gameTransport';
 import {lookAtViewDebt, ViewDebtLook, viewFetchOnWire} from '@/client/console/transport/viewDelivery';
 import {drawnRevealOffersTake} from '@/client/components/console/consoleRevealOverlayState';
-import {remoteLandingHeldByPlayerAlone} from '@/client/console/tilePlacement/consoleRemotePlacement';
+import {frameAsideForBoard, remoteLandingHeldByPlayerAlone} from '@/client/console/tilePlacement/consoleRemotePlacement';
 import {scenesHoldingView} from '@/client/components/deferredViewRefresh';
 import {liveViewScenes} from '@/client/components/viewScenes';
 import {botStagingState} from '@/client/components/marsbot/marsBotStagedCommits';
@@ -725,7 +725,9 @@ export function createSupervisorController(shell: SupervisorPort) {
     //  (`shadowBook.ts`: counted on a pilot's page until it was measured), and says itself once, with what stood.
     //  (…and the results of a finished game are PUT BY while the player walks its board: their frame stands on in the stack, and what is on the
     //   screen — the table of played cards, a colony — is no part of it. A campaign's pilot, 2026-12-28: «cursor-lost» of results nobody saw.)
-    const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() || (consoleEndgameUi.collapsed && workspaceStackTop()?.kind === 'endgame') ? undefined : workspaceStackTop();
+    //  (…and the OPENING steps aside for the board: a decision put by, a placement, the scales — its frame stands, its scene is hidden by its own
+    //   word. The gate's else15, 2026-12-29: a resource's choice put by, the wheel opened over the board, and «the line is gone» of a scene that was away.)
+    const cursorFrame = workspaceStackCollapsed() || stackYieldedToBoard() || frameAsideForBoard() || (consoleEndgameUi.collapsed && workspaceStackTop()?.kind === 'endgame') ? undefined : workspaceStackTop();
     const cursorRoot = cursorFrame === undefined ? null : [...document.querySelectorAll(workspaceFrameSelector(cursorFrame.kind))].at(-1) ?? null;
     if (cursorFrame !== undefined && cursorRoot !== null) {
       const rest = accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0 && !shell.placementActive &&

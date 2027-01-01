@@ -220,6 +220,11 @@ export function registerBoardShownDespiteStack(probe: (() => boolean) | undefine
   boardShownDespiteStack = probe;
 }
 
+/** …the same word for a judge of the page: the frame stands, its scene is away, and nothing of it is owed to the eye. */
+export function frameAsideForBoard(): boolean {
+  return boardShownDespiteStack?.() === true;
+}
+
 let boardCoveredByLook: (() => boolean) | undefined;
 
 /**
@@ -1897,7 +1902,7 @@ export function boardCovered(): boolean {
  */
 export function boardCoverTerms(): Array<string> {
   const terms: Array<string> = [];
-  if ((workspaceStackActive() && boardShownDespiteStack?.() !== true) || boardCoveredByLook?.() === true) {
+  if ((workspaceStackActive() && !frameAsideForBoard()) || boardCoveredByLook?.() === true) {
     terms.push('workspace');
   }
   if (playedHeroHolding()) {
