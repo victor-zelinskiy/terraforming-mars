@@ -158,7 +158,7 @@ async function dossierText(page: Page, preset: string, name: string): Promise<st
   await settle(page, {timeoutMs: 8_000});
   await shoot(page, preset, name);
   const text = await page.evaluate(() => Array.from(document.querySelectorAll('dialog.con-zoom[open] [data-parl-access-panel], dialog.con-zoom[open] .con-zoom-rules'))
-    .map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim()).join(' | '));
+    .map((el) => (el.textContent ?? '').replace(/\u00ad/g, '').replace(/\s+/g, ' ').trim()).join(' | '));
   await closeZoomViewer(page);
   return text;
 }
