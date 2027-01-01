@@ -144,21 +144,17 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
     await rest(page, 'the hand with the robots\' projects in it');
   });
 
-  test('a colony that is still closed, read by a seat whose trade goes a step further', async ({page, request}) => {
+  test('a colony that is still closed, one whose trade goes a step further, and one read while the rival moves', async ({page, request}) => {
     test.setTimeout(240_000);
     // THE DIFFERENCE: blue's trades advance the track first (Trade Envoys).
-    const {playerId} = await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
+    const {playerId, seats} = await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
       seatOf(save, BLUE).colonyTradeOffset = 1;
     })});
     const {colonies} = (await wireOf(request, playerId)).game;
     const closed = colonies.find((c) => !c.isActive)?.name ?? '';
     const open = colonies.find((c) => c.isActive)?.name ?? '';
     expect([closed, open], 'the premise: one tile is closed, another is open').not.toContain('');
-    await openColoniesSection(page);
-    for (const [name, states] of [
-      [closed, {'con-colinspect__state--off': 'the planet says it is closed'}],
-      [open, {'con-colinspect__note--gain': 'the step the trade takes first'}],
-    ] as const) {
+    const read = async (name: string, states: Readonly<Record<string, string>>): Promise<void> => {
       const tile = page.locator(`.con-coltile--focused[data-test="con-colony-${name}"]`);
       for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight']) {
         if (await tile.count() === 0) {
@@ -170,7 +166,15 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
       await drawn(page, states);
       await rest(page, `the dossier of ${name}`);
       expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-colinspect').count() === 0, {tries: 2, settleMs: 1600}), 'B folds it back').toBe(true);
-    }
+    };
+    await openColoniesSection(page);
+    await read(closed, {'con-colinspect__state--off': 'the planet says it is closed'});
+    await read(open, {'con-colinspect__note--gain': 'the step the trade takes first'});
+    // …and from the other seat, whose turn it is not.
+    await openConsole(page, seats[1], COUCH.query);
+    await settle(page, {timeoutMs: 20_000});
+    await openColoniesSection(page);
+    await read(open, {'con-colinspect__verdict--notnow': 'the trade waits for the turn, and says so without a refusal'});
   });
 
   test('the overview of a finished game: a card opened large, and a seat with more medals than a row', async ({page, request}) => {
