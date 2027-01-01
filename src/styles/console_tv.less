@@ -1711,6 +1711,9 @@ html.con-profile-tv {
         &__res-icon { width: 1.25rem; height: 1.25rem; }
         &__detail { flex-basis: 24rem; }
         &__detail-card { zoom: calc(0.5 * var(--con-ui-scale, 1)); }
+        /* (The card is the subject of this column too, while there is room: half of it stood empty under a thumbnail. The same ladder and the same order as
+           the card actions' — the air gives way first. Before the first fit the column has no rung yet.) */
+        &__detail:is(:not([data-fit]), [data-fit="0"], [data-fit="1"]) .con-efx__detail-card { zoom: calc(0.75 * var(--con-ui-scale, 1)); }
         &__detail-name { font-size: 1.35rem; }
         &__detail-rule { font-size: var(--con-t-body); }
         &__detail-count { font-size: var(--con-t-caption); }
