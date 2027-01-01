@@ -2576,6 +2576,25 @@ html.con-profile-tv {
        the tracking give them. */
     .con-parl__effects-row .con-parl__effects-name { letter-spacing: -.02em; margin-right: -.35rem; }
     /* (The same pitch of the row: what the name gains in width the gap gives.) */
+    /* «ОБЗОР» — THE FIRST PAGE READ AFTER A GAME. A fact with no neighbour takes its row: alone, it stood in a third of the page beside a hole as wide as
+       itself. */
+    .con-ovd__fact:nth-child(odd):last-child { grid-column: 1 / -1; }
+    /* …and a table of up to three leaves the page the room to be READ: its words at the sizes of a page, not of a strip. (Four seats and five need the
+       height for their rows.) */
+    .con-ovd:not(:has(.con-ovd__rrow:nth-child(4))) {
+        .con-ovd__rrow { height: 2.6rem; }
+        .con-ovd__rname { font-size: 1.2rem; }
+        .con-ovd__rcorp { font-size: .9rem; }
+        .con-ovd__verdict { padding: .75rem 1.2rem; }
+        .con-ovd__verdict-title { font-size: 1.2rem; }
+        .con-ovd__verdict-line { font-size: 1.05rem; }
+        .con-ovd__lead { font-size: 1.12rem; }
+        .con-ovd__fact { padding: .8rem 1.05rem; gap: .45rem; }
+        .con-ovd__fact-text { font-size: 1.05rem; }
+        .con-ovd__chip { font-size: .88rem; }
+        .con-ovd__obs-row { padding: .6rem .9rem; }
+        .con-ovd__obs-text { font-size: .95rem; }
+    }
     /* A CARD OF THE SCORE, OPENED LARGE: beside it whose it is, what it scored in and how much — words of the size of what they stand by. */
     .con-ovc__detail { gap: 3rem; }
     .con-ovc__detail-side {
