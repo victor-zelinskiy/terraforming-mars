@@ -2082,6 +2082,15 @@ function enterFocus(intent: ColonyFocusIntent): void {
 }
 /** Fold back to the browse surface (B / cancel) — PRE-commit only. */
 function closeFocus(): void {
+  // (A B IN THE COMPLETION'S DWELL IS THE COMPLETION: the act is over and only its last look is being given. The stage closed by the press left the
+  //  dwell nothing to fold, and it told nobody — a finished trade of the Unity stood on its own list over the free turn, #579.)
+  if (completeTimer !== undefined) {
+    completeTimer();
+    completeTimer = undefined;
+    closeColonyFocus();
+    emit('flow-complete');
+    return;
+  }
   closeColonyFocus();
 }
 /**
