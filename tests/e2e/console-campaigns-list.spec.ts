@@ -124,7 +124,7 @@ test.describe('my campaigns list', () => {
     const confirm = page.locator('.cm-overlay--nested');
     await expect(confirm).toBeVisible();
     await expect(confirm).toContainText(name);
-    await expect(confirm).toContainText('Будет удалено партий миссий: 1');
+    await expect(confirm).toContainText('Партий в кампании: 1');
     await expect(confirm).toContainText('удалены безвозвратно');
 
     // A commits; the row leaves both the list and the server.
