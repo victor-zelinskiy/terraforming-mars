@@ -1,0 +1,217 @@
+import {test, expect, Page, APIRequestContext} from './consoleTest';
+import {
+  cinematicBeat, bootFixtureSeats, fetchPlayerModel, focusInfoZone, loadFixtureSeats, openCardActions, openConsole, press, pressUntil, pressUntilVisible, settle,
+} from './consoleStart';
+import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
+import {openColoniesSection} from './cardTradeDoor';
+import {createCampaign, openMapAs} from './campaignFixtures';
+import {armWitness} from './witness';
+
+/**
+ * THE RARE STATES, list F — the quiet ends of the everyday screens that no pass of the screen census ever stood on
+ * (`scripts/ci/censusCoverage.mjs --states`, the whole suite on the true 4K page): a store with no card to keep anything, an action nobody has
+ * used yet, a colony that is still closed, a rival bound by a law, a seat with no legacy, a tie the M€ decide.
+ *
+ * A TEST HERE IS A STAND: it opens a table, walks to the screen, says that the rare state is drawn — by its own class, for a class is what the census
+ * reads — and rests there. THE ARRANGED TABLES: `arrange` is ONE declared difference from a generated fixture, and the stand reads the premise back.
+ */
+const COUCH = {viewport: {width: 1920, height: 1080}, query: '&consoleProfile=tv'} as const;
+const BLUE = 'p-player1-id';
+const RED = 'p-player2-id';
+
+type SavedCard = {name: string, resourceCount?: number, targetCards?: Array<{card: {name: string}, resourceCount: number}>};
+type SavedSeat = {id: string, color: string, terraformRating: number, megaCredits: number, colonyTradeOffset: number, playedCards: Array<SavedCard>};
+type Claim = {name: string, playerId: string};
+type Saved = {players: Array<SavedSeat>, projectDeck: {drawPile: Array<string>}, claimedMilestones: Array<Claim>, fundedAwards: Array<Claim>};
+const arranged = (change: (save: Saved) => void) => (serialized: Record<string, unknown>): void => change(serialized as unknown as Saved);
+const seatOf = (save: Saved, id: string): SavedSeat => {
+  const seat = save.players.find((p) => p.id === id);
+  if (seat === undefined) {
+    throw new Error(`the table has no seat ${id}`);
+  }
+  return seat;
+};
+/** A card stands in ONE place: what is laid on a table leaves the deck. */
+const takeFromDeck = (save: Saved, name: string): void => {
+  const at = save.projectDeck.drawPile.indexOf(name);
+  if (at < 0) {
+    throw new Error(`«${name}» is not in the deck of this table`);
+  }
+  save.projectDeck.drawPile.splice(at, 1);
+};
+
+type Wire = {
+  thisPlayer: {color: string, megacredits: number, colonyTradeOffset?: number, tableau: Array<{name: string}>},
+  players: Array<{color: string, terraformRating: number, megacredits: number, victoryPointsBreakdown?: {total: number}}>,
+  game: {phase: string, colonies: Array<{name: string, isActive: boolean}>},
+};
+const wireOf = async (request: APIRequestContext, seat: string): Promise<Wire> => await fetchPlayerModel(request, seat) as unknown as Wire;
+
+/** The screen AS IT STANDS: the census reads a page when nothing on it moves. */
+async function rest(page: Page, what: string): Promise<void> {
+  await settle(page, {timeoutMs: 15_000}).catch(() => undefined);
+  await cinematicBeat(page, 1500, `the stand rests on ${what} — the census reads a screen at rest`);
+}
+async function drawn(page: Page, states: Readonly<Record<string, string>>): Promise<void> {
+  for (const [state, what] of Object.entries(states)) {
+    await expect(page.locator(`.${state}`).first(), what).toBeVisible({timeout: 20_000});
+  }
+}
+async function openInformation(page: Page): Promise<void> {
+  expect(await pressUntilVisible(page, 'KeyY', '.con-info', {tries: 4, settleMs: 1100}), 'Y opens the Information workspace').toBe(true);
+  await settle(page);
+}
+/** The results of a finished game, settled (X hurries the count — the podium is other specs' subject). */
+async function settledResults(page: Page): Promise<void> {
+  await expect(page.locator('.con-endgame'), 'the results stand').toHaveCount(1, {timeout: 90_000});
+  await page.keyboard.press('KeyX');
+  await waitWithFrames(page, async () => await page.locator('.con-eg__actions').count() > 0, 200_000, 'the settled results');
+}
+async function turnToSheet(page: Page, sheet: string): Promise<void> {
+  expect(await pressUntil(page, 'KeyE', async () => await page.locator(sheet).count() > 0, {tries: 7, settleMs: 1_500}), `the sheet ${sheet}`).toBe(true);
+  await settle(page, {timeoutMs: 15_000});
+}
+
+test.describe('the rare states · the quiet ends of the everyday screens', () => {
+  test.use({viewport: COUCH.viewport});
+
+  test('a seat with no card that keeps anything: its stores say what will stand there', async ({page, request}) => {
+    test.setTimeout(240_000);
+    await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query});
+    await openInformation(page);
+    expect(await focusInfoZone(page, 'extras'), 'the ring reaches the stores').toBe(true);
+    expect(await pressUntilVisible(page, 'Enter', '.con-exr', {tries: 3, settleMs: 900}), 'A opens them').toBe(true);
+    await drawn(page, {'con-exr__void': 'the room is empty', 'con-exr__void-body': '…and says what will stand in it'});
+    await rest(page, 'the stores of a seat that has none');
+  });
+
+  test('a rival first by rating under UNMI Veto: its sealed score names the law beside the rating', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const seats = await loadFixtureSeats(request, 'parliament-unmi-veto-enacted');
+    const wires = await Promise.all(seats.map((seat) => wireOf(request, seat)));
+    const first = [...wires[0].players].sort((a, b) => b.terraformRating - a.terraformRating)[0].color;
+    const viewer = seats[wires.findIndex((w) => w.thisPlayer.color !== first)];
+    await openConsole(page, viewer, COUCH.query);
+    await settle(page, {timeoutMs: 20_000});
+    await openInformation(page);
+    expect(await pressUntil(page, 'KeyE', async () => await page.locator('[data-dossier-sealed]').count() > 0, {tries: 3, settleMs: 900}), 'RB turns to the rival').toBe(true);
+    await drawn(page, {'con-dsealed__veto': 'the law stands beside the rating it binds'});
+    await rest(page, 'the sealed score of a bound rival');
+  });
+
+  test('an action nobody has used yet: its statistics say so', async ({page, request}) => {
+    test.setTimeout(240_000);
+    await bootFixtureSeats(page, request, 'scenario-delta', {query: COUCH.query});
+    await openCardActions(page);
+    expect(await pressUntilVisible(page, 'KeyX', '.con-inspect-side', {tries: 3, settleMs: 1400}), 'X opens the card').toBe(true);
+    expect(await pressUntilVisible(page, 'KeyE', '.con-cardhist', {tries: 3, settleMs: 900}), 'RB turns to the statistics').toBe(true);
+    await drawn(page, {'con-cardhist__empty': 'nothing has happened yet', 'con-cardhist__empty-mark': '…under its own mark'});
+    await rest(page, 'the statistics of an unused action');
+  });
+
+  test('two projects under Self-replicating Robots stand in the hand, each with the word of who keeps it', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const kept = ['Space Elevator', 'Mohole Area'];
+    // THE DIFFERENCE: blue has played the robots (a promo this table was dealt without), and two projects of the deck lie under them.
+    const {playerId} = await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
+      kept.forEach((name) => takeFromDeck(save, name));
+      seatOf(save, BLUE).playedCards.push({
+        name: 'Self-replicating Robots', targetCards: kept.map((name) => ({card: {name}, resourceCount: 2})),
+      });
+    })});
+    expect((await wireOf(request, playerId)).thisPlayer.tableau.map((c) => c.name), 'the premise: the robots are on the table').toContain('Self-replicating Robots');
+    const hand = page.locator('.con-hand');
+    for (let i = 0; i < 4 && await hand.count() === 0; i++) {
+      await press(page, 'Period', 600); // RT → the quick wheel
+      await press(page, 'Enter', 1600); // the centre slot → the hand
+    }
+    await expect(hand, 'the hand stands').toHaveCount(1);
+    await drawn(page, {'con-hand__robot': 'the project the robots keep'});
+    await expect(page.locator('.con-hand__robot'), 'both of them').toHaveCount(kept.length);
+    await rest(page, 'the hand with the robots\' projects in it');
+  });
+
+  test('a colony that is still closed, read by a seat whose trade goes a step further', async ({page, request}) => {
+    test.setTimeout(240_000);
+    // THE DIFFERENCE: blue's trades advance the track first (Trade Envoys).
+    const {playerId} = await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
+      seatOf(save, BLUE).colonyTradeOffset = 1;
+    })});
+    const {colonies} = (await wireOf(request, playerId)).game;
+    const closed = colonies.find((c) => !c.isActive)?.name ?? '';
+    const open = colonies.find((c) => c.isActive)?.name ?? '';
+    expect([closed, open], 'the premise: one tile is closed, another is open').not.toContain('');
+    await openColoniesSection(page);
+    for (const [name, states] of [
+      [closed, {'con-colinspect__state--off': 'the planet says it is closed'}],
+      [open, {'con-colinspect__note--gain': 'the step the trade takes first'}],
+    ] as const) {
+      const tile = page.locator(`.con-coltile--focused[data-test="con-colony-${name}"]`);
+      for (const key of ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight']) {
+        if (await tile.count() === 0) {
+          await pressUntil(page, key, async () => await tile.count() > 0, {tries: 4, settleMs: 380});
+        }
+      }
+      await expect(tile, `the cursor stands on ${name}`).toHaveCount(1);
+      expect(await pressUntilVisible(page, 'KeyX', '.con-colinspect', {tries: 2, settleMs: 2400}), 'X opens its dossier').toBe(true);
+      await drawn(page, states);
+      await rest(page, `the dossier of ${name}`);
+      expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-colinspect').count() === 0, {tries: 2, settleMs: 1600}), 'B folds it back').toBe(true);
+    }
+  });
+
+  test('the overview of a finished game: a card opened large, and a seat with more medals than a row', async ({page, request}) => {
+    test.setTimeout(600_000);
+    // THE DIFFERENCE: red took a third milestone, and every award of the table is paid for.
+    const ids = await loadFixtureSeats(request, 'finale-rich-2p', arranged((save) => {
+      save.claimedMilestones.push({name: 'Gardener', playerId: RED});
+      save.fundedAwards.push({name: 'Banker', playerId: RED});
+    }));
+    await journeyToEndgame(page, request, ids, COUCH.query);
+    await settledResults(page);
+    expect(await pressUntil(page, 'Enter', async () => await page.locator('.con-egov').count() > 0, {tries: 2, settleMs: 5_000}), 'the overview opens').toBe(true);
+    await turnToSheet(page, '.con-ovc');
+    expect(await pressUntilVisible(page, 'Enter', '.con-ovc__detail', {tries: 3, settleMs: 1_500}), 'A opens the card under the cursor').toBe(true);
+    await drawn(page, {'con-ovc__detail-card': 'the card itself, large'});
+    await rest(page, 'a card of the overview, large');
+    expect(await pressUntil(page, 'Escape', async () => await page.locator('.con-ovc__detail').count() === 0, {tries: 3, settleMs: 900}), 'B closes it').toBe(true);
+    await turnToSheet(page, '.con-ovpl');
+    await pressUntil(page, 'ArrowRight', async () => await page.locator('.con-ovpl__ma--dense').count() > 0, {tries: 3, settleMs: 700});
+    await drawn(page, {'con-ovpl__ma--dense': 'its medals stand closer'});
+    await rest(page, 'a seat of five medals');
+  });
+
+  test('equal points: the M€ decide, and the act says who had more', async ({page, request}) => {
+    test.setTimeout(600_000);
+    // THE DIFFERENCE: the seats finish with the same points — what one lacks is read off a first table played to its end.
+    const end = async (arrange?: (save: Saved) => void): Promise<Array<string>> => {
+      const ids = await loadFixtureSeats(request, 'finale-rich-2p', arrange === undefined ? undefined : arranged(arrange));
+      await journeyToEndgame(page, request, ids, COUCH.query);
+      return ids;
+    };
+    const totals = async (seat: string) => Object.fromEntries((await wireOf(request, seat)).players.map((p) => [p.color, p.victoryPointsBreakdown?.total ?? 0]));
+    const {blue, red} = await totals((await end())[0]);
+    const act = await armWitness(page, 'the-tie', () => document.querySelector('[data-eg-tiebreak]') !== null);
+    const ids = await end((save) => {
+      seatOf(save, blue < red ? BLUE : RED).terraformRating += Math.abs(blue - red);
+    });
+    const even = await totals(ids[0]);
+    expect(even.blue, 'the premise: the points are equal').toBe(even.red);
+    await waitWithFrames(page, async () => await act.ever((up) => up), 200_000, 'the act of the tie');
+    await page.screenshot({path: 'screenshots/console-rare-states-f/tie.png'});
+    await waitWithFrames(page, async () => await page.locator('.con-eg__actions').count() > 0, 200_000, 'the settled results');
+    await rest(page, 'the results of a tie');
+  });
+
+  test('a campaign that has not begun: the legacy of a seat is still to come', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const {id} = await createCampaign(request);
+    await openMapAs(page, id, 'Alice');
+    expect(await pressUntil(page, 'ArrowDown', async () => {
+      await press(page, 'Enter', 700);
+      return await page.locator('.cmap__dossier--legacy').count() > 0;
+    }, {tries: 3, settleMs: 400}), 'A on the seat opens its legacy').toBe(true);
+    await drawn(page, {'cleg__muted': 'no corporation yet'});
+    await rest(page, 'the legacy before the first mission');
+  });
+});
