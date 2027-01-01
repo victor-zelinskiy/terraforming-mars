@@ -2,7 +2,7 @@
  * ONE WALK OF THE CENSUS OF THE FAULTS (`faultCensus.bottle.ts` has the property): a question of the atlas in the bottle, the pilot's own
  * hands on it, and the answer's request broken once on the wire — or the player gone aside from it and back (`ASIDES`), with nothing broken.
  */
-import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
+import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle, START_FACES} from './consoleBottle';
 import {bottleServer, nodeProcess} from './bottleNode';
 import {monkeyRng} from './monkeyWalk';
 import {autopilotGame, AutopilotResult} from './autopilot';
@@ -84,7 +84,9 @@ async function walkOnce(n: number, page: AtlasPlace, fault: Way | undefined, str
     }
     const table = bottleServer().bootQuestion(page.seed, page.step);
     const seat = table.seats.findIndex((one) => one.id === page.seat);
-    live = await bootBottle(table, {seat, query: 'coverage=1', layout: 'synthetic'});
+    // (The start's faces stand on the screen, as in a browser: left to the layout's hash each was a coin, and Splice answering its own play waited for a face
+    //  the coin had put past the edge — #568. A face that is not there at all is said as ever.)
+    live = await bootBottle(table, {seat, query: 'coverage=1', layout: 'synthetic', onscreen: START_FACES});
     let bottle = live;
     const server = bottleServer();
     await bottle.advance(4_000);
