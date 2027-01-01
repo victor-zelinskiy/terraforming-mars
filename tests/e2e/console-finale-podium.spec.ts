@@ -643,6 +643,12 @@ test.describe('console finale podium — MarsBot in the race (FHD)', () => {
     await settle(page);
     await expect(page.locator('.con-ovc__row'), 'a full page').toHaveCount(9);
     await expect(page.locator('.con-ovc__pager'), 'the pages are counted').toBeVisible();
+    // …and a full page is a page: its ninth row and the words under the card end over the bar of the commands.
+    const under = await readSettled(page, () => page.evaluate(() => {
+      const bar = document.querySelector('.con-cmdbar')?.getBoundingClientRect().top ?? 0;
+      return [...document.querySelectorAll('.con-ovc__row, .con-ovc__impact')].filter((el) => el.getBoundingClientRect().bottom > bar).map((el) => el.className);
+    }));
+    expect(under, 'nothing of the page stands under the bar').toEqual([]);
     const botSource = page.locator('.con-ovc__botsrc');
     expect(await pressUntil(page, 'ArrowDown', async () => await botSource.count() > 0, {tries: 24, settleMs: 500}), 'a source of the bot under the cursor').toBe(true);
     await settle(page);

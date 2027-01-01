@@ -47,6 +47,7 @@ type PlateProps = {
   tone?: PromptTone,
   invitation?: SittingInvitationFacts,
   invitationWinnerName?: string,
+  overOpening?: boolean,
 };
 
 function plate(props: PlateProps) {
@@ -89,6 +90,11 @@ describe('ConsoleMandatoryAnnounce — the pending decision\'s plate', () => {
     expect(w.find('.con-mandatory__open span').text(), 'held: the default verb').to.eq($t('Open'));
     await w.setProps({openLabel: 'Return to the decision'});
     expect(w.find('.con-mandatory__open span').text(), 'deferred: the return verb').to.eq($t('Return to the decision'));
+  });
+
+  it('over the opening it says so: the sheet moves it off the workspace\'s own line', () => {
+    expect(plate({kicker: 'Owner bonus', ask: 'Pluto'}).classes(), 'on the board').to.not.include('con-mandatory--opening');
+    expect(plate({kicker: 'Owner bonus', ask: 'Pluto', overOpening: true}).classes()).to.include('con-mandatory--opening');
   });
 
   it('a decision with a CHARACTER wears the prompt family\'s emblem and its tag — a loss ▼, a gain ▲', async () => {

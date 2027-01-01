@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="con-mandatory"
-       :class="{'con-mandatory--sitting': invitation !== undefined}"
+       :class="{'con-mandatory--sitting': invitation !== undefined, 'con-mandatory--opening': overOpening}"
        role="status"
        :aria-label="kicker + ': ' + ask"
        data-test="con-mandatory-announce">
@@ -123,6 +123,8 @@ const props = defineProps({
   sourceCard: {type: String as PropType<CardName>, default: undefined},
   /** WHO asks — an enacted RESOLUTION's catalog id (Turmoil Redux); outranks `sourceCard`. */
   sourceResolution: {type: String as PropType<string | undefined>, default: undefined},
+  /** It stands over the opening's workspace, whose own line is where the plate hangs on the board. */
+  overOpening: {type: Boolean, default: false},
   /** The A-verb i18n key — 'Open' (held) or the return key (deferred). */
   openLabel: {type: String, default: 'Open'},
   /** The announced decision's CHARACTER (`promptTone.ts`) — gain / loss / neutral. */
