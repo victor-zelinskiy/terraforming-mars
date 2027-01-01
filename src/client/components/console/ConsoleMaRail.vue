@@ -1,7 +1,7 @@
 <template>
   <div class="con-marail" :class="'con-marail--' + view.tone" aria-live="polite">
     <span v-if="name !== ''" class="con-marail__name" v-i18n>{{ name }}</span>
-    <span v-if="name !== ''" class="con-marail__divider" aria-hidden="true"></span>
+    <span v-if="name !== '' && (view.chips.length > 0 || view.message !== '')" class="con-marail__divider" aria-hidden="true"></span>
     <transition-group v-if="view.chips.length > 0" tag="div" class="con-marail__chips" name="con-marail-chip">
       <ActionEffectChip v-for="e in view.chips" :key="maRailChipKey(e)" :effect="e" />
     </transition-group>

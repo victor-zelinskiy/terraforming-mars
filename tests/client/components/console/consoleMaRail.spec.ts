@@ -196,6 +196,12 @@ describe('ConsoleMaRail (the component)', () => {
     expect(rail.find('.con-marail__state').text()).to.eq('To the threshold: 5');
   });
 
+  it('a race that is over: the name stands alone — no stroke that divides it from nothing', () => {
+    const rail = mountRail({name: 'Landlord', view: {tone: 'owner', chips: [], message: ''}});
+    expect(rail.find('.con-marail__name').text()).to.eq('Landlord');
+    expect(rail.find('.con-marail__divider').exists()).to.eq(false);
+  });
+
   it('a plain sentence is translated as it is; an empty view keeps the line and says nothing', async () => {
     const rail = mountRail({view: {tone: 'blocked', chips: [], message: 'All slots are taken'}});
     expect(rail.find('.con-marail__state').text()).to.eq('All slots are taken');
