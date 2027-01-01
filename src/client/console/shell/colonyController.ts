@@ -44,7 +44,8 @@ import {buildTradeBatch, colonyBuildAsksCardTarget, colonyBuildDrawsCards, colon
 import {getColony} from '@/client/colonies/ClientColonyManifest';
 import {colonyTradeReason} from '@/client/console/colonyTradeReason';
 import {openConsoleCardZoom} from '@/client/console/consoleCardZoom';
-import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
+import {currentRevealEvent, DrawnCardEntry, pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
+import {bonusDiscardOfBatch} from '@/client/console/colonyTrade/colonyBonusDiscardStep';
 import {ConsoleTask, taskFor, followUpStepStage} from '@/client/console/consoleTaskRouter';
 import {sittingAskResolution} from '@/client/console/promptSource';
 import {cardGrantOwedTo} from '@/client/console/cardGrantHost';
@@ -1572,11 +1573,16 @@ export function createColonyController(shell: ColonyPort) {
       setWorkspaceFramePhase('colonies', 'committed');
       setWorkspaceFrameServes('colonies', COLONY_RESOLUTION_SERVES);
     }
+    // The bonus card must be COLLECTED first — the reveal owns the screen
+    // and its closer brings the flow back here once everything is taken.
+    // (…THIS DISCARD's OWN BATCH EVEN WHILE IT IS PARKED. The queue hides a batch that waits behind the scales' story, and the door read «nothing to
+    // take»: the hand opened for the discard over the very stage the card was to be shown in — the discard waited for the take, the take for the stage,
+    // and «To the board» was the only way out. The gate's else16, in the steps of #577.)
+    const untaken = (batch: DrawnCardEntry): boolean => batch.cards.length > batch.takenIndices.size;
     const ev = currentRevealEvent();
-    const untaken = ev === undefined ? 0 : ev.cards.length - ev.takenIndices.size;
-    if (untaken > 0) {
-      // The bonus card must be COLLECTED first — the reveal owns the screen
-      // and its closer brings the flow back here once everything is taken.
+    const queue = pendingRevealEvents();
+    if ((ev !== undefined && untaken(ev)) ||
+        queue.some((batch) => untaken(batch) && bonusDiscardOfBatch(meta, batch.source, batch, queue) !== undefined)) {
       return;
     }
     // THE FULL-STAGE DISCARD. Comparing every card is this phase's one job,

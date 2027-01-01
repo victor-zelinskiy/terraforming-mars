@@ -411,9 +411,18 @@ function sceneCovers(scene: HTMLElement, surface: HTMLElement): boolean {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
+/**
+ * …AND A WORKSPACE THAT STANDS OVER ANOTHER (an overlay of the stack): it came up to be looked at, and the scene it came up over may paint on a layer
+ * above it. The colonies over the opening answered a discard nobody could see (#580), and no line said so — the list above knew the question's own
+ * bands only. (Those of the central band: a sheet has a layer of its own, above the scenes.)
+ */
+function overlaySurfaces(): Array<string> {
+  return workspaceStackState.frames.filter((frame) => frame.overlay).map((frame) => `.con-main ${workspaceFrameSelector(frame.kind)}`);
+}
+
 /** The first prompt surface that is mounted but painted over, as `surface ← scene`, or undefined. */
 export function coveredPromptSurface(): string | undefined {
-  for (const surfaceSel of PROMPT_SURFACES) {
+  for (const surfaceSel of [...PROMPT_SURFACES, ...overlaySurfaces()]) {
     for (const surface of document.querySelectorAll<HTMLElement>(surfaceSel)) {
       if (surface.getClientRects().length === 0) {
         continue;

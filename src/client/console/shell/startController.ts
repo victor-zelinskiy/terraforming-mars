@@ -14,7 +14,7 @@ import {agendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {neutralRallyFlow} from '@/client/console/parliament/neutralRally';
 import {HostedParliamentStepKind, hostedStepLiveIn, hostedStepOwedTo, startHostedStepToEnter, startPreludeGrantOf} from '@/client/console/parliament/hostedParliamentStep';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
-import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, endBoardHomeTurn, hostCarriesPlayersLook, hostedStepLeaving, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
+import {closeWorkspaceRoot, workspaceFrameIndex, workspaceFrameParked, endBoardHomeTurn, hostCarriesPlayersLook, hostedStepLeaving, workspaceHostYieldsScene, pushWorkspaceFrame, setWorkspaceFramePhase, setWorkspaceFrameStage, workspaceFrameCovered, workspaceFrameHasNested, workspaceFrameMounted, workspaceFrameHost, workspaceFrameKnown, workspaceHostForStep, workspaceStackState, stackServes} from '@/client/console/consoleWorkspaceStack';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
 import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirector';
 import {Phase} from '@/common/Phase';
@@ -346,7 +346,10 @@ export function createStartController(shell: StartPort) {
     // serving nothing (the field report of 2026-10-28 — Strategic Base Planning's city behind its colony), and the
     // foreign tile it waited for waited in turn for a board the scene covered.
     // …and a STRAND the watchdog could not heal (`startStrandYield`): the question goes to the shell's own surfaces.
-    return startSceneMounted.value && !shell.placementActive &&
+    // …and A WORKSPACE STANDING OVER IT (`workspaceFrameCovered` — an overlay, never a step in the scene's own zone): the scene's layer is above the
+    // central band, so the colonies that came to answer a rival's trade stood UNDER it — the card to take and the discard unseen, every press the
+    // queue's («A Play now», and nothing) until a reload (#580; the gate's else16). A sheet stands on a layer above the scene, and keeps it behind.
+    return startSceneMounted.value && !shell.placementActive && !(workspaceFrameCovered('start') && consoleState.sheet === undefined) &&
       !startExcursionHolds.value && !workspaceHostYieldsScene('start') &&
       !govScaleFocusState.holding && !consoleState.task.deferred &&
       !shell.standalonePromptSurfaceStands && !ownStartYieldsForHeldPlacement.value && !startStrandYield.value;
@@ -552,6 +555,7 @@ export function createStartController(shell: StartPort) {
     // prompt with a focused row and a live bar: four presses, zero submits.
     // …and never over a PROMPT SURFACE of its own (`startPromptSurfaceStands`)
     // — the general form of the three terms above, and the last hole in them.
+    // (…nor under a workspace standing over it in the central band: the scene is not on screen then — `startSceneVisible`.)
     return startSceneVisible.value && startSceneServes.value &&
       !startSponsorEmbed.value && !shell.colonyEmbedActive && !shell.deckPickServing &&
       consoleState.sheet === undefined && !startPromptSurfaceStands.value;

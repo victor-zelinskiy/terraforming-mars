@@ -6,7 +6,7 @@ import {setMandatoryGateHeld, resetMandatoryGate} from '@/client/console/console
 import {expireActiveAnimationHolds, resetAnimationHoldsForTest} from '@/client/components/presentation/animationHold';
 import {resetGovScaleFocus} from '@/client/console/consoleGovScaleFocus';
 import {resetConsoleHandPick} from '@/client/console/consoleHandPick';
-import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack, yieldStackToBoard} from '@/client/console/consoleWorkspaceStack';
+import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack, setWorkspaceFramePhase, yieldStackToBoard} from '@/client/console/consoleWorkspaceStack';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {sittingRiseState, sittingRiseStood} from '@/client/console/parliament/sittingRise';
 
@@ -380,6 +380,31 @@ describe('consoleLeakDetector — a prompt surface painted over by a full-bleed 
     scene.style.zIndex = '11470';
     root.appendChild(scene);
     expect(coveredPromptSurface(), 'a lower layer').to.eq(undefined);
+  });
+
+  it('A WORKSPACE THAT STANDS OVER ANOTHER is a surface too: the colonies under the opening they came up over (#580)', () => {
+    const main = layer('con-main', 1);
+    const colonies = document.createElement('div');
+    colonies.className = 'con-colonies';
+    box(colonies);
+    main.appendChild(colonies);
+    root.appendChild(main);
+    const scene = layer('con-start');
+    root.appendChild(scene);
+    try {
+      enterWorkspace('start', {anchor: {type: 'phase', phase: 'start'}});
+      expect(coveredPromptSurface(), 'no workspace stands over the opening').to.eq(undefined);
+      collapseWorkspaceStack();
+      enterWorkspace('colonies', {anchor: {type: 'prompt', promptType: 'card'}});
+      setWorkspaceFramePhase('colonies', 'committed');
+      collapseWorkspaceStack();
+      restoreWorkspaceStack();
+      expect(coveredPromptSurface()).to.eq('.con-main .con-colonies ← .con-start');
+      scene.style.visibility = 'hidden';
+      expect(coveredPromptSurface(), 'the opening yielded').to.eq(undefined);
+    } finally {
+      resetWorkspaceStack();
+    }
   });
 
   it('clears once the surface is uncovered, and with the prompt gone', () => {

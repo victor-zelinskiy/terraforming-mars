@@ -10,6 +10,7 @@ import {
   adoptWorkspaceFrame,
   releaseAdoptedFrame,
   workspaceFrameAnchor,
+  workspaceFrameCovered,
   workspaceFrameOnLoan,
   workspaceFramePushedByPrompt,
   closePhaseRoot,
@@ -1809,6 +1810,19 @@ describe('a frame lives only while its anchor holds — in every home, at every 
       expect(workspaceStackState.frames.map((f) => f.kind), 'the look has closed').deep.eq([]);
       expect(workspaceStackState.parked.map((f) => f.kind), 'the opening and its step').deep.eq(['start', 'colonies']);
       expect({dropped, over: parkedChainQuestion()}).deep.eq({dropped: [], over: FIRST});
+    });
+
+    it('…unless that screen IS the question\'s own surface: it parks over the root, and comes back with it (#577)', () => {
+      enterWorkspace('start', {anchor: OPENING});
+      collapseWorkspaceStack();
+      enterWorkspace('colonies', {anchor: {type: 'prompt', promptType: 'card'}});
+      setWorkspaceFramePhase('colonies', 'committed');
+      collapseWorkspaceStack();
+      expect(workspaceStackState.parked.map((f) => `${f.kind}${f.overlay ? '/over' : ''}`)).deep.eq(['start', 'colonies/over']);
+      restoreWorkspaceStack();
+      expect(workspaceStackState.frames.map((f) => f.kind)).deep.eq(['start', 'colonies']);
+      expect({start: workspaceFrameCovered('start'), colonies: workspaceFrameCovered('colonies')}, 'what stands over the opening covers it (#580)')
+        .deep.eq({start: true, colonies: false});
     });
 
     it('a root whose phase is OVER holds no place: the new park replaces it, announced', () => {

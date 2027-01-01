@@ -834,6 +834,12 @@ export function workspaceFrameIsOverlay(kind: WorkspaceFrameKind): boolean {
   return depth > 0 && workspaceStackState.frames[depth].overlay;
 }
 
+/** Does a frame stand OVER this one — itself an overlay, or a step inside an overlay above it? What is covered takes no press. */
+export function workspaceFrameCovered(kind: WorkspaceFrameKind): boolean {
+  const depth = workspaceFrameIndex(kind);
+  return depth !== -1 && workspaceStackState.frames.some((frame, at) => at > depth && frame.overlay);
+}
+
 /**
  * MAY THIS SURFACE RENDER RIGHT NOW? The ONE `v-if` of every hostable console
  * screen — and the death of the `…HeldForWorkspace` family.
@@ -2650,7 +2656,10 @@ export function collapseWorkspaceStack(): void {
     workspaceStackState.frames[0].anchor.type !== 'phase' && !workspaceStackState.frames.some((frame) => frame.kind === root.kind);
   // The question the park was made over still stands: its chain is that question's way back, whole — and what the player
   // opened beside it is a look. It closes; there is nothing in it to set aside.
-  if (keepsRoot && asked !== '' && replacedOver === asked) {
+  // (…a look, and not THE QUESTION's OWN SURFACE: the opening set aside over a colony's discard, its plate opened, and the colonies stood up to serve
+  // it, holding the trade's claim. Closed for a look, they left the claim with no host and its cards on a band of their own — the gate's else16, #577.
+  // A frame anchored to the prompt stands for the question; it parks over the root, and comes back with it.)
+  if (keepsRoot && asked !== '' && replacedOver === asked && workspaceStackState.frames[0].anchor.type !== 'prompt') {
     truncateWorkspaceStack(0, 'collapse-beside-park');
     return;
   }
