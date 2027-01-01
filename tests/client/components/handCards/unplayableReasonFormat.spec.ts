@@ -181,6 +181,8 @@ describe('unplayableReasonFormat — the hand blocker chip of a NAMED reason (PL
 describe('a reason as the full page says it', () => {
   it('the rule, then each thing that is missing; a reason of two parts is a sentence and stays one', () => {
     expect(reasonParts('Lead two resolutions · you lead «A» · «B»: one short')).to.deep.eq(['Lead two resolutions', 'you lead «A»', '«B»: one short']);
+    expect(reasonParts('Lead two resolutions ·\u00a0you lead «A»\u00a0· «B»: one short'), 'a dot tied by a no-break space is the same dot')
+      .to.deep.eq(['Lead two resolutions', 'you lead «A»', '«B»: one short']);
     expect(reasonParts('Tags needed: 3 · Now: 1')).to.deep.eq(['Tags needed: 3 · Now: 1']);
     expect(reasonParts('Not your turn')).to.deep.eq(['Not your turn']);
   });

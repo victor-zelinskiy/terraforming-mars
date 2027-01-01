@@ -182,7 +182,8 @@ export function unplayableReasonLine(r: UnplayableReason): string {
  * parts — the rule and where it stands now — is a sentence, and stays one.
  */
 export function reasonParts(line: string): ReadonlyArray<string> {
-  const parts = line.split(' · ');
+  // (Either space of the dot may be a no-break one: the typography ties a short word to what stands beside it.)
+  const parts = line.split(/\s·\s/);
   return parts.length > 2 ? parts : [line];
 }
 
