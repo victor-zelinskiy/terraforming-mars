@@ -24,6 +24,7 @@ import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {ConsoleCommand} from '@/client/console/consoleCommandModel';
 import {closeConsoleCardZoom, consoleCardZoom} from '@/client/console/consoleCardZoom';
 import {BotTurnReview} from '@/client/components/marsbot/botTurnReviewModel';
+import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {botTurnReviewState, openBotTurnReview, resetBotTurnReview} from '@/client/components/marsbot/botTurnReviewState';
 import ConsoleBotTurnReview from '@/client/components/console/ConsoleBotTurnReview.vue';
 
@@ -48,6 +49,26 @@ const BarStub = defineComponent({
   },
   render() {
     return h('i', {'class': 'bar-stub'});
+  },
+});
+
+const FaceStub = defineComponent({
+  name: 'CardFace',
+  props: {card: {type: Object as PropType<{name: CardName}>, required: true}},
+  render() {
+    return h('i', {'class': 'face-stub'}, this.card.name);
+  },
+});
+
+const BonusFaceStub = defineComponent({
+  name: 'BonusCardFace',
+  props: {
+    id: {type: String as PropType<BonusCardId>, required: true},
+    ctx: {type: Object, required: true},
+    large: {type: Boolean, default: false},
+  },
+  render() {
+    return h('i', {'class': 'bonus-face-stub'}, this.id);
   },
 });
 
@@ -82,7 +103,7 @@ function openTileTurn(): void {
 
 function surfaceOf() {
   return mount(ConsoleBotTurnReview, {
-    global: {...globalConfig.global, stubs: {BotTurnReviewBody: BodyStub, ConsoleCommandBar: BarStub, teleport: true}},
+    global: {...globalConfig.global, stubs: {BotTurnReviewBody: BodyStub, ConsoleCommandBar: BarStub, CardFace: FaceStub, Card: FaceStub, BonusCardFace: BonusFaceStub, teleport: true}},
     props: {players: PLAYERS},
   });
 }
@@ -96,6 +117,7 @@ describe('ConsoleBotTurnReview — the console\'s fullscreen turn review', () =>
   afterEach(() => {
     resetBotTurnReview(); // also stops the peek's board pulse
     closeConsoleCardZoom();
+    consoleLayoutState.profile = 'standard';
   });
 
   it('closed: nothing stands; open: the dialog, its title, the body with the review, the bar with the turn\'s verbs', async () => {
@@ -139,6 +161,30 @@ describe('ConsoleBotTurnReview — the console\'s fullscreen turn review', () =>
     expect(barOf(w), 'a bonus card is inspectable').to.deep.eq([
       'secondary:Inspect card', 'bumperL:Previous turn', 'bumperR:Next turn', 'back:Close',
     ]);
+  });
+
+  it('on the couch the card the turn was stands beside its story; the smaller screens keep the chip, and a pass has no card', async () => {
+    const w = surfaceOf();
+    openTileTurn();
+    await nextTick();
+    expect(w.find('.con-bot-review__face').exists(), 'the desk names the card in the strip').to.eq(false);
+    expect(w.find('.con-bot-review__stage').classes()).to.deep.eq(['con-bot-review__stage']);
+
+    consoleLayoutState.profile = 'tv';
+    await nextTick();
+    expect(w.find('.con-bot-review__stage').classes()).to.deep.eq(['con-bot-review__stage', 'con-bot-review__stage--faced']);
+    expect(w.find('.con-bot-review__face').attributes('data-zoom-slot'), 'X lifts the card from here').to.eq(CardName.GENE_REPAIR);
+    expect(w.find('.con-bot-review__face .face-stub').text()).to.eq(CardName.GENE_REPAIR);
+    expect(w.find('.con-bot-review__stage').attributes('data-fit'), 'a story that fits is told at its largest').to.eq('0');
+
+    openTurn([{kind: 'reveal', card: {kind: 'bonus', id: BonusCardId.B01_METEOR_SHOWER}}]);
+    await nextTick();
+    expect(w.find('.con-bot-review__face').attributes('data-zoom-slot')).to.eq(BonusCardId.B01_METEOR_SHOWER);
+    expect(w.find('.con-bot-review__face .bonus-face-stub').text()).to.eq(BonusCardId.B01_METEOR_SHOWER);
+
+    openTurn([{kind: 'pass'}]);
+    await nextTick();
+    expect(w.find('.con-bot-review__face').exists(), 'a pass is no card').to.eq(false);
   });
 
   it('the body\'s «peek» shows the cell on the map: the surface fades to its peek pose and the bar offers only Back', async () => {
