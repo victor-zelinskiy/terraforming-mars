@@ -27,9 +27,9 @@ const VOWELS = new Set('аеёиоуыэюяaeiouy');
 const CLINGS = new Set('ьъй');
 const LETTER = /\p{L}/u;
 
-function hyphenateWord(word: string): string {
+function hyphenateWord(word: string, from: number): string {
   const letters = Array.from(word);
-  if (letters.length < LONG_WORD) {
+  if (letters.length < from) {
     return word;
   }
   const lower = letters.map((ch) => ch.toLowerCase());
@@ -65,8 +65,9 @@ function hyphenateWord(word: string): string {
   return letters.map((ch, i) => (stops.has(i) ? SOFT_HYPHEN + ch : ch)).join('');
 }
 
-/** `text` with a soft hyphen at every syllable break of each of its long words. */
-export function softHyphenate(text: string): string {
+/** `text` with a soft hyphen at every syllable break of each of its long words. `from` — the letters a word is long from: a column of eight
+ *  letters breaks a word of nine, and a break with no hyphen in it reads as two words («Поедател | и реголита», the dossier's action tile). */
+export function softHyphenate(text: string, from = LONG_WORD): string {
   if (text.includes(SOFT_HYPHEN)) {
     return text;
   }
@@ -76,9 +77,9 @@ export function softHyphenate(text: string): string {
     if (LETTER.test(ch)) {
       word += ch;
     } else {
-      out += hyphenateWord(word) + ch;
+      out += hyphenateWord(word, from) + ch;
       word = '';
     }
   }
-  return out + hyphenateWord(word);
+  return out + hyphenateWord(word, from);
 }

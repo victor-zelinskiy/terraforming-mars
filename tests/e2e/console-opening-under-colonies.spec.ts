@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {test, expect, Page} from './consoleTest';
-import {bootFixtureSeats, fetchPlayerModel, pressUntil, sendPlayerInput, settle} from './consoleStart';
+import {bootFixtureSeats, fetchPlayerModel, pressUntil, pressUntilVisible, sendPlayerInput, settle} from './consoleStart';
+import {readSettled} from './settledRead';
 
 /**
  * A RIVAL'S TRADE ASKS THE PLAYER INSIDE THEIR OPENING (#580). The rival moves first, the player's opening stands and waits for its turn; the rival trades
@@ -44,15 +45,24 @@ test('a rival trades with Pluto under the opening: the colony is seen, the disca
     {type: 'or', index: 0, response: {type: 'option'}}, {type: 'colony', colonyName: 'Pluto'},
   ]}} as Parameters<typeof sendPlayerInput>[2]);
   await expect.poll(asked, {timeout: 20_000, message: 'the discard is the player\'s'}).toBe('card');
-  await expect(colonies, 'the colony comes up').toBeVisible({timeout: 30_000});
+  // The question of a rival's trade is ANNOUNCED over the opening: its plate stands clear of the opening's own line, and A opens it.
+  const plate = page.locator('.con-mandatory');
+  await expect(plate, 'the plate names it').toBeVisible({timeout: 30_000});
+  const apart = await readSettled(page, () => page.evaluate(() => {
+    const words = Array.from(document.querySelectorAll('.con-start .con-wshead__step')).map((el) => el.getBoundingClientRect().right);
+    return Math.round((document.querySelector('.con-mandatory')?.getBoundingClientRect().left ?? 0) - Math.max(...words));
+  }));
+  expect(apart, 'the plate covers no word of the crumb').toBeGreaterThan(0);
+  await shoot(page, '1-plate-over-the-opening');
+  expect(await pressUntilVisible(page, 'Enter', '.con-colonies', {tries: 4, settleMs: 2_500}), 'A brings the colony up').toBe(true);
   await expect(start, 'the opening steps aside for it').toHaveClass(/con-start--yielded/, {timeout: 20_000});
   await settle(page, {timeoutMs: 20_000});
-  await shoot(page, '1-colony-over-the-opening');
+  await shoot(page, '2-colony-over-the-opening');
 
   // A opens, A takes the card, A opens the hand, A throws one away — every press the question's.
   expect(await pressUntil(page, 'Enter', async () => await asked() !== 'card', {tries: 10, settleMs: 2_500}), 'the discard is answered').toBe(true);
   await expect(colonies, 'the colony leaves').toHaveCount(0, {timeout: 30_000});
   await expect(start, 'the opening stands again').not.toHaveClass(/con-start--yielded/, {timeout: 30_000});
   await settle(page, {timeoutMs: 20_000});
-  await shoot(page, '2-opening-again');
+  await shoot(page, '3-opening-again');
 });
