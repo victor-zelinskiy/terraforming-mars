@@ -3398,6 +3398,22 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      `dense…` is a seed of the gate now: the other device moves once in four presses, two generations' scenes over one another. A screen with no way out while nobody
      here is asked is counted in the shadow book (`status-nobody-asked`): none in the first hundred walks.
      **A measure that disagrees is a screen to go and stand in front of**: the one-owner law had named this freeze the night before, and it was filed as bookkeeping.
+  33. *The judge fell silent, and the player stood where they were* (1 January 2027). Five seeds of the other device and a fault census left twenty tickets. The first
+     cure of #577 made the walk clean; pressed on to its end, the same walk stood at a discard nobody could answer, and behind that at a card nobody could take.
+     - **what stands over the opening is seen and takes the press** (`workspaceFrameCovered`): a rival's trade with a colony the player has settled asks a discard inside
+       the player's opening, and the opening kept its picture and the pad. On main that table waits until a reload (#580);
+     - **«no answer came» is not said of an answer on the wire** (`afterAnswer`): fourteen scenes counted their safety from the press, which made it a verdict on the
+       server's pace: a card was discarded with nobody to carry it, a deck pick let go of a card it had been given (#585, #586);
+     - **cards that wait for the hand are the player's time, and it has one word** (`cardsWaitForPlayer`): the scales' story, the hand-over of the screen and the
+       opening's watchdog each had a reading of their own (#587 … #590);
+     - **the same question asked anew is another question**: a record of what was put by goes by the server's number (#576), and a step answered elsewhere gives its
+       list back (#578);
+     - **the camera of the player's own pick is no motion** (#575): a scene waited for it and took the presses that would have ended it;
+     - **a view the server refused is asked again by its own road** (#581), never left to a look of the poll that is already on its way;
+     - **B in a last look is its ending** (#579): a stage that only waits out its dwell has one way to close, whoever closes it;
+     - **a press that is swallowed says by whom**: the discard's album took a second press in silence once its scene stood for the whole of the wire's time.
+     **A cure is proved by the press that comes after it.** A recorded walk ends where the judge spoke; `ends` of `replayLifeElsewhere` presses on until the turn's menu
+     is back, and two of this day's causes were found behind a walk that was already clean.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
