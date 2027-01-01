@@ -1,4 +1,5 @@
 import {test, expect, Page} from './consoleTest';
+import {readSettled} from './settledRead';
 import {bootFixture, fetchPlayerModel, focusInfoZone, press, pressUntil, settle} from './consoleStart';
 
 /**
@@ -96,6 +97,16 @@ test.describe('Information · «ПАРЛАМЕНТ»', () => {
     for (const word of ['Эффект партии', 'Эффекты партий', 'Действие резолюции']) {
       expect(detail!.text, `«${word}» belongs to the «Эффекты» zone, never here`).not.toContain(word);
     }
+
+    // ── (в2) the page is one screen: its last block ends above the fold, whatever size the couch gives it.
+    const under = await readSettled(page, () => page.locator('[data-info-parliament]').evaluate((host) => {
+      let box = host.parentElement;
+      while (box !== null && !/auto|scroll|hidden/.test(getComputedStyle(box).overflowY)) {
+        box = box.parentElement;
+      }
+      return box === null ? -1 : Math.round(host.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom);
+    }));
+    expect(under, 'the seat\'s parliament stands whole in its page').toBeLessThanOrEqual(1);
 
     // ── (г) the crumb names the place, and B walks one level back.
     expect((await crumbOf(page)).toUpperCase(), 'the crumb names the parliament').toContain('ПАРЛАМЕНТ');
