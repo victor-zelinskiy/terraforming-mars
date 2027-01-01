@@ -320,7 +320,7 @@ const REQUIREMENT_RENDER: Partial<Record<RequirementType, RequirementRender>> = 
   // is the ONE established glyph of the track — the same mark the DP cards
   // carry in their expansion corner, so «[Гидросеть] ≥ 4» reads as track
   // progress and can never be mistaken for an energy price or an action count.
-  [RequirementType.DELTA_POSITION]: {value: (d) => d.deltaPosition ?? d.count ?? 1, iconUrl: 'assets/expansion_icons/expansion_icon_deltaProject.png'},
+  [RequirementType.DELTA_POSITION]: {value: (d) => d.deltaPosition ?? d.count ?? 1, iconUrl: 'assets/expansion_icons/premium/deltaProject.svg'},
   // Turmoil Redux (TR02): as printed — the delegate figure and the number. PARTY_LEADERS wears the same
   // figure as a TALLY (two figures, TR73) — the two kinds differ in the picture as the scans do.
   [RequirementType.DELEGATES_ON_RESOLUTIONS]: {value: (d) => d.delegatesOnResolutions ?? d.count ?? 1, iconUrl: `${MISC}/delegate.svg`},

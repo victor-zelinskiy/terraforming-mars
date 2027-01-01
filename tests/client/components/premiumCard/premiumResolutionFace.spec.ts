@@ -158,12 +158,12 @@ describe('PremiumResolutionFace — the bill', () => {
 
     const medallion = stamp.find('.pcard__exp-medallion');
     expect(medallion.classes()).to.not.include('pcard__exp-medallion--base');
-    expect(medallion.attributes('style')).to.contain('expansion_icon_turmoil.png');
+    expect(medallion.attributes('style')).to.contain('expansion_icons/premium/turmoil.svg');
     // The dependencies: every module of `compatibility` but the resolution's own — and only one that has an icon.
     const compat = stamp.findAll('.pcard__exp-compat.pcard-bill__compat');
     expect(compat.map((mark) => mark.attributes('data-bill-compat'))).to.deep.eq(['venus', 'colonies']);
-    expect(compat[0].attributes('style')).to.contain('expansion_icon_venus.png');
-    expect(compat[1].attributes('style')).to.contain('expansion_icon_colonies.png');
+    expect(compat[0].attributes('style')).to.contain('expansion_icons/premium/venus.svg');
+    expect(compat[1].attributes('style')).to.contain('expansion_icons/premium/colonies.svg');
 
     // A view-model with no code prints none, asked or not; the base game wears the plain engraved medallion.
     await w.setProps({vm: {...vm, code: undefined, expansion: 'base', compatibility: ['base']}});

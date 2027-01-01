@@ -18,6 +18,7 @@ import {CardRenderItemType} from '@/common/cards/render/CardRenderItemType';
 import {ICardRenderItem, ICardRenderTile} from '@/common/cards/render/Types';
 import {CardResource} from '@/common/CardResource';
 import {GameModule} from '@/common/cards/GameModule';
+import {expansionArtUrl} from '@/client/components/expansionArt';
 import {CardType} from '@/common/cards/CardType';
 import {Tag} from '@/common/cards/Tag';
 import {Resource} from '@/common/Resource';
@@ -526,25 +527,6 @@ function tileIconOf(tile: ICardRenderTile): TileIconSpec {
 
 /* ── expansion medallion ───────────────────────────────────────────── */
 
-const EXPANSION_ICON_FILE: Partial<Record<GameModule, string>> = {
-  corpera: 'corporateEra',
-  promo: 'promo',
-  venus: 'venus',
-  colonies: 'colonies',
-  prelude: 'prelude',
-  prelude2: 'prelude2',
-  turmoil: 'turmoil',
-  community: 'community',
-  ares: 'ares',
-  moon: 'themoon',
-  pathfinders: 'pathfinders',
-  ceo: 'ceo',
-  starwars: 'starwars',
-  underworld: 'underworld',
-  deltaProject: 'deltaProject',
-  turmoilRedux: 'turmoil',
-};
-
 /** Expansion medallion icon; undefined for the base game (plain engraved medallion). */
 export function expansionIconUrl(module: GameModule | 'automa'): string | undefined {
   // The MarsBot pseudo-module: the bot corporations' own stamp (a stylized
@@ -552,8 +534,7 @@ export function expansionIconUrl(module: GameModule | 'automa'): string | undefi
   if (module === 'automa') {
     return 'assets/expansion_icons/expansion_icon_automa.svg';
   }
-  const file = EXPANSION_ICON_FILE[module];
-  return file === undefined ? undefined : `assets/expansion_icons/expansion_icon_${file}.png`;
+  return expansionArtUrl(module);
 }
 
 /**
