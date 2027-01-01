@@ -454,7 +454,7 @@
         }
     }
     &__row-label {
-        flex: 1 1 auto;
+        flex: 0 1 auto; /* (its own width: the mark after it stands AT the name — it hung in the middle of an empty row) */
         min-width: 0;
         font-size: .9rem;
         font-weight: 700;
@@ -485,6 +485,7 @@
         justify-content: flex-end;
         gap: .35rem;
         width: 19rem;
+        margin-left: auto;
     }
     &__arrow {
         flex: 0 0 auto;

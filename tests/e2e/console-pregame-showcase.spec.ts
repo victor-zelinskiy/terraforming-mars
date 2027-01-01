@@ -336,12 +336,17 @@ for (const preset of PRESETS) {
       await settled(page);
       const crew = await readSettled(page, () => page.evaluate(() => {
         const deck = document.querySelector('.cm-create__deck')!.getBoundingClientRect();
-        const rows = Array.from(document.querySelectorAll('.cm-crew .cm-row')).map((r) => r.getBoundingClientRect());
-        return {deckH: deck.height, tops: rows.map((r) => Math.round(r.top)), heights: rows.map((r) => r.height)};
+        const cards = Array.from(document.querySelectorAll('.cm-crew .cm-row'));
+        const rows = cards.map((r) => r.getBoundingClientRect());
+        return {
+          deckH: deck.height, tops: rows.map((r) => Math.round(r.top)), heights: rows.map((r) => r.height),
+          over: cards.map((c) => Math.max(0, c.scrollHeight - c.clientHeight - 1)),
+        };
       }), {message: 'the crew deck'});
       if (preset.id !== 'deck') {
         expect(new Set(crew.tops).size, `the crew stands in a ROW (${JSON.stringify(crew)})`).toBe(1);
         expect(Math.min(...crew.heights) / crew.deckH, 'a seat card is a card, not a strip').toBeGreaterThan(0.4);
+        expect(Math.max(...crew.over), 'what a card says stands inside it').toBe(0);
       }
       await page.screenshot({path: `screenshots/tr68/${preset.id}/after-e-crew.png`});
       const decks: Array<string> = ['crew'];
