@@ -59,6 +59,9 @@
         </div>
       </div>
 
+      <!-- What the lot under the cursor DOES. Its room is kept while the table is dealt: the lots may not step aside for a sentence. -->
+      <div class="con-bidding__effect" :class="{'con-bidding__effect--veiled': effectText === ''}" data-bidding-effect>{{ effectText }}</div>
+
       <div class="con-bidding__foot">
         <span class="con-bidding__status" :class="{'con-bidding__status--yours': yourTurn && !revealing}" role="status" data-bidding-status>{{ statusText }}</span>
         <span v-if="error !== ''" class="con-bidding__error" data-bidding-error>{{ $t(error) }}</span>
@@ -88,6 +91,7 @@ import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.
 import ConsoleTenderCard, {TenderCardState} from './ConsoleTenderCard.vue';
 import ConsoleTenderBack from './ConsoleTenderBack.vue';
 import {openConsoleCardZoom} from '@/client/console/consoleCardZoom';
+import {tenderMeta} from '@/client/console/campaign/tenderMeta';
 import {tenderZoomEntry} from '@/client/components/card/cardZoomTypes';
 import {
   biddingRevealPlayed, markBiddingRevealPlayed, tenderBiddingUi,
@@ -180,6 +184,11 @@ const focusedCard = computed((): BiddingOfferCard | undefined => {
 const focusedOpen = computed((): boolean => {
   const card = focusedCard.value;
   return card !== undefined && card.takenBy === undefined && card.withdrawn !== true;
+});
+/** What the lot under the cursor does — said once the table lies open, and not about a lot that left it. */
+const effectText = computed((): string => {
+  const card = focusedCard.value;
+  return card === undefined || card.withdrawn === true || revealing.value || props.bidding.done ? '' : translateText(tenderMeta(card.id).ruleKey);
 });
 const turnName = computed((): string => {
   const seat = turnSeat.value;
