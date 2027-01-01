@@ -127,7 +127,7 @@ export function campaignStateLabelKey(c: CampaignSummaryModel): string {
   case 'chooseCarryover': return 'Choose projects to carry over';
   case 'chooseTender': return 'Pick your tender';
   case 'waitingOthers': return 'Waiting for the project carryover selections';
-  case 'waitingLaunch': return 'Waiting for the campaign creator to launch the mission';
+  case 'waitingLaunch': return 'Waiting for the launch'; // (the chip of a card: the map's rail says by whom)
   case 'launchReady': return 'Mission ready to launch';
   case 'missionActive': return 'Mission in progress';
   case 'blocked': return 'Recovery required';
