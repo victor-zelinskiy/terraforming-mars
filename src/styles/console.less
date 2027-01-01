@@ -2161,6 +2161,8 @@ html.con-profile-tv .con-reveal__cause { font-size: .74rem; } /* (an `em` of the
        screen but no longer legible at couch distance. Lifted with the rail
        (11520) it would paint over the panels instead. So: one step over the
        dim, one step under the panels. */
+    /* (The named cause rides with the rail: it stands in the rail's host, beside the lifted panel.) */
+    .con-score__reason { z-index: 11521; }
     .con-res-aux {
         z-index: 11470;
     }
@@ -5627,17 +5629,19 @@ each(@players, {
     /* THE NAMED CAUSE (TR55 — docs/claude/console/score-cell.md): a share of
        the score that had no body on screen to fly from says WHY beside the
        cell — a ticket hanging under the cap, over the first rows, OUT OF THE
-       FLOW (the cap's fixed height is the satellite's alignment contract).
+       FLOW (the cap's fixed height is the satellite's alignment contract) and
+       out of the PANEL, which clips: it stands in the rail's host, so its
+       place is counted from the host's own corner.
        Dark glass like the rail's own plates, the points in the cell's gold
        (a loss in the quiet amber — a business fact, never a flash), one read
        long, transform/opacity only. */
     position: relative;
     &__reason {
         position: absolute;
-        top: calc(100% + .2rem);
-        left: calc(.3rem + var(--con-pad-x, 0vw));
-        right: .3rem;
-        z-index: 4;
+        top: calc(var(--cr-pad) + var(--cr-score-h) + .2rem);
+        left: calc(var(--cr-pad) + .3rem + var(--con-pad-x, 0vw));
+        right: calc(var(--cr-pad) + .3rem);
+        z-index: 51; /* over the extra resources' column (50) */
         display: flex;
         flex-direction: column;
         gap: .12rem;
