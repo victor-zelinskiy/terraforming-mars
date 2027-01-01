@@ -7,6 +7,7 @@ import {
   waitSittingAtRest,
 } from './parliamentDrive';
 import {sequenceOf} from './observeCore';
+import {readSettled} from './settledRead';
 import {armWitness, witnessOf} from './witness';
 
 /**
@@ -326,6 +327,19 @@ for (const preset of PARLIAMENT_PRESETS) {
       const lines = await lobbying.locator('.mbr__line').evaluateAll((els) => els.map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim()));
       expect(lines.length, `the chain carries the rule and the delegates: ${lines.join(' | ')}`).toBeGreaterThan(0);
       expect(lines.join(' '), 'the price of the card is the rule\'s own number').toMatch(/9/);
+      // THE STORY IS WHOLE AND AS LARGE AS IT IS SHORT: nothing of it is under the fold, and on the couch the card the turn was stands
+      // beside it, clear of its text.
+      const stood = await readSettled(page, () => review.evaluate((el) => {
+        const scroll = el.querySelector('.con-bot-review__scroll');
+        const face = el.querySelector('.con-bot-review__face');
+        return {
+          couch: document.documentElement.classList.contains('con-profile-tv'),
+          under: scroll === null ? -1 : Math.max(0, scroll.scrollHeight - scroll.clientHeight - 1),
+          face: face?.getAttribute('data-zoom-slot') ?? '',
+          apart: face === null || scroll === null ? true : face.getBoundingClientRect().right <= scroll.getBoundingClientRect().left + 1,
+        };
+      }));
+      expect(stood, 'the review whole, its card beside it on the couch').toEqual({couch: stood.couch, under: 0, face: stood.couch ? 'Fish' : '', apart: true});
       await shoot(page, preset.id, '04-turn-review');
       await press(page, 'Escape', 900);
       await expect(review, 'B closes the review').toHaveCount(0, {timeout: 10_000});
