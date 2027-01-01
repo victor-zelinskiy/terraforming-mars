@@ -104,10 +104,14 @@ export type StageGeometryHosts = {
  * on some paths the observer's callback lands a frame later than the surface
  * that is about to open. Re-publishing on the same tick the state changes keeps
  * the first painted frame correct.
+ *
+ * `overTheRail` — a workspace stands OVER the right rail without taking it away (the opening): the rail is laid out, and nobody sees it. The
+ * notices' corner is the screen's then: kept a rail's width off the edge, they lay on the words of the workspace under them.
  */
 export function useWorkspaceBandGeometry(
   hosts: StageGeometryHosts,
   signal?: () => unknown,
+  overTheRail?: () => boolean,
 ): void {
   const publish = (): void => {
     const el = hosts.main.value;
@@ -137,7 +141,7 @@ export function useWorkspaceBandGeometry(
       style.setProperty('--con-stage-r', liveRight);
     }
     for (const reader of document.querySelectorAll<HTMLElement>(LIVE_RIGHT_READERS)) {
-      reader.style.setProperty(STAGE_RIGHT_LIVE, liveRight);
+      reader.style.setProperty(STAGE_RIGHT_LIVE, overTheRail?.() === true ? '0px' : liveRight);
     }
   };
 
@@ -149,9 +153,12 @@ export function useWorkspaceBandGeometry(
   useResizeObserver(computed(() => elementOf(hosts.right.value)), publish);
   // The strip above the column can change height without the column resizing
   // (a longer player row wraps) — the window resize covers the profile flip.
+  let stopOverTheRail: (() => void) | undefined;
   onMounted(() => {
     publish();
     window.addEventListener('resize', publish, {passive: true});
+    // (Armed here: the shell's word for it is made after this mirror, and a watch reads its source the moment it is made.)
+    stopOverTheRail = overTheRail === undefined ? undefined : watch(overTheRail, publish, {flush: 'post'});
   });
   watch(hosts.main, publish);
   if (signal !== undefined) {
@@ -159,6 +166,7 @@ export function useWorkspaceBandGeometry(
   }
   onBeforeUnmount(() => {
     window.removeEventListener('resize', publish);
+    stopOverTheRail?.();
     // Leave no stale geometry behind for the next shell (the tokens take over).
     for (const name of STAGE_VARS) {
       document.documentElement.style.removeProperty(name);

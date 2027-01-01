@@ -44,8 +44,7 @@
          drawn-cards reveal is NOT announced — it flows straight through from
          its draw cinematic (never split from it). -->
     <transition name="con-plate">
-      <ConsoleMandatoryAnnounce v-if="mandatoryAnnounceVisible"
-                                :overOpening="startSceneVisible"
+      <ConsoleMandatoryAnnounce v-if="mandatoryAnnounceVisible" :overOpening="startSceneVisible"
                                 :kicker="mandatoryAnnounceView.kicker"
                                 :ask="mandatoryAnnounceView.ask"
                                 :sourceCard="mandatoryAnnounceView.sourceCard"
