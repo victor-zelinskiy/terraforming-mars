@@ -202,7 +202,8 @@ export function composeShellMembers(port: ShellPortSource<ShellProps>) {
   const conStratEl = computed(() => stratRef.value ?? undefined);
   useWorkspaceBandGeometry(
     {main: conMainEl, left: conRailEl, right: conStratEl},
-    () => `${consoleState.section}|${consoleState.sheet ?? ''}`);
+    () => `${consoleState.section}|${consoleState.sheet ?? ''}`,
+    () => port.as<{readonly startSceneVisible: boolean}>().startSceneVisible);
   // THE SURFACE REGISTRY (console/shell/surfaceRegistry.ts): the template stands each surface under its name
   // (`:ref="surfaces.bind.<name>"`), the controllers ask for it through their port — never `$refs`.
   const surfaces = createSurfaceRegistry();

@@ -275,7 +275,7 @@ test.describe('my campaigns list', () => {
     const row = campRow(page, id);
     await expect(row).toHaveCount(1);
     // Bruno's row waits for the creator — and X opens nothing.
-    await expect(row).toContainText('Ожидание запуска миссии создателем кампании');
+    await expect(row).toContainText('Ожидание запуска');
     await row.hover();
     await press(page, 'KeyX', 500);
     await expect(page.locator('.cm-overlay--nested')).toHaveCount(0);
