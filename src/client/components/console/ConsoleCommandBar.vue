@@ -109,7 +109,7 @@ import {
 } from '@/client/console/consoleCommandModel';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {holdConfirmState} from '@/client/console/consoleHoldConfirm';
-import {LabelFont, labelFontOf, measureTextPx} from '@/client/console/consoleTextMeasure';
+import {keepSameFont, LabelFont, labelFontOf, measureTextPx} from '@/client/console/consoleTextMeasure';
 
 /* The type lives in consoleCommandModel.ts (pure TS — importable by plain
  * .ts modules); re-exported here so the existing .vue importers keep their
@@ -159,7 +159,12 @@ function readBarWidth(): void {
     {left: left.clientWidth, right: right.clientWidth, gap: parseFloat(getComputedStyle(left).columnGap) || 0} :
     {left: 0, right: 0, gap: 0};
 }
-useResizeObserver(root, () => readBarWidth());
+useResizeObserver(root, () => {
+  // (The letters grow with the page: a window that became the whole 4K screen after the bar stood kept the plan of the small letters —
+  // five hints where three stand, every one of them cut.)
+  readFonts();
+  readBarWidth();
+});
 
 /**
  * The live progress of the SHARED hold gate (`consoleHoldConfirm`). Read
@@ -311,14 +316,14 @@ const cmdsRight = computed((): ReadonlyArray<ConsoleCommand> => {
   return kept.slice(splitIndex).map((i) => run.value[i]);
 });
 
-/** The fonts the bar paints its labels and its context with — read off the DOM, re-read per profile. */
+/** The fonts the bar paints its labels and its context with — read off the DOM, re-read per profile and whenever the bar changes its size. */
 function readFonts(): void {
   const rootNow = root.value;
   if (rootNow === null || typeof rootNow.querySelector !== 'function') {
     return;
   }
-  labelFont.value = labelFontOf(rootNow.querySelector('.con-cmdbar__label')) ?? labelFont.value;
-  contextFont.value = labelFontOf(rootNow.querySelector('.con-cmdbar__context')) ?? contextFont.value;
+  labelFont.value = keepSameFont(labelFont.value, labelFontOf(rootNow.querySelector('.con-cmdbar__label')));
+  contextFont.value = keepSameFont(contextFont.value, labelFontOf(rootNow.querySelector('.con-cmdbar__context')));
 }
 /** A hint's rendered text: the plain key, or the `${0}`-parameterised
  *  key interpolated with its (already translated) params. */
@@ -328,7 +333,7 @@ function cmdLabel(cmd: ConsoleCommand): string {
     translateText(cmd.label);
 }
 
-watch(() => profile.value, () => {
+watch(() => [profile.value, uiScale.value], () => {
   void nextTick(() => readFonts());
 });
 // (The zones exist as tracks only in the bay: a bar that becomes a bay — or stops being one — re-reads them once drawn.)
