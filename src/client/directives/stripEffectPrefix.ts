@@ -25,7 +25,7 @@ const PREFIXES = ['Effect: ', 'Эффект: '];
 // node), whereas a `CardDescription` keeps "(" in a separate node so its inner
 // text starts with the label directly. Both are handled; the next letter is
 // uppercased and the wrapping "(" preserved.
-function stripPrefix(data: string): string {
+export function stripPrefix(data: string): string {
   for (const prefix of PREFIXES) {
     if (data.startsWith(prefix)) {
       const rest = data.slice(prefix.length);

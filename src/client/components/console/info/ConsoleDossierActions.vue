@@ -8,7 +8,7 @@
         </span>
         <span v-else class="con-dact__art" :style="artStyle(t.name)" aria-hidden="true"></span>
         <span class="con-dact__mark" aria-hidden="true">{{ MARK[t.state] }}</span>
-        <span class="con-dact__name"><span class="con-dact__nametext">{{ $t(t.political?.title ?? t.name) }}</span></span>
+        <span class="con-dact__name"><span class="con-dact__nametext">{{ softHyphenate($t(t.political?.title ?? t.name)) }}</span></span>
       </div>
       <div v-if="hidden > 0" class="con-dact con-dact--more" data-dossier-action-more>
         <span class="con-dact__morenum">+{{ hidden }}</span>
@@ -44,6 +44,7 @@ import {computed, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import {dossierActionsFit, DossierActionsLayout} from '@/client/console/dossierActionsFit';
 import {$t} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {CardName} from '@/common/cards/CardName';
 import {DossierActionState, DossierActionTile, dossierActionCounts, dossierPlateTiles} from '@/client/console/infoDossierModel';
 import {cardArtUrl, cardArtUrlAtTier, CARD_ART_FALLBACK_URL} from '@/client/cards/cardArt';
