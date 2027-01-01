@@ -1712,8 +1712,10 @@ html.con-profile-tv {
         &__detail { flex-basis: 24rem; }
         &__detail-card { zoom: calc(0.5 * var(--con-ui-scale, 1)); }
         /* (The card is the subject of this column too, while there is room: half of it stood empty under a thumbnail. The same ladder and the same order as
-           the card actions' — the air gives way first. Before the first fit the column has no rung yet.) */
-        &__detail:is(:not([data-fit]), [data-fit="0"], [data-fit="1"]) .con-efx__detail-card { zoom: calc(0.75 * var(--con-ui-scale, 1)); }
+           the card actions' — the air gives way first — and a larger card: an effect is said in fewer words than an action. Before the first fit the column has
+           no rung yet.) */
+        &__detail:is(:not([data-fit]), [data-fit="0"], [data-fit="1"]) .con-efx__detail-card { zoom: calc(1 * var(--con-ui-scale, 1)); }
+        &__detail[data-fit="2"] .con-efx__detail-card { zoom: calc(0.75 * var(--con-ui-scale, 1)); }
         &__detail-name { font-size: 1.35rem; }
         &__detail-rule { font-size: var(--con-t-body); }
         &__detail-count { font-size: var(--con-t-caption); }
@@ -2576,6 +2578,19 @@ html.con-profile-tv {
        the tracking give them. */
     .con-parl__effects-row .con-parl__effects-name { letter-spacing: -.02em; margin-right: -.35rem; }
     /* (The same pitch of the row: what the name gains in width the gap gives.) */
+    /* WHY THE POINTS CAME hangs beside the score, over the stage: under it the ticket lay on the money — the figure that is moving at that very moment. */
+    .con-score__reason {
+        top: 0;
+        left: calc(100% + 1.1rem);
+        right: auto;
+        width: max-content;
+        max-width: 17rem;
+        padding: .5rem .75rem;
+        z-index: 30;
+    }
+    .con-score__reason-line { font-size: .95rem; }
+    /* A forecast names two or three effects on half a screen: their sentences are said whole there. */
+    .con-efx--forecast { --efx-desc-lines-dense: 5; --efx-desc-lines-reg: 4; }
     /* «ОБЗОР» — THE FIRST PAGE READ AFTER A GAME. A fact with no neighbour takes its row: alone, it stood in a third of the page beside a hole as wide as
        itself. */
     .con-ovd__fact:nth-child(odd):last-child { grid-column: 1 / -1; }
