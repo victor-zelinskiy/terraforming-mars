@@ -166,7 +166,7 @@ test('a resource distribution names the card that caused it', async ({page, requ
 
   // 1 · the classification and the ask are unchanged…
   await expect(page.locator('.con-task .con-prompt-head__category')).toContainText(/РАСПРЕДЕЛЕНИЕ РЕСУРСОВ/i);
-  await expect(page.locator('.con-task .con-prompt-head__title')).toContainText(/Распределите стандартные ресурсы/i);
+  await expect(page.locator('.con-task .con-prompt-head__title')).toContainText(/Получите 2 стандартных ресурса на ваш выбор/i);
 
   // 2 · …and the prompt now says WHO asked and WHY — through the SHARED dock
   //     (`.con-src`), the same component every decision surface uses.
