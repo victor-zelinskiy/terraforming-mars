@@ -395,6 +395,12 @@ test.describe('the bonus offer never stands over the cards the placement drew', 
     expect(status.busy, `the status chip read «${status.text}»`).toBe(false);
     expect(status.text, `the status chip read «${status.text}»`).not.toMatch(/завершите/i);
 
+    // ══ THE CURSOR REACHES THE CARD THE STEP CAME FROM — ↑ from the answer — AND COMES BACK ══
+    const onSource = async () => await page.locator('.con-hydro__bonus-source--focused').count() > 0;
+    expect(await pressUntil(page, 'ArrowUp', onSource, {tries: 3, settleMs: 500}), '↑ takes the cursor to the source card').toBe(true);
+    await settle(page);
+    expect(await pressUntil(page, 'ArrowDown', async () => !await onSource(), {tries: 3, settleMs: 500}), '↓ brings it back to the answer').toBe(true);
+
     // ══ X — ONE PHYSICAL CARD, NEVER TWO ══════════════════════════
     //
     // The fullscreen viewer LIFTS the card out of the source dock and the dock
