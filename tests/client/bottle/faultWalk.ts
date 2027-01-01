@@ -17,6 +17,9 @@ const SILENCE_MS = 61_000;
  */
 const EXPECTED: ReadonlyArray<{says: RegExp, of?: ReadonlyArray<WireFault>}> = [
   {says: /board-glide:at-target|board-geometry:stable|hold "board-fit"|off-screen by/},
+  // (…and what waits for that board: a landing owed to it holds the scales' story, and the strip tells the scales with the story. The board never
+  //  comes to rest on synthetic rects, so «12 / 11» of an ocean taken back stood for as long as the walk looked — #600, #601.)
+  {says: /^truth\/strip\/(?:temperature|oxygen|oceans|venus): .*"tile-placement-remote/},
   {says: /transport\/server-silent|did not answer the submit for 60s/, of: ['silent', 'lost']},
   {says: /caught by the submit: SyntaxError/, of: ['malformed']},
 ];
