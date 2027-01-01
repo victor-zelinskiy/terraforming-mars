@@ -307,7 +307,7 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
     table: 'venus-trade-unity-bonus-2p',
     dressed: true,
     ends: 'or',
-    what: 'a rival\'s trade asks a discard inside the opening: the colonies stand over it, and the card is taken, thrown away, the turn goes on (#580 — every press was the opening\'s, its scene over them)',
+    what: 'the seat trades on another device and its opening still stands here: the colonies stand over it, and the card is taken, thrown away, the turn goes on (#580 — every press was the opening\'s, its scene over them; a rival\'s trade: replayRivalsTradeUnderTheOpening)',
     steps: [
       ['Enter', 284], {elsewhere: [2112987512, 1839824660]}, ['Escape', 435], {elsewhere: [306028937, 1434192842, 909978451, 1622534149]},
       ['Enter', 3500], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000],
