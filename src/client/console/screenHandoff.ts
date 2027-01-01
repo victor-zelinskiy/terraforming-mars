@@ -42,7 +42,7 @@
  */
 import {beginCeilingWait, CeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {activeAnimationHoldLabels} from '@/client/components/presentation/animationHold';
-import {currentRevealEvent, DrawnCardEntry, pendingRevealEvents, revealWaitsForPlayer} from '@/client/components/drawnCards/drawnCardsState';
+import {cardsWaitForPlayer, currentRevealEvent, DrawnCardEntry, pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 import {deckDrawHolds} from '@/client/console/deckDraw/consoleDeckDraw';
 import {handDeliveryState} from '@/client/console/handDock/handDeliveryState';
@@ -169,9 +169,7 @@ export function screenHandoffOwed(opts?: ScreenHandoffOptions): boolean {
  */
 export function screenHandoffHeldByPlayer(opts?: ScreenHandoffOptions): string | undefined {
   const reasons = screenHandoffReasons(opts);
-  const standing = currentRevealEvent();
-  const readsCards = standing !== undefined && revealWaitsForPlayer(standing);
-  if (readsCards && reasons.includes('reveal')) {
+  if (cardsWaitForPlayer() && reasons.includes('reveal')) {
     return 'the player takes the cards they drew';
   }
   return reasons.length > 0 && reasons.every((reason) => reason === 'remote-landing' && remoteLandingHeldByPlayerAlone()) ?

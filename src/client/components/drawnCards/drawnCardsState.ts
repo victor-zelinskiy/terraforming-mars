@@ -343,6 +343,12 @@ export function revealWaitsForPlayer(e: DrawnCardEntry): boolean {
   return !e.dismissed && untakenCount(e) > 0 && revealPresented(e.id);
 }
 
+/** …said of the scene as it stands: the batch on it waits for the player's hand — a fact for whoever must not read the queue itself. */
+export function cardsWaitForPlayer(): boolean {
+  const batch = currentRevealEvent();
+  return batch !== undefined && revealWaitsForPlayer(batch);
+}
+
 /**
  * A server-listed reveal id the client has FULLY CONSUMED: the batch is in the
  * store and stands `dismissed` (every card taken / take-all — the ack may

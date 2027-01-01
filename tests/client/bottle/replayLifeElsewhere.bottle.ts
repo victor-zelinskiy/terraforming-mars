@@ -9,8 +9,8 @@ import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
 import {oneOfEachCard} from './oneOfEachCard';
 
 type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-/** `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
-const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, what: string, steps: ReadonlyArray<Step>}> = [
+/** `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
+const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, what: string, steps: ReadonlyArray<Step>}> = [
   {
     seed: 'else6',
     table: 'scenario-parliament',
@@ -229,6 +229,34 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, what
       ['ArrowRight', 162], {elsewhere: [794562161, 384326085, 2109579544, 1075673661, 1926176931]},
     ],
   },
+  {
+    seed: 'else10',
+    table: 'nobel-prize-exhausted',
+    dressed: true,
+    tail: 40_000,
+    what: 'the cell a drawn card came from is looked at (L3) over an ocean owed: the look is the player\'s, and the scales wait for them (`story-due/board-beat-park`)',
+    steps: [
+      ['Enter', 140], ['KeyE', 269], ['ArrowUp', 350], ['ArrowUp', 194], ['ArrowUp', 143], ['ArrowRight', 164], ['ArrowLeft', 146],
+      ['ArrowDown', 1714], ['ArrowDown', 125], ['ArrowDown', 154], ['ArrowLeft', 291], 'seats', ['ArrowUp', 267], ['Enter', 294], ['Enter', 498],
+      ['ArrowLeft', 876], ['ArrowRight', 4812], ['KeyX', 430], ['Enter', 222], ['ArrowDown', 334], ['Period', 1794], ['KeyX', 175], ['KeyX', 467],
+      ['Escape', 5618], 'seats', ['ArrowDown', 1087], {elsewhere: [194242048, 1836211900, 928456683, 209674111]}, ['Enter', 187], ['KeyX', 3960],
+      ['Escape', 456], ['KeyX', 7080], ['KeyX', 406], ['KeyX', 213], ['KeyX', 451], ['ArrowDown', 283], ['ArrowUp', 432], ['Escape', 322], 'seats',
+      ['ArrowLeft', 344], ['Enter', 1420], ['Escape', 219], ['Enter', 619], ['KeyX', 484], ['ArrowUp', 219], ['ArrowLeft', 274], ['ArrowLeft', 339],
+      ['Escape', 171], ['Escape', 770], ['ArrowLeft', 920], ['ArrowLeft', 3216], 'seats', ['Escape', 134], ['Enter', 370], ['KeyX', 340],
+      ['KeyX', 448], ['KeyX', 1605], {elsewhere: [519497433, 397443345, 1822239359, 366430249, 972631957]}, ['Enter', 273], ['ArrowRight', 390],
+      ['Enter', 5017], ['ArrowUp', 1610], ['ArrowRight', 352], ['Escape', 415], 'seats', ['KeyC', 5398],
+    ],
+  },
+  {
+    seed: 'else15',
+    table: 'first-action-philares-opening',
+    what: 'a resource\'s choice is put by inside the opening and the wheel opens over the board: the opening\'s scene is away by its own word, and its line is not «gone» (`flow-line:gone:start:browse`)',
+    steps: [
+      ['ArrowDown', 493], ['Enter', 1374], ['Enter', 426], ['Enter', 161], ['Escape', 345], ['ArrowLeft', 198], ['ArrowUp', 187], ['Comma', 376],
+      ['ArrowRight', 316], ['ArrowLeft', 720], ['Period', 828], 'seats', ['Comma', 346], ['Period', 247], ['ArrowRight', 1747], ['Comma', 185],
+      ['Period', 308], ['ArrowLeft', 372],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
@@ -247,7 +275,7 @@ describe('replay · walks with a life elsewhere', function() {
       let live = await bootBottle(table);
       await live.advance(3_000);
       live = await replaySteps(live, table.seats.length, walk.steps.map(stepOf));
-      await live.advance(18_000);
+      await live.advance(walk.tail ?? 18_000);
       expect(live.liveness().defects.map((defect) => `${defect.cls} — ${defect.text.slice(0, 200)}`)).to.deep.equal([]);
     });
   }
