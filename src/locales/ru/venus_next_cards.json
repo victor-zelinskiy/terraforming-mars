@@ -4,7 +4,7 @@
     "Action: Spend one floater here to draw 1 card.": "Действие: уберите один аэростат с этой карты, чтобы взять карту из колоды",
 
     "Aerosport Tournament": "Чемпионат по аэроспорту",
-    "Requires that you have 5 floaters. Gain 1 M€ per each city tile in play.": "Требование: У вас есть хотя бы 5 аэростатов. Получите 1  M€ за каждый жетон города на игровом поле",
+    "Requires that you have 5 floaters. Gain 1 M€ per each city tile in play.": "Требование: У вас есть хотя бы 5 аэростатов. Получите 1  M€ за каждый тайл города на игровом поле",
 
     "Air-Scrapping Expedition": "Операция по очистке",
     "Raise Venus 1 step. Add 3 floaters to ANY Venus CARD.": "Увеличьте шкалу Венеры на 1. Добавьте 3 аэростата на любую карту Венеры",
@@ -22,7 +22,7 @@
     "Increase your M€ production 2 steps. Add 1 resource to ANY Venus CARD.": "Увеличьте своё производство M€ на 2. Добавьте один ресурс на любую карту Венеры",
 
     "Dawn City": "Город рассвета",
-    "Requires 4 science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a city tile on the RESERVED AREA.": "Требование: У вас есть хотя бы 4 метки Науки. Уменьшите своё производство энергии на 1 и увеличьте своё производство титана на 1. Выложите жетон города на область Город рассвета",
+    "Requires 4 science tags. Decrease your energy production 1 step. Increase your titanium production 1 step. Place a city tile on the RESERVED AREA.": "Требование: У вас есть хотя бы 4 метки Науки. Уменьшите своё производство энергии на 1 и увеличьте своё производство титана на 1. Выложите тайл города на область Город рассвета",
 
     "Deuterium Export": "Экспорт дейтерия",
     "Action: Add 1 floater to this card.": "Действие: добавьте 1 аэростат на эту карту",
@@ -59,7 +59,7 @@
     "Raise Venus 3 steps.": "Увеличьте шкалу Венеры на 3",
 
     "Gyropolis": "Гирополис",
-    "Decrease your energy production 2 steps. Increase your M€ production 1 step for each Venus and Earth tag you have. Place a city tile.": "Уменьшите свое производство энергии на 2. Увеличьте свое производство M€ на 1 за каждую вашу метку Венеры и Земли. Выложите жетон города",
+    "Decrease your energy production 2 steps. Increase your M€ production 1 step for each Venus and Earth tag you have. Place a city tile.": "Уменьшите свое производство энергии на 2. Увеличьте свое производство M€ на 1 за каждую вашу метку Венеры и Земли. Выложите тайл города",
 
     "Hydrogen to Venus": "Водород на Венеру",
     "Raise Venus 1 step. Add 1 floater to A VENUS CARD for each Jovian tag you have.": "Увеличьте шкалу Венеры на 1. Добавьте 1 аэростат на любую карту Венеры за каждую вашу метку Юпитера",
@@ -79,7 +79,7 @@
     "(Action: Spend 1 floater here to raise your M€ production 1 step.)": "(Действие: потратьте 1 аэростат с этой карты, чтобы увеличить свое производство M€ на 1)",
 
     "Luna Metropolis": "Лунный мегаполис",
-    "Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile on the RESERVED AREA.": "Увеличьте свое производство M€ на 1 за каждую вашу метку Земли, включая эту. Выложите жетон города на область Лунный мегаполис",
+    "Increase your M€ production 1 step for each Earth tag you have, including this. Place a city tile on the RESERVED AREA.": "Увеличьте свое производство M€ на 1 за каждую вашу метку Земли, включая эту. Выложите тайл города на область Лунный мегаполис",
 
     "Luxury Foods": "Деликатесы",
     "Requires that you have a Venus tag, an Earth tag and a Jovian tag.": "Требуется, чтобы у вас были следующие метки: Венера, Земля, Юпитер",
