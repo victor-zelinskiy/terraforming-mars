@@ -559,6 +559,10 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         }
         return;
       }
+      if (targetGone()) {
+        rollbackStdProjectFlow('target-gone');
+        return;
+      }
       // The placement COMMITTED (a space answered, the flow moved past it):
       // the tile hero + bonuses play on the board; nothing returns to the
       // list — the flow is spent the moment the server moved on.
@@ -569,6 +573,18 @@ export function createStdProjectsController(shell: StdProjectsPort) {
       return;
     }
     // state === 'commit' — the beat timer owns the close.
+  }
+
+  /**
+   * THE TARGET IS NOT ASKED ANY MORE, and it was not answered here: the colony was chosen on another device (or its question withdrawn), its step went with
+   * the question, and the project stood on at «where», over rows frozen for its own beat — «Select» offered over a sitting, and nothing under it (the
+   * gate's else20261230, #578). Nothing was spent from here: back to the list as it is now. (An own answer stands past the commit by then.)
+   */
+  function targetGone(): boolean {
+    const task = taskFor(shell.playerView)?.kind;
+    return stdProjectsFlow.state === 'target' && !stdProjectsFlow.cancelRequested &&
+      workspaceFramePhase('standard-projects') === stdProjectsFramePhase('target') && !workspaceFrameHasNested('standard-projects') &&
+      !shell.colonyResolutionLive && !shell.placementActive && task !== 'colony' && task !== 'space';
   }
 
   /**
@@ -745,6 +761,10 @@ export function createStdProjectsController(shell: StdProjectsPort) {
    */
   function whenStdpConclusionSignalChanges(): void {
     if (!stdProjectsFlowLive() || !workspaceFrameMounted('standard-projects')) {
+      return;
+    }
+    if (targetGone()) { // (…the step let go after the view that took its question)
+      rollbackStdProjectFlow('target-gone');
       return;
     }
     // ONLY the STEP's atomic commit. Two phases are deliberately NOT
