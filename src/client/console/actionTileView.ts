@@ -9,7 +9,7 @@
  * PURE: no DOM, no Vue (labels are i18n keys; the translated lines go through the one i18n door).
  */
 import {ratingRefusalNote} from '@/client/console/ratingRefusal';
-import {ActionStatus} from '@/client/components/actions/actionPlayability';
+import {ActionStatus, ACTION_USED_MESSAGE} from '@/client/components/actions/actionPlayability';
 import {actionRuleText} from '@/client/components/actions/actionDescription';
 import {reasonParams} from '@/client/cards/tagLabel';
 import {translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
@@ -32,7 +32,7 @@ export const TILE_STATUS_LABEL: Readonly<Record<TileVerdict, string>> = {
   available: 'Available',
   rules: 'Not available', // (an ACTION — the word for a card is another gender in Russian)
   soft: 'Not now',
-  activated: 'Activated',
+  activated: 'Action activated', // (one ACTION — «Activated» is the filter's word, a plural in Russian)
   futile: 'No effect now',
 };
 export const TILE_VERDICT_MARK: Readonly<Record<TileVerdict, string>> = {available: '✦', rules: '✕', soft: '⏳', activated: '✓', futile: '○'};
@@ -106,7 +106,8 @@ export const TILE_VETO_NOTE = 'TR under the veto';
  */
 export function slotMeta(tile: ConsoleActionTile, readonly = false): SlotMeta {
   if (tile.status !== 'available' && !(readonly && tile.status === 'soft')) {
-    const reason = tileReasonText(tile);
+    // (The tile's one line has no room for the whole sentence — «…уже использовано в этом пок…» — and its chip has said the rest.)
+    const reason = tile.reason?.message === ACTION_USED_MESSAGE ? translateText('Already used this generation') : tileReasonText(tile);
     if (reason !== '') {
       return {kind: 'validation', text: reason, tone: tile.blocker?.tone ?? 'danger'};
     }
