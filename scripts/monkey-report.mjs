@@ -110,6 +110,18 @@ export function tablesAsked(dir, only = '', menus = []) {
 }
 
 /**
+ * THE TABLES OF ONE PART of a pass cut between machines, `i/n` counted from one (`scripts/freeze-gate.mjs --part`): every n-th
+ * of the sorted names — the cut the bottle's walker makes for its shards, so the parts together are every table, each once.
+ */
+export function tablesOfPart(tables, part) {
+  const [, i, n] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(part) ?? [];
+  if (i === undefined || Number(i) > Number(n)) {
+    throw new Error(`--part ${part}: a part is «i/n», from 1/n to n/n`);
+  }
+  return tables.filter((_, at) => at % Number(n) === Number(i) - 1);
+}
+
+/**
  * A WALK WHOSE PAGE LEFT (#257): the game's phase as it asked, on the server and on the page (`monkey.leave`). Only the
  * final screen is a way out, so both must say `end`. A file that has no phase, or another one, is not a walk that ended well.
  */
@@ -1762,7 +1774,7 @@ function main(argv) {
     return i < 0 ? undefined : (argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[i + 1] : true);
   };
   // (A flag's value is not a positional.)
-  const values = new Set(['against', 'out', 'expect', 'tables', 'menus', 'only', 'repeat'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
+  const values = new Set(['against', 'out', 'expect', 'tables', 'menus', 'only', 'part', 'repeat'].map((n) => flag(n)).filter((v) => typeof v === 'string'));
   const zero = argv.includes('--zero');
   const dir = positional.find((p) => !values.has(p));
   const expect = typeof flag('expect') === 'string' ? Number(flag('expect')) : undefined;
@@ -1774,6 +1786,9 @@ function main(argv) {
     try {
       const menus = typeof flag('menus') === 'string' ? JSON.parse(fs.readFileSync(flag('menus'), 'utf8')) : [];
       asked = tablesAsked(flag('tables'), typeof flag('only') === 'string' ? flag('only') : '', menus);
+      if (typeof flag('part') === 'string') {
+        asked = tablesOfPart(asked, flag('part'));
+      }
     } catch (err) {
       console.error(`the tables could not be read: ${err.message}`);
       badTables = true;
@@ -1782,7 +1797,7 @@ function main(argv) {
   if (dir === undefined || !fs.existsSync(dir) || (expect !== undefined && !(Number.isInteger(expect) && expect > 0)) || badTables ||
       !(Number.isInteger(repeat) && repeat > 0)) {
     console.error('usage: node scripts/monkey-report.mjs <test-results dir> [--against <monkey-report.json>] [--out <file>] [--gate] [--zero] ' +
-      '[--expect <tests the pass asked for>] [--tables <the fixtures\' folder> [--menus <their list>] [--only <regex>] [--repeat <n>]]');
+      '[--expect <tests the pass asked for>] [--tables <the fixtures\' folder> [--menus <their list>] [--only <regex>] [--part <i/n>] [--repeat <n>]]');
     return 2;
   }
   // A FILE THAT CANNOT BE READ IS A FILE OF THE PASS (stage M): it was dropped in silence — a report cut short by a

@@ -5,6 +5,7 @@
  *
  *   npm run gate:freeze                       the whole gate (≈ 35 min of a laptop in two shards)
  *   npm run gate:freeze -- --shards 8 --parallel 3   the pass cut into 8 processes, 3 at a time (default: 6 and 2)
+ *   npm run gate:freeze -- --part 1/2         every second table: one seed cut between two machines (CI — each part is its own job)
  *   npm run gate:freeze -- --only parliament  a regex over the table names (a slice — never a release's answer)
  *   npm run gate:freeze -- --skip-replays     the monkey's pass alone
  *   npm run gate:freeze -- --impatient        bursts of one button, held buttons, one rolling into the next
@@ -78,6 +79,13 @@ const brink = flag('brink');
 const elsewhere = value('elsewhere', undefined);
 const pageLife = value('page', undefined);
 const presses = value('presses', undefined);
+/** One part of the tables, `i/n` (default: all of them). */
+const part = value('part', '1/1');
+const [PART, PARTS] = part.split('/').map(Number);
+if (!(PART >= 1 && PART <= PARTS)) {
+  console.error(`[freeze-gate] --part is <i>/<n> with i from 1 to n, not ${part}`);
+  process.exit(2);
+}
 
 /** Run one process to its end; its output goes to `log` (and its last lines to the console when it fails). */
 function run(label, command, commandArgs, env, log) {
@@ -131,7 +139,7 @@ async function main() {
 
   // 2. THE MONKEY, in shards.
   console.log(reportOnly ? '[freeze-gate] 2/3 the monkey in the bottle — NOT run (--report-only: the pass on disk is judged)' :
-    `[freeze-gate] 2/3 the monkey in the bottle — seed ${seed}, ${shards} shard(s), ${parallel} at a time${only === undefined ? ', every table' : `, only /${only}/`} …`);
+    `[freeze-gate] 2/3 the monkey in the bottle — seed ${seed}, ${shards} shard(s), ${parallel} at a time${only === undefined ? ', every table' : `, only /${only}/`}${PARTS === 1 ? '' : `, part ${part} of them`} …`);
   const codes = [];
   if (!reportOnly) {
     let next = 0;
@@ -141,7 +149,7 @@ async function main() {
         codes[i] = await run(
           `shard ${i + 1}`, node, [runner, 'tests/client/bottle/monkey.bottle.ts'],
           {
-            ...bottleEnv, TM_BOTTLE_MONKEY: '1', TM_BOTTLE_MONKEY_SEED: seed, TM_BOTTLE_MONKEY_SHARD: `${i + 1}/${shards}`,
+            ...bottleEnv, TM_BOTTLE_MONKEY: '1', TM_BOTTLE_MONKEY_SEED: seed, TM_BOTTLE_MONKEY_SHARD: `${PART + PARTS * i}/${PARTS * shards}`,
             TM_BOTTLE_MONKEY_OUT: path.relative(ROOT, OUT), ...(only === undefined ? {} : {TM_BOTTLE_MONKEY_ONLY: only}),
             ...(fault === undefined ? {} : {TM_BOTTLE_MONKEY_FAULT: fault}), ...(guided ? {TM_BOTTLE_MONKEY_MODE: 'guided'} : {}),
             ...(impatient ? {TM_BOTTLE_MONKEY_HANDS: 'impatient'} : {}), ...(brink ? {TM_BOTTLE_MONKEY_BRINK: '1'} : {}),
@@ -199,7 +207,7 @@ ${tail(path.join(OUT, `shard-${i + 1}.log`), 12)}`));
   console.log(`[freeze-gate] 3/3 the report against ${path.relative(ROOT, BASELINE)} …`);
   const report = path.join(OUT, 'monkey-report.json');
   const reportArgs = [path.join(ROOT, 'scripts', 'monkey-report.mjs'), OUT, '--out', report, ...(fs.existsSync(BASELINE) ? ['--against', BASELINE] : []), '--gate',
-    '--tables', FIXTURES, ...(only === undefined ? [] : ['--only', only])];
+    '--tables', FIXTURES, ...(PARTS === 1 ? [] : ['--part', part]), ...(only === undefined ? [] : ['--only', only])];
   const reportLog = path.join(OUT, 'report.log');
   const verdict = await run('the report', node, reportArgs, {}, reportLog);
   console.log(fs.readFileSync(reportLog, 'utf8').split('\n').filter((line) => !line.startsWith('  ') || /NEW|never cured/i.test(line)).slice(0, 80).join('\n'));

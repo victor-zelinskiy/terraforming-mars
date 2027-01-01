@@ -13,6 +13,7 @@ type Result = {file: string, code: number, count: Count | undefined};
 type Lib = {
   FLOOR: number,
   bottleFiles: (dir?: string) => Array<string>,
+  shardOf: (files: ReadonlyArray<string>, shard: string) => Array<string>,
   countOf: (output: string) => Count | undefined,
   verdictOf: (results: Array<Result>, options: {whole: boolean, floor?: number}) => {passing: number, reasons: Array<string>},
 };
@@ -46,6 +47,20 @@ describe('the bottle\'s replays — a process a file, and green means every file
     expect(verdictOf([green('a', FLOOR)], {whole: true}).reasons).to.deep.eq([]);
     expect(verdictOf([green('a', 1)], {whole: false}).reasons, 'a slice says nothing of the floor').to.deep.eq([]);
     expect(verdictOf([], {whole: false}).reasons).to.have.length(1);
+  });
+
+  it('the parts of a cut pass are every file, each once; a part that is none of them is refused', async () => {
+    const {bottleFiles, shardOf} = await load();
+    const files = bottleFiles();
+    const parts = [1, 2, 3, 4, 5].map((i) => shardOf(files, `${i}/5`));
+    expect(parts.flat().sort()).to.deep.eq([...files].sort());
+    expect(Math.max(...parts.map((part) => part.length)) - Math.min(...parts.map((part) => part.length))).to.be.at.most(1);
+    for (const wrong of ['0/5', '6/5', '2', 'x/5']) {
+      expect(() => shardOf(files, wrong), wrong).to.throw('a part is');
+    }
+    // The gate on CI runs all five, and no walk waits for them.
+    const gate = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'freeze-gate.yml'), 'utf8');
+    expect(gate).to.contain('part: [1, 2, 3, 4, 5]').and.to.contain('--shard ${{ matrix.part }}/5').and.to.contain('needs: [replays, gate]');
   });
 
   it('every replay file of the folder is run, and both doors run them through this script', async () => {

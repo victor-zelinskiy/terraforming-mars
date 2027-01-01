@@ -6,6 +6,10 @@ name: Freeze gate
 # never cured, or a defect class the baseline does not hold. No browser, no box: deterministic by its seed, so a red
 # here replays on a laptop with the same seed (`npm run gate:freeze -- --seed <seed> --only <table>`).
 #
+# THE REPLAYS ARE JOBS OF THEIR OWN, beside the walks (2027-01-02: two seeds of a wide gate each ran the same hour and a half of replays
+# before their first walk, and one red replay left both with no walk at all). A run of the ordinary seeds makes them; a run of a walk's
+# own hands only, or a slice of the tables, does not.
+#
 # NIGHTLY (docs/claude/ci-findings.md): the baseline's seeds and a SEED OF THE DAY (another 606 walks nobody has made).
 # What a run finds is FILED — one issue per cause class, for good (scripts/ci/findings.mjs); the morning triage agent
 # works that queue. By hand: a job per seed of the `seeds` input.
@@ -40,10 +44,13 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       seeds: ${{ steps.m.outputs.seeds }}
+      replays: ${{ steps.m.outputs.replays }}
+      parts: ${{ steps.m.outputs.parts }}
     steps:
       - id: m
         env:
           GIVEN: ${{ inputs.seeds }}
+          ONLY: ${{ inputs.only }}
         run: |
           # On a schedule: the baseline's seeds, the seed that found the last classes, and the seed of the day.
           # (…and the impatient hands' two, each night another.)
@@ -51,19 +58,72 @@ jobs:
           LIST=$(printf '%s\n' $SEEDS | grep -E '^[A-Za-z0-9_-]+$' | sed 's/.*/"&"/' | paste -sd, -)
           [ -n "$LIST" ] || { echo "no valid seed in '$SEEDS'"; exit 1; }
           echo "seeds=[$LIST]" >> "$GITHUB_OUTPUT"
+          # (An ordinary seed names no hands of its own.)
+          REPLAYS=false
+          if [ -z "$ONLY" ] && printf '%s\n' $SEEDS | grep -qvE '^(mash|brink|else|dense|page|wire)'; then REPLAYS=true; fi
+          echo "replays=$REPLAYS" >> "$GITHUB_OUTPUT"
+          # (A seed's tables are cut between two machines; a slice of them is walked by one.)
+          if [ -z "$ONLY" ]; then echo 'parts=["1/2","2/2"]' >> "$GITHUB_OUTPUT"; else echo 'parts=["1/1"]' >> "$GITHUB_OUTPUT"; fi
+
+  replays:
+    name: Gate · replays ${{ matrix.part }}/5
+    needs: plan
+    if: needs.plan.outputs.replays == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run make:static
+      - run: npm run make:cards
+      - name: The replays of the closed classes (part ${{ matrix.part }} of 5)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: node scripts/bottle-replays.mjs --shard ${{ matrix.part }}/5 --parallel 2 --log .e2e-remote/bottle-gate/replays
+      - name: Findings
+        if: ${{ failure() }}
+        run: |
+          mkdir -p ci-findings
+          node scripts/ci/findings.mjs broken --source freeze-gate --context "replays ${{ matrix.part }}/5" \
+            --what "A replay of a closed class is red, or the bottle itself is broken" --out ci-findings/freeze-gate-replays-${{ matrix.part }}.json
+      - name: Upload the findings
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: ci-findings-${{ github.run_id }}-${{ github.run_attempt }}-replays-${{ matrix.part }}
+          path: ci-findings/
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload the replays' logs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: freeze-gate-${{ github.run_id }}-${{ github.run_attempt }}-replays-${{ matrix.part }}
+          path: .e2e-remote/bottle-gate/replays
+          if-no-files-found: warn
+          retention-days: 14
 
   gate:
-    name: Gate · seed ${{ matrix.seed }}
+    name: Gate · seed ${{ matrix.seed }} · ${{ matrix.part }}
     needs: plan
     runs-on: ubuntu-latest
-    # (Two hours and a half on a runner of the ordinary speed; a slow one needed three and three quarters, 2026-12-26: the ceiling is for a
-    #  gate that hangs, never for a machine.)
+    # (A seed's tables are two hours and a half of one runner of the ordinary speed, and a slow one needed three and three quarters, 2026-12-26:
+    #  since 2027-01-02 they are two jobs. The ceiling is for a gate that hangs, never for a machine.)
     timeout-minutes: 300
     strategy:
       # One seed red must never cancel the others — each names its own classes.
       fail-fast: false
       matrix:
         seed: ${{ fromJSON(needs.plan.outputs.seeds) }}
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -74,17 +134,17 @@ jobs:
       - run: npm run make:static
       # The client's generated files the bottle bundles (card renders, the art manifest) — what `npm run build` makes first.
       - run: npm run make:cards
-      - name: The freeze gate (seed ${{ matrix.seed }})
+      - name: The freeze gate (seed ${{ matrix.seed }}, part ${{ matrix.part }})
         env:
           ONLY: ${{ inputs.only }}
           # A SEED SAYS WHOSE HANDS WALK IT: `mash…` — impatient (bursts, held buttons, one rolling into the next); `mashg…` — impatient and guided by the bar.
-          # `brink…` — guided, and every table one step short of what its scales pay. `else…` — guided, and the seat goes on on another device once in 14 presses (`dense…` — once in 4: scenes of two generations over one another). `page…` — guided, and once in 12 presses each the page is reloaded, not looked at, put to sleep with its machine. `wire…` — guided, and once in 6 presses the next request breaks. (The replays of the closed classes are the ordinary seeds' part.)
-          HANDS: ${{ startsWith(matrix.seed, 'brink') && '--brink --guided --skip-replays' || startsWith(matrix.seed, 'else') && '--elsewhere 14 --guided --skip-replays' || startsWith(matrix.seed, 'dense') && '--elsewhere 4 --guided --skip-replays' || startsWith(matrix.seed, 'page') && '--page 12 --guided --skip-replays' || startsWith(matrix.seed, 'wire') && '--fault 6 --presses 30 --guided --skip-replays' || startsWith(matrix.seed, 'mashg') && '--impatient --guided --skip-replays' || startsWith(matrix.seed, 'mash') && '--impatient --skip-replays' || '' }}
+          # `brink…` — guided, and every table one step short of what its scales pay. `else…` — guided, and the seat goes on on another device once in 14 presses (`dense…` — once in 4: scenes of two generations over one another). `page…` — guided, and once in 12 presses each the page is reloaded, not looked at, put to sleep with its machine. `wire…` — guided, and once in 6 presses the next request breaks. (The replays of the closed classes are jobs of their own.)
+          HANDS: ${{ startsWith(matrix.seed, 'brink') && '--brink --guided --skip-replays' || startsWith(matrix.seed, 'else') && '--elsewhere 14 --guided --skip-replays' || startsWith(matrix.seed, 'dense') && '--elsewhere 4 --guided --skip-replays' || startsWith(matrix.seed, 'page') && '--page 12 --guided --skip-replays' || startsWith(matrix.seed, 'wire') && '--fault 6 --presses 30 --guided --skip-replays' || startsWith(matrix.seed, 'mashg') && '--impatient --guided --skip-replays' || startsWith(matrix.seed, 'mash') && '--impatient --skip-replays' || '--skip-replays' }}
           # Two bottles side by side hold two whole applications and the game server each.
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
           # (A page reloaded and slept through is another whole application held by its process: the same tables in three times as many of them.)
-          ARGS="--seed ${{ matrix.seed }} --shards ${{ startsWith(matrix.seed, 'page') && 24 || 8 }} --parallel 2 $HANDS"
+          ARGS="--seed ${{ matrix.seed }} --part ${{ matrix.part }} --shards ${{ matrix.part == '1/1' && (startsWith(matrix.seed, 'page') && 24 || 8) || (startsWith(matrix.seed, 'page') && 12 || 4) }} --parallel 2 $HANDS"
           if [ -n "$ONLY" ]; then ARGS="$ARGS --only $ONLY"; fi
           node scripts/freeze-gate.mjs $ARGS
       # WHAT THE RUN FOUND, in the one shape every workflow speaks (scripts/ci/findings.mjs): a NEW cause class, a stall
@@ -96,19 +156,20 @@ jobs:
           REPORT=.e2e-remote/bottle-gate/monkey-report.json
           HANDS="${{ startsWith(matrix.seed, 'brink') && '--brink --guided' || startsWith(matrix.seed, 'else') && '--elsewhere 14 --guided' || startsWith(matrix.seed, 'dense') && '--elsewhere 4 --guided' || startsWith(matrix.seed, 'page') && '--page 12 --guided' || startsWith(matrix.seed, 'wire') && '--fault 6 --guided' || startsWith(matrix.seed, 'mashg') && '--impatient --guided' || startsWith(matrix.seed, 'mash') && '--impatient' || '' }}"
           RED=""
+          FILE="ci-findings/freeze-gate-${{ matrix.seed }}-${{ strategy.job-index }}.json"
           if [ "${{ job.status }}" != "success" ]; then RED="--gate-red"; fi
           if [ -f "$REPORT" ]; then
             node scripts/ci/findings.mjs from-monkey "$REPORT" --source freeze-gate --context "seed ${{ matrix.seed }}" $RED \
-              --repro "npm run gate:freeze -- --seed <seed> --only '^<table>\$' --skip-replays $HANDS" --out ci-findings/freeze-gate-${{ matrix.seed }}.json
+              --repro "npm run gate:freeze -- --seed <seed> --only '^<table>\$' --skip-replays $HANDS" --out "$FILE"
           elif [ "${{ job.status }}" != "success" ]; then
             node scripts/ci/findings.mjs broken --source freeze-gate --context "seed ${{ matrix.seed }}" \
-              --what "The gate ended before its report (the replays of the closed classes, the bundle, or a shard that died)" --out ci-findings/freeze-gate-${{ matrix.seed }}.json
+              --what "The gate ended before its report (the bundle, or a shard that died)" --out "$FILE"
           fi
       - name: Upload the findings
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v5
         with:
-          name: ci-findings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}
+          name: ci-findings-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}-${{ strategy.job-index }}
           path: ci-findings/
           if-no-files-found: ignore
           retention-days: 14
@@ -117,7 +178,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v5
         with:
-          name: freeze-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}
+          name: freeze-gate-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.seed }}-${{ strategy.job-index }}
           path: |
             .e2e-remote/bottle-gate/monkey-report.json
             .e2e-remote/bottle-gate/cause-classes
@@ -127,7 +188,7 @@ jobs:
 
   file:
     name: File the findings
-    needs: gate
+    needs: [replays, gate]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     permissions:

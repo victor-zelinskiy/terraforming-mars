@@ -30,6 +30,7 @@ type Lib = {
   compareReports: (now: Report, before: Report | undefined) => Diff,
   gateVerdict: (report: Report, diff?: Diff, opts?: {zero?: boolean, expect?: number}) => {pass: boolean, reasons: Array<string>},
   tablesAsked: (dir: string, only?: string, menus?: Array<string>) => Array<string>,
+  tablesOfPart: (tables: Array<string>, part: string) => Array<string>,
   tablesNotWalked: (files: Array<File>, tables: Array<string>, repeat?: number) => Array<string>,
   beatLawBroken: (report: Pick<Report, 'owner'>) => Array<[string, number, number, Array<string>]>,
   BEAT_LAW_QUIET_MS: number,
@@ -546,6 +547,20 @@ describe('the monkey\'s report — a run summed by cause class', () => {
       const walked = (fixture: string, extra: Record<string, unknown> = {}, presses = 60): File => ({
         file: 'console-monkey.spec.ts', title: `monkey · ${fixture}`, retry: 0, monkey: {seed: `fz0:${fixture}`, fixture, presses}, records: [], ...extra,
       } as File);
+
+      it('a part of a pass cut between machines asks for its own tables: the parts are every table, each once', async () => {
+        const {tablesOfPart} = await load();
+        const tables = ['a', 'b', 'c', 'd', 'e'];
+        expect(tablesOfPart(tables, '1/2')).to.deep.eq(['a', 'c', 'e']);
+        expect(tablesOfPart(tables, '2/2')).to.deep.eq(['b', 'd']);
+        expect(() => tablesOfPart(tables, '3/2')).to.throw('a part is');
+        // …AND THEY ARE THE TABLES THE WALKER WALKS: shard k of a part's S is the (part + parts × k)-th of parts × S, by one and the same order.
+        for (const [part, parts, shards] of [[1, 2, 3], [2, 2, 3], [3, 4, 2]]) {
+          const walkedBy = Array.from({length: shards}, (_, k) => tables.filter((_t, at) => at % (parts * shards) === part + parts * k - 1)).flat().sort();
+          expect(walkedBy, `${part}/${parts} in ${shards}`).to.deep.eq(tablesOfPart(tables, `${part}/${parts}`));
+        }
+        expect(fs.readFileSync(path.join(ROOT, 'scripts', 'freeze-gate.mjs'), 'utf8')).to.contain('TM_BOTTLE_MONKEY_SHARD: `${PART + PARTS * i}/${PARTS * shards}`');
+      });
 
       it('by name, and never by a count: a stranger, a second walk of one table and a walk that pressed nothing make up for nothing', async () => {
         const {tablesNotWalked} = await load();

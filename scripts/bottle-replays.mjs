@@ -5,6 +5,7 @@
  *   npm run test:bottle                          every replay file, one after another
  *   npm run test:bottle -- --parallel 2          two files side by side (the freeze gate, on a CI runner)
  *   npm run test:bottle -- --only replayTurnRule a regex over the file names
+ *   npm run test:bottle -- --shard 2/5           the second of five parts (the freeze gate on CI: a job a part)
  *   npm run test:bottle -- --log <dir>           each file's whole output is written there too
  *
  * WHY A PROCESS A FILE. A bottle's page is a whole application and a process keeps a part of every page it has stood:
@@ -30,6 +31,15 @@ export const FLOOR = 170;
 /** Every replay file, in a stable order — read from the folder, never a list somebody must remember. */
 export function bottleFiles(dir = DIR) {
   return fs.readdirSync(dir).filter((name) => name.endsWith('.bottle.ts')).sort();
+}
+
+/** THE FILES OF ONE PART, `i/n` counted from one: every n-th file, so the parts together are every file, each once. */
+export function shardOf(files, shard) {
+  const [, i, n] = /^([1-9]\d*)\/([1-9]\d*)$/.exec(shard) ?? [];
+  if (i === undefined || Number(i) > Number(n)) {
+    throw new Error(`--shard ${shard}: a part is «i/n», from 1/n to n/n`);
+  }
+  return files.filter((_, at) => at % Number(n) === Number(i) - 1);
 }
 
 /** Mocha's own words over one file's output: what passed, failed, was skipped — `undefined` when it never said. */
@@ -103,7 +113,9 @@ async function main(argv) {
     return at === -1 ? undefined : argv[at + 1];
   };
   const only = value('only');
-  const files = bottleFiles().filter((file) => only === undefined || new RegExp(only).test(file));
+  const shard = value('shard');
+  const named = bottleFiles().filter((file) => only === undefined || new RegExp(only).test(file));
+  const files = shard === undefined ? named : shardOf(named, shard);
   const parallel = Math.max(1, Math.min(files.length, Number(value('parallel') ?? '1') || 1));
   const log = value('log');
   if (log !== undefined) {
@@ -127,7 +139,7 @@ async function main(argv) {
     }
   };
   await Promise.all(Array.from({length: parallel}, lane));
-  const {passing, reasons} = verdictOf(results, {whole: only === undefined});
+  const {passing, reasons} = verdictOf(results, {whole: only === undefined && shard === undefined});
   console.log(reasons.length === 0 ? `[bottle] GREEN — ${passing} passing in ${results.length} file(s), a process each` :
     `[bottle] RED — ${passing} passing in ${results.length} file(s):\n${reasons.map((reason) => `  · ${reason}`).join('\n')}`);
   return reasons.length === 0 ? 0 : 1;
