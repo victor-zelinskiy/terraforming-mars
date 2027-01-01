@@ -64,6 +64,12 @@ test.describe('campaign finale — the champion ceremony', () => {
     // ── play mission 4 to Phase.END (the viewer on the page) ───────────────
     await journeyToEndgame(page, request, [aliceId!, brunoId!]);
 
+    // The act in its order, recorded from before it begins: the champion's plate stands BEFORE control returns; a skip brings both at once.
+    const act = await armWitness(page, 'eg-champion-act', () => ({
+      plate: document.querySelector('.con-eg__champline') !== null,
+      actions: document.querySelector('.con-eg__actions') !== null,
+    }), {settled: true});
+
     // ── the champion phase arrives from the REAL scoring-completion signal ─
     await waitWithFrames(page, async () =>
       (await page.locator('.con-endgame--champion').count()) > 0,
@@ -78,11 +84,15 @@ test.describe('campaign finale — the champion ceremony', () => {
 
     // MANDATORY: skip (X), collapse (B), confirm (A) and navigation all land
     // on nothing — mashing cannot fast-forward, collapse or break the act.
+    // Judged by the act's own ORDER (`act`) — never by «no actions yet» after six keys: on a page of one frame a second the act simply
+    // ended under them.
     for (const key of ['KeyX', 'Escape', 'Enter', 'ArrowDown', 'Enter', 'KeyX']) {
+      if (await act.ever((v) => v.actions)) {
+        break; // (the act is over: this key would be the settled screen's own)
+      }
       await page.keyboard.press(key);
       await forceFrame(page);
     }
-    await expect.poll(() => page.locator('.con-eg__actions').count(), {message: 'input during the champion ceremony must not fast-forward it'}).toBe(0);
     await expect(page.locator('.con-endgame'), 'B must not collapse the mandatory scene').toBeVisible();
 
     // The plate transformation: «ПОБЕДИТЕЛЬ» → «ЧЕМПИОН КАМПАНИИ» + 4 pips.
@@ -97,6 +107,9 @@ test.describe('campaign finale — the champion ceremony', () => {
     await waitWithFrames(page, async () =>
       (await page.locator('.con-eg__actions').count()) > 0,
     60_000, 'the settled actions after the ceremony');
+    expect(await act.happenedInOrder((v) => `${v.plate ? 'plate' : 'no plate'}, ${v.actions ? 'actions' : 'no actions'}`,
+      ['plate, no actions', 'plate, actions']), 'input during the champion ceremony must not fast-forward it').toBe(true);
+    await act.stop();
     expect((await rows.stop()).map((s) => s.v), 'the results layout re-flowed under the ceremony').toEqual([rowsBefore]);
 
     // The settled CAMPAIGN state: header, plate, keel — and the logical next
