@@ -299,7 +299,7 @@ import {viewFailed} from '@/client/components/viewFailure';
 import {HttpStatusError, isNetworkFailure, isStaleChunkFailure, requestFailed, staleChunkNoted} from '@/client/diagnostics/requestFailure';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
 import {watchSupervisorPulse} from '@/client/console/session/supervisorPulse';
-import {noteViewFetch, parkedViewIsAhead, viewFetchLost} from '@/client/console/transport/viewDelivery';
+import {noteViewFetch, parkedViewIsAhead, viewFetchLanded, viewFetchLost} from '@/client/console/transport/viewDelivery';
 import {
   applyHazardTileSwap,
   detectHazardCleanup,
@@ -574,9 +574,8 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
     })
     .catch((err) => {
       const lost = isNetworkFailure(err);
-      if (lost) {
-        viewFetchLost();
-      }
+      landed(); // (…first: what is asked again sees no fetch on the wire)
+      viewFetchLost(lost ? 'nobody' : 'no-view');
       if (!lost || parked === undefined || !parkedViewIsAhead(parked as PlayerViewModel, playerView.value as PlayerViewModel | undefined)) {
         throw err;
       }
@@ -584,6 +583,7 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
     })
     .then((model: ViewModel) => {
       landed();
+      viewFetchLanded();
       phase = 'apply';
       perfMark('ingest:json:done');
       // THE SEAT WENT ON ELSEWHERE while this page stood, or THE SERVER CAME BACK ON ITS LAST SAVE (`transport/seatElsewhere.ts`): the page

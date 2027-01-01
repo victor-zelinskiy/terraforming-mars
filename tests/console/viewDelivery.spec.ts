@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, parkedViewIsAhead, resetViewDelivery, viewDebtHolder, viewFetchOnWire,
+  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, parkedViewIsAhead, resetViewDelivery, viewDebtHolder, viewFetchOnWire, viewFetchLanded, viewFetchLost, whenViewFetchLost,
 } from '../../src/client/console/transport/viewDelivery';
 
 /**
@@ -70,5 +70,21 @@ describe('viewDelivery — the server asks, the view does not know', () => {
     expect(parkedViewIsAhead(at(12), at(10))).to.eq(true);
     expect([parkedViewIsAhead(at(10), at(10)), parkedViewIsAhead(at(9), at(10)), parkedViewIsAhead(at(12, 1), at(10)), parkedViewIsAhead(at(12, 0, 'r-2'), at(10)),
       parkedViewIsAhead(at(12), undefined)], 'the same, an older one, one across a rollback, another run\'s, and none to compare with').to.deep.eq([false, false, false, false, false]);
+  });
+
+  it('a fetch that brought no view says which way, and how many the server refused before it — until one brings it (#581)', () => {
+    const heard: Array<string> = [];
+    whenViewFetchLost((loss, inARow) => heard.push(`${loss} ${inARow}`));
+    try {
+      viewFetchLost('no-view');
+      viewFetchLost('no-view');
+      viewFetchLost('nobody');
+      viewFetchLost('no-view');
+      viewFetchLanded();
+      viewFetchLost('no-view');
+    } finally {
+      whenViewFetchLost(undefined);
+    }
+    expect(heard, 'the pause before the next ask grows with the count').to.deep.eq(['no-view 0', 'no-view 1', 'nobody 2', 'no-view 2', 'no-view 0']);
   });
 });

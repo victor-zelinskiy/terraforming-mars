@@ -8,8 +8,8 @@
  * network, the server's refusal, or ANY throw of the commit and of every seeder it runs.
  *
  *  · THE FETCH failed (the network, the server's status, the fetch's own bound): nothing was applied — the page
- *    stands on its last truth. Said in a line; the POLL re-drives it (it asks the same server once a second, and it
- *    is the one that tells the player when the server cannot be reached — a pad-answerable alert).
+ *    stands on its last truth. Said in a line, and asked again: by the view's own road where the server answered with no view
+ *    (`gameTransport` · `whenViewFetchLost`), by the POLL where there is no server (it is the one that tells the player so — a pad-answerable alert).
  *  · THE APPLY threw: the page may hold HALF of a view — its state is no longer a function of the server's truth,
  *    which is exactly what the last line exists for: the console session is rebuilt from the server's view
  *    (`sessionRebuild.ts` — a fresh document applies the view by the boot road, with no previous view to differ
@@ -42,7 +42,7 @@ export function viewFailed(phase: 'fetch' | 'apply', err: unknown, standing: Sta
   }
   const said = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
   if (phase === 'fetch') {
-    console.warn(`[view] fetch failed — ${said} — the poll re-asks`);
+    console.warn(`[view] fetch failed — ${said} — asked again`);
     return 'said';
   }
   const verdict = rebuildConsoleSession({

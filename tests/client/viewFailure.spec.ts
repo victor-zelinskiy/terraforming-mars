@@ -73,9 +73,9 @@ describe('viewFailure — the view could not be fetched, or could not be applied
     loadingScreenState.error = curtain.error;
   });
 
-  it('a FETCH that failed applies nothing and takes nothing from the player: one line, the poll re-asks', () => {
+  it('a FETCH that failed applies nothing and takes nothing from the player: one line, and it is asked again', () => {
     expect(viewFailed('fetch', new TypeError('Failed to fetch'), standing)).to.eq('said');
-    expect(warned).to.deep.eq(['[view] fetch failed — TypeError: Failed to fetch — the poll re-asks']);
+    expect(warned).to.deep.eq(['[view] fetch failed — TypeError: Failed to fetch — asked again']);
     expect(navigations, 'the page stands on its last truth').to.eq(0);
     expect(loadingScreenState.error, 'no error screen for a network hiccup').to.eq('');
     expect(nativeAlerts).to.eq(0);

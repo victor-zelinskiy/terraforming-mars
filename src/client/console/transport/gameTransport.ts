@@ -42,7 +42,7 @@ import {onRealtimeWake} from '@/client/components/realtime/realtimeSync';
 import {realtimePollIntervalMs} from '@/client/components/realtime/realtimeService';
 import {midPromptRefreshEnabled, serverAheadOfView, viewLagIsALie, viewLagOf} from '@/client/components/realtime/viewFreshness';
 import {deferredViewRefreshArmed, noteViewCommitted} from '@/client/components/deferredViewRefresh';
-import {lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
+import {LOOK_AGAIN_MS, lookFailedAt, NewsOutage, outageDismissed} from '@/client/console/transport/newsOutage';
 import {flowClock, pageNow} from '@/client/console/kernel/flowClock';
 import {viewFetchOnWire, whenViewFetchLost} from '@/client/console/transport/viewDelivery';
 import {previewServerAnswers} from '@/client/utils/previewFetch';
@@ -569,8 +569,17 @@ export function startGameTransport(transportRoot: TransportRoot): void {
   window.addEventListener('focus', onVisibilityChange);
   // A VIEW'S FETCH THAT FOUND NOBODY IS A LOOK THAT FAILED: the chain asks again in half a second, and counts the outage from here (beside a
   // healthy socket its own next look was twenty seconds away).
-  whenViewFetchLost(() => {
-    if (!pollOnWire) {
+  // …AND A SERVER THAT ANSWERED WITH NO VIEW IS ASKED FOR THE VIEW AGAIN — by the view's own road. It was left to the poll, and the poll was on the
+  // wire already, unanswered: the page knew it was asked something and had nobody to ask what, for as long as that look lasted (#581 — fifteen
+  // seconds, and the last line opened the page anew before it).
+  whenViewFetchLost((loss, inARow) => {
+    if (loss === 'no-view') {
+      transportScope().after(LOOK_AGAIN_MS[Math.min(inARow, LOOK_AGAIN_MS.length - 1)], 'the view asked again', () => {
+        if (root !== undefined && !viewFetchOnWire()) {
+          theRoot().updatePlayer();
+        }
+      });
+    } else if (!pollOnWire) {
       lookFailed(CANNOT_CONTACT_SERVER);
     }
   });

@@ -86,6 +86,8 @@ export function lookAtViewDebt(debt: ViewDebt, now: number): ViewDebtLook {
 // ── the one fact the root reports: the view's fetch is on the wire ──────────────────────────────────────────────────
 
 let fetches = 0;
+/** Fetches the server answered with no view (an error of its own, a body that does not parse), one after another. */
+let refusedInARow = 0;
 
 /** The root's `update()` says when a fetch of the view leaves and when it ends (answered, failed or cut). */
 export function noteViewFetch(onWire: boolean): void {
@@ -98,18 +100,29 @@ export function viewFetchOnWire(): boolean {
 
 export function resetViewDelivery(): void {
   fetches = 0;
+  refusedInARow = 0;
 }
 
-let onFetchLost: (() => void) | undefined;
+/** `nobody` — no server was found; `no-view` — it answered, and not with the view. */
+export type ViewFetchLoss = 'nobody' | 'no-view';
 
-/** The transport hears that a view's fetch found no server: its own next look is twenty seconds away beside a healthy socket. */
-export function whenViewFetchLost(listener: (() => void) | undefined): void {
+let onFetchLost: ((loss: ViewFetchLoss, inARow: number) => void) | undefined;
+
+/** The transport hears that a view's fetch brought no view: its own next look is twenty seconds away beside a healthy socket. */
+export function whenViewFetchLost(listener: ((loss: ViewFetchLoss, inARow: number) => void) | undefined): void {
   onFetchLost = listener;
 }
 
-/** The root's fetch of the view ended with no answer from anybody. */
-export function viewFetchLost(): void {
-  onFetchLost?.();
+/** The root's fetch of the view ended with no view. `inARow` — how many the server refused before this one. */
+export function viewFetchLost(loss: ViewFetchLoss): void {
+  const before = refusedInARow;
+  refusedInARow = loss === 'no-view' ? refusedInARow + 1 : refusedInARow;
+  onFetchLost?.(loss, before);
+}
+
+/** …and one brought it. */
+export function viewFetchLanded(): void {
+  refusedInARow = 0;
 }
 
 type Stand = {runId?: string, game?: {gameAge: number, undoCount: number}};
