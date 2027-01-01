@@ -30,7 +30,7 @@
           <span class="con-ovpl__name">{{ player.name }}</span>
           <span v-if="player.difficulty !== undefined" class="con-ovpl__diff">{{ $t(player.difficulty) }}</span>
         </div>
-        <span v-if="player.corporation !== ''" class="con-ovpl__corp">{{ $t(player.corporation) }}</span>
+        <span v-if="player.corporation !== ''" class="con-ovpl__corp">{{ corporationLine($t(player.corporation)) }}</span>
         <div class="con-ovpl__total">
           <ConsoleVpBadge class="con-ovpl__shield" :label="$t('VP')" />
           <b class="con-ovpl__total-vp">{{ player.total }}</b>
@@ -51,7 +51,7 @@
             <span v-if="player.tags.length === 0" class="con-ovpl__quiet">{{ $t('No tags played') }}</span>
           </div>
 
-          <div v-else-if="g.key === 'bottracks'" class="con-ovpl__tags">
+          <div v-else-if="g.key === 'bottracks'" class="con-ovpl__tags con-ovpl__tags--tracks">
             <span v-for="t in (player.botTracks ?? [])" :key="t.tag" class="con-ovpl__tag">
               <span class="tag-count con-ovpl__tag-icon" :class="'tag-' + t.tag" aria-hidden="true"></span>
               <b class="con-ovpl__track-pos">{{ t.position }}/{{ t.max }}</b>
@@ -283,6 +283,10 @@ function glyphOf(key: ConsoleEndgameCategoryKey): DossierGlyph {
 /** The ceremony's SHORT name of a category (its rail legend — «РТ», «Награды») — what a medallion prints. */
 function legendOf(key: ConsoleEndgameCategoryKey): string {
   return SCORE_CATEGORY_TABLE.find((m) => m.key === key)?.legend ?? key;
+}
+/** The corporations of one seat, the stroke between two held to the name BEFORE it: a second line never begins with it. */
+function corporationLine(names: string): string {
+  return names.replaceAll(' / ', '\u00a0/ ');
 }
 // ── pane API ──────────────────────────────────────────────────────────
 function nav(dir: NavDirection): void {
