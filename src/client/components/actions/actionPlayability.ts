@@ -22,6 +22,9 @@ import {AvailabilityBlocker, AVAILABILITY_BLOCKERS, blockerCodeForReasonType, bl
  * from raw player state, exactly like the hand overlay.
  */
 
+/** The refusal of an action already taken this generation (an i18n key; a narrow host says it shorter — `slotMeta`). */
+export const ACTION_USED_MESSAGE = 'This action has already been used this generation';
+
 export type ActionStatus = 'available' | 'soft' | 'rules' | 'activated';
 
 export type ActionState = {
@@ -55,7 +58,7 @@ export function computeActionState(card: CardModel, input: ActionStateInput): Ac
       status: 'activated',
       activatable: false,
       reasons: [],
-      softReason: {type: 'rule', message: 'This action has already been used this generation'},
+      softReason: {type: 'rule', message: ACTION_USED_MESSAGE},
     };
   }
   // Viewing someone else's actions — open info, but never activatable.

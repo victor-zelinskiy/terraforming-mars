@@ -16,6 +16,7 @@ import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {partyEmblemUrl} from '@/client/components/premiumCard/partyEmblems';
 import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {ConsoleActionFlatTile, ConsoleActionGroup, ParliamentActionSource} from '@/client/console/consoleCardActions';
+import {ACTION_USED_MESSAGE} from '@/client/components/actions/actionPlayability';
 import {slotMeta, sourceUsesText, TILE_STATUS_LABEL} from '@/client/console/actionTileView';
 import ConsoleActionGroupView from '@/client/components/console/ConsoleActionGroupView.vue';
 
@@ -117,6 +118,12 @@ describe('ConsoleActionGroupView — one card\'s actions, for the host that acts
     expect(w.find('.con-cardactions__tile--focused').exists()).to.eq(false);
     expect(w.find('.con-cardactions__tile--shake').exists()).to.eq(false);
     expect(w.findAll('.con-cardactions__tile')[0].classes()).to.include('con-cardactions__tile--descend');
+  });
+
+  it('AN ACTION TAKEN THIS GENERATION says it in the line a tile has — the whole sentence was cut in the middle of its last word; any other reason stands as it is', () => {
+    const used = tile({status: 'activated', reason: {type: 'rule', message: ACTION_USED_MESSAGE}});
+    expect(slotMeta(used)).to.deep.include({kind: 'validation', text: 'Already used this generation'});
+    expect(slotMeta(tile({status: 'rules', reason: {type: 'rule', message: 'Not enough energy'}})).text).to.eq('Not enough energy');
   });
 
   it('a host that only READS: no cursor, no verb — the turn gate reads as the rules allow it', () => {
