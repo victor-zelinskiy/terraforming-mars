@@ -45,7 +45,7 @@ import type {StdProjectsController} from '@/client/console/shell/stdProjectsCont
 import type {CommandBarController} from '@/client/console/shell/commandBarController';
 import type {SeatController} from '@/client/console/shell/seatController';
 import {advanceQuestion} from '@/client/console/session/questionScope';
-import {dropParkedChain, setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+import {dropParkedChain, questionAskedAs, setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
 
 /**
  * WHAT THIS CONTROLLER READS OF THE REST OF THE SHELL — its port. Every member here is a dependency the monolith
@@ -208,7 +208,9 @@ export function createViewApplyController(shell: ViewApplyPort) {
     shell.reconcileRevealAck(shell.playerView);
     // CTS: a NEW prompt identity resets the defer + stale nested picks.
     const key = promptIdentityKey(shell.playerView.waitingFor);
-    if (shell.questionChanged(key)) {
+    const askedAnew = questionAskedAs(shell.playerView.waitingFor?.promptId);
+    const changed = shell.questionChanged(key);
+    if (changed) {
       takeUpQuestion('question-changed');
       // …and a flow the player set aside is STALE the moment the server
       // asks for something else: restoring it would put them back inside a
@@ -294,6 +296,8 @@ export function createViewApplyController(shell: ViewApplyPort) {
         leaveWorkspace();
         consoleState.sheetIndex = 0;
       }
+    }
+    if (changed || askedAnew) {
       // A shell-section task (T3/T4) auto-opens its serving surface —
       // unless something is still SET ASIDE (the invariant above). While a
       // park is owed, the restore card is the one door: auto-opening here

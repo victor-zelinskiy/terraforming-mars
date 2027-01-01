@@ -25,6 +25,7 @@
  * aside» is no longer a question for the field log's timestamps.
  */
 import {flowClock} from '@/client/console/kernel/flowClock';
+import {sessionState} from '@/client/console/session/consoleSession';
 import {questionScope} from '@/client/console/session/questionScope';
 import {scopedState} from '@/client/console/session/scopedState';
 import {collapseWorkspaceStack, discardWorkspacePark, workspaceStackCollapsed} from '@/client/console/consoleWorkspaceStack';
@@ -57,7 +58,14 @@ export type TakeUpWhy =
   /** The parked chain it stood for is gone — dropped by the anchor rule, its phase over: nothing is left to return to. */
   | 'chain-gone';
 
-export type SetAsideRecord = {what: SetAsideWhat, since: number};
+/** `asked` — WHICH asking of the question it was (the server's serial). */
+export type SetAsideRecord = {what: SetAsideWhat, since: number, asked: number | undefined};
+
+/** The serial of the question on the page (`PlayerInputModel.promptId`). */
+let askedSerial: number | undefined;
+sessionState('question-asked', () => {
+  askedSerial = undefined;
+}, 192);
 
 const record = scopedState<SetAsideRecord | undefined>('set-aside', undefined, questionScope, {
   // PARKED ⇒ SET ASIDE: the parked chain outlives the question it was parked under (a phase-anchored root survives
@@ -86,9 +94,9 @@ export function setAsideRecord(): SetAsideRecord | undefined {
 export function setQuestionAside(what: SetAsideWhat): void {
   const standing = record.value;
   if (standing === undefined) {
-    record.value = {what, since: flowClock().now()};
+    record.value = {what, since: flowClock().now(), asked: askedSerial};
   } else if (standing.what !== what && (what === 'chain' || what === 'finale')) {
-    record.value = {what, since: standing.since};
+    record.value = {...standing, what};
   }
 }
 
@@ -114,6 +122,23 @@ export function dropParkedChain(): void {
   if (!workspaceStackCollapsed() && record.value?.what === 'chain') {
     takeUpQuestion('chain-gone');
   }
+}
+
+/**
+ * THE SAME QUESTION ASKED ANEW IS ANOTHER QUESTION — told at every applied view. A question's scope goes by what the player reads («gain 1 animal: to
+ * which card»), so the next one of the same words stood in it: answered on another device, asked again three moves later, and «set aside» stood over a
+ * question nobody had put by — no restore card, every action refused (the gate's else16, #576). The server numbers what it asks; a question put by is
+ * that number. A parked chain and the finale outlive a question by their own rules. `true` — the record ended here.
+ */
+export function questionAskedAs(serial: number | undefined): boolean {
+  askedSerial = serial;
+  const standing = record.value;
+  if (standing === undefined || serial === undefined || standing.asked === undefined || standing.asked === serial ||
+      (standing.what !== 'question' && standing.what !== 'navigation')) {
+    return false;
+  }
+  takeUpQuestion('question-changed');
+  return true;
 }
 
 /** The question is taken up again. Nothing if nothing was set aside. */

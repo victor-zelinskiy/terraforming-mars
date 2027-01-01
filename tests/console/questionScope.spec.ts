@@ -7,7 +7,7 @@ import {advanceQuestion, questionKeyStanding, questionScope, resetQuestionScope}
 import {scopedState} from '@/client/console/session/scopedState';
 import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {consoleState} from '@/client/console/consoleRouter';
-import {lastQuestionTakenUp, questionSetAside, setAsideRecord, setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
+import {lastQuestionTakenUp, questionAskedAs, questionSetAside, setAsideRecord, setQuestionAside, takeUpQuestion} from '@/client/console/setAside';
 
 /**
  * THE QUESTION IS A SCOPE (architecture v2 — PLAN §5 · S4; `session/questionScope.ts`). What exists only for the
@@ -22,6 +22,7 @@ describe('the question\'s scope — what belongs to a question ends with it', ()
     resetFlowKernel();
     resetWorkspaceStack();
     setFlowClock(createManualClock(0));
+    questionAskedAs(undefined);
   });
   afterEach(() => {
     resetWorkspaceStack();
@@ -139,13 +140,29 @@ describe('the question\'s scope — what belongs to a question ends with it', ()
       expect(questionSetAside(), 'nothing is parked any more').to.equal(false);
     });
 
+    it('THE SAME QUESTION ASKED ANEW IS ANOTHER QUESTION: the record goes by the server\'s number, a parked chain by its own rule (#576)', () => {
+      beginConsoleSession();
+      advanceQuestion('card|Gain an animal');
+      questionAskedAs(7);
+      setQuestionAside('question');
+      expect(questionAskedAs(7), 'the same asking, a later view of it').to.equal(false);
+      expect(questionSetAside()).to.equal(true);
+      expect(questionAskedAs(9), 'answered elsewhere, and one of the same words is asked').to.equal(true);
+      expect(questionSetAside()).to.equal(false);
+      expect(lastQuestionTakenUp()?.why).to.equal('question-changed');
+
+      setQuestionAside('chain');
+      expect(questionAskedAs(11), 'the park outlives a question').to.equal(false);
+      expect(questionSetAside()).to.equal(true);
+    });
+
     it('a stronger reason renames a standing record; it keeps its age', () => {
       beginConsoleSession();
       advanceQuestion('or|menu');
       setQuestionAside('question');
       const since = setAsideRecord()!.since;
       setQuestionAside('chain');
-      expect(setAsideRecord()).to.deep.equal({what: 'chain', since});
+      expect(setAsideRecord()).to.deep.equal({what: 'chain', since, asked: undefined});
       setQuestionAside('navigation');
       expect(setAsideRecord()?.what, 'a weaker reason does not').to.equal('chain');
     });
