@@ -336,10 +336,11 @@ for (const preset of PARLIAMENT_PRESETS) {
           couch: document.documentElement.classList.contains('con-profile-tv'),
           under: scroll === null ? -1 : Math.max(0, scroll.scrollHeight - scroll.clientHeight - 1),
           face: face?.getAttribute('data-zoom-slot') ?? '',
+          named: (el.querySelector('.mbr__card-chip')?.getClientRects().length ?? 0) > 0, // (beside its own face the card is not named again)
           apart: face === null || scroll === null ? true : face.getBoundingClientRect().right <= scroll.getBoundingClientRect().left + 1,
         };
       }));
-      expect(stood, 'the review whole, its card beside it on the couch').toEqual({couch: stood.couch, under: 0, face: stood.couch ? 'Fish' : '', apart: true});
+      expect(stood, 'the review whole, its card beside it on the couch').toEqual({couch: stood.couch, under: 0, face: stood.couch ? 'Fish' : '', named: !stood.couch, apart: true});
       await shoot(page, preset.id, '04-turn-review');
       await press(page, 'Escape', 900);
       await expect(review, 'B closes the review').toHaveCount(0, {timeout: 10_000});
