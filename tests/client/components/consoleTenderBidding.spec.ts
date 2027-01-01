@@ -3,6 +3,7 @@ import {expect} from 'chai';
 import {defineComponent, h} from 'vue';
 import {globalConfig} from './getLocalVue';
 import ConsoleTenderBidding from '@/client/components/console/campaign/ConsoleTenderBidding.vue';
+import {tenderMeta} from '@/client/console/campaign/tenderMeta';
 import ConsoleTenderCard from '@/client/components/console/campaign/ConsoleTenderCard.vue';
 import {BiddingModel} from '@/common/campaign/CampaignModel';
 import {CampaignSeat} from '@/common/campaign/CampaignTypes';
@@ -109,6 +110,21 @@ describe('ConsoleTenderBidding', () => {
     expect(wrapper.emitted('back')).is.undefined;
     (wrapper.vm as any).handleIntent(press('back'));
     expect(wrapper.emitted('back')).has.length(1);
+  });
+
+  it('WHAT THE LOT UNDER THE CURSOR DOES is said under the table — nothing while it is dealt, then lot by lot, and not once the bidding is over', async () => {
+    const wrapper = mountScene({bidding: bidding({offer: [{instance: 't0-0', id: 'gamblePreludes'}, {instance: 't0-1', id: 'restructuring'}]})});
+    const effect = () => wrapper.find('[data-bidding-effect]');
+    expect([effect().text(), effect().classes().includes('con-bidding__effect--veiled')], 'the table is being dealt: its room is kept, empty').deep.eq(['', true]);
+    (wrapper.vm as any).endReveal();
+    await wrapper.vm.$nextTick();
+    expect(effect().text()).eq(tenderMeta('gamblePreludes').ruleKey);
+    (wrapper.vm as any).handleIntent(nav('right'));
+    await wrapper.vm.$nextTick();
+    expect([effect().text(), effect().classes().includes('con-bidding__effect--veiled')]).deep.eq([tenderMeta('restructuring').ruleKey, false]);
+    await wrapper.setProps({bidding: bidding({done: true})});
+    expect(effect().text(), 'there is nothing left to choose').eq('');
+    wrapper.unmount();
   });
 
   it('out of turn A emits nothing and the bar offers no confirm; a pick that arrives is PRESENTED (the stamp lands)', async () => {
