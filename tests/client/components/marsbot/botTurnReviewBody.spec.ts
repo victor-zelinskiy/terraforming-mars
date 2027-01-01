@@ -115,8 +115,9 @@ describe('BotTurnReviewBody — the body of the bot turn review', () => {
     }));
     expect(wrapper.find('.mbr__quiet').exists(), 'a turn with a card is not quiet').to.eq(false);
 
-    const played = wrapper.find('.mbr__card-chip');
-    expect(played.classes(), 'the played card is the journal\'s chip').to.include('chip-stub');
+    // (The chip's place is the strip's own element: the real chip has several roots, and a class put on the component lands on none of them.)
+    const played = wrapper.find('.mbr__card-chip > .chip-stub');
+    expect(played.exists(), 'the played card is the journal\'s chip').to.eq(true);
     expect(played.attributes('data-card')).to.eq(CardName.ANTS);
     const kicker = wrapper.find('.mbr__card-kicker');
     expect(kicker.find('span[tm-has-i18n]').exists(), 'translated by the body\'s own v-i18n').to.eq(true);
