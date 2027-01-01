@@ -1,32 +1,9 @@
 import {Expansion, MODULE_NAMES} from '@/common/cards/GameModule';
+import {expansionArtUrl} from '@/client/components/expansionArt';
 
-/**
- * Maps an expansion key to its shipped icon file (the file stems don't all match
- * the enum key — e.g. `moon` → `themoon`, `corpera` → `corporateEra`). Reuses
- * the existing `assets/expansion_icons/*` artwork the create-game form uses.
- */
-const ICON_STEM: Record<Expansion, string> = {
-  corpera: 'corporateEra',
-  promo: 'promo',
-  venus: 'venus',
-  colonies: 'colonies',
-  prelude: 'prelude',
-  prelude2: 'prelude2',
-  turmoil: 'turmoil',
-  community: 'community',
-  ares: 'ares',
-  moon: 'themoon',
-  pathfinders: 'pathfinders',
-  ceo: 'ceo',
-  starwars: 'starwars',
-  underworld: 'underworld',
-  deltaProject: 'deltaProject',
-  // Turmoil Redux reuses the Turmoil emblem — it is the same political theme.
-  turmoilRedux: 'turmoil',
-};
-
+/** The expansion's emblem (`expansionArt.ts` — the one source; every expansion has one). */
 export function expansionIconUrl(e: Expansion): string {
-  return `assets/expansion_icons/expansion_icon_${ICON_STEM[e]}.png`;
+  return expansionArtUrl(e) ?? '';
 }
 
 // Premium display-name overrides: Delta Project is surfaced under its in-game
