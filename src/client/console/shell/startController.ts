@@ -24,7 +24,7 @@ import {boardExcursionActive, boardExcursionQuiet, engageBoardExcursion, release
 import {bonusActionInStartFlow, bonusActionOnBoard, bonusActionOwed} from '@/client/console/bonusAction';
 import {firstActionOwed} from '@/client/console/startFirstAction';
 import {isInSurfaceResourceTransferActive, isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
-import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
+import {cardsWaitForPlayer, currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
 import {ConsoleTask, taskFor, promptOutranksStartScene, SCENE_KINDS, corpFirstActionInStartFlow, firstActionPassedOver, startStepDiscardOf, startPlacementOrderOf, AGENDA_WALK_STEP_STAGE, NEUTRAL_RALLY_STEP_STAGE, firstActionPartyStep} from '@/client/console/consoleTaskRouter';
 import {ConsoleTaskSummary} from '@/client/console/consoleTaskSummary';
 import {sceneTransitionInputLocked} from '@/client/console/loadingScreenState';
@@ -414,6 +414,9 @@ export function createStartController(shell: StartPort) {
       servedElsewhere: !startSceneVisible.value || startPromptSurfaceStands.value || shell.placementActive ||
         isConsoleHandPickActive() || consoleState.task.deferred || blockingAnimationHoldCount() > 0 ||
         isMandatoryGateHeld() ||
+        // THE CARDS WAIT FOR THE PLAYER's HAND, and the server's next question behind them: their time, not a start that serves nothing. Over a slow
+        // server the hand that answered still stood under them, and the watchdog hid the opening from a player reading their cards (#587–#590).
+        cardsWaitForPlayer() ||
         // THE TABLE IS ANSWERING: a card's reaction to what the start just did is on stage (or waits for the same
         // scenes a decision waits for), and the server's next question is held behind it BY DESIGN (the admission's
         // `table-answer`) — a beat in flight with its own bound (the chain's hold and its ceiling), not a start that
