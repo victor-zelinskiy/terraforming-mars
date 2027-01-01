@@ -1814,16 +1814,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+/* A seat may hold several corporations: their names take a second line (one line cut the third, and the difficulty after it — the census, 2026-12-29). */
 .con-ovpl__corp {
     max-width: 100%;
     font-family: @con-font;
     font-size: 0.9rem;
+    line-height: 1.3;
     letter-spacing: 0.1em;
+    text-align: center;
     text-transform: uppercase;
+    text-wrap: balance;
     color: rgba(170, 195, 220, 0.8);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 }
 .con-ovpl__total {
     display: flex;
@@ -1950,13 +1951,25 @@
 /* …and a WORD with no comparison takes the width the bar would have: «Остаток M€ при подсчёте» ran under its own figure in a column of ten. */
 .con-ovpl__metric--labeled.con-ovpl__metric--solo { grid-template-columns: minmax(0, 1fr) max-content; }
 .con-ovpl__mval--wide { white-space: nowrap; }
-.con-ovpl__diff { color: rgba(124, 214, 226, 0.8); }
+/* The bot's difficulty, beside its name. */
+.con-ovpl__diff {
+    flex: none;
+    font-family: @con-font;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: rgba(124, 214, 226, 0.8);
+}
 .con-ovpl__track-pos { font-variant-numeric: tabular-nums; color: #eaf4ff; }
+/* (In the middle of the plate, as the figures of its neighbours stand.) */
 .con-ovpl__tags {
+    flex: 1 1 auto;
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
     align-items: center;
+    align-content: safe center;
 }
 .con-ovpl__tag {
     display: inline-flex;
@@ -2112,7 +2125,8 @@ html.con-profile-handheld {
     .con-ovpl__face-zoom { zoom: calc(12 * 20 / 460 * var(--con-ui-scale, 1)); }
     .con-ovpl__name { font-size: 1.1rem; }
     .con-ovpl__place { font-size: 1rem; }
-    .con-ovpl__corp { font-size: 0.72rem; }
+    .con-ovpl__corp { font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .con-ovpl__diff { font-size: 0.72rem; }
     .con-ovpl__shield { width: 1.8rem; height: 2rem; }
     .con-ovpl__total-vp { font-size: 2.2rem; }
     .con-ovpl__ghead { font-size: 0.74rem; }

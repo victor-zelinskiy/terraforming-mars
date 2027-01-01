@@ -13,7 +13,7 @@
 
     <div v-if="player !== undefined" class="con-ovpl__sheet" :style="{'--ov-pc': hex(player.color)}">
       <!-- THE PARTICIPANT (TR69 «ОБЗОР В МАСШТАБЕ») — the corporation's FACE as the sheet's hero, the identity (every
-           participant wears its corporation; the bot adds its difficulty — alone on legacy corpless saves) and the
+           participant wears its corporation; the bot's difficulty stands beside its NAME — it is the bot's, not the corporation's) and the
            total in the score cell's language. -->
       <aside class="con-ovpl__hero" :class="{'con-ovpl__hero--winner': player.isWinner}" :data-ovpl-hero="player.color">
         <span v-if="player.isWinner" class="con-ovpl__crown">{{ $t('Winner') }}</span>
@@ -28,9 +28,9 @@
           <span class="con-ovpl__place">{{ player.place }}</span>
           <span class="con-egov-legend__dot" :class="'player_bg_color_' + player.color" aria-hidden="true"></span>
           <span class="con-ovpl__name">{{ player.name }}</span>
+          <span v-if="player.difficulty !== undefined" class="con-ovpl__diff">{{ $t(player.difficulty) }}</span>
         </div>
-        <span v-if="player.corporation !== ''" class="con-ovpl__corp">{{ $t(player.corporation) }}<template v-if="player.difficulty !== undefined"> · <span class="con-ovpl__diff">{{ $t(player.difficulty) }}</span></template></span>
-        <span v-else-if="player.difficulty !== undefined" class="con-ovpl__corp con-ovpl__diff">{{ $t(player.difficulty) }}</span>
+        <span v-if="player.corporation !== ''" class="con-ovpl__corp">{{ $t(player.corporation) }}</span>
         <div class="con-ovpl__total">
           <ConsoleVpBadge class="con-ovpl__shield" :label="$t('VP')" />
           <b class="con-ovpl__total-vp">{{ player.total }}</b>

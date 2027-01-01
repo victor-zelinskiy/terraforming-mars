@@ -225,6 +225,16 @@ describe('ConsoleOvTabPlayers — how the strategies differed', () => {
     expect(six.findAll('.con-ovpl__medal')).to.have.length(6);
   });
 
+  it('a bot of several corporations: the line is theirs alone, and the difficulty stands beside its name', () => {
+    const vm = overviewVm();
+    const bot = {...vm.players.players[2], corporation: 'CrediCor / Ecoline / Tharsis Republic'};
+    consoleOverviewUi.playerIdx = 0;
+    const hero = tab({...vm, players: {...vm.players, players: [bot]}}).find('.con-ovpl__hero');
+    expect(hero.find('.con-ovpl__corp').text()).to.eq('CrediCor / Ecoline / Tharsis Republic');
+    expect(hero.find('.con-ovpl__corp .con-ovpl__diff').exists(), 'the difficulty is not the corporations\'').to.eq(false);
+    expect(hero.find('.con-ovpl__id .con-ovpl__diff').text()).to.eq('Hard');
+  });
+
   it('follows the module\'s ring: a human with nothing to show says so, and the bot wears its own honest groups', async () => {
     const w = tab(overviewVm());
     const heads = () => w.findAll('.con-ovpl__ghead').map((head) => head.text());
@@ -236,7 +246,7 @@ describe('ConsoleOvTabPlayers — how the strategies differed', () => {
     expect(cy.find('.con-ovpl__crown').exists()).to.eq(false);
     expect(cy.find('.con-ovpl__face-zoom').exists(), 'no face on the save — the seat\'s colour').to.eq(false);
     expect(cy.find('.con-ovpl__face-empty').classes()).to.include('player_bg_color_green');
-    expect(cy.find('.con-ovpl__corp').exists(), 'no corporation, no difficulty — no identity line').to.eq(false);
+    expect(cy.find('.con-ovpl__corp').exists(), 'no corporation — no line of corporations').to.eq(false);
     expect(w.findAll('.con-ovpl__quiet').map((q) => q.text())).to.deep.eq(['No tags played', 'No milestones or awards']);
 
     consoleOverviewUi.playerIdx = 2;
@@ -244,8 +254,8 @@ describe('ConsoleOvTabPlayers — how the strategies differed', () => {
     await nextTick();
     const bot = w.find('.con-ovpl__hero');
     expect(bot.find('.bot-face-stub').attributes('data-id')).to.eq(MarsBotCorpId.C01_CREDICOR);
-    expect(bot.find('.con-ovpl__corp').classes(), 'a corpless bot: the difficulty IS the identity line').to.include('con-ovpl__diff');
-    expect(bot.find('.con-ovpl__corp').text()).to.eq('Hard');
+    expect(bot.find('.con-ovpl__id .con-ovpl__diff').text(), 'the difficulty stands beside the bot\'s name').to.eq('Hard');
+    expect(bot.find('.con-ovpl__corp').exists(), 'a corpless bot has no line of corporations').to.eq(false);
     expect(heads()).to.deep.eq(['Bot economy', 'Match statistics', 'Bot tracks', 'Milestones & awards', 'Score sources']);
     const groups = w.findAll('.con-ovpl__group');
     expect(groups.map((g) => g.classes().includes('con-ovpl__group--focused'))).to.deep.eq([false, false, true, false, false]);

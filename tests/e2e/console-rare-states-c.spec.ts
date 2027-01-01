@@ -846,7 +846,7 @@ test.describe('the rare states · a finished game', () => {
     await turnToSheet(page, '.con-ovpl');
     expect(await pressUntil(page, 'ArrowRight', async () => await page.locator('.con-ovpl__diff').count() > 0, {tries: 4, settleMs: 700}), 'the ring turns to the bot').toBe(true);
     await drawn(page, {
-      'con-ovpl__diff': 'its difficulty beside its corporation',
+      'con-ovpl__diff': 'its difficulty beside its name',
       'con-ovpl__track-pos': 'where its tracks stand',
       'con-ovpl__metric--solo': 'a measure no other seat has',
       'con-ovpl__mval--wide': '…with its value in words',
