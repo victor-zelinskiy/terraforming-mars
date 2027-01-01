@@ -774,15 +774,26 @@ export function createHandSelectController(shell: HandSelectPort) {
   }
 
   // ── hand SELECT (server `handSelect` task OR a client composer pick) ──
+  /**
+   * THE DISCARD IS ANSWERED, AND ITS CARDS ARE LEAVING: no press of the album is taken. While the answer is on the wire
+   * (the scene stands armed for as long as it is) the press is NAMED by the gate that holds it, never swallowed in
+   * silence: a mute key beside «Performing…» reads as a dead pad.
+   */
+  function discardTakesPress(): boolean {
+    if (!isCardDiscardActive()) {
+      return false;
+    }
+    pressMayBeSent(); // (asked for the name it leaves on the press; the answer is «no» either way)
+    return true;
+  }
+
   /** A on a hand card in select mode: submit/resolve (single-pick) / toggle
    *  (multi), or explain WHY a non-candidate can't be chosen (never a mute A). */
   function handSelectPress(name: string): void {
     if (!handSelectUiActive.value) {
       return;
     }
-    // The answer is already on its way and the cards are being seized — a
-    // second A press must not submit twice.
-    if (isCardDiscardActive()) {
+    if (discardTakesPress()) {
       return;
     }
     if (!handSelectSelectableNames.value.includes(name)) {
@@ -801,8 +812,8 @@ export function createHandSelectController(shell: HandSelectPort) {
   /** The single-pick answer of whichever select source is active: a client
    *  pick RESOLVES back to its composer; the server task SUBMITS. */
   function handSelectExecuteSingle(name: string): void {
-    if (isCardDiscardActive()) {
-      return; // the answer is already in flight (fullscreen A / double press)
+    if (discardTakesPress()) {
+      return; // (fullscreen A / double press)
     }
     if (handPickActive.value && !handPickSends(consoleHandPickState.request)) {
       resolveConsoleHandPick([name as CardName]); // (a composer's pre-select: it sends nothing, and asks nobody)
@@ -968,8 +979,8 @@ export function createHandSelectController(shell: HandSelectPort) {
   /** RT / confirm: deliver the accumulated multi-select picks (bounds-checked).
    *  A client pick resolves to its composer; the server task submits. */
   function confirmHandSelect(): void {
-    if (isCardDiscardActive()) {
-      return; // the answer is already in flight — never submit a set twice
+    if (discardTakesPress()) {
+      return; // (never submit a set twice)
     }
     if (handPickActive.value) {
       const req = consoleHandPickState.request;

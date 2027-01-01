@@ -1,11 +1,13 @@
 /*
  * ANOTHER CARD, PRESSED WHILE THE DISCARD'S ANSWER IS STILL ON ITS WAY (FREEZE ZERO — issue #255).
  *
- * The server asks for one card, and the player answers. On a slow wire the discard's scene gives up before the answer
- * comes (its own seven seconds), and the album offers the same question again. (That offer is a fault of its own, and
- * it is still there.) The player moves to ANOTHER card and presses A. The funnel refuses the press, so only the first
- * card is discarded. But the scene had already been armed with the second one, before the refusal: the screen was
- * ready to discard a card that the server kept.
+ * The server asks for one card, and the player answers. On a slow wire the discard's scene used to give up before the
+ * answer came (its own seven seconds), and the album offered the same question again. The player moved to ANOTHER card
+ * and pressed A. The funnel refused the press, so only the first card was discarded, but the scene had already been armed
+ * with the second one: the screen was ready to discard a card that the server kept.
+ *
+ * Since #585 the scene's clock stands while the answer is on the wire: the album offers nothing, the bar says the answer
+ * is being carried out, and a press that comes all the same is named by the gate that took it.
  *
  * The question is the engine's own, raised off-turn by its seam. From there it is the player's keys, and only the wire
  * is ours: it holds the first answer.
@@ -14,7 +16,7 @@ import {expect} from 'chai';
 import {bootBottle, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 
-/** Past the scene's own seven seconds; far inside the wire's minute. */
+/** Past the scene's own seven seconds (it used to offer the question again there); far inside the wire's minute. */
 const OFFERED_AGAIN_MS = 9_000;
 
 describe('ANOTHER CARD, PRESSED WHILE THE DISCARD\'S ANSWER IS ON ITS WAY', function() {
@@ -84,6 +86,8 @@ describe('ANOTHER CARD, PRESSED WHILE THE DISCARD\'S ANSWER IS ON ITS WAY', func
     const {live, release, chosen, hand} = await discardHeld();
     const before = refused(live);
     await live.advance(OFFERED_AGAIN_MS);
+    expect({scene: scene(live).names, bar: live.bar().includes('Performing')}, `the question is not offered again · ${told(live)}`)
+      .to.deep.equal({scene: [chosen], bar: true});
     await live.press('ArrowRight');
     await live.advance(1_000);
     const other = cursor();

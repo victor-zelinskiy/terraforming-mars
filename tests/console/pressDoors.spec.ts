@@ -119,9 +119,9 @@ const NOT_ASKED: Readonly<Record<string, string>> = {
  */
 const READ_BEFORE_A_QUESTION = [
   'botAttackPressIntent', 'burns', 'cardDeltaAdvanceCard', 'colonyRosterPending', 'commitRedirectTarget', 'consoleActionOf',
-  'corpActionOptionIndexFor', 'decisionPressIntent', 'find', 'findAwardOptionPath', 'findConvertHeatOption', 'findEndTurnPath',
+  'corpActionOptionIndexFor', 'decisionPressIntent', 'discardTakesPress', 'find', 'findAwardOptionPath', 'findConvertHeatOption', 'findEndTurnPath',
   'findHydroActionPath', 'findIndex', 'findMilestoneOptionPath', 'findPerformActionCard', 'findSellPatentsAction', 'getAttribute',
-  'guardBusy', 'handPickSends', 'includes', 'inputTitleText', 'isCardDiscardActive', 'isColonyBuildActive', 'isHydroMarkerActive',
+  'guardBusy', 'handPickSends', 'includes', 'inputTitleText', 'isColonyBuildActive', 'isHydroMarkerActive',
   'isPatentSaleActive', 'isPlayedHeroActive', 'isTradeFleetActive', 'maFocusCommitArmed', 'maPayFromCounts', 'maPayMcAvailable',
   'mayArm', 'placementCommitReady', 'placementMoveLevel', 'preludeVariantOf', 'some', 'stagedColonyOf', 'stagedPlacementOf',
   'stagedPlayActive', 'startFlowCorpPrompt',

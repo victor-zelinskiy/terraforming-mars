@@ -54,7 +54,10 @@ describe('the safety of an answer that never came', () => {
     expect(fired, 'the answer came, and the scene did not know it').to.deep.equal(['due']);
   });
 
-  it('THE FORM: a bound that says «no answer» is armed through `afterAnswer`', () => {
+  it('THE FORM: a bound that says «no answer» is armed through `afterAnswer`', function() {
+    // Every source of the client is read: a budget for a loaded machine, never a timing.
+    // eslint-disable-next-line no-invalid-this
+    this.timeout(30_000);
     const CLIENT = path.join(process.cwd(), 'src/client');
     const files = (dir: string): Array<string> => fs.readdirSync(dir, {withFileTypes: true}).flatMap((entry) =>
       entry.isDirectory() ? files(path.join(dir, entry.name)) : /\.(ts|vue)$/.test(entry.name) ? [path.join(dir, entry.name)] : []);
@@ -62,7 +65,7 @@ describe('the safety of an answer that never came', () => {
     const OF_THE_SCENE = ['boardCardBonus/consoleBoardCardBonus.ts'];
     const lines = files(CLIENT).flatMap((file) => fs.readFileSync(file, 'utf8').split('\n').map((text) => ({file: path.relative(CLIENT, file).replace(/\\/g, '/'), text})));
     const says = /'[^']*(?:\\'[^']*)*(?:arm\\'s safety|no answer|\(safety\)|rollback safety)/;
-    const armed = lines.filter(({text}) => says.test(text) && /\bafter(?:Answer)?\(/.test(text) && !/^\s*\*/.test(text));
+    const armed = lines.filter(({text}) => /\bafter(?:Answer)?\(/.test(text) && !/^\s*\*/.test(text) && says.test(text));
     expect(armed.length, 'the rows are read').to.be.greaterThan(10);
     expect(armed.filter(({file, text}) => !text.includes('afterAnswer(') && !OF_THE_SCENE.some((known) => file.endsWith(known))).map(({file, text}) => `${file}: ${text.trim()}`)).to.deep.equal([]);
   });
