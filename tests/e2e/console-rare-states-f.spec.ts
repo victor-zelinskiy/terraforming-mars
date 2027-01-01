@@ -77,10 +77,15 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
 
   test('a seat with no card that keeps anything: its stores say what will stand there', async ({page, request}) => {
     test.setTimeout(240_000);
-    await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query});
+    // THE DIFFERENCE: blue has a card that keeps microbes — the door of the stores stands on a seat that has some — and red has none.
+    await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
+      takeFromDeck(save, 'Tardigrades');
+      seatOf(save, BLUE).playedCards.push({name: 'Tardigrades', resourceCount: 2});
+    })});
     await openInformation(page);
     expect(await focusInfoZone(page, 'extras'), 'the ring reaches the stores').toBe(true);
     expect(await pressUntilVisible(page, 'Enter', '.con-exr', {tries: 3, settleMs: 900}), 'A opens them').toBe(true);
+    expect(await pressUntilVisible(page, 'KeyE', '.con-exr__void', {tries: 3, settleMs: 1100}), 'RB turns to the seat with none').toBe(true);
     await drawn(page, {'con-exr__void': 'the room is empty', 'con-exr__void-body': '…and says what will stand in it'});
     await rest(page, 'the stores of a seat that has none');
   });
@@ -101,7 +106,11 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
 
   test('an action nobody has used yet: its statistics say so', async ({page, request}) => {
     test.setTimeout(240_000);
-    await bootFixtureSeats(page, request, 'scenario-delta', {query: COUCH.query});
+    // THE DIFFERENCE: blue has a card with an action, and the game remembers nothing of it.
+    await bootFixtureSeats(page, request, 'event-analysts', {query: COUCH.query, arrange: arranged((save) => {
+      takeFromDeck(save, 'Development Center');
+      seatOf(save, BLUE).playedCards.push({name: 'Development Center'});
+    })});
     await openCardActions(page);
     expect(await pressUntilVisible(page, 'KeyX', '.con-inspect-side', {tries: 3, settleMs: 1400}), 'X opens the card').toBe(true);
     expect(await pressUntilVisible(page, 'KeyE', '.con-cardhist', {tries: 3, settleMs: 900}), 'RB turns to the statistics').toBe(true);
@@ -191,13 +200,14 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
     };
     const totals = async (seat: string) => Object.fromEntries((await wireOf(request, seat)).players.map((p) => [p.color, p.victoryPointsBreakdown?.total ?? 0]));
     const {blue, red} = await totals((await end())[0]);
-    const act = await armWitness(page, 'the-tie', () => document.querySelector('[data-eg-tiebreak]') !== null);
+    const act = await armWitness(page, 'the-tie', () => document.querySelector('.con-eg__tb-chip--won') !== null);
     const ids = await end((save) => {
       seatOf(save, blue < red ? BLUE : RED).terraformRating += Math.abs(blue - red);
     });
     const even = await totals(ids[0]);
     expect(even.blue, 'the premise: the points are equal').toBe(even.red);
-    await waitWithFrames(page, async () => await act.ever((up) => up), 200_000, 'the act of the tie');
+    await waitWithFrames(page, async () => await act.ever((up) => up), 200_000, 'the act of the tie says who had more');
+    await drawn(page, {'con-eg__tb-title': 'what decides', 'con-eg__tb-place': 'the place it is fought for', 'con-eg__tb-chip--won': 'the seat with more'});
     await page.screenshot({path: 'screenshots/console-rare-states-f/tie.png'});
     await waitWithFrames(page, async () => await page.locator('.con-eg__actions').count() > 0, 200_000, 'the settled results');
     await rest(page, 'the results of a tie');
@@ -207,10 +217,9 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
     test.setTimeout(240_000);
     const {id} = await createCampaign(request);
     await openMapAs(page, id, 'Alice');
-    expect(await pressUntil(page, 'ArrowDown', async () => {
-      await press(page, 'Enter', 700);
-      return await page.locator('.cmap__dossier--legacy').count() > 0;
-    }, {tries: 3, settleMs: 400}), 'A on the seat opens its legacy').toBe(true);
+    // (A on the route would launch the mission: the cursor stands on a seat first.)
+    expect(await pressUntilVisible(page, 'ArrowDown', '.cmap__seat--cursor', {tries: 4, settleMs: 500}), 'the cursor goes down to the seats').toBe(true);
+    expect(await pressUntilVisible(page, 'Enter', '.cmap__dossier--legacy', {tries: 2, settleMs: 900}), 'A on the seat opens its legacy').toBe(true);
     await drawn(page, {'cleg__muted': 'no corporation yet'});
     await rest(page, 'the legacy before the first mission');
   });
