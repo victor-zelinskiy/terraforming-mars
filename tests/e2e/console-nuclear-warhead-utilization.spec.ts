@@ -89,6 +89,9 @@ async function armScoreProbe(page: Page): Promise<Witness<ScoreObs>> {
         if (getComputedStyle(host).overflowX !== 'visible' && (box.right > view.right + 1 || box.left < view.left - 1 || box.bottom > view.bottom + 1)) {
           return host.className;
         }
+        if (getComputedStyle(host).position === 'fixed') {
+          break; // the shell stands over the page: what holds the page clips nothing of it
+        }
       }
       return '';
     };
