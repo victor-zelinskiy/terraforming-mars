@@ -2395,7 +2395,7 @@ html.con-profile-tv {
         .con-hydro__espline-gets { font-size: var(--con-t-caption); }
         :is(.con-hydro__esprow-skip, .con-hydro__esprow-spent, .con-hydro__esprow-block, .con-hydro__espwaiver) { font-size: var(--con-t-secondary); }
     }
-    .con-hydro__layer--espionage { gap: 1.1rem; .con-hydro__esp-chips { zoom: 1.35; } }
+    .con-hydro__layer--espionage { gap: 1.1rem; .con-hydro__esp-chips { zoom: calc(1.35 * var(--con-ui-scale, 1)); } }
     /* …AND THE ADVANCE A CARD MAKES: a sentence, what it gives and what it costs are all the plate says — in its middle, at the size of its only words,
        the two labels on one axis as in the plan's own table. (They stood at the floor, in the plate's upper corner.) */
     .con-hydro__layer--bonus {
@@ -2403,7 +2403,17 @@ html.con-profile-tv {
         .con-hydro__bonus-body { gap: 1.3rem; max-width: 100%; }
         .con-hydro__bonus-text { font-size: 1.45rem; line-height: 1.3; text-wrap: pretty; }
         .con-hydro__section-label { flex: 0 0 9rem; font-size: .9rem; }
-        :is(.con-hydro__gains, .con-hydro__payline) > :not(.con-hydro__section-label) { zoom: 1.4; }
+        .con-hydro__payline > :not(.con-hydro__section-label), .con-hydro__delta, .con-hydro__vpline { zoom: 1.4; }
+        .con-hydro__gains > .hydro-reward { zoom: calc(1.9 * var(--con-ui-scale, 1)); } /* (its pictures are in px: a bare number here would halve them on a true 4K page) */
+    }
+    /* A CORPORATION'S FIRST ACTION: what it demands is the window's own sentence, and it stands with its result beside the middle of the card. (The column
+       hung from the top of a window half of which was empty under it.) */
+    .con-composer--corpfirst {
+        .con-composer__playright { justify-content: safe center; }
+        .con-composer__scroll { flex: 0 1 auto; }
+        .con-composer__scroll-body { gap: 1.1rem; }
+        .con-composer__corpfirst-ask { padding: 1rem 1.2rem; font-size: 1.5rem; line-height: 1.3; }
+        .con-composer__result-chips { zoom: 1.25; }
     }
     /* (The cards the attack may take from are what the player looks at: in the desk's box they stood at seven rem of a screen of ninety-six.) */
     .con-botattack__stage { height: 21.5rem; }
