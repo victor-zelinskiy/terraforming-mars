@@ -711,7 +711,7 @@ html.con-profile-tv .con-bidding {
     display: flex;
     align-items: center;
     justify-content: center;
-    max-width: 62rem;
+    max-width: 72rem;
     margin: 0 auto;
     text-align: center;
     text-wrap: balance;
@@ -722,6 +722,8 @@ html.con-profile-tv .con-bidding {
   }
   .con-bidding__effect--veiled { visibility: hidden; }
   .con-bidding__foot { justify-content: center; font-size: 1.2rem; }
+  /* (Under the LOTS, not under the page: the Register and its gap stand at their left.) */
+  .con-bidding__effect, .con-bidding__foot { box-sizing: border-box; padding-left: 10.1rem; }
   .con-bidding__error { font-weight: 700; }
   .con-bidding__register-cap { font-size: 0.8rem; letter-spacing: 0.1em; }
   .con-bidding__seat-tag { font-size: 0.74rem; letter-spacing: 0.08em; }
