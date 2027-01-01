@@ -165,4 +165,18 @@ describe('ConsoleMarsBotSections — the MarsBot internals of the Information wo
     expect(voids, 'an empty pile is its outline and one word, never a bare line').to.deep.eq([false, true, true]);
     expect(recurring.find('[data-bonus-pile="discard"] .con-botbonus__voidline').text()).to.eq('Empty');
   });
+
+  it('the bonus route: a pile\'s faces are as large as the pile is short — measured per pile, and a long pile has the wider column', async () => {
+    const ids = [BonusCardId.B01_METEOR_SHOWER, BonusCardId.B02_INVASIVE_SPECIES, BonusCardId.B03_RESEARCH_AND_DEVELOPMENT];
+    const w = sections('botBonus', {automa: automa({bonusDiscard: ids, recurringBonusCards: [BonusCardId.B04_OVERACHIEVEMENT]})});
+    expect(w.attributes('style'), 'recurring one · discard three · destroyed none').to.contain('1fr 1.5fr .85fr');
+    const faces = w.findAll<HTMLElement>('.con-botbonus__faces').map((f) => f.element);
+    // The discard's three faces fit from the fourth size on; the one recurring card at once.
+    for (const [el, from] of [[faces[0], 0], [faces[1], 3]] as const) {
+      Object.defineProperty(el, 'clientHeight', {configurable: true, value: 100});
+      Object.defineProperty(el, 'scrollHeight', {configurable: true, get: () => Number(el.dataset.bonusFit) >= from ? 100 : 160});
+    }
+    await w.setProps({megacredits: 7, automa: automa({bonusDiscard: [...ids], recurringBonusCards: [BonusCardId.B04_OVERACHIEVEMENT], bonusDeckSize: 3})});
+    expect(faces.map((f) => f.dataset.bonusFit)).to.deep.eq(['0', '3']);
+  });
 });

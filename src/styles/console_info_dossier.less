@@ -1646,6 +1646,7 @@ html.con-profile-handheld {
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: minmax(0, 1fr);
+    grid-template-columns: var(--bonus-cols, none);
     gap: .8rem;
 
     &__pile {
@@ -1666,7 +1667,8 @@ html.con-profile-handheld {
         letter-spacing: 0;
         font-variant-numeric: tabular-nums;
     }
-    /* The faces lie side by side and WRAP; a long pile steps its faces down a size (never past the plate). */
+    /* The faces lie side by side and WRAP; the size is the largest at which the whole pile stands in its column — measured (`fitBonus`), one
+       zoom per level below. */
     &__faces {
         --bonus-face-zoom: 1;
         flex: 1;
@@ -1680,11 +1682,17 @@ html.con-profile-handheld {
         zoom: calc(var(--bonus-face-zoom) * var(--con-ui-scale, 1));
         .mb-face--large { width: 340px; max-width: 340px; }
     }
-    &__faces[data-faces="3"],
-    &__faces[data-faces="4"] { --bonus-face-zoom: .86; }
-    &__faces[data-faces="5"],
-    &__faces[data-faces="6"] { --bonus-face-zoom: .7; }
-    &__faces:not([data-faces="1"]):not([data-faces="2"]):not([data-faces="3"]):not([data-faces="4"]):not([data-faces="5"]):not([data-faces="6"]) { --bonus-face-zoom: .58; }
+    &__faces[data-bonus-fit="0"] { --bonus-face-zoom: 1.3; }
+    &__faces[data-bonus-fit="1"] { --bonus-face-zoom: 1.2; }
+    &__faces[data-bonus-fit="2"] { --bonus-face-zoom: 1.1; }
+    &__faces[data-bonus-fit="3"] { --bonus-face-zoom: 1; }
+    &__faces[data-bonus-fit="4"] { --bonus-face-zoom: .9; }
+    &__faces[data-bonus-fit="5"] { --bonus-face-zoom: .8; }
+    &__faces[data-bonus-fit="6"] { --bonus-face-zoom: .7; }
+    &__faces[data-bonus-fit="7"] { --bonus-face-zoom: .6; }
+    &__faces[data-bonus-fit="8"] { --bonus-face-zoom: .5; }
+    /* (A lone card is laid a little wider: its lines are fewer, and it stands a step larger.) */
+    &__faces[data-faces="1"] .mb-face--large { width: 380px; max-width: 380px; } /* keep-px: inside the faces' zoom */
     &__void {
         flex: 1;
         display: flex;
@@ -1737,7 +1745,7 @@ html.con-profile-handheld {
     .con-botboard__guide.mb-guide { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
     .con-botboard__rule { padding: .6rem .7rem .7rem; }
     .con-botboard { justify-content: flex-start; flex: none; }
-    .con-botbonus { flex: none; }
+    .con-botbonus { flex: none; grid-template-columns: none; }
     .con-botbonus__faces { --bonus-face-zoom: .7; }
 }
 
