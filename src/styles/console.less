@@ -26904,6 +26904,8 @@ body.con-start-ceremony {
         overflow: visible;
         padding: .2rem .1rem .4rem;
     }
+    /* The bought projects of the summary: the page names where their line ends (`startSummaryLines.ts`), so the lines are even. */
+    &__summary-projects { max-width: var(--con-start-summary-line, none); }
     &__mini {
         flex-shrink: 0;
         /* The FIT ENGINE owns the size (fitSummary solves one zoom against
@@ -36709,7 +36711,9 @@ html.con-profile-tv {
         border-bottom: .05rem solid rgba(120, 155, 190, 0.2);
     }
     &__contract-head {
-        display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem;
+        /* (One axis for the line: with the words on the baseline and the payload and the decline's plate centred, the plate made the line tall and the
+           words stood at its top, a third of a line above the figure they name.) */
+        display: flex; align-items: center; flex-wrap: wrap; gap: .35rem;
         .con-small(.78rem); color: @con-text-dim;
     }
     &__contract-sep { color: fade(@con-cyan, 38%); }
@@ -36721,7 +36725,7 @@ html.con-profile-tv {
     &__contract-ask { font-size: 1rem; font-weight: 600; color: @con-text; line-height: 1.25; }
     &__scope-count { color: fade(@con-mint, 90%); font-weight: 700; }
     &__scope-note { color: @con-text-dim; }
-    /* An optional choice's DECLINE plate — the line's far end, centred on the line (the head is baseline-aligned). */
+    /* An optional choice's DECLINE plate — the line's far end. */
     &__decline { margin-left: auto; align-self: center; }
     /* MULTI — the live accumulation. It turns amber AT THE CAP, next to the
        «снимите выбор с другой» note: a press that cannot land says so instead
