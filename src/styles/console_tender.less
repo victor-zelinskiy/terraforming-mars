@@ -675,6 +675,9 @@
     animation: con-tender-taking-slot calc(640ms * var(--motion-scale, 1)) @con-ease-standard both;
   }
 
+  /* WHAT THE LOT UNDER THE CURSOR DOES, in one sentence — the couch's (below): the face is a contract's cover and says only its name. */
+  &__effect { display: none; }
+
   &__foot {
     flex: 0 0 auto;
     height: var(--con-ws-foot-h);
@@ -700,6 +703,26 @@ html.con-profile-tv .con-bidding {
   .con-bidding__slot .con-tender { --tender-w: 22rem; }
   .con-bidding__row:has(> .con-bidding__slot:nth-child(4)) .con-tender { --tender-w: 18.6rem; }
   .con-bidding__row:has(> .con-bidding__slot:nth-child(5)) .con-tender { --tender-w: 14.8rem; }
+  /* The choice is made HERE, between two or three names: what each one gives is said under them, and whose turn it is — or that the pick did not reach
+     the table — stands in the middle of the page, not in small print at its corner. */
+  .con-bidding__effect {
+    flex: 0 0 auto;
+    min-height: 4.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 62rem;
+    margin: 0 auto;
+    text-align: center;
+    text-wrap: balance;
+    .con-read-text(450);
+    font-size: 1.5rem;
+    line-height: 1.35;
+    color: fade(@con-text, 92%);
+  }
+  .con-bidding__effect--veiled { visibility: hidden; }
+  .con-bidding__foot { justify-content: center; font-size: 1.2rem; }
+  .con-bidding__error { font-weight: 700; }
   .con-bidding__register-cap { font-size: 0.8rem; letter-spacing: 0.1em; }
   .con-bidding__seat-tag { font-size: 0.74rem; letter-spacing: 0.08em; }
 }
@@ -955,6 +978,9 @@ html.con-profile-tv .con-bidding {
   &__slot {
     position: relative;
     > :is(.card-container, .pcard) { zoom: ~"var(--con-restruct-zoom, .9)"; }
+    /* (The band's own guard takes the 4K scale out of a slot that carries it — here the CARD is zoomed and the slot is not: the band stood at half its
+       size on a real 4K screen.) */
+    > .con-cards__pickband { zoom: 1.2; }
     /* A candidate still in the air off the deck: the slot keeps its box, the face waits for its own touchdown. */
     &--arriving > :is(.card-container, .pcard) { visibility: hidden; }
   }
