@@ -138,7 +138,7 @@
   "This campaign is still in progress.": "Эта кампания ещё не завершена.",
   "The campaign, its route and all of its mission games will be permanently deleted.": "Кампания, её маршрут и все партии её миссий будут удалены безвозвратно.",
   "Progress, results and titles will be lost. This cannot be undone.": "Прогресс, результаты и титулы будут потеряны. Это действие необратимо.",
-  "Mission games to delete: ${0}.": "Будет удалено партий миссий: ${0}.",
+  "Mission games to delete: ${0}.": "Партий в кампании: ${0}.",
   "Could not delete the campaign": "Не удалось удалить кампанию",
   "Only the campaign creator can delete the campaign": "Удалить кампанию может только её создатель",
   "This game is part of a campaign": "Эта партия — часть кампании",
