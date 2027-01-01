@@ -1133,6 +1133,21 @@
   }
   &__note { color: #8fa2b8; font-size: 0.85rem; }
 }
+/* THE COUCH'S ROUTE is the page, not a strip at its head: on 4K the four stops stood at the size of an icon over an empty half of the screen, and the
+   length of the campaign is chosen here. (`flex-shrink` on the stops: a longer route gives its width back.) */
+html.con-profile-tv .cm-routebrief {
+  gap: 1.1rem;
+  .cm-routebrief__title { font-size: 1.8rem; }
+  .cm-routebrief__route { max-width: 64rem; gap: 1.6rem; padding: 2.2rem 0 .6rem; }
+  .cm-routebrief__route::before { top: calc(50% + .8rem); height: .16rem; }
+  .cm-routebrief__stop { flex-basis: 12rem; padding: .7rem; border-radius: .7rem; }
+  .cm-routebrief__final { top: -1.9rem; font-size: 1.1rem; }
+  .cm-routebrief__dial { gap: 1.4rem; }
+  .cm-routebrief__dial-label { font-size: 1.15rem; }
+  .cm-routebrief__dial-value { min-width: 3rem; font-size: 2.6rem; }
+  .cm-routebrief__body { max-width: 50rem; font-size: 1.35rem; text-wrap: balance; }
+  .cm-routebrief__note { max-width: 50rem; font-size: 1.1rem; text-wrap: balance; }
+}
 
 .cm-routestop-enter-active,
 .cm-routestop-leave-active {
