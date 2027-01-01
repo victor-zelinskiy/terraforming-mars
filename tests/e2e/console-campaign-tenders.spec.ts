@@ -168,7 +168,7 @@ test.describe('campaign «Тендеры» — the finale\'s start', () => {
       const sheetId = document.querySelector('[data-tender-sheet]')?.getAttribute('data-tender-sheet-id') ?? '-';
       const live = document.querySelector('[data-tender-portfolio]')?.classList.contains('con-tport--live') ? 'live' : 'idle';
       return `${dups} | sheet=${sheetId} list=${live} | ${where}`;
-    });
+    }, {settled: true}); // (what a FRAME can show: between a tick's own writes the proxy is away and its miniature not yet emptied — `transientRecorder`)
     const twins = async () => (await readTransient<string>(page, 'tender-twins')).map((x) => x.v).filter((v) => v !== '');
     /** Every card the deal layer held (= dealt) since the recorder was armed — a deal that grows deals its new cards only. */
     await recordTransient(page, 'deal-held', () => Array.from(document.querySelectorAll<HTMLElement>('[data-deal-dealing="yes"][data-step-slot]'))
