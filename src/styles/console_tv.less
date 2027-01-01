@@ -720,6 +720,7 @@ html.con-profile-tv {
     .con-dgal__void,
     .con-cardactions__empty,
     .con-efx__empty { zoom: 1.6; }
+    .con-exr__void-body { text-wrap: balance; }
     .con-cardactions__list-body:has(> .con-cardactions__empty),
     .con-efx__list-body:has(> .con-efx__empty) { min-height: 100%; align-content: center; }
     /* THE SHELF'S HEAD ON THE COUCH (T10 · CE): «ОТОБРАННЫЕ 1/4» and its LT hint at the floor — they were 28.8 px
@@ -2339,7 +2340,7 @@ html.con-profile-tv {
        its head — the dot and the flag say «a decision waits», and the two lines of facts say which. */
     /* (OVER THE OPENING the band under the strip is the workspace's own line: the plate stands at its free end, never on «… › ПЕРВОЕ ДЕЙСТВИЕ» and
        the steps under it. `translate` takes back the half the plate's own entrance moves it by.) */
-    .con-root:has(.con-start:not(.con-start--yielded)) .con-mandatory { left: auto; right: var(--con-hud-pad-x, 1.75rem); translate: 50% 0; }
+    .con-mandatory--opening { left: auto; right: var(--con-hud-pad-x, 1.75rem); translate: 50% 0; }
     .con-mandatory--sitting {
         max-width: 28rem;
         /* …and the button stands at the head's own line, not beside the facts: in its column they lost a quarter of the plate — «Ничья: ре…»,
@@ -2737,6 +2738,26 @@ html.con-profile-tv {
         .con-ovd__obs-row { padding: .6rem .9rem; }
         .con-ovd__obs-text { font-size: .95rem; }
     }
+    /* THE CARDS THAT SCORED: a page is never more than nine rows (`pageSize`), and nine rows of a desk's height ended at half the page, a small
+       card beside them. The nine take the page; the card of the one under the cursor stands at their height. */
+    .con-ovc__body { grid-template-columns: minmax(0, 1fr) 24rem; gap: 2rem; }
+    .con-ovc__list { gap: .5rem; }
+    .con-ovc__row { grid-template-columns: 2.4rem 1.1rem .9rem minmax(0, 1fr) 4.6rem; gap: .8rem; height: 3.55rem; padding: 0 1.2rem; }
+    .con-ovc__rank { font-size: 1.05rem; }
+    .con-ovc__row .con-ovc__kind { width: .8rem; height: .8rem; }
+    .con-ovc__name { font-size: 1.3rem; }
+    .con-ovc__vp { font-size: 1.5rem; }
+    .con-ovc__filter { font-size: 1rem; }
+    .con-ovc__card { zoom: calc(1.34 * var(--con-ui-scale, 1)); }
+    .con-ovc__context > :is(.con-ovc__botsrc, .con-ovc__holding) { zoom: 1.24; }
+    .con-ovc__context > .con-ovc__impact { gap: .3rem; font-size: 1.15rem; }
+    .con-ovc__context .con-ovc__impact-vp { font-size: 1.6rem; }
+    /* (The words of a tie lay against the frames of the seats they are about.) */
+    .con-eg__tb { inset: .7rem 0 -.7rem; }
+    /* THE JOURNAL'S INSPECTED PROJECT: a small plate in the middle of a darkened panel, and its picture — drawn in px — forty of them in a box
+       of a hundred and twenty-eight. */
+    .con-journal__inspect-card { width: 19rem; zoom: 1.35; }
+    .con-journal__inspect-icon:not(.con-journal__inspect-icon--glyph) { width: 64px; height: 64px; zoom: var(--con-ui-scale, 1); }
     /* A CARD OF THE SCORE, OPENED LARGE: beside it whose it is, what it scored in and how much — words of the size of what they stand by. */
     .con-ovc__detail { gap: 3rem; }
     .con-ovc__detail-side {
