@@ -129,6 +129,12 @@ test.describe('console corp first action — the start workspace stage', () => {
     await expect.poll(() => page.locator('.con-start__embedsource [data-embed-source-slot] :is(.card-container, .pcard, [class*="plite"])').count()).toBeGreaterThan(0);
 
     // Mandatory framing + the printed ask (Tharsis: place a city tile).
+    // AS LARGE AS ITS ROOM HOLDS IT: whatever size the briefing takes on the couch, it ends over «РАЗЫГРАНО» and inside the deployment.
+    const over = await readSettled(page, () => stage.evaluate((el) => {
+      const [plate, room] = [el.getBoundingClientRect(), (el.parentElement ?? el).getBoundingClientRect()];
+      return Math.round(Math.max(0, room.top - plate.top, plate.bottom - room.bottom, plate.right - room.right));
+    }));
+    expect(over, 'the briefing stands inside its room').toBeLessThanOrEqual(1);
     const kicker = (await stage.locator('.con-start__firstact-kicker').innerText()).toUpperCase();
     expect(kicker).toContain('ОБЯЗАТЕЛЬНО');
     const ask = await stage.locator('.con-start__firstact-ask').innerText();
