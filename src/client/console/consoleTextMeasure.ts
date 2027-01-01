@@ -28,6 +28,14 @@ export function labelFontOf(el: Element | null | undefined): LabelFont | undefin
   return {font, letterSpacingPx: parseFloat(cs.letterSpacing) || 0, uppercase: cs.textTransform === 'uppercase'};
 }
 
+/** A font read again: the SAME object while nothing about it changed (a plan that measures with it is not made anew), what stood when nothing was read. */
+export function keepSameFont(held: LabelFont | undefined, read: LabelFont | undefined): LabelFont | undefined {
+  if (read === undefined || held === undefined) {
+    return read ?? held;
+  }
+  return held.font === read.font && held.letterSpacingPx === read.letterSpacingPx && held.uppercase === read.uppercase ? held : read;
+}
+
 /** The painted width of `text` in `font`, px — undefined when no canvas is available (a test DOM). */
 export function measureTextPx(text: string, font: LabelFont): number | undefined {
   if (ctx === undefined) {

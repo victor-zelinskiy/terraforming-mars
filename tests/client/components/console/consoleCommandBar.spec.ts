@@ -221,6 +221,44 @@ describe('ConsoleCommandBar — the one bottom bar', () => {
     expect(w.find('.con-cmdbar__cmds--left').exists(), 'one zone: nothing flows to the left').to.eq(false);
   });
 
+  it('THE LETTERS ARE MEASURED AGAIN WHEN THE BAR CHANGES ITS SIZE — a window that became the whole 4K screen kept the plan of the small ones', async () => {
+    // (jsdom has no ResizeObserver: the spec lends one — to the page, which is asked whether it has it, and to the scope, which makes it.)
+    const scopes = [globalThis, window] as unknown as ReadonlyArray<{ResizeObserver?: unknown}>;
+    const ownStyle = globalThis.getComputedStyle;
+    const resized: Array<() => void> = [];
+    let read = 0;
+    const Lent = class {
+      constructor(told: (entries: ReadonlyArray<unknown>) => void) {
+        resized.push(() => told([]));
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    scopes.forEach((scope) => {
+      scope.ResizeObserver = Lent;
+    });
+    globalThis.getComputedStyle = ((el: Element, pseudo?: string | null) => {
+      read += el.classList.contains('con-cmdbar__label') ? 1 : 0;
+      return ownStyle.call(window, el, pseudo);
+    }) as typeof globalThis.getComputedStyle;
+    try {
+      const w = bar([{control: 'confirm', label: 'Confirm'}], {bay: true});
+      await nextTick();
+      const atFirst = read;
+      expect(atFirst, 'read as the bar stands').to.be.greaterThan(0);
+      expect(resized.length, 'the bar watches its own size').to.be.greaterThan(0);
+      resized.forEach((tell) => tell());
+      expect(read, 'and read again').to.be.greaterThan(atFirst);
+      w.unmount();
+    } finally {
+      scopes.forEach((scope) => {
+        delete scope.ResizeObserver;
+      });
+      globalThis.getComputedStyle = ownStyle;
+    }
+  });
+
   it('THE CLASSIC BAR NEVER CUTS A HINT — a word that is a sentence takes the room of the hints, and they leave whole; A and B stay, and A is the same element', async () => {
     // The campaign's waiting room (the couch, 4K at scale 2 — the page's own 1920 of layout): the navigation hint, three
     // face verbs and an A that said a whole sentence. The run was wider than the bar, and the first hint stood cut in
