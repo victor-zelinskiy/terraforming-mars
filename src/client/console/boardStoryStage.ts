@@ -8,7 +8,7 @@
  * arrived. Five tellers wrote that wait five times, and the law it must keep was learned by one of them at a time:
  *
  *  1. ITS CLOCK COUNTS THE TIME THE STORY COULD HAVE BEEN TOLD, never the player's. Behind a screen of the player's own
- *     (`boardOutOfViewForStory`) the debt does not age. The swing learned it in #377; the rating, the reward, the Venus
+ *     (`boardOutOfViewForStory`), or behind cards they have not taken yet (`scalesWaitForTheHand`), the debt does not age. The swing learned it in #377; the rating, the reward, the Venus
  *     cell and the cell's resource still aged on the wall: in the owner's game of 2026-12-11 a trade drew cards, the
  *     player read them for thirty-one seconds, came back — and the rating's due fell 0.9 s into the marker's own glide.
  *  2. A DUE THAT FALLS INSIDE THE TELLING DOES NOT CUT IT (`telling`): the park gliding the scales, the marker on its way
@@ -37,7 +37,7 @@
  * Guard: `tests/console/boardStoryStageGuard.spec.ts` — no other file owes the ledger a story of the board.
  */
 import {shallowRef, watch, WatchStopHandle} from 'vue';
-import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, boardStoryHeldByPlayer, playerIsAsked} from '@/client/console/boardBeatPark';
+import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, boardStoryHeldByPlayer, playerIsAsked, scalesWaitForTheHand} from '@/client/console/boardBeatPark';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
@@ -102,7 +102,7 @@ export type BoardStageSpec<V extends string> = {
 
 /** Whose screen keeps the board out of view — while it is still the player's time (law 3). */
 function playersScreen(budget: BoardStageBudget): string | undefined {
-  const why = playerIsAsked() ? undefined : boardOutOfViewForStory();
+  const why = playerIsAsked() ? undefined : boardOutOfViewForStory() ?? scalesWaitForTheHand();
   const now = flowClock().now();
   if (why === undefined) {
     if (budget.awaySince !== undefined) {
@@ -147,7 +147,7 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
   });
   spec.debt.current = mine;
   const node = beginCeilingWait({id: spec.wait, owner: spec.owner, what: spec.what, maxMs: dueMs + STORY_TELLING_GRACE_MS, detail: spec.standing()});
-  const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer(), (why) => node.heldByPlayer(why), {immediate: true});
+  const offPlayer: WatchStopHandle = watch(() => boardOutOfViewForStory() ?? boardStoryHeldByPlayer() ?? scalesWaitForTheHand(), (why) => node.heldByPlayer(why), {immediate: true});
   // (The end's cover is read off the DOM, which no watcher hears: a look of the beat's run writes it down.)
   const endUnderCover = shallowRef(spec.endCovered?.() === true);
   const endCovered = spec.endCovered;

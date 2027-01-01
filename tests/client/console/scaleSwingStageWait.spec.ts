@@ -32,6 +32,8 @@ import {ceilingStats} from '@/client/console/waitGraph/ceilingWait';
 import {waitTable} from '@/client/console/kernel/flowScope';
 import {createManualClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {beginConsoleSession, consoleSessionLive, endConsoleSession} from '@/client/console/session/consoleSession';
+import {markAllTaken, markRevealPresented, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {CardName} from '@/common/cards/CardName';
 
 const STAGE = 'the stage of the scale swing';
 
@@ -250,6 +252,29 @@ describe('scaleSwingDirector — the stage wait is a wait of the scene\'s own ru
       console.warn = realWarn;
       Date.now = realNow;
       setFlowClock(previous);
+    });
+
+    it('fifty seconds of cards the player was shown and has not taken, over the board in view: the park keeps the scales for after the take, and the swing waits with it — no hold of its own is called a leak', async () => {
+      const batch = 7702;
+      reconcileDrawnCards([{id: batch, cards: [{name: CardName.BIRDS}], segments: [{count: 1}]} as unknown as Parameters<typeof reconcileDrawnCards>[0][number]]);
+      markRevealPresented(batch);
+      try {
+        watchable = true;
+        boardBeatParkState.heldParams = {temperature: -12};
+        seedOneResponse();
+        await flush();
+        expect(scaleSwingState.phase, 'premise: the scene waits for its scales').eq('waiting');
+        await both(50_000);
+        expect({phase: scaleSwingState.phase, lost: lost(), leaked: said.filter((line) => line.includes('[animation-hold]'))}, 'their reading is not the swing\'s time')
+          .deep.eq({phase: 'waiting', lost: [], leaked: []});
+
+        markAllTaken(batch);
+        boardBeatParkState.heldParams = undefined;
+        await both(1_000);
+        expect({phase: scaleSwingState.phase, lost: lost()}, 'taken: the swing plays').deep.eq({phase: 'playing', lost: []});
+      } finally {
+        reconcileDrawnCards([]);
+      }
     });
 
     it('thirty-eight seconds behind the player\'s section and workspace, then the board back and the park draining when the wall\'s due falls: the swing waits, then plays', async () => {

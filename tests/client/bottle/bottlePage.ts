@@ -57,6 +57,8 @@ import * as promptReceive from '@/client/console/cardReceive/promptReceive';
 import * as pressUnwind from '@/client/console/transport/pressUnwind';
 import * as gameTransport from '@/client/console/transport/gameTransport';
 import * as consoleCardDiscard from '@/client/console/cardDiscard/consoleCardDiscard';
+import * as boardBeatPark from '@/client/console/boardBeatPark';
+import * as scaleSwingDirector from '@/client/console/scaleSwing/scaleSwingDirector';
 import * as consoleColonyTrade from '@/client/console/colonyTrade/consoleColonyTrade';
 import * as consolePlayedHero from '@/client/console/played/consolePlayedHero';
 import * as inputAbsorb from '@/client/console/inputAbsorb';
@@ -98,7 +100,7 @@ export const PAGE_MODULES = {
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
   animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
-  colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
+  colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, boardBeatPark, scaleSwingDirector, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
   parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat, previewFetch, rulingChangeDraw,
   parliamentRewardBeat, consoleColonyTrade, vpShareLedger, consoleRemotePlacement,
 };

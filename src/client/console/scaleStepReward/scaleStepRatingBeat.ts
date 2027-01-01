@@ -65,7 +65,7 @@ import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/sc
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {BoardStageBudget, boardStageBudget, BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {
-  boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
+  boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember, scalesWaitForTheHand,
 } from '@/client/console/boardBeatPark';
 import {SCALES, ScaleStepMove, ScaleStepRatingAccent, scaleSteps, scaleStepsMade} from '@/client/console/scaleStepReward/scaleStepsMade';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
@@ -284,8 +284,10 @@ export function scaleStepRatingStageCovered(): string {
  * hands it over, and a spec asks IT (the registry of holds is shared by every spec of a run).
  */
 export function scaleStepRatingHeldForPlayer(): string | undefined {
-  return entry !== undefined && scaleStepRatingState.phase === 'waiting' && !boardBeatBoardWatchable() ?
-    'the player keeps the board covered — the rating waits for its stage' : undefined;
+  if (entry === undefined || scaleStepRatingState.phase !== 'waiting') {
+    return undefined;
+  }
+  return boardBeatBoardWatchable() ? scalesWaitForTheHand() : 'the player keeps the board covered — the rating waits for its stage';
 }
 
 /** The beat is OWED or PLAYING — the step's other payees and the park's cover wait for it. */
@@ -570,7 +572,7 @@ async function waitForStage(e: Entry, budget: BoardStageBudget, owner: FlowScope
     standing: () => `TR +${e.plan.rating} · ` +
       `${e.plan.moves.map((m) => `${m.accent} ${m.steps} steps to ${m.after}${boardBeatHoldsParam(m.key) ? ' parked' : ''}${scaleMarkerArrived(m.accent, m.after) ? '' : ' not arrived'}`).join(', ')} · ` +
       `board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}`,
-    planned: () => boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the rating is applied at its due, untold',
+    planned: () => boardBeatBoardWatchable() ? scalesWaitForTheHand() : 'the player keeps the board covered — the rating is applied at its due, untold',
   });
   if (end === 'away') {
     noteStepAway('rating', scaleStepStageAway(e.madeUnder) ?? 'away');

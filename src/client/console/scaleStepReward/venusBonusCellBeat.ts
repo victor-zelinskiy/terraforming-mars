@@ -36,7 +36,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {scaleMarkerArrived, scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
-import {boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember} from '@/client/console/boardBeatPark';
+import {boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember, scalesWaitForTheHand} from '@/client/console/boardBeatPark';
 import {verifyRailReward} from '@/client/console/resourceTransfer/railReward';
 import {beginPanelRewardHold, releasePanelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {ResourceTransferSpec, TransferPoint} from '@/client/console/resourceTransfer/resourceTransferModel';
@@ -208,8 +208,10 @@ export function venusBonusCellQuiet(): Promise<void> {
 registerBoardBeatStoryMember(VENUS_BONUS_CELL_KEY, {busy: venusBonusCellBusy, quiet: venusBonusCellQuiet});
 /** The beat waits for a board the PLAYER keeps covered — their time (the rating's own law, `scaleStepRatingHeldForPlayer`). */
 function venusBonusCellHeldForPlayer(): string | undefined {
-  return venusBonusCellState.phase === 'waiting' && !boardBeatBoardWatchable() ?
-    'the player keeps the board covered — the bonus waits for its stage' : undefined;
+  if (venusBonusCellState.phase !== 'waiting') {
+    return undefined;
+  }
+  return boardBeatBoardWatchable() ? scalesWaitForTheHand() : 'the player keeps the board covered — the bonus waits for its stage';
 }
 
 // (…and no feed waits for a stage the player has not gone back to: the hold stands for a story that will play now.)
@@ -360,7 +362,7 @@ async function waitForStage(e: Entry, myEpoch: number): Promise<boolean> {
     standing: () => `Venus cell ${e.to} · ${e.plan.length} rewards held · board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}` +
       `${boardBeatHoldsParam('venusScaleLevel') ? ' · parked' : ''} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
       `marker ${markerAbsent() ? 'absent' : scaleMarkerArrived('venus', e.to) ? 'arrived' : 'not arrived'}`,
-    planned: () => boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the bonus is applied at its due, untold',
+    planned: () => boardBeatBoardWatchable() ? scalesWaitForTheHand() : 'the player keeps the board covered — the bonus is applied at its due, untold',
   });
   if (end === 'away') {
     noteStepAway('venus-bonus-cell', scaleStepStageAway(e.madeUnder) ?? 'away');

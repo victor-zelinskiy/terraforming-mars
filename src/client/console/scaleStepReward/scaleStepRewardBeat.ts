@@ -49,7 +49,7 @@ import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {scaleStepBirthPlace} from '@/client/console/scaleStepReward/scaleStepBirthPlace';
 import {BoardStageDebt, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {
-  boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember,
+  boardBeatBoardWatchable, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, registerBoardBeatStoryMember, scalesWaitForTheHand,
 } from '@/client/console/boardBeatPark';
 import {beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, takeAnswersOver} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {
@@ -317,7 +317,7 @@ async function waitForStage(entry: ScaleStepEntry, myEpoch: number): Promise<boo
     standing: () => `${accent ?? ''} step to ${entry.record.after} · record ${entry.record.seq} · rating ${scaleStepRatingBusy() ? 'still owed' : 'told'} · ` +
       `board ${boardBeatBoardWatchable() ? 'watchable' : 'covered'}${key !== undefined && boardBeatHoldsParam(key) ? ' · parked' : ''} · ` +
       `marker ${accent !== undefined && scaleMarkerArrived(accent, entry.record.after) ? 'arrived' : 'not arrived'}`,
-    planned: () => boardBeatBoardWatchable() ? undefined : 'the player keeps the board covered — the reward is applied at its due, untold',
+    planned: () => boardBeatBoardWatchable() ? scalesWaitForTheHand() : 'the player keeps the board covered — the reward is applied at its due, untold',
   });
   if (end === 'away') {
     noteStepAway('reward', scaleStepStageAway(entry.madeUnder) ?? 'away');

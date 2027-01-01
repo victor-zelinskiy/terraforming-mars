@@ -69,7 +69,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {HeldGlobalParams, planetFocusState} from '@/client/console/planetFocus';
 import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
 import {scaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
-import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
+import {cardsWaitForPlayer, pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 
 /** The leaving surface settles before the story starts (the auto-landing's
  *  own `BOARD_SETTLE_MS` beat — the board must not still be condensing). */
@@ -438,6 +438,17 @@ function playerReadsTheReveal(): string | undefined {
   }
   const reading = readingForMs();
   return reading !== undefined && reading < BOARD_BEAT_READING_MAX_MS ? 'the player reads the cards they were shown over the board' : undefined;
+}
+
+/**
+ * THE SCALES THE PARK HOLDS WAIT FOR THE PLAYER's HAND: the cards they were shown lie over the board, and the scales go after the take. Whoever waits for those
+ * scales waits for the same hand. The park knew it of its own debt alone: the swing behind it counted the reader's thirty-five seconds as a leak of its own, and its
+ * story was cut under their cards (the gate's dense3, scenario-board). Reactive end to end — a hold asks it.
+ */
+export function scalesWaitForTheHand(): string | undefined {
+  const held = boardBeatParkState.heldParams !== undefined || boardBeatParkState.heldClaims !== undefined;
+  return held && !parkedBatchPending() && !boardBeatParkState.sceneHeld && cardsWaitForPlayer() ?
+    'the player reads the cards they were shown — the scales go after the take' : undefined;
 }
 
 /** The covers that take the board OUT OF THE PLAYER's VIEW: another screen, a sheet, a workspace (the shell's names). */

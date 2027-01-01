@@ -53,7 +53,7 @@ import {consoleReducedMotionActive} from '@/client/console/composables/useConsol
 import {BoardStageDebt, BoardStageSpec, waitForBoardStage} from '@/client/console/boardStoryStage';
 import {captureGlobalParams, HeldGlobalParams} from '@/client/console/planetFocus';
 import {
-  boardBeatBoardWatchable, boardBeatParkWhy, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, setBoardSwingDisplay,
+  boardBeatBoardWatchable, boardBeatParkWhy, boardCoverReasonsNow, boardBeatHoldsParam, boardBeatParkState, boardStoryHeldByPlayer, scalesWaitForTheHand, setBoardSwingDisplay,
 } from '@/client/console/boardBeatPark';
 import {registerBoardSceneMember} from '@/client/console/boardSceneMembers';
 import {boardSceneSettling} from '@/client/console/rewardPayoutQuiet';
@@ -199,9 +199,11 @@ registerAnimationHoldSupplier(SCALE_SWING_KEY, scaleSwingPlaying, {
 // screen waits for a stage only they can uncover, and the feed does not wait with it; its ceiling, if one is ever
 // reached, says it waited for the player (#164 — CI's bottle, game 270: the oxygen's swing «held for over 35000 ms —
 // leaked hold?» over a board the player kept covered by their section and a workspace).
-registerAnimationHoldSupplier(`${SCALE_SWING_KEY}-owed`, () => scaleSwingState.phase === 'waiting' && boardStoryHeldByPlayer() === undefined, {
+// (…and so do the cards they were shown and have not taken: the scales wait for that hand, and the swing for the scales.)
+const swingWaitsForPlayer = (): string | undefined => boardStoryHeldByPlayer() ?? scalesWaitForTheHand();
+registerAnimationHoldSupplier(`${SCALE_SWING_KEY}-owed`, () => scaleSwingState.phase === 'waiting' && swingWaitsForPlayer() === undefined, {
   scope: 'notification-only',
-  heldForPlayer: boardStoryHeldByPlayer,
+  heldForPlayer: swingWaitsForPlayer,
   diagnose: () => ({seq: scaleSwingState.seq, watchable: boardBeatBoardWatchable(), coveredBy: boardCoverReasonsNow(), settling: boardSceneSettling()}),
   expire: () => {
     if (scaleSwingState.phase !== 'waiting') {
@@ -383,7 +385,7 @@ function stageOf(e: Entry, run: FlowScope, myEpoch: number): BoardStageSpec<'rea
       `${boardSceneSettling() ? ' · a board scene settling' : ''}${held().length > 0 ? ` · parked ${held().join(', ')}` : ''}`,
     // (THE DUE OVER THE PLAYER's OWN SCREEN is the story they did not watch — applied untold, a planned end, never a
     // defect: #167. With the board in plain view the same due is still a defect.)
-    planned: boardStoryHeldByPlayer,
+    planned: swingWaitsForPlayer,
   };
 }
 

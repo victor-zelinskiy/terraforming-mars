@@ -11,6 +11,7 @@
  *  · a due that falls while the marker is on its way does not cut the telling;
  *  · a player who is ASKED something does not wait for it: the rail is what they choose by;
  *  · a player who LEFT for a screen of their own has skipped it (the owner, 2026-12-26): the rail reads the truth in a moment;
+ *  · the cards they were shown and have not taken are their time as well: the scales go after the take, and so does what waits for the scales;
  *  · the player's time is bounded too: past two minutes the debt ages again, the rows tick, said as the player's time;
  *  · a board in view where the story never comes is still a defect, at the due.
  */
@@ -20,7 +21,7 @@ import {Phase} from '@/common/Phase';
 import {GlobalParameter} from '@/common/GlobalParameter';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ASKED_DUE_MS, PLAYERS_SCREEN_MAX_MS} from '@/client/console/boardStoryStage';
-import {registerBoardCoverReasons, registerBoardWatchableProbe, registerPlayerAskedProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
+import {boardBeatParkState, registerBoardCoverReasons, registerBoardWatchableProbe, registerPlayerAskedProbe, resetBoardBeatPark} from '@/client/console/boardBeatPark';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {resetScaleStepRating, scaleStepRatingState, seedScaleStepRatingHold} from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {resetScaleStepRewards, scaleStepRewardState, seedScaleStepRewardHolds} from '@/client/console/scaleStepReward/scaleStepRewardBeat';
@@ -31,6 +32,8 @@ import {noteScaleMarkerMoving, noteScaleMarkerSettled, resetScaleMarkerPoses} fr
 import {clearPanelRewardHold, heldStock, noteTransferTrail, registerPlayersScreenProbe, transferTrailTail} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {RATING_RAIL_KEY} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {resetPresentationLedger} from '@/client/console/presentationLedger';
+import {drawnCardsState, markAllTaken, markRevealPresented, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {CardName} from '@/common/cards/CardName';
 import {collectWaitNodes} from '@/client/console/waitGraph/waitGraph';
 import {installMotionClock, MOTION_FRAME_MS, MotionClock} from '../testing/motionClock';
 
@@ -107,6 +110,7 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     resetScaleMarkerPoses();
     resetPresentationLedger();
     clearPanelRewardHold();
+    drawnCardsState.events.splice(0);
   };
 
   /** The story was let go by a clock: the ledger's line, or the wait's own. */
@@ -163,6 +167,38 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     clock.uninstall();
     Date.now = realNow;
   });
+
+  /** A batch stands on the scene over the board in view, untaken, and the park keeps the scales for after the take. */
+  const cardsOverTheBoard = (): number => {
+    const id = 7701;
+    reconcileDrawnCards([{id, cards: [{name: CardName.BIRDS}], segments: [{count: 1}]} as unknown as Parameters<typeof reconcileDrawnCards>[0][number]]);
+    markRevealPresented(id);
+    watchable.value = true;
+    covers.value = [];
+    boardBeatParkState.heldParams = {venusScaleLevel: 16};
+    return id;
+  };
+
+  // (A cell's resource waits for no scale: the park's hold is not its stage.)
+  for (const teller of TELLERS.filter((one) => one.usesMarker)) {
+    it(`${teller.name}: cards they were shown lie over the board for forty-five seconds — the scales wait for the take, and the story for the scales`, async () => {
+      resetWorkspaceStack();
+      const batch = cardsOverTheBoard();
+      teller.seed();
+      await clock.advance(45_000);
+      expect({phase: teller.phase(), held: teller.held() > 0, cut: cutByAClock()}, 'their reading is not the story\'s time').deep.eq({phase: 'waiting', held: true, cut: []});
+      expect(collectWaitNodes(Date.now()).filter((n) => n.id.includes(':stage#')).flatMap((n) => n.targets.map((t) => t.kind)), 'the graph says whose time it is').deep.eq(['player']);
+
+      markAllTaken(batch);
+      boardBeatParkState.heldParams = undefined;
+      noteScaleMarkerMoving('venus', 18);
+      await clock.advance(1_200);
+      noteScaleMarkerSettled('venus', 18);
+      await clock.until(() => teller.phase() !== 'waiting', 'the story takes its stage', 3_000);
+      await clock.until(() => teller.phase() === 'idle', 'the story ends', 8_000);
+      expect({held: teller.held(), cut: cutByAClock()}, 'told after the take').deep.eq({held: 0, cut: []});
+    });
+  }
 
   for (const teller of TELLERS) {
     it(`${teller.name}: the player reads for forty-five seconds, the board comes back, the marker glides — told, never cut by a clock`, async () => {
