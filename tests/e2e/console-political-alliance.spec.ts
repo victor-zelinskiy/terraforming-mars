@@ -170,12 +170,13 @@ for (const preset of PRESETS) {
       const zoom = page.locator('dialog.con-zoom[open]');
       expect(await pressUntil(page, 'KeyX', async () => await zoom.count() > 0, {tries: 6, settleMs: 1200}), 'the fullscreen viewer opens').toBe(true);
       await settle(page);
-      const line = page.locator('.con-zoom-sidecol .con-cardavail--panel .con-cardavail__reason .con-cardavail__text').first();
+      const line = page.locator('.con-zoom-sidecol .con-cardavail--panel .con-cardavail__reason').first();
       await expect(line, 'the rule in its Redux words').toContainText('Требуется лидировать сразу на 2');
       await expect(line, 'the resolution led, by name').toContainText('вы лидируете: «');
       await expect(line, 'the lost tie, read honestly').toContainText('ничьей мало — первый делегат соперника раньше');
       await expect(line, 'how far to lead it (the plural group renders «1 делегата»)').toContainText(/не хватает 1 делегата/);
       await expect(line, 'the neutrals-only resolution').toContainText('только нейтральные делегаты');
+      await expect(line.locator('.con-cardavail__part'), 'each thing that is missing stands on a line of its own').toHaveCount(3);
       await shoot(page, preset.id, 'a-fullscreen');
       expect(await pressUntil(page, 'Escape', async () => await zoom.count() === 0, {tries: 6, settleMs: 1100}), 'the fullscreen closes').toBe(true);
       await closeHand(page);
