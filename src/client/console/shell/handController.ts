@@ -38,7 +38,7 @@ import {focusKicker} from '@/client/console/consoleActionFlow';
 import {forecastBarText, forecastStageText} from '@/client/console/consoleEffectForecast';
 import {availabilityContextFor} from '@/client/console/cardAvailability';
 import {ZoomCard, bonusZoomEntry} from '@/client/components/card/cardZoomTypes';
-import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
+import {openConsoleCardZoom, slotZoomOrigin, ZoomOrigin} from '@/client/console/consoleCardZoom';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {betweenGenResearchLive} from '@/client/console/draft/consoleDraftFlow';
 import {isCardDiscardActive} from '@/client/console/cardDiscard/consoleCardDiscard';
@@ -1246,6 +1246,12 @@ export function createHandController(shell: HandPort) {
       .finished.then(finish, finish);
   }
 
+  /** The card of the review lifts from its own face where one stands (the couch); a review that only NAMES it opens from its text. */
+  function reviewZoomOrigin(slot: string): ZoomOrigin {
+    const faces = slotZoomOrigin(() => document.querySelector<HTMLElement>('.con-bot-review'), (i) => i === 0 ? slot : '');
+    return (faces.resolve?.(0)?.getClientRects().length ?? 0) > 0 ? faces : {kind: 'textual'};
+  }
+
   /**
    * X on the review — inspect the played card. A BONUS turn opens the
    * full-rules bonus-card inspect; a PROJECT turn opens the fullscreen browser
@@ -1270,8 +1276,7 @@ export function createHandController(shell: HandPort) {
         entries.push(bonusZoomEntry(card.secondaryCard, review.ctx));
       }
       entries.push(...service);
-      // Bot-turn review — opened from log chips, no card tiles → TEXTUAL.
-      openConsoleCardZoom(entries, 0, undefined, undefined, {contextLabel: 'MarsBot turn', origin: {kind: 'textual'}});
+      openConsoleCardZoom(entries, 0, undefined, undefined, {contextLabel: 'MarsBot turn', origin: reviewZoomOrigin(card.id)});
       return true;
     }
     // A project turn: the played card(s) FIRST, then the service flips LAST.
@@ -1280,7 +1285,7 @@ export function createHandController(shell: HandPort) {
     if (entries.length === 0) {
       return false;
     }
-    openConsoleCardZoom(entries, 0, undefined, undefined, {contextLabel: 'MarsBot turn', origin: {kind: 'textual'}});
+    openConsoleCardZoom(entries, 0, undefined, undefined, {contextLabel: 'MarsBot turn', origin: reviewZoomOrigin(projects[0]?.name ?? '')});
     return true;
   }
 
