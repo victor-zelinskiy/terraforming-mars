@@ -1540,7 +1540,7 @@ import ConsoleStartSelectionDock from '@/client/components/console/ConsoleStartS
 import {armDeliveryHold, deliverHeldRole, runHandDelivery} from '@/client/console/handDock/handDeliveryDirector';
 import {extractPlayRewards, ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {RailReward} from '@/client/console/resourceTransfer/railReward';
-import {playRailReward, startPlaySpendReward, withRailAnswerTags} from '@/client/console/consoleActionCommit';
+import {withRailAnswerTags} from '@/client/console/consoleActionCommit';
 import {railAnswerTags, ratingAnswerSpecs} from '@/client/console/played/receivingStageModel';
 import {reactionRailSpecs} from '@/client/console/colonyTrade/fleetDockModel';
 import {ForecastBranchInfo, forecastForFixedBranch, forecastLayerAvailable, forecastRowPresent} from '@/client/console/effectForecastModel';
@@ -1617,7 +1617,7 @@ import {TENDER_COMPENSATION_MC, TENDER_RESTRUCTURING_CANDIDATES, TenderId, isGam
 import {CloneFlightHandle, flyCardClones, landingRectOf} from '@/client/console/cardFlight/cloneFlights';
 import {LandingRect} from '@/client/console/cardFlight/landingRect';
 import {CARD_NATURAL_W} from '@/client/console/cardDeal/cardDealModel';
-import {candidateOutlook} from '@/client/console/deckPick/preludePick';
+import {candidateOutlook, preludePrintedPrice, preludeRailOf, preludeSpendsOf} from '@/client/console/deckPick/preludePick';
 import {readingText} from '@/client/console/readingText';
 import {nearestInDirection, rowFitZoom, gridFitPlan} from '@/client/console/consoleStartNav';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
@@ -10953,10 +10953,13 @@ function applyPlayPreview(name: CardName, preview: ActionPreview, position: numb
     }
   }
   const facts = playForecast?.facts;
+  // THE PRICE (P52 · FH): a start play's printed price is NOT free here — it leaves the rail FIRST, and everything that checks this play's rows reads them
+  // beside it. A price the preview does not say (Aquifer Turbines' 3 M€: charged by the card's own play) is read off the card, as the pick's hand reads it (#414).
+  const printed = preludePrintedPrice(name, props.playerView.thisPlayer);
+  const spends = preludeSpendsOf(name, preview, position ?? 0, printed, rewards, stepResponses, reactionRailSpecs(facts));
   // THE START HOST (P66 · GJ): no field beat tells a scale step's rating under the start's cover — the hero does,
   // one token per step off the printed scale icons.
-  const rail = withRailAnswerTags(playRailReward(branch, branch.effects ?? [], {}, {}, undefined,
-    [...reactionRailSpecs(facts), ...ratingAnswerSpecs(facts)], {startHost: true}), railAnswerTags(facts));
+  const rail = withRailAnswerTags(preludeRailOf(branch, printed, [...reactionRailSpecs(facts), ...ratingAnswerSpecs(facts)]), railAnswerTags(facts));
   if (rewardVersion.value === version) {
     if (rail !== undefined) {
       playRails.set(name, rail);
@@ -10964,9 +10967,6 @@ function applyPlayPreview(name: CardName, preview: ActionPreview, position: numb
       playRails.delete(name);
     }
   }
-  // THE PRICE (P52 · FH): a start play's printed price is NOT free here — it leaves the rail FIRST, the table's
-  // answers to the same play netted out of the two-view check (Manutech's M€ for the raised M€ line).
-  const spends = startPlaySpendReward(name, branch, stepResponses, reactionRailSpecs(facts));
   if (rewardVersion.value === version) {
     if (spends !== undefined) {
       playSpends.set(name, spends);

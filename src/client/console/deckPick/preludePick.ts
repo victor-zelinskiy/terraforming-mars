@@ -11,7 +11,7 @@
  */
 import {CardName} from '@/common/cards/CardName';
 import {PreludeOutlook} from '@/common/cards/PreludeOutlook';
-import {ActionPreview} from '@/common/models/ActionPreviewModel';
+import {ActionPreview, ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
 import {paths} from '@/common/app/paths';
 import {apiUrl} from '@/client/utils/runtimeConfig';
 import {fetchPreview} from '@/client/utils/previewFetch';
@@ -19,7 +19,7 @@ import {extractPlayRewards, railRowKey, ResourceTransferSpec} from '@/client/con
 import {getCard} from '@/client/cards/ClientCardManifest';
 import type {PublicPlayerModel} from '@/common/models/PlayerModel';
 import type {RailReward} from '@/client/console/resourceTransfer/railReward';
-import {startPlaySpendReward} from '@/client/console/consoleActionCommit';
+import {besideMoves, playRailReward, startPlaySpendReward} from '@/client/console/consoleActionCommit';
 
 /** The deck object's «РАЗЫГРАНО» seat — the played prelude's landing place and its reward place. */
 export const PRELUDE_SEAT_SELECTOR = '.con-deckpick [data-prelude-played-seat]';
@@ -84,8 +84,8 @@ export function preludeRewardsOf(card: CardName, preview: ActionPreview | undefi
 export type PreludePayer = Pick<PublicPlayerModel, 'canUseHeatAsMegaCredits' | 'canUseTitaniumAsMegacredits' | 'heat' | 'titanium'>;
 
 /**
- * «PAY N M€» PRINTED ON A PRELUDE (Huge Asteroid's 5, Galilean Mining's 5, Business Empire's 6), taken in the very answer that plays it. The
- * server's preview does not say it — it is charged by the card's own play, outside its behavior — so it is read off the card. 0 — the
+ * «PAY N M€» PRINTED ON A PRELUDE (Huge Asteroid's 5, Galilean Mining's 5, Business Empire's 6), taken in the very answer that plays it — from
+ * the start's queue and from a pick alike. The server's preview does not say it — it is charged by the card's own play, outside its behavior — so it is read off the card. 0 — the
  * card asks nothing, or the seat has another currency for it and the server will ask how (a question of its own, later).
  */
 export function preludePrintedPrice(card: CardName, payer: PreludePayer | undefined, paid?: Readonly<Record<string, number | undefined>>): number {
@@ -96,12 +96,23 @@ export function preludePrintedPrice(card: CardName, payer: PreludePayer | undefi
 }
 
 /**
+ * THE RAIL HALF OF A START PLAY — its ratings and the table's answers, checked beside the play's printed price. A price the preview does not say is a move of the
+ * same answer all the same: Aquifer Turbines took its 3 M€, the corporation's +1 waited behind the ocean, and the row read «expected +1, applied −3» (#414).
+ */
+export function preludeRailOf(branch: ActionPreviewBranch, printed: number, answers: ReadonlyArray<ResourceTransferSpec>): RailReward | undefined {
+  const said = branch.effects.some((effect) => effect.direction === 'cost' && effect.icon === 'megacredits');
+  return besideMoves(playRailReward(branch, branch.effects, {}, {}, undefined, answers, {startHost: true}),
+    printed > 0 && !said ? {[railRowKey({channel: 'stock', resource: 'megacredits'})]: -printed} : {});
+}
+
+/**
  * THE PRELUDE'S OWN PRICE as the hero flies it: off the rail into the card before the card's result, checked against the two views with what the
  * card brings on the same row known. A price its preview states (Industrial Complex) is the preview's. Undefined — nothing to fly.
  */
 export function preludeSpendsOf(card: CardName, preview: ActionPreview | undefined, position: number, printed: number,
-  rewards: ReadonlyArray<ResourceTransferSpec> = [], stepResponses: Readonly<Record<number, unknown>> = {}): RailReward | undefined {
-  const told = startPlaySpendReward(card, preview?.branches?.[position] ?? preview?.branches?.[0], stepResponses);
+  rewards: ReadonlyArray<ResourceTransferSpec> = [], stepResponses: Readonly<Record<number, unknown>> = {},
+  answers: ReadonlyArray<ResourceTransferSpec> = []): RailReward | undefined {
+  const told = startPlaySpendReward(card, preview?.branches?.[position] ?? preview?.branches?.[0], stepResponses, answers);
   if (printed === 0 || told?.cause.some((spec) => spec.resource === 'megacredits') === true) {
     return told;
   }
@@ -114,5 +125,8 @@ export function preludeSpendsOf(card: CardName, preview: ActionPreview | undefin
       }
     }
   }
-  return {cause: [...(told?.cause ?? []), {channel: 'stock', resource: 'megacredits', amount: printed, direction: 'loss'}], reactions: [], known};
+  return {
+    cause: [...(told?.cause ?? []), {channel: 'stock', resource: 'megacredits', amount: printed, direction: 'loss'}], reactions: [], known,
+    ...(answers.length > 0 ? {tableAnswers: answers} : {}),
+  };
 }

@@ -37,6 +37,7 @@ import {movementBonusTransfers, withMovementBonusOnFirstAnswer} from '@/client/c
 import {resetCardResourceLandings} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {commitRewardSpecs} from '@/client/console/consoleActionCommit';
 import {repeatedActionMoves} from '@/client/console/repeatedActionMoves';
+import {hydroPriceMoves} from '@/client/console/hydroMarker/hydroPriceMoves';
 import {hydroNetworkState, resetHydroPlan} from '@/client/components/hydronetwork/hydroNetworkState';
 import type {HydroDeltaLine} from '@/client/components/hydronetwork/hydroReward';
 import {buildRewardView, HydroPlayerSnapshot, plantStageGain} from '@/client/components/hydronetwork/hydroReward';
@@ -1010,6 +1011,8 @@ export function createHydroController(shell: HydroPort) {
   function beginHydroAdvancePresentation(payload: {
     kind: HydroResolutionKind, fromPosition: number, toPosition: number, spend: number,
     spendSteel?: number,
+    /** …and how much of that steel is the Modular Floodgates' own (the card's counter, never the stock). */
+    spendCardSteel?: number,
     rewardChoice: number | undefined, selectedCard: CardName | undefined,
     waivedTarget?: boolean,
     composedRepeat: boolean, targetBefore: number | undefined,
@@ -1075,11 +1078,10 @@ export function createHydroController(shell: HydroPort) {
     // WHAT ELSE THIS MOVE DOES TO THE RAIL in the answer that pays it: its price (`spend` — the steel share, the rest is
     // energy) and a copied action's own costs — the marker checks its promise beside them.
     const known: Record<string, number> = repeatedActionMoves(repeatPick);
-    const steelSpent = payload.spendSteel ?? 0;
-    for (const [row, spent] of [['stock:energy', payload.spend - steelSpent], ['stock:steel', steelSpent]] as const) {
-      if (spent > 0) {
-        known[row] = (known[row] ?? 0) - spent;
-      }
+    const cardSteel = payload.spendCardSteel ?? 0;
+    const price = hydroPriceMoves({spend: payload.spend, steel: (payload.spendSteel ?? 0) - cardSteel, cardSteel});
+    for (const [row, move] of Object.entries(price)) {
+      known[row] = (known[row] ?? 0) + move;
     }
     for (const spec of repeatSpecs) {
       // (The copied action's GAINS are the promise itself — only its costs are beside it.)
@@ -1490,6 +1492,7 @@ export function createHydroController(shell: HydroPort) {
       // Every steel the move takes — stock and Floodgates alike — reads as
       // steel on the route; the journal names the Floodgates' share.
       spendSteel: (payload.steelSpend ?? 0) + (payload.cardSteelSpend ?? 0),
+      spendCardSteel: payload.cardSteelSpend,
       rewardChoice: payload.rewardChoice,
       selectedCard: payload.selectedCard,
       waivedTarget: payload.waiveTarget === true,

@@ -63,7 +63,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {noteVpHeldElsewhere} from '@/client/console/scoreCell/vpShareLedger';
 import {SCALE_STEP_RATING_UNIT, claimTeller, suspectUntold} from '@/client/console/resourceTransfer/oneTeller';
-import {answersStillToCome, otherSeatsMoves, signed, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
+import {answersStillToCome, movesBesideThePress, signed, undeclaredAnswers} from '@/client/console/resourceTransfer/otherTellers';
 import {motionBeatGuarantee} from '@/client/console/session/sessionWaits';
 import type {Tag} from '@/common/cards/Tag';
 import {declareStory, StoryStage} from '@/client/console/story/storyBook';
@@ -97,6 +97,11 @@ export type RailReward = {
    * diff check must allow for beside the reward itself.
    */
   known?: Readonly<Record<string, number>>;
+  /**
+   * WHAT THE TABLE PAYS BESIDE A PRICE, on its own row — in this response or behind a question the play asks first. A price is right either way: the three M€
+   * of Aquifer Turbines leave before its ocean is placed, and the +1 a corporation answers it with comes after (#414). Told by its own teller.
+   */
+  tableAnswers?: ReadonlyArray<ResourceTransferSpec>;
   /**
    * DERIVED POINTS, aligned with `cause`: the victory points each cause token
    * brings at its touchdown (a floater onto a «1 VP / 2» card). The rail's VP
@@ -354,13 +359,15 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
   const bad = new Set<string>();
   const unpaid: Record<string, number> = {};
   const applied = new Map<string, number>();
-  const others = otherSeatsMoves(before, after);
+  const others = movesBesideThePress(before, after);
   const answered = undeclaredAnswers(before, after, reactions);
   const toCome = answersStillToCome(before, after, reactions);
   /** The rows whose answer was paid in part: exactly what is still to come is missing from them. */
   const inPart = new Map<string, number>();
   /** What moves `row` beside the reward itself: the owner's known moves and the other seats' turns of this response. */
   const beside = (row: string): number => (reward.known?.[row] ?? 0) + (others[row] ?? 0);
+  /** …and what the table pays beside a price on its row, all of it: a remainder that is exactly that came with this response. */
+  const besidePrice = (row: string): number => (reward.tableAnswers ?? []).reduce((sum, spec) => sum + (verifyRowKey(spec) === row ? signed(spec) : 0), 0);
   for (const [row, amount] of promised) {
     const b = rowValue(now, row);
     // A CARD THAT ENTERED THE TABLE in this very response holds nothing before it (FREEZE ZERO, stage 8 — the door named
@@ -381,7 +388,7 @@ export function verifyRailReward(reward: RailReward, before: PlayerViewModel | u
       if (left !== 0 && left === -later) {
         // (Before the remainder below: the records carry less than the promise, and that difference is no answer of anybody's.)
         inPart.set(row, later);
-      } else if (left !== 0 && left !== (answered[row] ?? 0)) {
+      } else if (left !== 0 && left !== (answered[row] ?? 0) && left !== besidePrice(row)) {
         bad.add(row);
         // (…and of what the expectation is made: a promise wrong by itself and one read beside a move nobody declared look alike.)
         const parts = [reward.known?.[row], others[row]].some((move) => (move ?? 0) !== 0) ?

@@ -272,6 +272,20 @@ export function detectBonusGainAutoResolve(
   return {source: pending.source ?? bonusActionSource(after), specs, kind: 'auto'};
 }
 
+/** The answer that closed the last window, and what it paid — kept past its commit, which clears the pending rows. */
+let lastClosed: {after: PlayerViewModel, specs: ReadonlyArray<ResourceTransferSpec>} | undefined;
+
+/**
+ * WHAT THE CLOSING WINDOW PAID IN THIS RESPONSE, for whoever checks a row of the rail beside it — before the commit (a price leaves the rail ahead of the view)
+ * and after it alike.
+ */
+export function bonusWindowPaid(before: PlayerViewModel | undefined, after: PlayerViewModel | undefined): ReadonlyArray<ResourceTransferSpec> {
+  if (after === undefined) {
+    return [];
+  }
+  return lastClosed?.after === toRaw(after) ? lastClosed.specs : detectBonusGainAutoResolve(before, after)?.specs ?? [];
+}
+
 /**
  * THE COMMIT — settle whichever half of the contract fired, hold the panel to
  * it, and OPEN THE STORY for whoever can fly it.
@@ -295,6 +309,7 @@ export function seedBonusGainRewardHold(
   // payout, and never a hold for an amount that was counted twice.
   const reward = auto ?? (claim !== undefined && claim.specs.some((s) => s.amount > 0) ? claim : undefined);
   if (auto !== undefined) {
+    lastClosed = {after: toRaw(after), specs: auto.specs};
     // The window is over: nothing is pending any more, whatever the last
     // marked prompt said.
     snapshot = {rows: [], source: snapshot.source};
@@ -763,6 +778,7 @@ export function resetBonusGainReward(): void {
     record.story.cut('left');
   }
   snapshot = {rows: [], source: undefined};
+  lastClosed = undefined;
   armedClaim = undefined;
   stage = undefined;
   bonusGainRewardState.owed = undefined;

@@ -42,6 +42,11 @@ import {verifyRailReward} from '../../src/client/console/resourceTransfer/railRe
 import {PlayerViewModel} from '../../src/common/models/PlayerModel';
 import {PalladinShipping} from '../../src/server/cards/prelude2/PalladinShipping';
 import {ImportedGHG} from '../../src/server/cards/base/ImportedGHG';
+import {AquiferTurbines} from '../../src/server/cards/prelude/AquiferTurbines';
+import {SagittaFrontierServices} from '../../src/server/cards/prelude2/SagittaFrontierServices';
+import {Server} from '../../src/server/models/ServerModel';
+import {preludePrintedPrice, preludeRailOf, preludeSpendsOf} from '../../src/client/console/deckPick/preludePick';
+import {runAllActions} from '../TestingUtils';
 
 /**
  * PL-001 FOR PLAYS — «A DIRECT TR OF A PLAY IS A REWARD OF THE RAIL», swept over
@@ -216,7 +221,7 @@ describe('P52 · FH — THE PRICE OF A START PLAY leaves the rail FIRST (Industr
     });
   });
 
-  it('Manutech\'s answer on the same rows joins the known moves — the check nets it out', () => {
+  it('Manutech\'s answer on the same rows stands beside the price — the check nets it out', () => {
     const {p} = table();
     p.playCorporationCard(new Manutech());
     p.production.override({});
@@ -226,8 +231,35 @@ describe('P52 · FH — THE PRICE OF A START PLAY leaves the rail FIRST (Industr
     const facts = effectForecastForPlay(p, card, preview).facts;
     const spends = startPlaySpendReward(card.name, branch, {}, reactionRailSpecs(facts));
     expect(spends?.cause).deep.eq([{channel: 'stock', resource: 'megacredits', amount: 18, direction: 'loss'}]);
-    expect(spends?.known?.['stock:megacredits'], 'Manutech: 1 for the M€ line + 1 for each of the ruling Greens\' two M€ steps').eq(3);
-    expect(spends?.known?.['stock:steel']).eq(1);
+    const beside = (resource: string) => (spends?.tableAnswers ?? []).reduce((sum, spec) => sum + (spec.channel === 'stock' && spec.resource === resource ? spec.amount : 0), 0);
+    expect(beside('megacredits'), 'Manutech: 1 for the M€ line + 1 for each of the ruling Greens\' two M€ steps').eq(3);
+    expect(beside('steel')).eq(1);
+  });
+
+  it('a price the preview does not say is read off the card, and the answer that waits behind the ocean is owed — never «untold» (Aquifer Turbines under Sagitta, #414)', () => {
+    const {p} = table();
+    p.game.phase = Phase.PRELUDES;
+    p.playCorporationCard(new SagittaFrontierServices());
+    runAllActions(p.game);
+    p.popWaitingFor();
+    p.megaCredits = 20;
+    const card = new AquiferTurbines();
+    const preview = cardPlayPreview(p, card);
+    const answers = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
+    expect(answers, 'premise: a card of one tag is answered with 1 M€').deep.eq([{channel: 'stock', resource: 'megacredits', amount: 1}]);
+    const views = (): PlayerViewModel => JSON.parse(JSON.stringify(Server.getPlayerModel(p))) as PlayerViewModel;
+    const before = views();
+    const printed = preludePrintedPrice(card.name, before.thisPlayer);
+    expect(printed).eq(3);
+    const rail = preludeRailOf(preview.branches[0], printed, answers);
+    const spends = preludeSpendsOf(card.name, preview, 0, printed, [], {}, answers);
+    p.playCard(card);
+    runAllActions(p.game);
+    const after = views();
+    expect([after.thisPlayer.megacredits, after.waitingFor?.type], 'premise: the price is taken, the ocean asked, the answer behind it').deep.eq([17, 'space']);
+    expect(verifyRailReward(spends!, before, after).mismatches, 'the price is the price').deep.eq([]);
+    const answer = verifyRailReward({cause: [], reactions: rail!.reactions, known: rail!.known}, before, after);
+    expect(answer.unpaid, 'the answer is a debt: judged when it is paid').deep.eq({'stock:megacredits': 1});
   });
 });
 
@@ -353,11 +385,12 @@ describe('the card play\'s rail rule — a price and the table\'s answer on ONE 
     const answers = reactionRailSpecs(effectForecastForPlay(p, card, preview).facts);
     const price = playAlloyPriceReward(branch, {}, {}, {...Payment.EMPTY, titanium: 3}, answers);
     expect(price?.cause).deep.eq([{channel: 'stock', resource: 'titanium', amount: 3, direction: 'loss'}]);
-    expect(price?.known?.['stock:titanium'], 'the answer on the same row').eq(1);
+    expect(price?.tableAnswers, 'the answer on the same row').deep.eq(answers);
     const ok = verifyRailReward(price!, view(5), view(3));
     expect(ok.mismatches).deep.eq([]);
     expect(ok.cause).length(1);
-    expect(verifyRailReward(price!, view(5), view(2)).cause, 'a row that moved otherwise flies nothing').deep.eq([]);
+    expect(verifyRailReward(price!, view(5), view(2)).mismatches, 'the answer behind a question of the play: the price is the price').deep.eq([]);
+    expect(verifyRailReward(price!, view(5), view(1)).cause, 'a row that moved otherwise flies nothing').deep.eq([]);
     expect(playAlloyPriceReward(branch, {}, {}, {...Payment.EMPTY, megacredits: 7}, answers), 'M€ keeps the row chip').is.undefined;
   });
 

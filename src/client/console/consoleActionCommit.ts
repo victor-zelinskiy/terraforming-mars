@@ -1377,8 +1377,8 @@ export const PLAY_PRICE_TOKEN_ROWS: ReadonlyArray<'steel' | 'titanium'> = ['stee
  * THE CARD'S OWN PRICE PAID WITH ALLOYS (PL-1841 ① — PC02 Palladin Shipping: a space event paid with 3 titanium told
  * its price as the titanium row's «−3» chip, the token law of PL-099 never reaching the play door). One LOSS token per
  * alloy row of the payment, flown by the landing scene off the row's digits INTO the standing card's printed cost before
- * the lift, the row ticking on the departure; checked against the two views with every other move of that row KNOWN —
- * the play's own chips and the table's answer on the same row (`answers` — Palladin's +1 titanium), so «5 → 3» reads
+ * the lift, the row ticking on the departure; checked against the two views with the play's own chips on that row KNOWN
+ * and the table's answer beside it (`answers` — Palladin's +1 titanium, in this response or a later one), so «5 → 3» reads
  * −3 then +1. M€ is never one (the row's chip stays its cause, the prompt's decision). Pure; undefined — nothing to fly.
  */
 export function playAlloyPriceReward(
@@ -1397,23 +1397,20 @@ export function playAlloyPriceReward(
   if (cause.length === 0) {
     return undefined;
   }
-  const known = withoutChainRows(actionKnownRailMoves(branch, stepResponses, cardLevel, paid), cause);
-  for (const spec of answers) {
-    if (spec.channel === 'stock' || spec.channel === 'production') {
-      const row = railRowKey(spec);
-      known[row] = (known[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
-    }
-  }
-  return {cause, reactions: [], known};
+  return {cause, reactions: [], known: withoutChainRows(actionKnownRailMoves(branch, stepResponses, cardLevel, paid), cause), tableAnswers: onTheRail(answers)};
 }
+
+/** Of the table's answers, those that move a row of the rail. */
+const onTheRail = (answers: ReadonlyArray<ResourceTransferSpec>): ReadonlyArray<ResourceTransferSpec> =>
+  answers.filter((spec) => spec.channel === 'stock' || spec.channel === 'production');
 
 /**
  * THE PRICE OF A START PLAY (P52 · ledger FH — «the price leaves first»): a prelude's printed price (Industrial
  * Complex's 18 M€, Huge Asteroid's 5) is a `cost` chip of its play preview, and the start queue flies it like the
  * play door's shipment (PL-107): off the rail's row, SIDEWAYS (PL-104), into the card — BEFORE the card's result
- * (PL-099). The table's answer to the same play (Manutech's M€ for the raised M€ line) moves the same row in the same
- * response, so its stock / production moves join the KNOWN moves the two-view check nets out — otherwise the row reads
- * «moved otherwise» and the price ticks with the commit. Pure; undefined — nothing to fly.
+ * (PL-099). The table's answer to the same play (Manutech's M€ for the raised M€ line) moves the same row, in the same
+ * response or behind a question of the play, so it stands BESIDE the price in the two-view check (`tableAnswers`) —
+ * otherwise the row reads «moved otherwise» and the price ticks with the commit. Pure; undefined — nothing to fly.
  */
 export function startPlaySpendReward(
   cardName: CardName,
@@ -1422,17 +1419,7 @@ export function startPlaySpendReward(
   answers: ReadonlyArray<ResourceTransferSpec> = [],
 ): RailReward | undefined {
   const reward = playSpendReward(cardName, branch, stepResponses, {}, undefined);
-  if (reward === undefined) {
-    return undefined;
-  }
-  const known = {...reward.known};
-  for (const spec of answers) {
-    if (spec.channel === 'stock' || spec.channel === 'production') {
-      const row = railRowKey(spec);
-      known[row] = (known[row] ?? 0) + (spec.direction === 'loss' ? -spec.amount : spec.amount);
-    }
-  }
-  return {...reward, known};
+  return reward === undefined ? undefined : {...reward, tableAnswers: onTheRail(answers)};
 }
 
 /**

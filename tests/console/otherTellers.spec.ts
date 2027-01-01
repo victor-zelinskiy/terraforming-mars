@@ -8,10 +8,22 @@ import {PlayerViewModel} from '../../src/common/models/PlayerModel';
 import {IGame} from '../../src/server/IGame';
 import {Birds} from '../../src/server/cards/base/Birds';
 import {Server} from '../../src/server/models/ServerModel';
-import {otherSeatsMoves, undeclaredAnswers} from '../../src/client/console/resourceTransfer/otherTellers';
+import {movesBesideThePress, otherSeatsMoves, undeclaredAnswers} from '../../src/client/console/resourceTransfer/otherTellers';
 import {verifyRailReward} from '../../src/client/console/resourceTransfer/railReward';
 import {placementPriceVerdict} from '../../src/client/console/tilePlacement/tilePlacementModel';
+import {noteBonusGainRows, resetBonusGainReward} from '../../src/client/console/startBonusGain';
+import {Phase} from '../../src/common/Phase';
+import {Payment} from '../../src/common/inputs/Payment';
+import {Supercapacitors} from '../../src/server/cards/promo/Supercapacitors';
+import {HeadStart} from '../../src/server/cards/promo/HeadStart';
+import {Loan} from '../../src/server/cards/prelude/Loan';
+import {OrOptions} from '../../src/server/inputs/OrOptions';
+import {SelectCard} from '../../src/server/inputs/SelectCard';
+import {SelectProjectCardToPlay} from '../../src/server/inputs/SelectProjectCardToPlay';
+import {cast} from '../../src/common/utils/utils';
 import {testAutomaGame} from '../automa/AutomaTestGame';
+import {testGame} from '../TestGame';
+import {runAllActions} from '../TestingUtils';
 import {TestPlayer} from '../TestPlayer';
 
 /*
@@ -83,6 +95,43 @@ describe('otherTellers — what the rest of the response did to the viewer\'s ro
     botAnswersWith(game, human, BonusCardId.B02_INVASIVE_SPECIES);
     const after = viewOf(human);
     expect(otherSeatsMoves(before, after)[`card-resource:animal@${CardName.BIRDS}`]).eq(-1);
+  });
+
+  /*
+   * «ФОРА» PAYS AS ITS WINDOW CLOSES (#593 — CI's browser and player, game 357002): two steel bought Supercapacitors as the last bonus action, and the same answer paid
+   * the two steel the prelude still owed. The row stood where it stood, and the price read «expected −2, applied +0».
+   */
+  it('the last bonus action is bought with steel, and the window pays its steel in the same answer: the price is the price', () => {
+    const [game, player] = testGame(2, {preludeExtension: true});
+    game.phase = Phase.PRELUDES;
+    player.preludeCardsInHand = [new HeadStart(), new Loan()];
+    player.cardsInHand = [new Supercapacitors()];
+    player.steel = 2;
+    player.takeAction();
+    const [prelude, played] = player.popWaitingFor2();
+    cast(prelude, SelectCard).cb([player.preludeCardsInHand[0]]);
+    played?.();
+    runAllActions(game);
+    player.bonusActions = 1;
+    try {
+      const before = viewOf(player);
+      noteBonusGainRows(before);
+      const [menu, done] = player.popWaitingFor2();
+      const play = cast(cast(menu, OrOptions).options.find((option) => option instanceof SelectProjectCardToPlay), SelectProjectCardToPlay);
+      play.process({type: 'projectCard', card: CardName.SUPERCAPACITORS, payment: {...Payment.EMPTY, steel: 2}});
+      done?.();
+      runAllActions(game);
+      const after = viewOf(player);
+      expect([before.thisPlayer.steel, after.thisPlayer.steel, player.bonusActions, player.pendingBonusGains], 'paid and paid back in one answer, the window closed')
+        .deep.eq([2, 2, 0, []]);
+      expect(otherSeatsMoves(before, after)['stock:steel'], 'nobody else\'s seat').eq(undefined);
+      expect(movesBesideThePress(before, after)['stock:steel']).eq(2);
+      const verdict = verifyRailReward({cause: [{channel: 'stock', resource: 'steel', amount: 2, direction: 'loss'}], reactions: []}, before, after);
+      expect(verdict.mismatches).deep.eq([]);
+      expect(verdict.cause).length(1);
+    } finally {
+      resetBonusGainReward();
+    }
   });
 
   it('a turn the view before already held is not this response\'s; no bot, no pair of views — nothing', () => {
