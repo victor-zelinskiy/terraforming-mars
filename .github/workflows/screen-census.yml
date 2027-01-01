@@ -388,6 +388,15 @@ jobs:
           path: test-results/census
           if-no-files-found: warn
           retention-days: 14
+      # THE FRAMES A SPEC TOOK ITSELF, at the moment it waited for — a title that stands two seconds is gone before the census' own camera has come.
+      - name: The specs' own frames
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: own-frames-${{ github.run_id }}-${{ github.run_attempt }}
+          path: screenshots
+          if-no-files-found: ignore
+          retention-days: 7
 
   report:
     name: Report · the census of games ${{ needs.plan.outputs.from }}+${{ needs.plan.outputs.games }}
