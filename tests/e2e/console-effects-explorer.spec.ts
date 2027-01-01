@@ -2,6 +2,7 @@ import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {bootIntoGame, focusInfoZone, playCardFromHand, press, pressUntil, settle, soloGameConfig, visibleSurfaces} from './consoleStart';
+import {readSettled} from './settledRead';
 
 /**
  * THE EFFECTS EXPLORER — the Information workspace's «Эффекты» vertical:
@@ -175,6 +176,14 @@ for (const preset of PRESETS) {
       const cnTrigger = explorer(page).locator('[data-effect-key="Carbon Nanosystems#0"] .con-efx__meta-line--stat b');
       await expect(cnTrigger, 'CN#0 carries its own per-effect count').toHaveText('2', {timeout: 25_000});
       await expectFits(page, '.con-efx__detail', 'the dossier column');
+      if (preset.id === 'tv-4k') {
+        // …AND THE CARD IS THE COLUMN'S SUBJECT: on the couch a thumbnail stood over half a column of nothing.
+        const share = await readSettled(page, () => page.evaluate(() => {
+          const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+          return Math.round(100 * box('.con-efx__detail .con-efx__detail-card') / Math.max(1, box('.con-efx__detail')));
+        }));
+        expect(share, 'the card takes a third of its column').toBeGreaterThanOrEqual(30);
+      }
       await shoot(page, preset, '2-browse-grid');
 
       // ── THE FAMILY FACET (LT/RT): narrowing to «Ценность оплаты» keeps
