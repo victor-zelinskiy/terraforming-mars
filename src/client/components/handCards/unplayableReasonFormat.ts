@@ -176,6 +176,16 @@ export function unplayableReasonLine(r: UnplayableReason): string {
   return joinDots([text, r.current === undefined ? undefined : unplayableReasonNow(r)]);
 }
 
+/**
+ * A reason AS THE FULL PAGE SAYS IT: the rule, then each thing that is missing on a line of its own. «Two resolutions at once · you lead «…» · one
+ * delegate short at «…» (…) · …» was ten lines of one paragraph beside the card, and the player looked in it for the one vote to move. A reason of two
+ * parts — the rule and where it stands now — is a sentence, and stays one.
+ */
+export function reasonParts(line: string): ReadonlyArray<string> {
+  const parts = line.split(' · ');
+  return parts.length > 2 ? parts : [line];
+}
+
 /* ── THE COMPACT (STATUS-RAIL) FORM ─────────────────────────────────────────
  * A status rail is ONE fixed-height row by contract (see the card-status
  * contract in console.less — `--con-cardstatus-h`), so it cannot afford the

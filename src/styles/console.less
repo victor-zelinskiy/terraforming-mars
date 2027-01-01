@@ -40692,6 +40692,26 @@ html.con-profile-large {
         line-height: var(--con-read-lh, 1.5);
         color: fade(@con-text, 96%);
     }
+    /* What is missing, a line each, under the rule that asks for it (`reasonParts`). */
+    &__part {
+        .con-read-text(430);
+        position: relative;
+        margin-top: .2rem;
+        padding-left: 1rem;
+        font-size: calc(var(--con-t-read-sm) * var(--con-read-scale, 1));
+        line-height: var(--con-read-lh, 1.5);
+        color: fade(@con-text, 84%);
+
+        &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: calc(var(--con-t-read-sm) * var(--con-read-scale, 1) * var(--con-read-lh, 1.5) / 2);
+            width: .55rem;
+            height: .07rem;
+            background: fade(@con-text, 42%);
+        }
+    }
     &__mods {
         .con-read-text(430);
         font-size: calc(var(--con-t-read-sm) * var(--con-read-scale, 1));

@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {unplayableReasonChip, unplayableReasonCompact, unplayableReasonEmblem, unplayableReasonLine, unplayableReasonText} from '@/client/components/handCards/unplayableReasonFormat';
+import {unplayableReasonChip, unplayableReasonCompact, unplayableReasonEmblem, unplayableReasonLine, unplayableReasonText, reasonParts} from '@/client/components/handCards/unplayableReasonFormat';
 import {Resource} from '@/common/Resource';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {UnplayableReason} from '@/common/cards/UnplayableReason';
@@ -175,5 +175,13 @@ describe('unplayableReasonFormat — the hand blocker chip of a NAMED reason (PL
   it('any other primary reason keeps the plain label (undefined) — even with a party reason behind it', () => {
     expect(unplayableReasonChip([{type: 'megacredits', message: 'Not enough M€'}, party])).is.undefined;
     expect(unplayableReasonChip([])).is.undefined;
+  });
+});
+
+describe('a reason as the full page says it', () => {
+  it('the rule, then each thing that is missing; a reason of two parts is a sentence and stays one', () => {
+    expect(reasonParts('Lead two resolutions · you lead «A» · «B»: one short')).to.deep.eq(['Lead two resolutions', 'you lead «A»', '«B»: one short']);
+    expect(reasonParts('Tags needed: 3 · Now: 1')).to.deep.eq(['Tags needed: 3 · Now: 1']);
+    expect(reasonParts('Not your turn')).to.deep.eq(['Not your turn']);
   });
 });
