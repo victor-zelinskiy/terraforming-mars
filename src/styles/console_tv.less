@@ -2313,6 +2313,13 @@ html.con-profile-tv {
         .con-start__gains { gap: .3rem; margin-top: 0; padding: .55rem .9rem .5rem; }
         .con-start__firstact-state { margin-top: 0; }
     }
+    /* THE BRIEFING IS AS LARGE AS IT IS SHORT (`fitFirstActPlate` — the measured rungs): «Выложить тайл города» and its button stood in a plate half as
+       tall as the card beside it. The cap of its width is the room's, said before the scale. */
+    .con-start__firstact[data-fit] { --fa-scale: 1; zoom: var(--fa-scale); max-width: min(44rem, calc(60rem / var(--fa-scale))); }
+    .con-start__firstact[data-fit='0'] { --fa-scale: 1.4; }
+    .con-start__firstact[data-fit='1'] { --fa-scale: 1.3; }
+    .con-start__firstact[data-fit='2'] { --fa-scale: 1.2; }
+    .con-start__firstact[data-fit='3'] { --fa-scale: 1.1; }
     .con-start__firstact-next { align-items: baseline; }
     .con-start__firstact-next-tile { align-self: center; }
     .con-start__firstact-next-label { flex: 0 0 auto; }

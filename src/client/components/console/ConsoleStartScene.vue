@@ -950,7 +950,7 @@
                                     :players="playerView.players"
                                     :statsByColor="startForecastStats" />
               <transition name="con-start-firstact">
-                <div v-if="firstActionPanelShown" class="con-start__firstact"
+                <div v-if="firstActionPanelShown" ref="firstActPlate" class="con-start__firstact"
                      :class="{
                        'con-start__firstact--ready': firstActionActionableNow,
                        'con-start__firstact--busy': state.firstAct.submitting || state.firstAct.stage === 'staging',
@@ -1594,7 +1594,7 @@ import {createStartSeat, SeatRise, SeatSettle} from '@/client/console/startSeat'
 import {openConsoleCardZoom, slotZoomOrigin} from '@/client/console/consoleCardZoom';
 import {applyDiscardExit, runHeroPick} from '@/client/console/cardDeal/cardExitDirector';
 import {createCardDealSequence} from '@/client/console/cardDeal/cardDealSequence';
-import {conUiScale} from '@/client/console/consoleLayoutProfile';
+import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
   shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
@@ -1937,6 +1937,8 @@ const shelfFit = ref<StartShelfLayout | undefined>(undefined);
 const stageZone = useTemplateRef<HTMLElement>('stageZone');
 /** The bonus window's plate — measured against its own box by `fitBonusPlate` (#371). */
 const bonusPlate = useTemplateRef<HTMLElement>('bonusPlate');
+/** The first action's briefing — as large as its room holds it (`fitFirstActPlate`). */
+const firstActPlate = useTemplateRef<HTMLElement>('firstActPlate');
 /** Per pressable card: how many cards its play DRAWS (from the same
  *  preview branch) — the embed claim's `expectedCards`. */
 const drawExpected = new Map<CardName, number>();
@@ -2080,6 +2082,8 @@ let stopStageSeatWatch: (() => void) | undefined;
 let stopStageZoneWatch: (() => void) | undefined;
 let stopBonusPlateWatch: (() => void) | undefined;
 let stopBonusPlateObs: (() => void) | undefined;
+let stopFirstActPlateWatch: (() => void) | undefined;
+let stopFirstActPlateObs: (() => void) | undefined;
 let stopBonusContentWatch: (() => void) | undefined;
 /** The summary pane is mounted INVISIBLE at its final box so its tiles
  *  can be laid out and measured before any card leaves (§prewarm). */
@@ -3567,6 +3571,31 @@ function fitBonusPlate(): void {
   let level = 0;
   plate.setAttribute('data-fit', '0');
   while (level < BONUS_PLATE_FIT_MAX && plate.scrollHeight > plate.clientHeight + 1) {
+    level += 1;
+    plate.setAttribute('data-fit', String(level));
+  }
+}
+/** The last rung of the briefing's ladder: the sheet's own size (`.con-start__firstact[data-fit]`, the couch). */
+const FIRSTACT_PLATE_FIT_MAX = 4;
+/**
+ * THE FIRST ACTION'S BRIEFING IS AS LARGE AS IT IS SHORT. It may stand for minutes while the table moves, and on the couch a name and one button
+ * stood in a plate a quarter of the screen, half as tall as the card beside it. It starts at its largest and steps down while it is taller than its
+ * room (the zone over «РАЗЫГРАНО»): a briefing of three consequences keeps the size it was drawn for. Asked from the top every time — the
+ * room does not depend on the plate.
+ */
+function fitFirstActPlate(): void {
+  const plate = firstActPlate.value ?? undefined;
+  const room = plate?.parentElement?.getBoundingClientRect().height ?? 0;
+  if (plate === undefined || room === 0) {
+    return;
+  }
+  if (consoleLayoutState.profile !== 'tv') {
+    plate.removeAttribute('data-fit');
+    return;
+  }
+  let level = 0;
+  plate.setAttribute('data-fit', '0');
+  while (level < FIRSTACT_PLATE_FIT_MAX && plate.getBoundingClientRect().height > room) {
     level += 1;
     plate.setAttribute('data-fit', String(level));
   }
@@ -12125,6 +12154,13 @@ onMounted(() => {
     stopBonusPlateObs = plate === null || plate === undefined ? undefined : useResizeObserver(plate, () => fitBonusPlate()).stop;
     fitBonusPlate();
   }, {immediate: true, flush: 'post'});
+  // (…and the first action's briefing by the same rule: its element, its box, its room.)
+  stopFirstActPlateWatch = watch([firstActPlate, () => consoleLayoutState.profile, () => consoleLayoutState.uiScale], ([plate]) => {
+    stopFirstActPlateObs?.();
+    stopFirstActPlateObs = plate === null || plate === undefined ? undefined :
+      useResizeObserver([plate, plate.parentElement].filter((el) => el !== null), () => fitFirstActPlate()).stop;
+    fitFirstActPlate();
+  }, {immediate: true, flush: 'post'});
   stopBonusContentWatch = watch(
     () => `${stageGainRows.value.length}|${bonusPlan.value.length}|${bonusActionBarState.value}|${bonusActionAskText.value}|${bonusOverviewVerb.value}`,
     () => fitBonusPlate(), {flush: 'post'});
@@ -12191,6 +12227,8 @@ onBeforeUnmount(() => {
   stopStageZoneObs?.();
   stopBonusPlateWatch?.();
   stopBonusPlateObs?.();
+  stopFirstActPlateWatch?.();
+  stopFirstActPlateObs?.();
   stopBonusContentWatch?.();
   stopStripObs?.();
   stopBodyObs?.();
