@@ -95,6 +95,14 @@ describe('the measured ladders', () => {
       expect(resolveDetailFit(panel.el, panel.el, panel.apply)).to.equal(2);
     });
 
+    it('A REAL BOX NEVER SAYS IT HAS ROOM (`scrollHeight` is the box\'s own height at least) — and the concessions are taken back all the same', () => {
+      const long = box([900, 860, 790], 800);
+      const short = box([800], 800); // 500 px of content in a box of 800 measures 800
+      expect(resolveDetailFit(long.el, long.el, long.apply)).to.equal(2);
+      expect(resolveDetailFit(short.el, short.el, short.apply), 'the next action has the whole room').to.equal(0);
+      expect(short.asked, 'asked from the top, never from where the last one stood').to.deep.equal([0]);
+    });
+
     it('a panel no rung can hold stops on the last rung', () => {
       const panel = box([2000], 800);
       expect(resolveDetailFit(panel.el, panel.el, panel.apply)).to.equal(DETAIL_FIT_MAX);

@@ -1711,11 +1711,9 @@ function scheduleDetailFit(): void {
     if (panel === undefined || panel === null || panel.clientHeight <= 0) {
       return;
     }
-    // The panel IS the box; its own content column is what must fit.
-    detailFit.value = resolveDetailFit(panel, panel, (level) => {
-      detailFit.value = level;
-      panel.setAttribute('data-fit', String(level));
-    }, detailFit.value);
+    // The panel IS the box; its own content column is what must fit. (The rungs are tried on the element alone: written to the ref, each would be an
+    // update, and an update asks for the fit again.)
+    detailFit.value = resolveDetailFit(panel, panel, (level) => panel.setAttribute('data-fit', String(level)));
   });
 }
 /** The DOM element of the focused action slot (the ref list is keyed). */
