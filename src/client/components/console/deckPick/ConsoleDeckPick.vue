@@ -223,6 +223,8 @@
  *
  */
 import {poolPromise, promiseAttrs} from '@/client/components/actions/poolPromise';
+import {answerOnTheWire} from '@/client/console/transport/gameTransport';
+import {SUBMIT_NO_RESPONSE_MS} from '@/client/console/transport/submitMachine';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {computed, markRaw, nextTick, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {probeTick} from '@/client/console/probeTick';
@@ -1731,6 +1733,10 @@ async function runPreludeExit(chosen: CardName | undefined, settle: SettleHeard)
     const heroMoves = () => `${String(playedHeroState.phase)}|${String(playedHeroState.revealed)}`;
     const heroStanding = () => `chosen ${chosen} · hero ${isPlayedHeroActive() ? 'active' : 'idle'} on ${playedHeroState.card ?? 'no card'} · ` +
       `${playedHeroState.host}:${playedHeroState.phase} · ${playedHeroState.revealed ? 'revealed' : 'not revealed'}`;
+    // …AND THE HERO STANDS ARMED UNTIL THE ANSWER COMES: its clock starts there, never at the press (#585 — a server twenty seconds slow: the pick gave the
+    // card up, stood on with it, and the answer's own cards opened over it). The silence is the transport's to bound.
+    await flowScope.wait(until('the answer of the pick', () => !answerOnTheWire(), {polledMs: UNTIL_REREAD_MS}),
+      {bound: {ms: SUBMIT_NO_RESPONSE_MS + 5_000, quiet: 'the transport bounds its own silence'}});
     await waitUntil(() => playedHeroState.card !== chosen || playedHeroState.revealed || !isPlayedHeroActive(), motionCeilingMs(6000),
       {id: 'deck-pick:hero-revealed', what: 'the chosen card revealed by the play scene', standing: heroStanding}, {progress: heroMoves, ceilingMs: motionCeilingMs(15_000)});
     seatedPrelude.value = chosen;

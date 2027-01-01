@@ -84,6 +84,8 @@ export const claimMachine = setup({
   guards: {
     /** The release funnel's guard, provided by the facade (default: nothing serves). */
     mayRelease: () => true,
+    /** The press's answer is on the wire (the facade's word): «claimed, and nothing ever came» is not said of an answer that may still come. */
+    answerOnWire: () => false,
     awaiting: ({context}) => context.stage === 'awaiting',
     retainGated: ({event}) => event.type === 'RETAIN' && event.gated,
     /** The execution beat's flight is still in the air (the beat region pending). */
@@ -115,7 +117,7 @@ export const claimMachine = setup({
                 RETAIN: {target: 'awaiting', reenter: true},
                 REFUSED: {target: 'awaiting', reenter: true},
               },
-              after: {SAFETY: [{guard: 'mayRelease', target: '#claim.released', actions: 'bySafety'}, {target: 'held'}]},
+              after: {SAFETY: [{guard: 'answerOnWire', target: 'awaiting', reenter: true}, {guard: 'mayRelease', target: '#claim.released', actions: 'bySafety'}, {target: 'held'}]},
             },
             // It SERVES: a live prompt of a claimed kind, or a pending batch it answers for, stands — the player's time.
             held: {

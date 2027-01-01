@@ -42,7 +42,7 @@ import {actionLabelForPlayer, liveWaitingSignal} from '@/client/components/overv
 import {presentPlayerStatus, StatusPresentation} from '@/client/components/overview/playerStatusPresenter';
 import {inputLocked, resetStartTransition, startTransitionActive, StartTransitionPhase} from '@/client/console/startStageDirector';
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
-import {pressState} from '@/client/console/session/pressState';
+import {afterAnswer, pressState} from '@/client/console/session/pressState';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {setOpeningMarks} from '@/client/console/transport/seatElsewhere';
 import {deriveFlowRun} from '@/client/console/session/flowRun';
@@ -343,7 +343,7 @@ export function beginFirstActSubmit(safetyMs: number = FIRST_ACT_SUBMIT_SAFETY_M
   // PACING, not a guarantee: the safety WARNS when it fires, so it must not come due when the game screen leaves —
   // there the latch of THIS submit lets go silently (the session's own cleanup).
   const owner = consoleSessionScope();
-  const cancelTimer = owner.after(safetyMs, 'the first action\'s submit safety (no answer, no refusal)', () => {
+  const cancelTimer = afterAnswer(owner, safetyMs, 'the first action\'s submit safety (no answer, no refusal)', () => {
     endFirstActSubmit(seq, 'safety');
   });
   const forgetRelease = owner.defer(() => {

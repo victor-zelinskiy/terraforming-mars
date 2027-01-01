@@ -114,6 +114,7 @@
  * undefined → the WaitingFor hold never engages.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, nextTick} from 'vue';
 import {Color} from '@/common/Color';
 import {SpaceId} from '@/common/Types';
@@ -616,7 +617,7 @@ export function armTilePlacement(opts: {
   // THE SCORE CELL (TR55): the board's share of this landing's score change is the tile's to show.
   releaseVpShares(TILE_VP_OWNER, {untold: {reason: 'superseded', what: 'the next landing was armed over it'}});
   claimVpShares(TILE_VP_OWNER, isBoardVpShare, TILE_VP_RANK);
-  cancelArmSafety = placementRun.after(TILE_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortTilePlacement());
+  cancelArmSafety = afterAnswer(placementRun, TILE_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortTilePlacement());
 }
 
 /**

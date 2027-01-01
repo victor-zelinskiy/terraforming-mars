@@ -40,6 +40,7 @@
  * historical behaviour (the flag flips reactively).
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, nextTick} from 'vue';
 import {FlowScope, settled, until} from '@/client/console/kernel/flowScope';
 import {SpaceId} from '@/common/Types';
@@ -289,7 +290,7 @@ export function armNomadMove(opts: {toSpaceId: string}): void {
   nomadMoveState.bonusProxies = [];
   nomadMoveState.reducedMotion = consoleReducedMotionActive();
   pressArm.raise(); // (for THIS press — pressUnwind.ts)
-  cancelArmSafety = nomadRun.after(NOMAD_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortNomadMove());
+  cancelArmSafety = afterAnswer(nomadRun, NOMAD_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortNomadMove());
 }
 
 /**

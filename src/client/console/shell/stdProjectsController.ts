@@ -3,6 +3,7 @@
  *
  * THE STDPROJECTS CONTROLLER — taken out of ConsoleShell.vue (architecture v2).
  */
+import {afterAnswer} from '@/client/console/session/pressState';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import type {UnwrapRef} from 'vue';
 import type {HandStep} from '@/client/console/shell/handController';
@@ -385,7 +386,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
    */
   function armStdProjectSafety(): void {
     const seq = stdProjectsFlow.submitSeq;
-    flow.after(12_000, 'a standard project\'s answer (safety)', () => {
+    afterAnswer(flow, 12_000, 'a standard project\'s answer (safety)', () => {
       // …never while the response DID land and the project hosts its Venus bonus (P89 · EE): the player is reading
       // a live question, not waiting on a lost submit.
       if (stdProjectSubmitLive(seq) && !stdpVenusStep.value) {

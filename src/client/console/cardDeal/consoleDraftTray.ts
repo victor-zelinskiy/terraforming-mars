@@ -33,6 +33,7 @@
  *    (`recoverNonce` — the host watches it).
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {Phase} from '@/common/Phase';
@@ -194,7 +195,7 @@ function settlePickBeat(): void {
   clearSafety();
   // PACING (an abort-style safety — «nothing answered, recall»): taken back when the game screen leaves, never fired
   // into the next game.
-  cancelSafety = consoleSessionScope().after(6000, 'the draft pick\'s submit safety (no answer)', () => recoverDraftBeat());
+  cancelSafety = afterAnswer(consoleSessionScope(), 6000, 'the draft pick\'s submit safety (no answer)', () => recoverDraftBeat());
 }
 
 export type DraftPickBeatArgs = {

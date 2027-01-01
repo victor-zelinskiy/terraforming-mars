@@ -17,6 +17,7 @@
  * path. The scene NEVER draws a disposal the server did not perform.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {reactive} from 'vue';
 import {CardName} from '@/common/cards/CardName';
@@ -224,7 +225,7 @@ export function armCardDiscard(arm: CardDiscardArm): void {
   // The answer may never come back (a dropped response, an error path that
   // does not reach abort). The ceiling is BELOW the animation-hold registry's
   // net, so this flow always cleans up its own visuals first.
-  cancelArmTimer = run.after(DISCARD_SAFETY_MS, 'the arm\'s safety (no answer carried the disposal)', () => {
+  cancelArmTimer = afterAnswer(run, DISCARD_SAFETY_MS, 'the arm\'s safety (no answer carried the disposal)', () => {
     if (cardDiscardTransaction.phase === 'armed') {
       abortCardDiscard();
     }

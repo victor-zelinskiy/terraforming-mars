@@ -28,6 +28,7 @@
  * engages. The feature is entirely console-native + fully gated.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive} from 'vue';
 import {Color} from '@/common/Color';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -241,7 +242,7 @@ export function armTradeFleet(destination: TradeFleetTarget | ColonyName, color:
   // If no server response confirms the trade within a generous window (a
   // dropped/errored submit that never reached the WaitingFor detect), recall
   // the fleet gracefully so the UI can't strand in "in transit forever".
-  cancelArmSafety = run.after(12000, 'the arm\'s safety (no answer confirmed the trade)', () => abortTradeFleet());
+  cancelArmSafety = afterAnswer(run, 12000, 'the arm\'s safety (no answer confirmed the trade)', () => abortTradeFleet());
 }
 
 /**

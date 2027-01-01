@@ -2085,6 +2085,11 @@ function lookFailed(message: string): void {
   waitForUpdate(false, step.askInMs);
 }
 
+/** The player's answer was sent, and nothing of the server's has come back yet (reactive). What plays after that is the answer's own scenes. */
+export function answerOnTheWire(): boolean {
+  return transportState.requestInProgress && !transportState.responseArrived;
+}
+
 /** Do the looks fail right now? (Said to the player past `OUTAGE_SAID_AFTER_MS`; a judge of the screen asks from the first.) */
 export function serverUnreachable(): boolean {
   return newsOutage !== undefined;

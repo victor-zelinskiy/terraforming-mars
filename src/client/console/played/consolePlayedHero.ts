@@ -36,6 +36,7 @@
  *     board only after the result beat. The external overlay never opens.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, nextTick, shallowRef} from 'vue';
 import {pageErrorLine, reportDiagnosticError} from '@/client/diagnostics/diagnosticsCapture';
 import {CardName} from '@/common/cards/CardName';
@@ -1203,7 +1204,7 @@ export function armPlayedHero(card: CardName, isEvent: boolean, opts: {
   playedHeroState.proxy = undefined;
   // A response that never detects (error path missed, network limbo) can
   // never wedge the game — the arm self-aborts.
-  cancelArmSafety = heroRun.after(HERO_SAFETY_TIMEOUT_MS, 'the arm\'s safety (no answer detected the play)', () => abortPlayedHero());
+  cancelArmSafety = afterAnswer(heroRun, HERO_SAFETY_TIMEOUT_MS, 'the arm\'s safety (no answer detected the play)', () => abortPlayedHero());
   // THE AIM IS TAKEN DURING THE ROUND TRIP. The workspace landing places are
   // mounted (hidden) at the arm — the receiving stage's front anchor, the
   // start dock's prepared top slot, the effect-source seat — so their REST

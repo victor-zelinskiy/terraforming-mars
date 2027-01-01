@@ -36,6 +36,7 @@
  * DESKTOP SAFETY: `armColonyBuild` is only ever called by the console shell.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, nextTick} from 'vue';
 import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
@@ -237,7 +238,7 @@ export function armColonyBuild(colonyName: string, slotIndex: number, color: Col
   colonyBuildState.cubeFactor = CUBE_SLOT_F;
   colonyBuildState.reducedMotion = consoleReducedMotionActive();
   pressArm.raise(); // (for THIS press — pressUnwind.ts)
-  cancelArmSafety = run.after(ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortColonyBuild());
+  cancelArmSafety = afterAnswer(run, ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortColonyBuild());
 }
 
 /**

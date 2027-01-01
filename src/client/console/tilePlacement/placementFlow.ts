@@ -38,6 +38,7 @@
  * commit — still covered by the entry hold-gate and the committing absorb.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive} from 'vue';
 import {SpaceId} from '@/common/Types';
 import {observeConsoleIntents} from '@/client/console/consoleRouter';
@@ -242,7 +243,7 @@ export function beginPlacementCommit(spaceId: SpaceId): void {
   placementFlowState.lockedSpaceId = spaceId;
   pressArm.raise(); // (for THIS press — pressUnwind.ts)
   // An ABORT-style safety, PACING of the session: it recalls a commit nobody answered — never into a game that left.
-  cancelCommitSafety = consoleSessionScope().after(COMMIT_ROLLBACK_SAFETY_MS, 'the placement commit\'s answer (its rollback safety)', () => {
+  cancelCommitSafety = afterAnswer(consoleSessionScope(), COMMIT_ROLLBACK_SAFETY_MS, 'the placement commit\'s answer (its rollback safety)', () => {
     cancelCommitSafety = () => {};
     // No answer ever arrived for this commit (dropped submit) — fall back to
     // a phase where the player has agency again.

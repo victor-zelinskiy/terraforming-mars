@@ -31,6 +31,7 @@
  * `colonyTradeClaimsReveal`) — a scene that armed itself answers whether a batch
  * is its own — generalized so any workspace can be the claimant.
  */
+import {submitInFlight} from '@/client/console/session/pressState';
 import {reactive} from 'vue';
 import {CardDrawRevealSource, CardIntakeBatchRef, intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import type {ZoomOrigin} from '@/client/console/consoleCardZoom';
@@ -325,7 +326,7 @@ function releaseGuarded(): boolean {
     workspaceOutcomeState.host !== undefined && workspaceFrameKnown(workspaceOutcomeState.host);
 }
 
-const claimLogic = claimMachine.provide({guards: {mayRelease: () => !releaseGuarded()}});
+const claimLogic = claimMachine.provide({guards: {mayRelease: () => !releaseGuarded(), answerOnWire: () => submitInFlight()}});
 
 function mirrorClaim(snapshot: {value: unknown, context: {stage: 'awaiting' | 'presenting'}}): void {
   const regions = (snapshot.value as {live?: {beat?: string, arrival?: string}}).live;

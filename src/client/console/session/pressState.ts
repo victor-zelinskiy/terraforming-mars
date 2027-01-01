@@ -85,6 +85,28 @@ export function submitInFlight(): boolean {
   return inFlight.size > 0;
 }
 
+/**
+ * THE SAFETY OF AN ANSWER THAT NEVER CAME — its clock stands while the answer is on the wire.
+ *
+ * Every scene armed at a press has one: «no answer claimed it» — the arm lets go and the player is where they were. Counted from the press it was a
+ * verdict on the SERVER's pace: six to fifteen seconds of a slow one, and the scene had let go of an answer that then came — the thrown card left with
+ * nobody to carry it, and a finished colony stood on its own list (#586, the census of the faults: an answer twenty seconds late). The silence is the
+ * transport's to bound (`SUBMIT_NO_RESPONSE_MS`), and a refused or lost press unwinds its arms by itself (`onPressUnlanded`). What is left for this
+ * bound is an answer that CAME and that the scene never recognised. Returns the cancel.
+ */
+export function afterAnswer(owner: {after(ms: number, what: string, due: () => void): () => void}, ms: number, what: string, due: () => void): () => void {
+  let cancel: () => void = () => {};
+  const look = (): void => {
+    if (submitInFlight()) {
+      cancel = owner.after(ms, what, look);
+      return;
+    }
+    due();
+  };
+  cancel = owner.after(ms, what, look);
+  return () => cancel();
+}
+
 // The game screen is leaving: nothing of a press outlives its session (the latches fall with their scopes).
 sessionState('press-state', () => {
   unbound.clear();

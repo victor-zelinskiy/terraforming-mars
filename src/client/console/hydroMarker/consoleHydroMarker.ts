@@ -29,6 +29,7 @@
  * `detectHydroMarker` returns undefined → the WaitingFor hold never engages.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {nextTick, reactive, shallowRef} from 'vue';
 import {beginCeilingWait} from '@/client/console/waitGraph/ceilingWait';
 import {CardName} from '@/common/cards/CardName';
@@ -611,7 +612,7 @@ export function armHydroMarker(
   hydroMarkerState.color = color;
   hydroMarkerState.reducedMotion = consoleReducedMotionActive();
   hydroMarkerState.nonce++;
-  cancelArmSafety = markerRun().after(10000, 'the arm\'s safety (no answer confirmed the advance)', () => abortHydroMarker());
+  cancelArmSafety = afterAnswer(markerRun(), 10000, 'the arm\'s safety (no answer confirmed the advance)', () => abortHydroMarker());
 }
 
 /**
@@ -665,7 +666,7 @@ export function armHydroMarkerTraversal(
   hydroMarkerState.color = legs[0].color ?? color;
   hydroMarkerState.reducedMotion = consoleReducedMotionActive();
   hydroMarkerState.nonce++;
-  cancelArmSafety = markerRun().after(10000, 'the arm\'s safety (no answer confirmed the advance)', () => abortHydroMarker());
+  cancelArmSafety = afterAnswer(markerRun(), 10000, 'the arm\'s safety (no answer confirmed the advance)', () => abortHydroMarker());
   armPlanProgressNet();
 }
 

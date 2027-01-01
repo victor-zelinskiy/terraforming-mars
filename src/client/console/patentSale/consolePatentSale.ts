@@ -33,6 +33,7 @@
  * engages. The feature is entirely console-native + fully gated.
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, nextTick} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -292,7 +293,7 @@ export function armPatentSale(opts: {
   // A submit the server never answers (dropped / errored before the
   // WaitingFor detect) can never strand the terminal mid-work — the arm
   // self-aborts and the UI unwinds with zero trace.
-  cancelArmSafety = run.after(SALE_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortPatentSale());
+  cancelArmSafety = afterAnswer(run, SALE_ARM_SAFETY_MS, 'the arm\'s safety (no answer claimed it)', () => abortPatentSale());
   void executeClientLeg();
 }
 

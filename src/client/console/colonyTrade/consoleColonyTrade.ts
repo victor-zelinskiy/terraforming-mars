@@ -38,6 +38,7 @@
  * guards a double-play within a session).
  */
 
+import {afterAnswer} from '@/client/console/session/pressState';
 import {reactive, shallowReactive, watch} from 'vue';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {Color} from '@/common/Color';
@@ -926,7 +927,7 @@ export function armColonyTrade(
   tradeLog('armed', colonyName);
   // The fleet's own 12 s abort net recalls the flight on a dropped submit;
   // this net just clears the never-claimed transaction shell after it.
-  cancelArmSafety = tradeFlow.after(15_000, 'the arm\'s safety (no manifest claimed it)', () => {
+  cancelArmSafety = afterAnswer(tradeFlow, 15_000, 'the arm\'s safety (no manifest claimed it)', () => {
     if (isLiveRun(run) && !ctx.claimed) {
       tradeLog('arm safety — never claimed, resetting');
       abortColonyTrade();

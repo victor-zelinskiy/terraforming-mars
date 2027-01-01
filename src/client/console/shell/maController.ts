@@ -9,6 +9,7 @@
  * PLAN.md §5 · S2): the members are verbatim, every `this.` rewritten — own members are locals, the rest of the shell
  * is the PORT below. The template blocks (the two workspaces) still live in the shell and read these members by name.
  */
+import {afterAnswer} from '@/client/console/session/pressState';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
 import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {claimMaVp, dropMaVp, flyMaVp} from '@/client/console/scoreCell/maVp';
@@ -567,7 +568,7 @@ export function createMaController(shell: MaPort) {
    *  the reversible detail with an honest reason. */
   function armMaFocusSafety(): void {
     clearMaFocusSafety();
-    cancelMaFocusSafety = flow.after(MA_COMMIT_SAFETY_MS, 'the MA commit\'s verdict (safety)', () => {
+    cancelMaFocusSafety = afterAnswer(flow, MA_COMMIT_SAFETY_MS, 'the MA commit\'s verdict (safety)', () => {
       cancelMaFocusSafety = () => {};
       if (maFocusState.phase === 'committing') {
         takeClaimBack({reason: 'ceiling', what: 'the claim never resolved'}, 'never resolved', 'Unavailable right now');
