@@ -8353,13 +8353,6 @@ html.con-section-leaving .con-strat {
         letter-spacing: .1em;
         color: @con-text-dim;
     }
-    &__espline-wait {
-        display: inline-flex;
-        align-items: center;
-        gap: .4rem;
-        .con-small(.72rem);
-        color: fade(@con-amber, 92%);
-    }
 
     /* Requirements chips (inline in the req line). */
     &__req-tag {
@@ -9341,6 +9334,14 @@ html.con-section-leaving .con-strat {
         justify-content: flex-start;
         gap: .5rem;
         padding: .1rem .2rem 0 .1rem;
+    }
+    /* THE ESPIONAGE ON ITS WAY — and a RIVAL may decide in the middle of it: the screen stands so for minutes. Its word takes the place of the question
+       that was asked there a step before — a title with no box, the rival's line under it — and keeps it to the end: only the words change. */
+    &__layer--espionage {
+        justify-content: center;
+        .con-hydro__commitline { padding: 0; background: none; box-shadow: none; }
+        .con-hydro__commit-stage { font-size: 1.25rem; letter-spacing: 0; text-transform: none; }
+        .con-hydro__espline { align-self: stretch; }
     }
     &__commitline {
         display: flex;
