@@ -152,7 +152,7 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     const roomy = (names: ReadonlyArray<CardName>) => {
       const {wrapper} = mountUnderHost(seat(names));
       const root = wrapper.find('.con-dgal');
-      const said = {roomy: root.classes().includes('con-roomy'), page: root.classes().includes('con-roomy-page'), rules: wrapper.findAllComponents(GroupStub).flatMap((g) => g.props('group').tiles.map((tile: ConsoleActionTile) => slotRuleText(tile).length))};
+      const said = {roomy: root.classes().includes('con-roomy'), page: root.classes().includes('con-roomy-page'), three: root.classes().includes('con-dgal--three'), rules: wrapper.findAllComponents(GroupStub).flatMap((g) => g.props('group').tiles.map((tile: ConsoleActionTile) => slotRuleText(tile).length))};
       wrapper.unmount();
       return said;
     };
@@ -160,6 +160,9 @@ describe('ConsoleInfoActionGallery — the seat\'s actions in depth', () => {
     expect(Math.max(...long.rules), 'the premise: one of the two is a long rule').to.be.greaterThan(40);
     expect(long.roomy).to.eq(true);
     expect(roomy([CardName.BIRDS]).roomy, 'nothing to make room for').to.eq(false);
+    expect(long.three, 'two enlarged columns are wide enough for six lines').to.eq(false);
+    const narrow = roomy([CardName.SEARCH_FOR_LIFE, CardName.BIRDS, CardName.FISH, CardName.LIVESTOCK, CardName.PREDATORS]);
+    expect([narrow.roomy, narrow.three], 'three ordinary columns: the tile of seven lines').to.deep.eq([true, true]);
     const full = roomy([CardName.SEARCH_FOR_LIFE, CardName.BIRDS, CardName.AI_CENTRAL, CardName.DEVELOPMENT_CENTER, CardName.FISH, CardName.LIVESTOCK, CardName.PETS, CardName.PREDATORS, CardName.ANTS]);
     expect(full.roomy, 'a full page').to.eq(false);
     expect(full.page, 'the full page has its own, smaller room').to.eq(true);
