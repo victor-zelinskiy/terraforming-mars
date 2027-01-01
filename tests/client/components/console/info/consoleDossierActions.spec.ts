@@ -38,6 +38,7 @@ describe('ConsoleDossierActions — the dossier\'s actions plate', () => {
       [CardName.DIRIGIBLES, 'used', '✓'],
     ]);
     expect(cells.map((c) => c.find('.con-dact__name').text())).to.deep.eq(tiles.map((t) => $t(t.name)));
+    expect(cells.every((c) => c.find('.con-dact__name > .con-dact__nametext').exists()), 'the text has a box of its own: on the couch a third line grows over the picture').to.eq(true);
     expect(cells[2].classes()).to.include.members(['con-dact', 'con-dact--blocked']);
     expect(cells[0].find('.con-dact__art').attributes('style')).to.contain(thumbOf(CardName.BIRDS));
     expect(w.find('[data-dossier-action-more]').exists(), 'everything fits — no «+K»').to.eq(false);
