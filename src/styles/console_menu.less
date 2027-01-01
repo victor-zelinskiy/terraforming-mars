@@ -2619,6 +2619,18 @@ html.con-profile-handheld {
     .cm-map__name { font-size: 1.05rem; }
     .cm-map__chip { font-size: .8rem; padding: .18rem .6rem; }
     .cm-maps__spine { font-size: .85rem; }
+    /* A tile's marks: «ФАН-КАРТА» over «БОТ ✓» are as low as their letters, and «ТЕКУЩАЯ» sits on the tile's own edge, as «ФИНАЛ» does on a campaign's
+       card — three lines of them under a name of two hung over the bottom of the tile. */
+    .cm-map .cm-map__chips { gap: .2rem .3rem; }
+    .cm-map .cm-map__chip { line-height: 1.15; }
+    .cm-map .cm-map__chip--current {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(180deg, rgba(90, 68, 34, 0.98), rgba(58, 43, 22, 0.98));
+        color: #ecd39a;
+    }
     .cm-maps__dossier-name { font-size: 1.35rem; }
     .cm-maps__dossier-desc { font-size: .95rem; }
 
