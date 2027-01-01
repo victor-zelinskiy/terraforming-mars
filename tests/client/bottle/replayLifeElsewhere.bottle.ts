@@ -6,9 +6,11 @@ import {expect} from 'chai';
 import {bootBottle, BottleKey, disposeLiveBottle} from './consoleBottle';
 import {bottleServer} from './bottleNode';
 import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
+import {oneOfEachCard} from './oneOfEachCard';
 
 type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: ReadonlyArray<Step>}> = [
+/** `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
+const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, what: string, steps: ReadonlyArray<Step>}> = [
   {
     seed: 'else6',
     table: 'scenario-parliament',
@@ -211,6 +213,22 @@ const WALKS: ReadonlyArray<{seed: string, table: string, what: string, steps: Re
       ['Enter', 202], ['Enter', 359], ['Enter', 215], 'seats', ['ArrowUp', 448], ['Enter', 471], {elsewhere: [1874059393]},
     ],
   },
+  {
+    seed: 'else20261229',
+    table: 'pr-office-locked',
+    dressed: true,
+    what: 'a trade of the ruler\'s action is over with its generation: its step leaves the sitting it stood on (#567 — an empty bar for good, and nobody said so)',
+    steps: [
+      ['Period', 7915], ['ArrowDown', 214], ['Enter', 350], {elsewhere: [1527368710, 2098586248, 792578182, 283612054, 1065517274, 177892808]},
+      ['Escape', 439], ['ArrowLeft', 376], {elsewhere: [1249117804, 1443078084, 1644538519]}, ['ArrowDown', 1113], {elsewhere: [855010401]},
+      ['KeyX', 244], ['Escape', 1082], 'seats', ['KeyX', 1089], ['KeyX', 1677], ['KeyX', 889], ['ArrowRight', 1823],
+      {elsewhere: [620671712, 48741594, 2103271805]}, {elsewhere: [1827197921, 1338089068, 586281199, 1170039737]}, ['ArrowUp', 1665], ['KeyX', 142],
+      ['KeyX', 7545], ['ArrowLeft', 354], ['KeyX', 1193], ['Escape', 251], 'seats', ['ArrowLeft', 281], ['ArrowDown', 236], ['Escape', 139],
+      ['Enter', 448], ['ArrowLeft', 189], ['Enter', 1559], ['ArrowLeft', 467], ['Escape', 341], ['Enter', 846], ['Enter', 187], ['ArrowLeft', 1447],
+      ['Enter', 1304], 'seats', ['ArrowLeft', 428], ['ArrowUp', 328], ['KeyX', 1816], ['ArrowUp', 366], ['ArrowLeft', 255], ['ArrowLeft', 219],
+      ['ArrowRight', 162], {elsewhere: [794562161, 384326085, 2109579544, 1075673661, 1926176931]},
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
@@ -225,7 +243,7 @@ describe('replay · walks with a life elsewhere', function() {
   for (const walk of WALKS) {
     it(`${walk.table}: ${walk.what}`, async () => {
       restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${walk.seed}:${walk.table}:world`)());
-      const table = await bottleServer().bootFixture(walk.table);
+      const table = await bottleServer().bootFixture(walk.table, walk.dressed === true ? oneOfEachCard : undefined);
       let live = await bootBottle(table);
       await live.advance(3_000);
       live = await replaySteps(live, table.seats.length, walk.steps.map(stepOf));

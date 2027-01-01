@@ -23,7 +23,7 @@ import {displayNameForColor, participantDisplayName} from '@/client/components/m
 import ConsoleColoniesSection from '@/client/components/console/ConsoleColoniesSection.vue';
 import {ConsoleColonyPick} from '@/client/components/console/consoleColoniesSectionTypes';
 import {consoleParliamentUi, parliamentFlow} from '@/client/console/parliament/consoleParliamentFlow';
-import {adoptWorkspaceFrame, workspaceStackState, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, yieldedStackIsALook, yieldedStackServes, questionSurfaceAbsent, discardYieldedStack, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
+import {adoptWorkspaceFrame, workspaceStackState, releaseAdoptedFrame, workspaceFrameEpoch, workspaceFramePushedByPrompt, workspaceFrameScope, workspaceStackRootKind, resumeStackFromBoard, yieldedStackCards, yieldedStackHosts, yieldedStackIsALook, yieldedStackServes, questionSurfaceAbsent, discardYieldedStack, enterWorkspace, goBoardHome, leaveWorkspace, pushWorkspaceFrame, pushWouldNestInItself, setWorkspaceFramePhase, setWorkspaceFrameServes, setWorkspaceFrameStage, setWorkspaceFrameSubject, workspaceFrameHasNested, workspaceFrameIndex, workspaceFrameMounted, workspaceFramePhase, workspaceStackTop, workspaceFrameSubject, workspaceFrameAnchor, workspaceFrameHost, workspaceStepSourceCard, workspaceFrameKnown, workspaceFrameKnownPhase, workspaceFrameOffStage, workspaceFrameRenders, workspaceFrameTarget, workspaceHostForStep, FrameAnchor, WorkspaceFrameKind, workspaceFrameSelector} from '@/client/console/consoleWorkspaceStack';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {cardDiscardColonyBonus} from '@/client/console/cardDiscard/consoleCardDiscard';
 import {COLONY_RESOLUTION_SERVES, COLONY_BONUS_ENTRY_WAIT_MS, ColonyResolutionSignals, colonyActStandsOn, armColonyBonusEntry, clearColonyBonusEntry, colonyBonusCollectOf, colonyBonusDiscardOf, colonyBonusCardPickOf, COLONY_BONUS_CYCLE_WAIT_MS, colonyBonusEntry, colonyBonusSequence, clearColonyBonusSequence, colonyResolutionColony, colonyRevealSourceOf, colonyResolutionEvidenceFor, colonyResolutionFocusIntent, colonyResolutionLiveFor, colonyResolutionUi, discardStageStrandedFor, noteColonyBonusCycleWaitOver, noteColonyBonusEntryWaitOver, noticeColonyBonusSequence, colonyOwnerBonusUnownedFor, remoteColonyBonusPendingFor, resetColonyResolutionUi, setColonyDiscardStage} from '@/client/console/colonyTrade/colonyResolution';
@@ -3015,6 +3015,13 @@ export function createColonyController(shell: ColonyPort) {
       // `workspace-conclusion/level-door/colonies` — `owed: no · refused: never`). The ONE guarded conclusion holds it
       // (`parked` / `off-stage`) and OWES it in the frame's own scope; the frame's return re-asks it, and it leaves in
       // the restore's own tick. (A LIVE frame is not this: the section stands and reads its own ending below.)
+      // …AND SO DOES ONE WHOSE FRAME STANDS AND IS DRAWN NOWHERE: the page it stood in was withdrawn under it (the ruler's action, its generation over on
+      // another device), and the section went with the zone. The frame came back to its list over the sitting, with no verb lit and nobody to end it: #567.
+      const drawnNowhere = workspaceFrameMounted('colonies') && !workspaceFrameRenders('colonies') && isCommitted(workspaceFramePhase('colonies') ?? 'browse');
+      if (drawnNowhere) {
+        shell.concludeWorkspaceFlowOrOwe('colonies');
+        return;
+      }
       if (!workspaceFrameMounted('colonies') && workspaceFrameOffStage('colonies') &&
           isCommitted(workspaceFrameKnownPhase('colonies') ?? 'browse')) {
         // (PUT ASIDE ALONE, AND NOTHING OF IT LEFT: it leaves from there. The board is home already, and the plate over it offered «Return to the
