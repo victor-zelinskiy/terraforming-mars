@@ -34133,6 +34133,7 @@ html.console-mode {
     }
     &__desc {
         margin: 0;
+        hyphens: none; /* (a large face keeps its words whole; the dense tier breaks them) */
         /* Clearance for the «или» badge: it is centred ON the seam, so half
            of it reaches into this tile. Text must never run under it. */
         padding-right: .35rem;
@@ -34161,8 +34162,9 @@ html.console-mode {
         --act-desc-fs: var(--act-desc-fs-dense);
         --act-desc-lines: var(--act-desc-lines-dense);
         /* The dense tier is where a long RU compound would otherwise strand
-           a line — the same hyphenation the rules panel's dense tier uses. */
-        hyphens: auto; hyphenate-limit-chars: 8 4 4;
+           a line: it breaks at the syllables the text brings (`softHyphenate` —
+           the browser's own hyphenation needs a dictionary the app has not). */
+        hyphens: manual;
     }
     /* THE COLUMN HAS THE LAST WORD (PL-123, `descTier.fitDescTiers`): a
        caption its ladder tier's face does not hold steps down here instead
@@ -34174,7 +34176,7 @@ html.console-mode {
     &__desc[data-desc-fit='dense'] {
         --act-desc-fs: var(--act-desc-fs-dense);
         --act-desc-lines: var(--act-desc-lines-dense);
-        hyphens: auto; hyphenate-limit-chars: 8 4 4;
+        hyphens: manual;
     }
     &__tile--focused &__desc { color: fade(@con-text, 92%); }
     @media (prefers-reduced-motion: reduce) {
@@ -34841,6 +34843,7 @@ html.console-mode {
     }
     &__desc {
         margin: 0;
+        hyphens: none; /* (a large face keeps its words whole; the dense tier breaks them) */
         padding-right: .35rem;
         font-size: var(--efx-desc-fs);
         line-height: var(--efx-desc-lh);
@@ -34853,10 +34856,10 @@ html.console-mode {
     }
     &__desc--brief { --efx-desc-fs: var(--efx-desc-fs-brief); --efx-desc-lines: var(--efx-desc-lines-brief); }
     &__desc--regular { --efx-desc-fs: var(--efx-desc-fs-reg); --efx-desc-lines: var(--efx-desc-lines-reg); }
-    &__desc--dense { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: auto; hyphenate-limit-chars: 8 4 4; }
+    &__desc--dense { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: manual; }
     /* The fitted step (PL-123, `descTier.fitDescTiers`) — the column's verdict outranks the ladder's class. */
     &__desc[data-desc-fit='regular'] { --efx-desc-fs: var(--efx-desc-fs-reg); --efx-desc-lines: var(--efx-desc-lines-reg); }
-    &__desc[data-desc-fit='dense'] { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: auto; }
+    &__desc[data-desc-fit='dense'] { --efx-desc-fs: var(--efx-desc-fs-dense); --efx-desc-lines: var(--efx-desc-lines-dense); hyphens: manual; }
     &__tile--focused &__desc { color: @con-text; }
     @media (prefers-reduced-motion: reduce) {
         &__desc { transition: none; }
@@ -37183,7 +37186,7 @@ html.con-profile-tv {
         overflow: hidden;
         overflow-wrap: anywhere;
         /* A one-word name longer than the box breaks at a syllable with its hyphen («Суперкомпью-тер»), never mid-letter. */
-        hyphens: auto; hyphenate-limit-chars: 8 4 4;
+        hyphens: manual;
     }
     /* OUT OF FLOW, exactly like `__lock` on a card cell — a state marker may
        never be a term in the width of the thing it marks. */
@@ -40410,6 +40413,7 @@ html.con-profile-large {
     &__text {
         .con-read-text(450);
         margin: 0;
+        hyphens: none;
         font-size: calc(var(--con-t-read) * var(--con-read-scale, 1));
         line-height: var(--con-read-lh, 1.5);
         color: fade(@con-text, 96%);
@@ -40419,7 +40423,7 @@ html.con-profile-large {
        brief: the whole card says one short thing — let it breathe.
        dense: the longest RU rules — the floor tier + hyphenation, so a
        15-letter Russian word can break instead of leaving a ragged hole
-       (the dictionary resolves via the html[lang] the bootstrap stamps). */
+       (at the soft hyphens the text brings: the app has no dictionary). */
     &--brief &__text {
         font-size: calc(var(--con-t-read-lg) * var(--con-read-scale, 1));
         line-height: calc(var(--con-read-lh, 1.5) - 0.06);
@@ -40428,8 +40432,7 @@ html.con-profile-large {
     &--packed &__text {
         font-size: calc(var(--con-t-read-sm) * var(--con-read-scale, 1));
         line-height: calc(var(--con-read-lh, 1.5) + 0.03);
-        hyphens: auto;
-        hyphenate-limit-chars: 7 4 3;
+        hyphens: manual;
     }
     /* PACKED — the chrome yields, never the type: tighter group and row
        gaps, slimmer kind chips, less body padding. */

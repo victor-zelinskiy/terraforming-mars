@@ -202,7 +202,7 @@
                          on the TV), beside the kicker it cut «ЭТА КА…» — nothing shares a
                          width with anything now. -->
                     <span class="con-ptsel__self-kicker">{{ $t('This card') }}</span>
-                    <span class="con-ptsel__self-name">{{ $t(cand.cardName) }}</span>
+                    <span class="con-ptsel__self-name">{{ softHyphenate($t(cand.cardName)) }}</span>
                     <ConsoleCardResourceChip v-if="showsResource(cand)"
                                              class="con-ptsel__self-res"
                                              variant="proxy"
@@ -304,7 +304,7 @@
              Ресурсы на этой карте 1 → 0» is the card's own name, an arrow and a
              qualifier for a card that is the only thing on screen — it reads as
              debug output rather than a result. -->
-        <span v-if="showsRailCard" class="con-ptsel__railcard">{{ focused.stand !== undefined ? focusedOwnerName : $t(focused.cardName) }}</span>
+        <span v-if="showsRailCard" class="con-ptsel__railcard">{{ focused.stand !== undefined ? focusedOwnerName : softHyphenate($t(focused.cardName)) }}</span>
         <!-- A stand-in reads its own loss — the unit attacked, `current → resulting` (a refused one: its reason, below). -->
         <template v-if="focused.stand !== undefined && focused.blocked === undefined">
           <span class="con-ptsel__railarrow" aria-hidden="true">→</span>
@@ -432,6 +432,7 @@ import PremiumMechNode from '@/client/components/premiumCard/PremiumMechNode.vue
 import ConsoleAlbumSpine, {AlbumSpinePosition} from '@/client/components/console/foundation/ConsoleAlbumSpine.vue';
 import {iconClassFor} from '@/client/components/modalInputs/optionIcons';
 import {$t, translateMessage, translateText, translateTextWithParams} from '@/client/directives/i18n';
+import {softHyphenate} from '@/client/console/softHyphen';
 import {readingTailText, readingText} from '@/client/console/readingText';
 import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {layoutTopWithin} from '@/client/console/layoutTop';

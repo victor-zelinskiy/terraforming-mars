@@ -98,7 +98,7 @@ test.describe(`console · R38 Lakefront Resorts · ${PRESET.id}`, () => {
     await expect(face, 'the corporation\'s fullscreen face').toContainText(/Lakefront/i);
     expect(await face.locator('img').evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src).join(' ')), 'the art R38').toMatch(/R38/);
     expect((await face.innerText()).replace(/\s+/g, ' '), 'the printed 54 M€').toMatch(/54/);
-    const rules = (await page.locator('.con-zoom-rules').innerText()).replace(/\s+/g, ' ');
+    const rules = (await page.locator('.con-zoom-rules').innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     // The rules panel prints the card's own effect line (RU in the set's voice — decision 1); the information model's
     // two short lines are pinned server-side (`cardInformation.spec` · `LakefrontResorts.spec`).
     expect(rules, 'any ocean → +1 M€ production').toMatch(/размещается любой океан, увеличьте производство M€ на 1 шаг/i);
