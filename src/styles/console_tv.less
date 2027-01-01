@@ -711,10 +711,19 @@ html.con-profile-tv {
         &--panel .con-cardavail__list { padding: .6rem 1.1rem 0; }
     }
     /* (.con-draftws' status height rides the shared --con-cardstatus-h.) */
+    /* A ROOM WITH NOTHING IN IT SAYS SO TO THE WHOLE ROOM: in its middle, in the words of a page. The draft is over, the hand is empty, no
+       action, no effect, no store — each was a caption of its own size, and two of them hung under the ceiling or in the first column. */
+    .con-draftws__doneplate,
+    .con-carry__empty,
+    .con-hand__empty,
+    .con-exr__void,
+    .con-dgal__void,
+    .con-cardactions__empty,
+    .con-efx__empty { zoom: 1.6; }
+    .con-cardactions__list-body:has(> .con-cardactions__empty),
+    .con-efx__list-body:has(> .con-efx__empty) { min-height: 100%; align-content: center; }
     /* THE SHELF'S HEAD ON THE COUCH (T10 · CE): «ОТОБРАННЫЕ 1/4» and its LT hint at the floor — they were 28.8 px
        under the 32 px floor at 4K (the stand `console-draft-showcase`). */
-    /* (THE DRAFT'S CLOSING WORDS are the whole page while the table buys: a caption in the middle of an empty screen.) */
-    .con-draftws__doneplate { zoom: 1.6; }
     .con-draftws {
         &__shelf-label, &__shelf-hint { font-size: var(--con-t-floor); }
         &__shelf-count { font-size: var(--con-t-secondary); }
@@ -2321,6 +2330,9 @@ html.con-profile-tv {
 
     /* THE SITTING'S PLATE: its width is the band between the off-Mars spaces (R-35), so the room comes from the marks at
        its head — the dot and the flag say «a decision waits», and the two lines of facts say which. */
+    /* (OVER THE OPENING the band under the strip is the workspace's own line: the plate stands at its free end, never on «… › ПЕРВОЕ ДЕЙСТВИЕ» and
+       the steps under it. `translate` takes back the half the plate's own entrance moves it by.) */
+    .con-root:has(.con-start:not(.con-start--yielded)) .con-mandatory { left: auto; right: var(--con-hud-pad-x, 1.75rem); translate: 50% 0; }
     .con-mandatory--sitting {
         max-width: 28rem;
         /* …and the button stands at the head's own line, not beside the facts: in its column they lost a quarter of the plate — «Ничья: ре…»,
@@ -2396,7 +2408,7 @@ html.con-profile-tv {
     /* …AND A NAME OF THREE LINES TAKES THE THIRD OF ITS PICTURE: «Договор попечитель-…» was cut in a plate with room to spare. The tile keeps its
        height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed. */
     .con-dact__name { display: flex; flex-direction: column; justify-content: flex-end; height: calc(2.3em + .55rem); box-sizing: border-box; padding: 0; overflow: visible; white-space: normal; line-height: 1.15; }
-    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .35rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
+    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
     .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */

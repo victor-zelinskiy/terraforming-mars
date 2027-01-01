@@ -8,7 +8,7 @@
         </span>
         <span v-else class="con-dact__art" :style="artStyle(t.name)" aria-hidden="true"></span>
         <span class="con-dact__mark" aria-hidden="true">{{ MARK[t.state] }}</span>
-        <span class="con-dact__name"><span class="con-dact__nametext">{{ softHyphenate($t(t.political?.title ?? t.name)) }}</span></span>
+        <span class="con-dact__name"><span class="con-dact__nametext">{{ softHyphenate($t(t.political?.title ?? t.name), 9) }}</span></span>
       </div>
       <div v-if="hidden > 0" class="con-dact con-dact--more" data-dossier-action-more>
         <span class="con-dact__morenum">+{{ hidden }}</span>
