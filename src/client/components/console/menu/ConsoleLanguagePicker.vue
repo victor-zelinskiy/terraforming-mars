@@ -14,7 +14,7 @@
         >
           <span class="cm-lang__code">{{ opt.code }}</span>
           <span class="cm-lang__name">{{ opt.native }}</span>
-          <span v-if="opt.id === currentLang" class="cm-lang__current-tag">{{ $t('Current') }}</span>
+          <span v-if="opt.id === currentLang" class="cm-lang__current-tag">{{ $t('Current language') }}</span>
         </button>
       </div>
     </div>

@@ -73,7 +73,7 @@ describe('ConsoleLanguagePicker — the main menu\'s language overlay', () => {
     expect(rows.map((row) => row.find('.cm-lang__name').text())).to.deep.eq([LANGUAGES.ru[0], LANGUAGES.en[0], LANGUAGES.ua[0]]);
     expect(rows.map((row) => row.classes().includes('cm-lang--current'))).to.deep.eq([false, true, false]);
     expect(rows.map((row) => row.find('.cm-lang__current-tag').exists())).to.deep.eq([false, true, false]);
-    expect(rows[1].find('.cm-lang__current-tag').text()).to.eq($t('Current'));
+    expect(rows[1].find('.cm-lang__current-tag').text()).to.eq($t('Current language'));
     expect(cursor(), 'the cursor starts on the language in use').to.deep.eq([false, true, false]);
 
     expect(menuVerbs.value?.map((v) => v.label), 'what the bar prints').to.deep.eq(['Navigate', 'Select', 'Close']);
