@@ -14,7 +14,8 @@
     <!-- ── played card + service reveals (one horizontal strip) ── -->
     <section v-if="review.card !== undefined" class="mbr__card">
       <template v-if="review.card.kind === 'project'">
-        <JournalCardChip class="mbr__card-chip" :name="review.card.name" />
+        <!-- (The chip has several roots, and a class put on it lands on none of them: the strip's place for it is its own.) -->
+        <span class="mbr__card-chip"><JournalCardChip :name="review.card.name" /></span>
         <div class="mbr__card-meta">
           <div class="mbr__card-kicker"><span v-i18n>Project card</span> · <span class="mbr__rule" v-i18n>Only the card tags are played</span></div>
           <div class="mbr__tags">
