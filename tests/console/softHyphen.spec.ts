@@ -40,6 +40,11 @@ describe('softHyphenate — a long word may break at its syllables, with a hyphe
     expect(shown('Перенаправленные исследования'), 'each long word by itself; the space is the name\'s own break').to.eq('Пере|нап|рав|лен|ные иссле|до|ва|ния');
   });
 
+  it('a narrow column names its own long word: nine letters break in the dossier\'s tile, and nowhere else', () => {
+    expect(shown('Поедатели реголита')).to.eq('Поедатели реголита');
+    expect(softHyphenate('Поедатели реголита', 9).split(SOFT_HYPHEN).join('|'), 'the word of eight is whole').to.eq('Пое|да|тели реголита');
+  });
+
   it('digits, signs and what stands between words pass through; a text already hyphenated is not touched twice', () => {
     expect(softHyphenate('+2 M€ / −1')).to.eq('+2 M€ / −1');
     const once = softHyphenate('Индустриалисты');
