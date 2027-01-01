@@ -140,7 +140,7 @@
     </div>
   </div>
 
-  <div v-else-if="mode === 'botBonus'" class="con-botbonus" :data-bonus-piles="bonusPiles.length">
+  <div v-else-if="mode === 'botBonus'" ref="bonus" class="con-botbonus" :data-bonus-piles="bonusPiles.length" :style="{'--bonus-cols': bonusColumns}">
     <!-- ── «БОНУСНЫЕ КАРТЫ» — the open bonus piles as PILES (a nested route): the recurring cards (when the corporation
          has them), the discard, the destroyed — each a column with its rule; an empty pile is a composed object (its
          outline and one word), never a bare line. The faces are the SHARED `BonusCardFace` (px-authored, `zoom ×
@@ -202,6 +202,8 @@ import {vI18n} from '@/client/directives/vDirectives';
 const BOARD_RULES: ReadonlyArray<string> = ['turn', 'tracks', 'failed'];
 /** The prose's steps down the type ladder before the hub gives up fitting (secondary → caption → floor). */
 const HUB_FIT_LEVELS = 2;
+/** The sizes a pile of bonus faces is tried at, the largest first (`data-bonus-fit` — console_info_dossier.less holds one zoom per level). */
+const BONUS_FIT_LEVELS = 8;
 
 defineOptions({name: 'ConsoleMarsBotSections'});
 const props = defineProps({
@@ -217,8 +219,10 @@ const props = defineProps({
 });
 
 const hub = useTemplateRef<HTMLElement>('hub');
-/** The hub's own box watcher (raw — a native observer never goes through a reactive proxy). */
+const bonus = useTemplateRef<HTMLElement>('bonus');
+/** The box watcher of the page that stands — the hub or the bonus piles (raw — a native observer never goes through a reactive proxy). */
 let hubObserver: ResizeObserver | undefined;
+let observed: HTMLElement | undefined;
 const difficultyLabel = computed((): string => {
   return DIFFICULTY_LABEL[props.automa.difficulty];
 });
@@ -268,6 +272,11 @@ const bonusPiles = computed((): ReadonlyArray<{key: string, title: string, note:
   return piles;
 });
 
+/** The piles' columns: a pile of faces takes the room, more of it when it is long; an empty one keeps its rule and its outline. */
+const bonusColumns = computed((): string => {
+  return bonusPiles.value.map((pile) => pile.ids.length === 0 ? '.85fr' : `${Math.min(2, 1 + (pile.ids.length - 1) * .25)}fr`).join(' ');
+});
+
 /** A briefing line — a server Message through the one translation road (a copy, never the model's object). */
 function briefingText(line: Message): string {
   return translateMessage({message: line.message, data: line.data.map((d) => ({...d}))});
@@ -291,18 +300,40 @@ function fitHub(): void {
     }
   }
 }
+/**
+ * A PILE'S FACES ARE AS LARGE AS THE PILE IS SHORT: every face is prose, and a size chosen by the COUNT alone printed the one card of a pile
+ * under the couch's floor beside half a column of nothing, while a long pile could run past its plate. Measured like the hub, the other way up:
+ * the largest size at which the whole pile stands inside its column. Attribute writes only.
+ */
+function fitBonus(): void {
+  for (const faces of bonus.value?.querySelectorAll<HTMLElement>('.con-botbonus__faces') ?? []) {
+    for (let level = 0; level <= BONUS_FIT_LEVELS; level++) {
+      faces.dataset.bonusFit = String(level);
+      if (faces.scrollHeight <= faces.clientHeight + 1 && faces.scrollWidth <= faces.clientWidth + 1) {
+        break;
+      }
+    }
+  }
+}
+function fitPage(): void {
+  fitHub();
+  fitBonus();
+}
 function observeHub(): void {
-  const hubNow = hub.value;
-  if (hubNow === null) {
+  const page = hub.value ?? bonus.value ?? undefined;
+  if (page !== observed) {
     hubObserver?.disconnect();
     hubObserver = undefined;
+    observed = page;
+  }
+  if (page === undefined) {
     return;
   }
   if (hubObserver === undefined && typeof ResizeObserver !== 'undefined') {
-    hubObserver = markRaw(new ResizeObserver(() => fitHub()));
-    hubObserver.observe(hubNow);
+    hubObserver = markRaw(new ResizeObserver(() => fitPage()));
+    hubObserver.observe(page);
   }
-  fitHub();
+  fitPage();
 }
 function hasSection(id: string): boolean {
   return guide.value.some((s) => s.id === id);
@@ -321,5 +352,6 @@ onUpdated(() => {
 onBeforeUnmount(() => {
   hubObserver?.disconnect();
   hubObserver = undefined;
+  observed = undefined;
 });
 </script>

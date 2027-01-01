@@ -616,6 +616,9 @@ html.con-profile-tv {
     /* ═══ 8 · CARD BROWSER / PICK STRIPS / FULLSCREEN VIEWER ══════ */
     .con-cards {
         &__pickband { font-size: var(--con-t-caption); }
+        /* (IN A GRID the cards are small, and the band rode them down: «✓ ВЫБРАНА» over one of eight corporations — the first choice of every game —
+           was half the couch's floor. Never smaller than the floor; on a larger card it grows with it, as before.) */
+        &__strip--grid > .con-cards__slot > .con-cards__pickband { zoom: max(calc(1 / var(--con-ui-scale, 1)), calc(1 / var(--con-slot-z, var(--con-ui-scale, 1)))); }
         &__verdict-name { font-size: 1.1rem; }
         &__verdict { font-size: var(--con-t-caption); }
         &__reason { font-size: var(--con-t-body); }
@@ -2192,6 +2195,9 @@ html.con-profile-tv {
         &__bar { height: 1.05rem; }
     }
     .con-vpx {
+        /* (ONE right edge for the page: the bar, the tiles and the category's panel stopped at a cap of 72rem, a few rem short of the head above
+           them and of the table one level deeper.) */
+        &__hero, &__grid, &__cat { max-width: none; }
         &__total { font-size: 4.2rem; }
         &__bar { height: 1.35rem; }
         /* The overview's category objects at the couch's scale (PL-574): the medallion, the name over a value that
