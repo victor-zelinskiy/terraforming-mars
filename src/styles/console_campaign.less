@@ -678,6 +678,10 @@
      preludes as small faces; the cursor is the console's kant, a carried one wears the mint kant and its band. */
   &__preludes {
     flex: 0 0 auto;
+    /* (As wide as what it says and holds, in the middle over the album: two preludes stood in the corner of a plate the width of the screen.) */
+    align-self: center;
+    width: fit-content;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     gap: .35rem;
@@ -712,6 +716,7 @@
     color: #d8fbe9;
   }
   &__preludes-row {
+    justify-content: center;
     display: flex;
     align-items: flex-start;
     gap: .8rem;
