@@ -1036,7 +1036,7 @@ html.con-profile-tv {
         &__plansteps { gap: 1.3rem; }
         &__choice-ask { font-size: 1.3rem; }
         &__choice-or { font-size: 1.05rem; }
-        &__choice-card { max-width: 19.6rem; min-height: 16rem; flex-flow: column nowrap; justify-content: center; gap: 1rem; padding: 1.6rem 1rem 1.4rem; text-align: center; }
+        &__choice-card { max-width: 19.6rem; min-height: 16rem; flex-flow: column nowrap; justify-content: flex-start; gap: 1rem; padding: 2rem 1rem 1.4rem; text-align: center; } /* (from the top: the two icons stand on one line, whatever their names take) */
         &__choice-card .hydro-reward { zoom: calc(1.9 * var(--con-ui-scale, 1)); }
         &__choice-socket { width: 6.4rem; height: 6.4rem; border-radius: 1rem; }
         &__choice-img { width: 4.4rem; height: 4.4rem; }
@@ -1054,6 +1054,16 @@ html.con-profile-tv {
         &__cere-cap { font-size: var(--con-t-secondary); }
         &__result-head { font-size: 1.2rem; }
         &__result-note { font-size: 1.05rem; }
+        /* (WHAT THE STEP GAVE, when that is all there is to say — no stages passed, no rival pushed back: «496 → 498» is the reason the move was made,
+           and it stood in two lines of small print in the middle of an empty scene.) */
+        &__result:not(:has(.con-hydro__result-stages, .con-hydro__espline)) {
+            gap: 1.5rem;
+            .con-hydro__result-head { gap: .8rem; font-size: 1.7rem; }
+            .con-hydro__result-stage { font-size: 1.2rem; }
+            .con-hydro__delta { font-size: 2.3rem; }
+            .con-hydro__delta-img { width: 3.2rem; height: 3.2rem; }
+            .con-hydro__result-note { font-size: 1.3rem; }
+        }
         small { font-size: var(--con-t-floor); }
     }
 
