@@ -18,7 +18,7 @@
     "@eslint/js": "^10.0.1",
     "@jridgewell/trace-mapping": "^0.3.31",
     "@playwright/test": "1.65.1",
-    "@sentry/cli": "3.8.2",
+    "@sentry/cli": "4.9.0",
     "@sentry/core": "11.20.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/chai": "^5.2.3",
