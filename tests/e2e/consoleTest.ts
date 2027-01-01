@@ -510,6 +510,17 @@ function rasterViewport<T extends {width: number, height: number} | null | undef
   }
   return v;
 }
+/**
+ * …AND A SIZE THE SPEC ASKS LATER STANDS ON THE SAME RASTER: thirty-seven specs (and the pilot of whole games) set the page's size themselves, after
+ * the fixture — and were back on the small page with nobody told (2027-01-02: no whole game had ever been looked at on the true 4K).
+ */
+function keepRaster(page: Page): void {
+  if (TV_RASTER !== 1080 && TV_RASTER !== 2160) {
+    return;
+  }
+  const resize = page.setViewportSize.bind(page);
+  page.setViewportSize = (size) => resize(rasterViewport(size));
+}
 
 /**
  * THE PAGE HARNESS — installed in EVERY context a test opens: the test's own and every `browser.newContext()` a spec
@@ -965,6 +976,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     if (asked !== null && asked !== size) {
       await page.setViewportSize(asked);
     }
+    keepRaster(page);
     await use(page);
   },
   /**
@@ -985,7 +997,10 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
     browser.newContext = async (options?: Parameters<Browser['newContext']>[0]) => {
       const extra = await originalNewContext(options?.viewport ? {...options, viewport: rasterViewport(options.viewport)} : options);
       await extra.addInitScript(pageHarnessScript);
-      extra.on('page', (p) => book(p));
+      extra.on('page', (p) => {
+        book(p);
+        keepRaster(p);
+      });
       return extra;
     };
     // WHERE THE SLEEPS ARE (the speed iteration's sleep pass): a bare sleep is booked against its CALL SITE — the first
