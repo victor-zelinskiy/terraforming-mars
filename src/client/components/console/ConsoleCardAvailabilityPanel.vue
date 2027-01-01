@@ -64,7 +64,8 @@
         <ul class="con-cardavail__list">
           <li v-for="r in view.reasons" :key="r.key"
               class="con-cardavail__reason" :class="'con-cardavail__reason--' + r.tone">
-            <span class="con-cardavail__text">{{ r.text }}</span>
+            <span class="con-cardavail__text">{{ reasonParts(r.text)[0] }}</span>
+            <span v-for="(part, pi) in reasonParts(r.text).slice(1)" :key="pi" class="con-cardavail__part">{{ part }}</span>
             <span v-if="r.modifiers !== undefined" class="con-cardavail__mods">{{ r.modifiers }}</span>
           </li>
         </ul>
@@ -110,6 +111,7 @@
 import {computed, PropType} from 'vue';
 import {CardAvailabilityView} from '@/client/console/cardAvailability';
 import {$t, translateTextWithParams} from '@/client/directives/i18n';
+import {reasonParts} from '@/client/components/handCards/unplayableReasonFormat';
 import ConsoleScrollArea from '@/client/components/console/foundation/ConsoleScrollArea.vue';
 
 defineOptions({name: 'ConsoleCardAvailabilityPanel'});
