@@ -644,6 +644,9 @@ Step A: keep it. Step B: delete it (the Vapor compiler ignores it with a warning
   only — production strips comments); guarded by `tests/console/vaporReadiness.spec.ts`.
 - **Several roots** (14 components): attributes do not fall through to a multi-root component in either runtime —
   nothing changes; a `v-if` / `v-else` chain at the root is ONE root.
+  So a host gives such a component a PLACE of its own and styles that (`<span class="mbr__card-chip"><JournalCardChip …/></span>`): a `class`, a
+  `style`, a `data-*` or a `v-show` put on the component itself is worn by nobody, silently — and a unit spec whose stub has one root says it
+  is (the turn review's chip, 2027-01-01). Guard: `tests/console/severalRoots.spec.ts`.
 
 ### R25 — the script's MODULE level (code outside the component)
 **Inside `<script setup>` every top-level statement is SETUP code — it runs once per INSTANCE, not once per module.**
