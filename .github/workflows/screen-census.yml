@@ -56,6 +56,12 @@ on:
         description: 'A STAND: only these specs, with pictures (names of tests/e2e without `.spec.ts`, a space between)'
         required: false
         default: ''
+      raster:
+        description: 'The page of a STAND: the true 4K of the couch (what is authored in px is scaled only there), or 1920×1080'
+        required: false
+        type: choice
+        options: ['4k', '1080']
+        default: '4k'
       shots:
         description: 'A PICTURE of every screen of the suite (jpg, ~0.4 MB each, in the artifacts) — for the review by eye'
         required: false
@@ -363,6 +369,7 @@ jobs:
           TM_E2E_SCREEN_CENSUS_MAX: '400'
           TM_E2E_CENSUS_PROFILE: tv
           TM_E2E_DEFAULT_VIEWPORT: 1920x1080
+          TM_E2E_TV_RASTER: ${{ inputs.raster != '1080' && '2160' || '' }}
           TM_E2E_SCREEN_CENSUS_SHOTS: '1'
         run: |
           FILES=()

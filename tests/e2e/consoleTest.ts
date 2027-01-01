@@ -495,11 +495,18 @@ const STALL_MARKERS: ReadonlyArray<string> = [
  * `computeTvUiScale` then answers 1 instead of 2, the TV LAYOUT is the same composition in logical px and
  * the raster is a quarter. The owner's framing (2026-10-21): the main profile is a big screen and the right
  * layout for it, not necessarily 3840×2160. Measured, then decided; off by default.
+ *
+ * …AND THE OTHER WAY (`TM_E2E_TV_RASTER=2160`): a page of 1920×1080 stands on the true 4K. The two are NOT one picture: what is authored in px rides
+ * `--con-ui-scale`, which is 1 on the small page whatever the couch asks — a box that lost the scale reads right there and is halved on the owner's screen
+ * (2026-12-29: two such in one evening, both photographed at 1920 and called good). A stand of the census is walked so by default.
  */
 const TV_RASTER = Number(process.env.TM_E2E_TV_RASTER);
 function rasterViewport<T extends {width: number, height: number} | null | undefined>(v: T): T {
   if (TV_RASTER === 1080 && v && v.width === 3840 && v.height === 2160) {
     return {...v, width: 1920, height: 1080} as T;
+  }
+  if (TV_RASTER === 2160 && v && v.width === 1920 && v.height === 1080) {
+    return {...v, width: 3840, height: 2160} as T;
   }
   return v;
 }
