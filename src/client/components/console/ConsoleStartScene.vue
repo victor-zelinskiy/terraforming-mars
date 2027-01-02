@@ -1519,6 +1519,7 @@ import {isHandDeliveryActive} from '@/client/console/handDock/handDeliveryDirect
 import {captureCards, CapturedFlight, returnFromDock, reseatCards, registerStartDockLayer, startPaintsNothing, resetStartDockMotion, convoyBeats, liveFlightProxies, DockFlightSource, parkSurface, unparkSurface, clearSurfaceParking, measureTargets, pressPile, riseToSeats, RiseConvoy, slideIntoLayout, GlidePair, cardRectNow, Rect} from '@/client/console/startDockMotion';
 import ConsoleTenderActivation, {ActivationTag} from '@/client/components/console/campaign/ConsoleTenderActivation.vue';
 import {ActivationFacts, TenderActivationPlan, startActivationPlan, tagGridCols} from '@/client/console/campaign/tenderActivation';
+import {fitTenderSheetType} from '@/client/console/campaign/tenderSheetFit';
 import {FACE_DOWN_DEG, FACE_UP_DEG} from '@/client/console/cardFlight/card3dInner';
 import {isCommitted} from '@/client/console/consoleWorkspaceFlow';
 import {
@@ -7540,16 +7541,7 @@ function fitTenderSheet(): void {
   sheet.style.setProperty('--tsheet-hero-w', `${Math.round(w)}px`);
   // The RESULT reads in full: a panel taller than the layer (a long rule, three notes on a 720p frame) is fitted by
   // ONE type number — measured at the natural size, scaled down together, never below a legible floor.
-  const panel = sheet.querySelector<HTMLElement>('.con-tsheet__panel');
-  if (panel !== null) {
-    sheet.style.removeProperty('--tsheet-type');
-    const room = pane.clientHeight * 0.96;
-    const need = panel.scrollHeight;
-    if (need > room) {
-      const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-      sheet.style.setProperty('--tsheet-type', `${(Math.max(0.7, room / need) * rem).toFixed(2)}px`);
-    }
-  }
+  fitTenderSheetType(sheet, pane.clientHeight * 0.96);
 }
 /** The list's certificate size — as large as the layer allows for the whole row (never a scroll, never a wrap). */
 function fitTenderList(): void {
