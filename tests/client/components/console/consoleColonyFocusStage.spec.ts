@@ -10,6 +10,7 @@ import {SelectOptionModel} from '@/common/models/PlayerInputModel';
 import {GamepadIntent} from '@/client/gamepad/gamepadPollModel';
 import ConsoleColonyFocusStage from '@/client/components/console/ConsoleColonyFocusStage.vue';
 import {colonyFocusState, consoleColoniesUi, openColonyFocus, resetColonyFocus, resetConsoleColoniesUi} from '@/client/console/consoleColoniesModel';
+import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {resetColonyTrade} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {resetOutcomeOrigin} from '@/client/console/consoleActionOutcomeMotion';
 
@@ -210,6 +211,25 @@ describe('ConsoleColonyFocusStage', () => {
     expect(stage.find('.con-colfocus__verdict').text()).to.contain('Your trade fleet is already here');
     stage.vm.handleIntent(B);
     expect(stage.emitted('cancel'), 'the stage is a door again').to.have.lengthOf(1);
+  });
+
+  it('ON THE COUCH a trade stands at the scene\'s size, and keeps it from the press to the end', async () => {
+    const profile = consoleLayoutState.profile;
+    consoleLayoutState.profile = 'tv';
+    try {
+      const w = mountStage(tradeProps());
+      await w.vm.$nextTick();
+      expect(w.classes()).to.include.members(['con-colfocus--trade', 'con-colfocus--roomy', 'con-colfocus--roomy-rail']);
+      (w.vm as unknown as {holdPresentation(): void}).holdPresentation();
+      await w.setProps({actionAvailable: false, options: [energyPath, energyPath, energyPath, energyPath, energyPath, energyPath, energyPath]});
+      expect(w.classes(), 'the answer took the act away; the scene stands as it stood').to.include.members(['con-colfocus--trade', 'con-colfocus--roomy']);
+      w.unmount();
+    } finally {
+      consoleLayoutState.profile = profile;
+    }
+    const desk = mountStage(tradeProps());
+    expect(desk.classes(), 'another profile keeps its own size').to.not.include('con-colfocus--roomy');
+    desk.unmount();
   });
 
   it('a new colony under the same stage starts clean: nothing of the previous one is carried over', async () => {
