@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import {bootFixtureSeats, closeZoomViewer, fetchPlayerModel, settle} from './consoleStart';
 import {armLeakWitness, enterSittingByPass, inspectWinningBill, parliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * GAS EXPORT (Turmoil Redux, RX12) — the ONE e2e of the new mechanic: an
@@ -93,11 +94,11 @@ test.describe(`Gas Export · ${PRESET.id}`, () => {
     // planet is nobody's). Read on the table, as voted, one pass before the sitting.
     await inspectWinningBill(page);
     const rules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-    await expect(rules).toContainText(/Что делает с планетой|What it does to the planet/);
-    await expect(rules).toContainText(/Кислород: 5% → 4%|Oxygen: 5% → 4%/);
-    await expect(rules).toContainText(/Венера: 10% → 14%|Venus: 10% → 14%/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Что делает с планетой|What it does to the planet/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Кислород: 5% → 4%|Oxygen: 5% → 4%/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Венера: 10% → 14%|Venus: 10% → 14%/);
     // …and WHO is credited is said ONCE, by the law's own sentence above the rows — never three times over.
-    await expect(rules).toContainText(/РТ за это никто не получает|Nobody gains TR for this/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/РТ за это никто не получает|Nobody gains TR for this/);
     await shoot(page, '01b-inspect-world');
     await closeZoomViewer(page);
     await settle(page, {timeoutMs: 15_000});

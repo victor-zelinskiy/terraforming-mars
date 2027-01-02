@@ -65,7 +65,7 @@ test.describe('console: the MarsBot corporation that keeps a cube on its card', 
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     // Kickers render uppercase (text-transform) — match case-insensitively.
     expect(rulesText, 'the cube the setup places').toMatch(/белый куб/i);
     expect(rulesText, 'what an ocean does to it').toMatch(/трек[а]? строительства/i);

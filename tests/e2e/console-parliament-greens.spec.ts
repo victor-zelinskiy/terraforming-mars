@@ -8,6 +8,7 @@ import {
   armLeakWitness, closeSitting, closeSittingAs, enterSittingByPass, expectDossierIsRules, expectParliamentFits, openParliament, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * GREENS BUDGET (Turmoil Redux, RX34) — the ONE e2e of the card's one new thing:
@@ -251,9 +252,9 @@ test.describe('Greens Budget · standard-1080', () => {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(BUDGET_CLASS);
       await expectDossierIsRules(page, 'greens');
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text: the levy first').toContainText(/Потеряйте 10 M€|Lose 10 M€/);
-      await expect(rules, '…the tags').toContainText(/метку растений, бактерий и животных|plant, microbe and animal tag/);
-      await expect(rules, '…and the two portions').toContainText(/2 животных на одну свою карту и 3 микроба|2 animals to one of your cards and 3 microbes/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text: the levy first'}).toMatch(/Потеряйте 10 M€|Lose 10 M€/);
+      await expect.poll(() => wordsOf(rules), {message: '…the tags'}).toMatch(/метку растений, бактерий и животных|plant, microbe and animal tag/);
+      await expect.poll(() => wordsOf(rules), {message: '…and the two portions'}).toMatch(/2 животных на одну свою карту и 3 микроба|2 animals to one of your cards and 3 microbes/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, '03-fullscreen-breakdown');
       await closeZoomViewer(page);

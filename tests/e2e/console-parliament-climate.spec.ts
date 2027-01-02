@@ -8,6 +8,7 @@ import {
 import {expectDossierIsRules, expectInspectorFooterWhole} from './parliamentDrive';
 import {readSettled} from './settledRead';
 import {armWitness, type Witness} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * CLIMATE RESEARCH (Turmoil Redux, RX05) — the first SEQUENTIAL resolution:
@@ -318,8 +319,8 @@ for (const preset of PRESETS) {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(CLIMATE_CLASS);
       await expectDossierIsRules(page, preset.id);
       const rules = zoom.locator('.con-zoom-rules').last();
-      await expect(rules, 'the rules state both halves in words').toContainText(/производство тепла|heat production/i);
-      await expect(rules, '…including the second half').toContainText(/3 шага|3 steps/i);
+      await expect.poll(() => wordsOf(rules), {message: 'the rules state both halves in words'}).toMatch(/производство тепла|heat production/i);
+      await expect.poll(() => wordsOf(rules), {message: '…including the second half'}).toMatch(/3 шага|3 steps/i);
       await expect(zoom.locator('[data-rules-group="group:vote"]'), 'no vote block in the columns').toHaveCount(0);
       // The footer is verbs only: it stands whole inside the scene's fixed actions band and clear of the card.
       await expectInspectorFooterWhole(page, `${preset.id} climate inspector`);

@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {armLeakWitness, enterSittingByPass, expectDossierIsRules, expectParliamentFits, openParliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * INDUSTRIALIST BUDGET (Turmoil Redux, RX15) — the ONE e2e of the family's new
@@ -258,9 +259,9 @@ test.describe('Industrialist Budget · standard-1080', () => {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(BUDGET_CLASS);
       await expectDossierIsRules(page, 'budget');
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text: the levy first').toContainText(/Потеряйте 10 M€|Lose 10 M€/);
-      await expect(rules, '…the count').toContainText(/производства стали, титана и энергии|steel, titanium and energy production/);
-      await expect(rules, '…and the production').toContainText(/производство M€ на 4|M€ production 4 steps/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text: the levy first'}).toMatch(/Потеряйте 10 M€|Lose 10 M€/);
+      await expect.poll(() => wordsOf(rules), {message: '…the count'}).toMatch(/производства стали, титана и энергии|steel, titanium and energy production/);
+      await expect.poll(() => wordsOf(rules), {message: '…and the production'}).toMatch(/производство M€ на 4|M€ production 4 steps/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, '03-fullscreen-breakdown');
       await closeZoomViewer(page);

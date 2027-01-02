@@ -5,6 +5,7 @@ import {
   bootFixtureSeats, closeZoomViewer, fetchPlayerModel, focusCard, press, pressUntil, settle, focusInfoZone,
 } from './consoleStart';
 import {armLeakWitness, enterSittingByPass, expectLawLeadsEffects, inspectWinningBill, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
+import {wordsOf} from './wordsOf';
 
 /**
  * METAL RESEARCH (Turmoil Redux, RX19) — the ONE e2e of the new mechanic: a
@@ -91,8 +92,8 @@ test.describe(`Metal Research · ${PRESET.id}`, () => {
     // ── ① THE INSPECTION states the passive as its own block: what the law does while it stands (on the table, as voted).
     await inspectWinningBill(page);
     const rules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-    await expect(rules).toContainText(/на 1 M€ больше|1 M€ more/);
-    await expect(rules).toContainText(/по 1 стали и 1 титану|1 steel and 1 titanium/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/на 1 M€ больше|1 M€ more/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/по 1 стали и 1 титану|1 steel and 1 titanium/);
     await shoot(page, '02-inspect-passive');
     await closeZoomViewer(page);
     await settle(page, {timeoutMs: 15_000});

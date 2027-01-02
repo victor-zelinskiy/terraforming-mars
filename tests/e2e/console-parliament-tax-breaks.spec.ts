@@ -9,6 +9,7 @@ import {
 import {readSettled} from './settledRead';
 import {armTransferWitness, endsOverGlass, transferTrail, transferWitness} from './transferWitness';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * TAX BREAKS (Turmoil Redux, RX41) — the ONE e2e of the card: an ASSEMBLY of Central Power Grid's payout (M€ production
@@ -202,7 +203,7 @@ for (const preset of PRESETS) {
       const zoom = page.locator('dialog.con-zoom[open]');
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(/rdx-industrialists-tax-breaks/);
       await expectDossierIsRules(page, preset.id);
-      await expect(zoom.locator('.con-zoom-sidecol'), 'the printed text').toContainText(/за каждый вид ресурса на ваших картах|per different type of resource on your cards/);
+      await expect.poll(() => wordsOf(zoom.locator('.con-zoom-sidecol')), {message: 'the printed text'}).toMatch(/за каждый вид ресурса на ваших картах|per different type of resource on your cards/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, preset.id, '02-face-inspector');
       await closeZoomViewer(page);

@@ -6,6 +6,7 @@ import {
   armLeakWitness, awaitSittingUp, expectDossierIsRules, expectParliamentFits, openParliament, parliament, parliamentWire, passAs, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * MIGRATION FUNDING (Turmoil Redux, RX21) — the first counted term paid by a
@@ -232,7 +233,7 @@ test.describe('Migration Funding · standard-1080', () => {
     await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(MIGRATION_CLASS);
     await expectDossierIsRules(page, 'migration');
     const rules = zoom.locator('.con-zoom-sidecol');
-    await expect(rules, 'the printed stack rule').toContainText(/Каждый город в стопке считается отдельно|Each city in a stack counts separately/);
+    await expect.poll(() => wordsOf(rules), {message: 'the printed stack rule'}).toMatch(/Каждый город в стопке считается отдельно|Each city in a stack counts separately/);
     await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
     await shoot(page, '03-fullscreen');
     await closeZoomViewer(page);

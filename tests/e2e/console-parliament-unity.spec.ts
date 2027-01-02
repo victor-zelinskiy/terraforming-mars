@@ -6,6 +6,7 @@ import {armWitness, witnessOf} from './witness';
 import {
   armLeakWitness, enterSittingByPass, expectParliamentFits, inspectWinningBill, parliament, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
+import {wordsOf} from './wordsOf';
 
 /**
  * UNITY BUDGET (Turmoil Redux, RX29) — the ONE e2e of the new mechanic: a law
@@ -186,10 +187,10 @@ test.describe(`Unity Budget · ${PRESET.id}`, () => {
     // table as it stands now (the generation's own step is not the law's).
     await inspectWinningBill(page);
     const rules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-    await expect(rules).toContainText(/Что делает со столом колоний|What it does to the colony table/);
-    await expect(rules).toContainText(/Луна: 1 → 3|Luna: 1 → 3/);
-    await expect(rules).toContainText(/Церера: 4 → 6|Ceres: 4 → 6/);
-    await expect(rules).toContainText(/Ио: трек на максимуме|Io: track at its maximum/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Что делает со столом колоний|What it does to the colony table/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Луна: 1 → 3|Luna: 1 → 3/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Церера: 4 → 6|Ceres: 4 → 6/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Ио: трек на максимуме|Io: track at its maximum/);
     await shoot(page, '01b-inspect-table');
     await closeZoomViewer(page);
     await settle(page, {timeoutMs: 15_000});

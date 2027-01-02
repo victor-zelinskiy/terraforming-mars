@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {answerAsksAs, closeSittingAs, closeSitting, expectParliamentFits, openParliament, turnTo, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * MEDICAL DATABASE (Turmoil Redux, RX18) — the ONE e2e of the card's new
@@ -218,7 +219,7 @@ test.describe('Medical Database · standard-1080', () => {
       const zoom = page.locator('dialog.con-zoom[open]');
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(MEDICAL_CLASS);
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text').toContainText(/за каждую свою метку науки|per science tag you have/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text'}).toMatch(/за каждую свою метку науки|per science tag you have/);
       await shoot(page, '03-fullscreen');
       await closeZoomViewer(page);
       await press(page, 'Escape', 900);

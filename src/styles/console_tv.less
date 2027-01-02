@@ -2720,6 +2720,12 @@ html.con-profile-tv {
        city: a strip of small print under the ceiling of an empty screen. A short page takes the panel's width and the words of a page; a long one
        keeps its rows. */
     .con-vpx__trrows, .con-vpx__trsum { max-width: none; }
+    .con-vpx__rows:not(:has(.con-vpx__row:nth-child(7))) {
+        .con-vpx__row { margin-bottom: .55rem; padding: .9rem 1.1rem; }
+        .con-vpx__row-name { font-size: 1.35rem; flex-basis: 18rem; }
+        .con-vpx__row-formula { font-size: 1.05rem; }
+        .con-vpx__row-vp { font-size: 2rem; }
+    }
     .con-vpx__catbody:not(:has(.con-vpx__trrow:nth-child(6))) {
         .con-vpx__trrow { padding: .85rem 1.3rem; }
         .con-vpx__trrow-label { font-size: 1.5rem; }

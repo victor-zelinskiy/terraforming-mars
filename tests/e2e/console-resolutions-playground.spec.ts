@@ -2,6 +2,7 @@ import {test, expect, Page} from './consoleTest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {openZoomViewer, placementState, press, pressUntil} from './consoleStart';
+import {wordsOf} from './wordsOf';
 
 /**
  * THE REDUX RESOLUTIONS PLAYGROUND («Полигон» → «Витрина резолюций Redux»;
@@ -268,7 +269,7 @@ for (const preset of PRESETS) {
       await expect(slot.locator('.pcard__mech .pvpcard[data-vp-card-tag="building"]')).toHaveCount(1);
       await press(page, 'BracketRight', 700);
       // The inspector's columns read the printed text (the rules panel).
-      await expect(page.locator('[data-rxpg-inspect] .con-rxpg__rules')).toContainText(/неотрицательным значком ПО|non-negative VP icon/);
+      await expect.poll(() => wordsOf(page.locator('[data-rxpg-inspect] .con-rxpg__rules'))).toMatch(/неотрицательным значком ПО|non-negative VP icon/);
       await shoot(page, preset.id, '10-award-sizes');
       await press(page, 'BracketRight', 700);
 
@@ -378,7 +379,7 @@ for (const preset of PRESETS) {
       await expect(slot.locator('.pcard')).toHaveClass(/pcard--resolution-art/);
       await press(page, 'BracketRight', 700);
       // The inspector's own column reads the winner's part in words (the shared sentence, not a second graphic).
-      await expect(page.locator('[data-rxpg-inspect] .con-rxpg__rules')).toContainText(/озеленени|greenery/i);
+      await expect.poll(() => wordsOf(page.locator('[data-rxpg-inspect] .con-rxpg__rules'))).toMatch(/озеленени|greenery/i);
       await shoot(page, preset.id, '20-biodome-sizes');
       await press(page, 'BracketRight', 700);
 
@@ -545,7 +546,7 @@ for (const preset of PRESETS) {
       await shoot(page, preset.id, '30-grid-catalog');
       // RB → the face at the three sizes + the inspector's columns; RB again → the scenario section.
       await press(page, 'BracketRight', 700);
-      await expect(page.locator('[data-rxpg-inspect] .con-rxpg__rules'), 'the printed text names the tag').toContainText(/энергетическ|power tag/i);
+      await expect.poll(() => wordsOf(page.locator('[data-rxpg-inspect] .con-rxpg__rules')), {message: 'the printed text names the tag'}).toMatch(/энергетическ|power tag/i);
       await shoot(page, preset.id, '30b-grid-sizes');
       await press(page, 'BracketRight', 700);
 
@@ -619,7 +620,7 @@ for (const preset of PRESETS) {
       // ── The cap bounds the INCREASE, not the total: production 8 → 13.
       await toScenario('grid-high-production');
       expect(await countedIn(page, '[data-rxpg-yield]')).toEqual([counted('applied', 4, 3, 5, 7)]);
-      await expect(page.locator('.con-rxpg__texts')).toContainText(/энергетическ[а-яё]* метк|power tag/i);
+      await expect.poll(() => wordsOf(page.locator('.con-rxpg__texts'))).toMatch(/энергетическ[а-яё]* метк|power tag/i);
       await shoot(page, preset.id, '39-grid-high-production');
 
       // ── X: the REAL fullscreen on RX04 — the rules name the tag rule and each counted card's contribution.
@@ -627,7 +628,7 @@ for (const preset of PRESETS) {
       await press(page, 'KeyX', 900);
       const zoom = page.locator('dialog.con-zoom[open]');
       await expect(zoom.locator('.card-zoom-stage .pcard').first()).toHaveClass(/rdx-industrialists-central-power-grid/);
-      await expect(zoom.locator('.con-zoom-sidecol')).toContainText(/энергетическ|power tag/i);
+      await expect.poll(() => wordsOf(zoom.locator('.con-zoom-sidecol'))).toMatch(/энергетическ|power tag/i);
       await shoot(page, preset.id, '40-grid-fullscreen');
       await press(page, 'Escape', 900);
     });
