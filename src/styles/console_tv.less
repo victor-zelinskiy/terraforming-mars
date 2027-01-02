@@ -2473,10 +2473,12 @@ html.con-profile-tv {
        and gives «+N» the rest. A short list stands in wider tiles (`--dact-wide`, the fit's own reading). */
     .con-dacts { --dact-wide: 6.2; }
     /* …AND A NAME OF THREE LINES TAKES THE THIRD OF ITS PICTURE: «Договор попечитель-…» was cut in a plate with room to spare. The tile keeps its
-       height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed — or a fourth: «Бактерии, выделяющие парниковые
-       газы» and «Гражданские истребители» lost their last word. */
+       height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed. */
     .con-dact__name { display: flex; flex-direction: column; justify-content: flex-end; height: calc(2.3em + .55rem); box-sizing: border-box; padding: 0; overflow: visible; white-space: normal; line-height: 1.15; }
-    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
+    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
+    /* (In the wide tiles of a short list the picture has the height for a FOURTH line — «Бактерии, выделяющие парниковые газы» lost its last word.
+       In the dense grid it has not: the line would stand under the tile's mark.) */
+    .con-dacts:is([data-dacts-cols='1'], [data-dacts-cols='2'], [data-dacts-cols='3']) .con-dact__nametext { -webkit-line-clamp: 4; }
     .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */

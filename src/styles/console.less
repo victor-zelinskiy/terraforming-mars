@@ -36811,7 +36811,8 @@ html.con-profile-tv {
     &[data-bar='beside'] &__zone { gap: .4rem; }
     &[data-bar='beside'] &__owner { flex-direction: row; align-items: center; gap: 1rem; padding-block: .05rem; }
     &[data-bar='beside'] &__ownerbar { flex: 0 0 12rem; height: auto; flex-wrap: wrap; align-items: center; row-gap: .3rem; }
-    &[data-bar='beside'] &__ownername { flex: 1 1 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+    /* (The name has the line to itself — the dot is all that stands beside it: «⚠ Your own cards» on the same line squeezed «PLAYER1» into four.) */
+    &[data-bar='beside'] &__ownername { flex: 1 1 calc(100% - 1.5rem); white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
     &[data-bar='beside'] &__ownerwarn, &[data-bar='beside'] &__ownercount { margin-left: 1.05rem; }
     &[data-bar='beside'] &__ownercount { flex-basis: 100%; }
     &[data-bar='beside'] &__sections { flex: 1 1 auto; }
