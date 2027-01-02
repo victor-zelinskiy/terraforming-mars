@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="con-dacts" :data-dossier-actions="tiles.length" :data-dacts-cols="fit.columns">
-    <div v-if="tiles.length > 0" class="con-dacts__grid" :style="{'--dact-cols': fit.columns}">
+    <div v-if="tiles.length > 0" class="con-dacts__grid" :style="{'--dact-cols': fit.columns, ...(nameLost ? {'--dact-art': LOW_ART} : {})}">
       <div v-for="t in shown" :key="t.name" class="con-dact" :class="'con-dact--' + t.state"
            :data-dossier-action="t.name" :data-action-state="t.state">
         <span v-if="t.political !== undefined" class="con-dact__art con-dact__art--party" :style="{'--parl-accent': accentOf(t.political.party)}" aria-hidden="true">
@@ -40,7 +40,7 @@
  *
  * (This comment opened the template; the template starts with its root now.)
  */
-import {computed, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
+import {computed, nextTick, onMounted, PropType, ref, useTemplateRef, watch} from 'vue';
 import {useResizeObserver} from '@vueuse/core';
 import {dossierActionsFit, DossierActionsLayout} from '@/client/console/dossierActionsFit';
 import {$t} from '@/client/directives/i18n';
@@ -78,6 +78,10 @@ const props = defineProps({
  */
 const root = useTemplateRef<HTMLElement>('root');
 const measured = ref<DossierActionsLayout | undefined>(undefined);
+/** A name of these tiles lost its end in the dense grid: they stand in the width a name reads whole at, fewer of them, the rest counted. One way for one list. */
+const nameLost = ref(false);
+/** …and their picture is this much wider than high, so that the wider tiles stand in as many rows. */
+const LOW_ART = 3.1;
 const fit = computed((): DossierActionsLayout => measured.value ?? {columns: props.columns, max: props.max});
 function wideTileOf(cs: CSSStyleDeclaration, rem: number): number | undefined {
   const stated = parseFloat(cs.getPropertyValue('--dact-wide'));
@@ -96,6 +100,7 @@ function measurePlate(): void {
   const cs = window.getComputedStyle(el);
   const gs = grid === null ? undefined : window.getComputedStyle(grid);
   const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
+  const wideTile = wideTileOf(cs, rem);
   const next = dossierActionsFit({
     width: el.clientWidth,
     height: el.clientHeight - (legend === null ? 0 : legend.offsetHeight + (parseFloat(cs.rowGap) || 0)),
@@ -103,19 +108,36 @@ function measurePlate(): void {
     rowGap: parseFloat(gs?.rowGap ?? '') || 0,
     // (FOUR root rem — a word of a name and its ellipsis. Five took the Deck's three-plate tier to two columns of tall
     // tiles: three of nine stood on the plate and its legend went past its edge — the whole suite's E2E, 2026-12-09.)
-    minTile: 4 * rem,
+    minTile: nameLost.value && wideTile !== undefined ? wideTile : 4 * rem,
     // (The couch's own: the width, in root rem, a name reads whole at — stated by its stylesheet.)
-    wideTile: wideTileOf(cs, rem),
-    artRatio: art !== null && art.offsetWidth > 0 ? art.offsetHeight / art.offsetWidth : 9 / 16,
+    wideTile,
+    artRatio: nameLost.value ? 1 / LOW_ART : art !== null && art.offsetWidth > 0 ? art.offsetHeight / art.offsetWidth : 9 / 16,
     nameH: tile !== null && art !== null ? Math.max(0, tile.offsetHeight - art.offsetHeight) : 1.4 * rem,
   }, props.tiles.length, props.columns, props.max);
   if (measured.value === undefined || next.columns !== measured.value.columns || next.max !== measured.value.max) {
     measured.value = next;
+    void nextTick(() => readNames(wideTile));
+    return;
+  }
+  readNames(wideTile);
+}
+/** «Гражданские истреби-…»: a word longer than the dense tile takes a fourth line, which has no room there. */
+function readNames(wideTile: number | undefined): void {
+  if (nameLost.value || wideTile === undefined) {
+    return;
+  }
+  const names = Array.from(root.value?.querySelectorAll<HTMLElement>('.con-dact__nametext') ?? []);
+  if (names.some((name) => name.scrollHeight - name.clientHeight > 2)) {
+    nameLost.value = true;
+    measurePlate();
   }
 }
 onMounted(() => {
   measurePlate();
-  watch(() => [props.tiles.length, props.columns, props.max], () => measurePlate(), {flush: 'post'});
+  watch(() => [props.tiles.map((tile) => tile.name).join('|'), props.columns, props.max], () => {
+    nameLost.value = false;
+    measurePlate();
+  }, {flush: 'post'});
 });
 useResizeObserver(root, () => {
   measurePlate();
