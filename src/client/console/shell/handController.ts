@@ -1101,7 +1101,9 @@ export function createHandController(shell: HandPort) {
     // side by side (the reported hand + colonies split screen).
     // (WHOSE STEP IT IS IS SAID BY WHO OPENS IT — `HandStep`: a flow the player lays out hosts their own step before anything is sent, a question of the
     //  server's only past it. The patent sale said nothing, was taken for a question, and its cards stood under the panel that had asked for them.)
-    const host = as === 'over' ? undefined : workspaceHostForStep(as === 'player' ? 'player' : 'question');
+    // (…AND A LOOK OVER A QUESTION SET ASIDE IS NOBODY'S STEP. The opening hides with the question the player put by, and hosts a hand all the same: the one opened
+    //  from the wheel stood inside it, unseen — the board on screen, and «A Play now» for a card nobody could see; the gate's d20270102, 2027-01-02.)
+    const host = as === 'over' || as === 'look' && consoleState.task.deferred ? undefined : workspaceHostForStep(as === 'player' ? 'player' : 'question');
     const top = workspaceStackTop();
     if (host === undefined && as !== 'over' &&
         (top === undefined || top.phase === 'browse')) {
