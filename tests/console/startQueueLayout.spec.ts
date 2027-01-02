@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {
+  GROUP_ALONE_MAX_ZOOM, GROUP_ZOOM, startGroupsAloneZoom,
   QUEUE_AIR, QUEUE_CARD_FOOT_REM, QUEUE_CARD_HEAD_REM, QUEUE_FX_EDGE_REM, QUEUE_FX_GAP_REM, QUEUE_GAP_REM, QUEUE_HARD_MIN_ZOOM, QUEUE_LINE_SLACK, QUEUE_MAX_ZOOM, QUEUE_MIN_ZOOM, QUEUE_SECOND_LINE_WORTH,
   SHELF_MIN_ZOOM, SHELF_STRIPS_KEPT, SHELF_ZOOM, shelfDesignZoom, shelfStackHeight, shelfStripsShown, STAGE_SEAT_MIN_ZOOM, STAGE_SEAT_ZOOM, stageSeatZoom, startQueueFloorHeight, startQueueFxLane,
   largerQueuePlan, startQueueLayout, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
@@ -368,5 +369,33 @@ describe('stageSeatZoom — the hero seat of a stage panel is fitted to its zone
 
   it('CONTROL — the seat as it stood (one size on every screen) stands 144 px past the handheld\'s zone', () => {
     expect(STAGE_SEAT_ZOOM * CARD_H + 44 - 323).to.be.closeTo(144.2, 0.01);
+  });
+});
+
+/**
+ * THE GROUPS STAND ALONE (2027-01-02, the couch's true 4K): the purchase of a game without preludes, a campaign's legacy — the step itself — stood as
+ * small as beside the queue's cards, a fifth of its stage.
+ */
+describe('startQueueLayout — the groups with the stage to themselves', () => {
+  // The couch at 4K: the queue's box under the rail and over the shelf, 40 px a rem.
+  const COUCH = {width: 3200, height: 1060};
+
+  it('a few cards stand at the largest size, and a full purchase takes the width of its line', () => {
+    expect(startGroupsAloneZoom(COUCH, [4], 0, 40, 2)).to.equal(GROUP_ALONE_MAX_ZOOM * 2);
+    const ten = startGroupsAloneZoom(COUCH, [10], 0, 40, 2)!;
+    expect(ten).to.be.greaterThan(GROUP_ZOOM * 2).and.lessThan(GROUP_ALONE_MAX_ZOOM * 2);
+    expect(10 * 320 * ten, 'ten cards in one line').to.be.lessThan(COUCH.width);
+  });
+
+  it('two groups share the line, and a plate with no cards keeps its room', () => {
+    const two = startGroupsAloneZoom(COUCH, [5, 4], 0, 40, 2)!;
+    expect(two).to.be.lessThan(startGroupsAloneZoom(COUCH, [5], 0, 40, 2)!);
+    expect(startGroupsAloneZoom(COUCH, [5, 4], 1, 40, 2) ?? GROUP_ZOOM * 2).to.be.lessThan(two);
+    expect(startGroupsAloneZoom(COUCH, [], 1, 40, 2), 'a compensation by itself').to.equal(GROUP_ALONE_MAX_ZOOM * 2);
+  });
+
+  it('never smaller than beside the cards: where the stage gives no more, nothing changes', () => {
+    expect(startGroupsAloneZoom(COUCH, [14], 0, 40, 2)).to.equal(undefined);
+    expect(startGroupsAloneZoom({width: 3200, height: 480}, [3], 0, 40, 2), 'a low box').to.equal(undefined);
   });
 });

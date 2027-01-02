@@ -642,7 +642,8 @@
                    :data-queue-tight="queueTight ? '' : undefined"
                    :data-queue-line="queueLine ? '' : undefined"
                    :data-queue-yielded="queueYielded ? '' : undefined"
-                   :style="queueZoom !== undefined ? {'--con-start-qzoom': String(queueZoom)} : undefined">
+                   :data-queue-alone="groupZoom !== undefined ? '' : undefined"
+                   :style="{'--con-start-qzoom': queueZoom, '--con-start-gzoom': groupZoom}">
                 <!-- ONE transition-group holds the whole reading order of the
                      start: КОРПОРАЦИЯ (order 1) → КУПЛЕННЫЕ ПРОЕКТЫ (the buy
                      block, order 2) → ПРОЛОГИ (order 3) — the player's real
@@ -1598,7 +1599,7 @@ import {conUiScale, consoleLayoutState} from '@/client/console/consoleLayoutProf
 import {solveSharedZoom} from '@/client/console/fit/sharedZoomFit';
 import {
   shelfStackHeight, STAGE_SEAT_CHROME_REM, STAGE_SEAT_ZOOM, stageSeatZoom, StartQueueFxLane, StartQueueReading, StartShelfLayout, startQueueFxLane,
-  largerQueuePlan, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
+  largerQueuePlan, startGroupsAloneZoom, startQueuePlan, startQueueRowChoices, startQueueReading, startShelfLayout,
 } from '@/client/console/startQueueLayout';
 import {summaryLines} from '@/client/console/startSummaryLines';
 import ConsoleTenderPortfolio from '@/client/components/console/campaign/ConsoleTenderPortfolio.vue';
@@ -1928,6 +1929,8 @@ const queueZoom = ref<number | undefined>(undefined);
 const queueTight = ref(false);
 /** The row is solved for one line that holds it: the sheet does not break it (the solver's word — `StartQueueLayout.line`). */
 const queueLine = ref(false);
+/** The row's groups have the stage to themselves: the size of their cards there (`startGroupsAloneZoom`) — `undefined` beside the queue's own. */
+const groupZoom = ref<number | undefined>(undefined);
 /** A group of the row has given its room back: from here on the cards GROW into a new size (the sheet's clock), they do not jump to it. */
 const queueYielded = ref(false);
 /** THE SHELF'S FIT (`startShelfLayout`) — the design's size wherever the deployment holds the queue beside it; on a
@@ -5712,6 +5715,12 @@ function solveQueueZoom(): void {
   }
   if (plan.line !== queueLine.value) {
     queueLine.value = plan.line;
+  }
+  const groups = [payProjects.value.length, legacyRowShown.value ? legacyRowCards.value.length : 0].filter((n) => n > 0);
+  const alone = count > 0 || others.length === 0 ? undefined :
+    startGroupsAloneZoom({width: queueRowWidth(el), height: el.clientHeight}, groups, others.length - groups.length, remPx, conUiScale());
+  if (alone !== groupZoom.value) {
+    groupZoom.value = alone;
   }
 }
 /** What stands in the queue's row, in one key: `cards|groups` — and whether a departing hero, during whose flight nothing is re-solved, is gone. */

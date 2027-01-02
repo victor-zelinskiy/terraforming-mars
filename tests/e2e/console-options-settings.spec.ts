@@ -157,7 +157,7 @@ test.describe('the settings console — categories, stepper, detail strip', () =
 
     // The card lives inside the viewport (a system surface never overflows).
     expect(box!.y).toBeGreaterThanOrEqual(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(1080);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 
     for (const category of ['Управление', 'Графика', 'Диагностика']) {
       await page.locator('.con-set__tab', {hasText: category}).click();

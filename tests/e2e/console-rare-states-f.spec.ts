@@ -1,8 +1,10 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
-  cinematicBeat, bootFixtureSeats, fetchPlayerModel, focusInfoZone, loadFixtureSeats, openCardActions, openConsole, press, pressUntil, pressUntilVisible, settle,
+  cinematicBeat, bootFixtureSeats, fetchPlayerModel, fillPicks, focusInfoZone, loadFixtureSeats, openCardActions, openConsole, pickCalmCorporation, playQueueCard, press,
+  pressUntil, pressUntilVisible, queueCards, settle, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
-import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
+import {createTable, journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
+import {readSettled} from './settledRead';
 import {openColoniesSection} from './cardTradeDoor';
 import {createCampaign, openMapAs} from './campaignFixtures';
 import {awaitSittingUp, passAs, passOnScreen, sittingStage, waitSittingAtRest} from './parliamentDrive';
@@ -264,6 +266,39 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
     expect(await pressUntilVisible(page, 'KeyX', '.con-journal__inspect', {tries: 2, settleMs: 900}), 'X inspects the entry').toBe(true);
     await drawn(page, {'con-journal__inspect-cost': 'what the project costs'});
     await rest(page, 'a standard project read from the journal');
+  });
+
+  test('a game without preludes: the purchase has the stage to itself, and its button is read from the couch', async ({page, request}) => {
+    test.setTimeout(300_000);
+    const [seat] = await createTable(request, ['red']);
+    await openConsole(page, seat, COUCH.query);
+    await walkToSummary(page, {onStep: async (p, kind) => {
+      if (kind === 'corporation') {
+        await pickCalmCorporation(p);
+      } else if (kind === 'project') {
+        expect(await fillPicks(p, 4), 'four projects are bought').toHaveLength(4);
+      }
+    }});
+    await submitSummary(page);
+    await page.locator('.con-start--ceremony').waitFor({timeout: 90_000});
+    await settle(page, {timeoutMs: 30_000});
+    await playQueueCard(page, (await queueCards(page))[0]);
+    await waitQueueIdle(page);
+    await expect(page.locator('.con-start__queue[data-queue-alone] .con-start__buy--focused .con-start__slot-a'), 'the purchase is the step, and alone').toHaveCount(1, {timeout: 60_000});
+    const laid = await readSettled(page, () => page.evaluate(() => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const pill = document.querySelector<HTMLElement & {currentCSSZoom?: number}>('.con-start__buy .con-start__slot-a')!;
+      const [plate, stage, shelf] = [box('.con-start__buy'), box('.con-start__queue'), box('.con-start__played')];
+      return {
+        card: box('.con-start__buycard .pcard').width / rem, pill: parseFloat(getComputedStyle(pill).fontSize) * (pill.currentCSSZoom ?? 1) / rem,
+        inside: plate.top >= stage.top - 1 && plate.bottom <= Math.min(stage.bottom, shelf.top) + 1 && plate.left >= stage.left - 1 && plate.right <= stage.right + 1,
+      };
+    }), {message: 'the purchase on its stage'});
+    expect(laid.card, 'its cards are larger than beside the queue\'s own (5.4rem)').toBeGreaterThan(8);
+    expect(laid.pill, 'the button is over the couch\'s floor').toBeGreaterThanOrEqual(0.8);
+    expect(laid.inside, 'the plate stands inside its stage, over the shelf').toBe(true);
+    await rest(page, 'the purchase alone on the stage');
   });
 
   test('a campaign that has not begun: the legacy of a seat is still to come', async ({page, request}) => {
