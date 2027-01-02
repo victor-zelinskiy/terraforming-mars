@@ -706,7 +706,8 @@ html.con-profile-tv {
         &__more { font-size: .95rem; }
         /* INSIDE A HOST'S BAR the host names the card: the name leads, the verdict and its counter follow in one voice
            («Океаны 0/2» stood in the rules' reading face, larger than the verdict it belongs to and than the card's name). */
-        &--line .con-cardavail__status { font-size: .95rem; }
+        /* (Its tracking was two rem of a line that ended «ТРЕБОВАНИЕ УЖЕ НЕ ВЫПОЛН…» beside a law's card, and the card's name with it.) */
+        &--line .con-cardavail__status { font-size: .92rem; letter-spacing: .02rem; }
         &--line .con-cardavail__text { font-family: @con-font; font-size: 1.05rem; font-weight: 600; line-height: 1.2; }
         /* The ONE status line reads at couch size and stays on ONE line
            inside --con-rules-w (26.5rem) — no kicker level above it. */
@@ -856,9 +857,10 @@ html.con-profile-tv {
         &__name { font-size: 1.3rem; }
         /* A tile has the height for the longest standard rule (Шахтёр, Теплотехник) whole. */
         &__desc { font-size: var(--con-t-secondary); -webkit-line-clamp: 4; }
-        /* …and a rule longer than its four lines takes FIVE of the couch's smallest size in the same height («…(карты событий не…» lost the
-           end that says what does not count — the gallery of the questions, 2026-12-25). */
-        &__desc--long { font-size: var(--con-t-floor); line-height: 1.26; -webkit-line-clamp: 5; }
+        /* …and a rule longer than its four lines takes FIVE in the same height («…(карты событий не…» lost the end that says what does
+           not count — the gallery of the questions, 2026-12-25): the largest size five lines have there (5 × 1.21 × .88 = the block's
+           4 × 1.34) — at the floor size it read as a footnote beside its neighbours' rules. */
+        &__desc--long { font-size: .88rem; line-height: 1.21; -webkit-line-clamp: 5; }
         /* THE TILES OF A ROW STAND LEVEL: each column was centred by its own words, so a rule of two lines beside one of three
            put the name, «ВЫ» and the seats' lanes a few pixels off its neighbour's. Every tile keeps the height of the longest
            rule, and a finished race — it draws no lanes — the height of the lanes. */
@@ -1682,6 +1684,8 @@ html.con-profile-tv {
         &__contract-ask { font-size: var(--con-t-body); }
         &__tab { font-size: var(--con-t-secondary); }
         &__ownername { font-size: 1.15rem; }
+        /* (The cursor's ring round a card at the row's end stands 6.4 px out of it at 4K, and the viewport clips at the zone's edge.) */
+        &__zone { padding-right: .25rem; }
         &__ownercount { font-size: var(--con-t-floor); b { font-size: 1.1rem; } }
         &__catrail { font-size: var(--con-t-floor); height: 1.2rem; }
         &__rail { height: 2.8rem; }
@@ -2461,6 +2465,8 @@ html.con-profile-tv {
        height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed. */
     .con-dact__name { display: flex; flex-direction: column; justify-content: flex-end; height: calc(2.3em + .55rem); box-sizing: border-box; padding: 0; overflow: visible; white-space: normal; line-height: 1.15; }
     .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
+    /* (In the wide tiles of a short list the picture has the height for a FOURTH line — «Бактерии, выделяющие парниковые газы» lost its last word.) */
+    .con-dacts:is([data-dacts-cols='1'], [data-dacts-cols='2'], [data-dacts-cols='3']) .con-dact__nametext { -webkit-line-clamp: 4; }
     .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */

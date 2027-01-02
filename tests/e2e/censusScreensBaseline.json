@@ -763,6 +763,9 @@
     "text/step/span.cmod__label": {
       "accepted": "the campaign's modifiers: the NEXT mission's card is drawn larger than its neighbours by design — its rows step with it"
     },
+    "text/step/span.con-efx__tile-fam.con-efx__tile-fam--triggers": {
+      "accepted": "two panels: the word over the hero's rule and the word of a tile in the list beside it, each on the line of its own text — near by chance (12 px at 4K, the Parliament's «Ваши эффекты»)"
+    },
     "text/step/span.con-iyield__suffix-words": {
       "accepted": "a resolution's name in two lines beside a name in one lowers its own yield row by a part of a line: two cards of an overview, each read by itself"
     },

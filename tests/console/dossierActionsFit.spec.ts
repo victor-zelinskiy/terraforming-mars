@@ -23,6 +23,10 @@ describe('dossierActionsFit — how many tiles an actions plate holds', () => {
     // The couch's plate at 4K: 900 × 471 px, rem 40; a dense tile 4 rem, a whole name 6.2 rem.
     const TV: DossierActionsBox = {width: 900, height: 471, gap: 20, rowGap: 20, minTile: 160, wideTile: 248, artRatio: 1 / 2.4, nameH: 96};
     expect(dossierActionsFit(TV, 3, 4, 8).columns, 'three tiles').to.equal(3);
+    expect(dossierActionsFit(TV, 2, 4, 8).columns, 'two share the plate between them').to.equal(2);
+    expect(dossierActionsFit(TV, 1, 4, 8).columns, 'one is a tile of the same size, never a banner across it').to.equal(2);
+    expect(dossierActionsFit({...TV, width: 1628}, 2, 4, 8).columns, 'a plate twice as wide: the tile stops growing').to.equal(4);
+    expect(dossierActionsFit({...TV, height: 220}, 2, 4, 8).columns, 'two large ones do not stand in a low plate').to.equal(3);
     expect(dossierActionsFit(TV, 6, 4, 8), 'two rows of three — every one of them stands').to.deep.equal({columns: 3, max: 8});
     expect(dossierActionsFit(TV, 9, 4, 8), 'nine: the dense grid and its «+N»').to.deep.equal({columns: 4, max: 8});
     expect(dossierActionsFit({...TV, height: 220}, 6, 4, 8).columns, 'a plate of one row: six do not stand in three').to.equal(4);
