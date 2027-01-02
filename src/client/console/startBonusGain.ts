@@ -83,6 +83,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {firstVisibleEnd, fullscreenCoverAt, TransferEndVerdict} from '@/client/console/resourceTransfer/transferEndVisible';
 import {sessionState} from '@/client/console/session/consoleSession';
+import {onSubmitTicket} from '@/client/console/transport/submitTicket';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {OwedStoryHandle, owePresentation} from '@/client/console/presentationLedger';
@@ -750,6 +751,9 @@ export function askBonusGainTurn(): void {
 /**
  * FLY IT — taken in THIS task (the engine resolves its source synchronously here, out of the same painted ends), its
  * story telling from here, and every spec a unit that ends at its own touchdown.
+ * THE PLAYER'S NEXT PRESS MAY BE FASTER THAN THE FIRST TOKEN (#368, the browser's game 357002: «Разыграть» on the next
+ * prelude between the gain's turn and its first birth): the shelf recedes under that press, and a token never comes out
+ * of a pose its card had. They hurried it — the player's cut, never a story the game lost.
  */
 function flyBonusGain(record: GainRecord): void {
   owedGain = undefined;
@@ -760,12 +764,22 @@ function flyBonusGain(record: GainRecord): void {
   noteTransferTrail('bonus-gain:wave', {kind: reward.kind, point: reward.point !== undefined});
   story.telling();
   const units = waveUnits(story, reward.specs);
+  let pressedOn = false;
+  story.scope.onEnd(onSubmitTicket((ticket) => {
+    pressedOn ||= ticket.accepted;
+  }));
   void runResourceTransfers({
     specs: reward.specs,
     source: reward.point !== undefined ? {point: reward.point} : {selectors: bonusGainSourceSelectors(reward.source)},
     arrival: 'auto',
     onArrive: (spec) => releaseHeldSpec(record, spec),
-    onDegrade: units.degraded,
+    onDegrade: (spec, why, detail) => {
+      if (why !== 'source-gone' || !pressedOn) {
+        units.degraded(spec, why, detail);
+      } else if (!record.closed) {
+        story.cut('hurry');
+      }
+    },
     onTouchdown: units.touchedDown,
   }).then(() => units.close());
 }

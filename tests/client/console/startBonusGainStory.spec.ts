@@ -24,6 +24,7 @@ import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTr
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {CardName} from '@/common/cards/CardName';
 import {causeOf} from '@/common/diagnostics/cause';
+import {announceSubmitTicket, SubmitSettle} from '@/client/console/transport/submitTicket';
 import {StoryCount, unbalanced} from '@/common/diagnostics/stories';
 
 /*
@@ -563,6 +564,27 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
     expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined)).to.eq(true);
     expect(stories()).to.have.length(1);
     expect(stories()[0]).to.match(/untold token:start-bonus — no-source, shown ticked/);
+  });
+
+  it('…and gone under the player\'s OWN next press, made before that birth: they hurried it — their cut, in silence, the rail true (#368, game 357002)', async () => {
+    paintEnds();
+    standTheLayer();
+    unregisterStage = registerBonusGainStage(sceneAt());
+    closeTheWindow();
+    askBonusGainTurn();
+    let answer: (how: SubmitSettle) => void = () => undefined;
+    const settled = new Promise<SubmitSettle>((resolve) => {
+      answer = resolve;
+    });
+    announceSubmitTicket({accepted: true, id: 'submit#next-prelude', settled});
+    document.querySelector('.con-start__played')?.remove();
+    expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined)).to.eq(true);
+    expect([...stories(), ...ledgerLines(), ...invariants()], 'no line').to.deep.eq([]);
+    expect(tally()).to.deep.eq(count({opened: 1, cut: 1}));
+    expect([heldStock('megacredits'), heldStock('steel')]).to.deep.eq([0, 0]);
+    answer({id: 'submit#next-prelude', status: 'applied'} as SubmitSettle);
+    await settled;
+    balanced();
   });
 
   it('A RE-PROMISE JOINS THE STORY — and the book\'s cover proof reads the JOINED press, never the first one\'s alone', async () => {
