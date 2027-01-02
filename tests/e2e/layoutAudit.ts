@@ -320,7 +320,7 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
    *
    * A `zoom` UNDER ONE IS NO MINIATURE: a pill, a band, a price takes its card's scale back out of itself (`calc(1 / var(--con-ui-scale))`) and is the
    * one thing to READ over that card. Taken for pictures, they were never asked: «A ПОЛУЧИТЬ» stood at 17 px of the 4K, «✓ ВЫБРАНА» over the first
-   * choice of every game at 17, for as long as the audit has had this class (2027-01-02, found by an eye).
+   * choice of every game at 22, for as long as the audit has had this class (2027-01-02, found by an eye).
    */
   const emOf = (el: Element): number | undefined => {
     const own = el as HTMLElement;
