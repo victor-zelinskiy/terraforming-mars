@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {
-  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, parkedViewIsAhead, resetViewDelivery, viewDebtHolder, viewFetchOnWire, viewFetchLanded, viewFetchLost, whenViewFetchLost,
+  VIEW_DELIVERY_BOUND_MS, ViewDebt, lookAtViewDebt, noteViewFetch, parkedViewIsAhead, resetViewDelivery, viewDebtHolder, viewFetchOnWire, viewFetchLanded, viewFetchLost, viewOvertaken, whenViewFetchLost,
 } from '../../src/client/console/transport/viewDelivery';
 
 /**
@@ -14,6 +14,31 @@ describe('viewDelivery — the server asks, the view does not know', () => {
   const debt = (over: Partial<ViewDebt> = {}): ViewDebt => ({since: 1_000, fetching: false, scenes: '', botRun: false, unreachable: false, ...over});
 
   afterEach(() => resetViewDelivery());
+
+  describe('a view overtaken on its way (#591)', () => {
+    const table = (gameAge: number, answersTaken: number, over: object = {}) => ({id: 'p1', runId: 'r', answersTaken, game: {gameAge, undoCount: 0}, ...over});
+
+    it('asked for before the one on screen was shown, and older than it: not shown', () => {
+      expect(viewOvertaken(table(10, 4), table(12, 5), 3, 4)).to.eq(true);
+      expect(viewOvertaken(table(12, 4), table(12, 5), 3, 4), 'an answer that moves no age is a move all the same').to.eq(true);
+    });
+
+    it('as new as the one on screen, or newer: shown', () => {
+      expect(viewOvertaken(table(12, 5), table(12, 5), 3, 4)).to.eq(false);
+      expect(viewOvertaken(table(13, 5), table(12, 5), 3, 4)).to.eq(false);
+    });
+
+    it('asked for NOW and older: the server went back to an earlier save, and the page follows it', () => {
+      expect(viewOvertaken(table(10, 4), table(12, 5), 4, 4)).to.eq(false);
+    });
+
+    it('another run of the server, a move taken back, another seat, a first view: none of them is a race', () => {
+      expect(viewOvertaken(table(1, 0, {runId: 'next'}), table(12, 5), 3, 4)).to.eq(false);
+      expect(viewOvertaken(table(10, 4, {game: {gameAge: 10, undoCount: 1}}), table(12, 5), 3, 4)).to.eq(false);
+      expect(viewOvertaken(table(1, 0, {id: 'p2'}), table(12, 5), 3, 4)).to.eq(false);
+      expect(viewOvertaken(table(1, 0), undefined, 0, 1)).to.eq(false);
+    });
+  });
 
   it('no debt: nothing is undelivered, nothing is in flight, nobody is named', () => {
     expect(lookAtViewDebt(debt({since: 0, fetching: true, scenes: 'played-hero', botRun: true}), 5_000))

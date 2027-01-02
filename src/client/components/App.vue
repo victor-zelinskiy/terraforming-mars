@@ -299,7 +299,7 @@ import {viewFailed} from '@/client/components/viewFailure';
 import {HttpStatusError, isNetworkFailure, isStaleChunkFailure, requestFailed, staleChunkNoted} from '@/client/diagnostics/requestFailure';
 import {consoleAppScope} from '@/client/console/session/consoleSession';
 import {watchSupervisorPulse} from '@/client/console/session/supervisorPulse';
-import {noteViewFetch, parkedViewIsAhead, viewFetchLanded, viewFetchLost} from '@/client/console/transport/viewDelivery';
+import {noteViewFetch, parkedViewIsAhead, viewFetchLanded, viewFetchLost, viewOvertaken, viewsShown} from '@/client/console/transport/viewDelivery';
 import {
   applyHazardTileSwap,
   detectHazardCleanup,
@@ -555,6 +555,7 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
   const cut = typeof AbortController === 'function' ? new AbortController() : undefined;
   let phase: 'fetch' | 'apply' = 'fetch';
   let onWire = true;
+  const askedAt = viewsShown();
   noteViewFetch(true);
   const stopBound = consoleAppScope().after(VIEW_FETCH_TIMEOUT_MS, 'the view\'s fetch', () => cut?.abort());
   const landed = (): void => {
@@ -586,6 +587,13 @@ function update(path: typeof paths.PLAYER, parked?: ViewModel): void {
       viewFetchLanded();
       phase = 'apply';
       perfMark('ingest:json:done');
+      // OVERTAKEN ON ITS WAY: the page has shown a newer table since this one was asked for. It is no news, and no retry is owed — the poll asks with the age
+      // of what is on screen.
+      const standing = playerView.value as PlayerViewModel | undefined;
+      if (viewOvertaken(model as PlayerViewModel, standing, askedAt, viewsShown())) {
+        console.info(`[transport] a table of age ${model.game.gameAge} came after the one on screen (${standing?.game.gameAge}) was asked for and shown — overtaken, not shown`);
+        return;
+      }
       // THE SEAT WENT ON ELSEWHERE while this page stood, or THE SERVER CAME BACK ON ITS LAST SAVE (`transport/seatElsewhere.ts`): the page
       // opens anew on the table as it is. (Said in this very task: every page-side witness goes with the old document. And once: the poll
       // goes on asking under the curtain.)

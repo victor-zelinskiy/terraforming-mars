@@ -242,6 +242,51 @@ describe('issue #200 — the draft\'s question after the sitting left: the roads
     loanReturnedTimes(live, 1, 'road 4');
   });
 
+  /*
+   * ROAD 5 — AN OLDER TABLE COMES AFTER THE NEWER ONE (the storm's game 7000066, #591). The network broke the first «To the draft», the page asked for the table
+   * again, the player pressed again at once — and that table arrived after the close had been answered: the sitting stood «live» again, the hand-over took
+   * itself for dead and closed the chamber, and the player was on the board before a plate they had opened already.
+   */
+  it('ROAD 5 — «To the draft» broken by the network and pressed again, the re-fetched table overtaken by its answer: the draft enters, and the table never goes back', async () => {
+    const table = await server.bootFixture('parliament-architecture-assembly-draft');
+    const viewer = table.seats[0].id;
+    const live = await bootBottle(table, {query: 'screenControl=1'});
+    bottle = live;
+    await live.advance(4_000);
+    await passOnScreen(live);
+    await sittingUp(live);
+    expect(await live.until(() => stageNow() === 'results', 120_000, 250), 'the walk reaches the results').to.equal(true);
+    await live.advance(1_000);
+    expect(live.bar(), 'A names the next workspace').to.match(/To the draft/);
+    const broken = new Set<string>();
+    live.wire.storm = (answer) => {
+      const fault = answer === 'option' ? 'network' as const : answer === 'GET player' ? 'overtaken' as const : undefined;
+      if (fault === undefined || broken.has(answer)) {
+        return undefined;
+      }
+      broken.add(answer);
+      return fault;
+    };
+    await live.press('Enter');
+    await live.advance(600);
+    expect([...broken], 'the close was broken, and the table asked for again').to.deep.equal(['option', 'GET player']);
+    await live.press('Enter'); // (the message)
+    await live.advance(400);
+    pageWindow().__conScreenControl?.holdScreen(9_000);
+    await live.press('Enter');
+    expect(await live.until(() => owed(live).has('draft'), 3_000, 50), `the draft's entry is owed to the hand-over · ${told(live, viewer)}`).to.equal(true);
+    // (Its age and the seat's own count of answers, in one number: the close is an answer that moves no age.)
+    const stands = (): number => live.view()!.game.gameAge * 1_000 + (live.view()!.answersTaken ?? 0);
+    let shown = stands();
+    for (let i = 0; i < 80; i++) {
+      await live.advance(200);
+      expect(stands(), `the table on screen never goes back · ${told(live, viewer)}`).to.be.at.least(shown);
+      shown = stands();
+    }
+    expect(draftFrameStands(live), `the draft enters by itself · ${told(live, viewer)}`).to.equal(true);
+    noLoanReturned(live, 'road 5');
+  });
+
   // ── THE CAUSE — the draft entered over a sitting root whose phase was over (red on the code as it stood) ──────────
 
   /** The 2-seat table on RED's page up to the draft's plate: blue passes, the sitting, the close answered elsewhere. */

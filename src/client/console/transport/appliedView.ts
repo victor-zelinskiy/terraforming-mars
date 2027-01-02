@@ -13,6 +13,7 @@
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {checkPostCommitChoice, checkPreselectReask} from '@/client/console/preselectWitness';
 import {notePromptView} from '@/client/console/promptSequence';
+import {noteViewShown} from '@/client/console/transport/viewDelivery';
 
 export function noteAppliedView(view: Pick<PlayerViewModel, 'waitingFor' | 'preselectParked' | 'preselectLanded'>): void {
   // A question the last batch already answered must never stand again (the pre-select law's witness) — and a choice the
@@ -21,4 +22,6 @@ export function noteAppliedView(view: Pick<PlayerViewModel, 'waitingFor' | 'pres
   checkPostCommitChoice(view.waitingFor);
   // A player idle again (no prompt / the action menu) ends the decision chain (`promptSequence.ts`).
   notePromptView(view.waitingFor);
+  // …and whatever was asked for before it may come back older (`viewOvertaken`).
+  noteViewShown();
 }

@@ -40,7 +40,9 @@ export type WireFault =
   /** THE SERVER MAKES THE MOVE; its answer does not parse. */
   | 'malformed'
   /** Nothing breaks: the server is SLOW (`LATE_MS`), and every judge of the page has the time to call a wait a stall. */
-  | 'late';
+  | 'late'
+  /** Nothing breaks: the server answers AT ONCE, and the answer is `OVERTAKEN_MS` on its way — what was asked after it comes first (`viewOvertaken`, #591). */
+  | 'overtaken';
 
 /**
  * What an injected refusal calls itself in the server's words. The page files a refusal of the rules as a defect of its
@@ -49,8 +51,12 @@ export type WireFault =
 export const INJECTED = '(an injected fault)';
 /** How long a slow server keeps an answer: past every net of the page, well inside the transport's minute. */
 export const LATE_MS = 20_000;
-/** The ways a request BREAKS (`late` breaks nothing: a pass asks for it by name). */
+/** How long an overtaken answer travels: a few presses of the player's, inside the page's own bound for a view (fifteen seconds). */
+export const OVERTAKEN_MS = 6_000;
+/** The ways a request BREAKS (`late` and `overtaken` break nothing: a pass asks for them by name). */
 export const WIRE_FAULTS: ReadonlyArray<WireFault> = ['network', 'refused', 'stale', 'error500', 'silent', 'lost', 'malformed'];
+/** …and what may befall a request that only ASKS (the view, the poll): its answer may also be overtaken by a later one. */
+export const ASKED_WIRE_FAULTS: ReadonlyArray<WireFault> = [...WIRE_FAULTS, 'overtaken'];
 
 /** The server's own id of «the question has moved on» (`common/app/AppErrorId.ts` — a literal: the wire is plain data). */
 const STALE_PROMPT_ID = '#stale-prompt';
@@ -205,6 +211,12 @@ export function takeWire(server: typeof Host, clock: BottleClock): BottleWire {
         case 'late':
           await new Promise<void>((resolve) => clock.setTimeout(resolve, LATE_MS));
           break;
+        case 'overtaken': {
+          const read = await server.request(method, path, body);
+          await new Promise<void>((resolve) => clock.setTimeout(resolve, OVERTAKEN_MS));
+          wire.log.push({at: clock.now(), method, url: path, status: read.status, bytes: read.body.length});
+          return read;
+        }
         }
       }
       const file = wire.files.get(path.split('?')[0]);

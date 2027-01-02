@@ -86,6 +86,16 @@ export function lookAtViewDebt(debt: ViewDebt, now: number): ViewDebtLook {
 // ── the one fact the root reports: the view's fetch is on the wire ──────────────────────────────────────────────────
 
 let fetches = 0;
+/** How many views this page has shown — what a request remembers of the moment it was sent (`viewOvertaken`). */
+let shown = 0;
+
+export function noteViewShown(): void {
+  shown++;
+}
+
+export function viewsShown(): number {
+  return shown;
+}
 /** Fetches the server answered with no view (an error of its own, a body that does not parse), one after another. */
 let refusedInARow = 0;
 
@@ -100,6 +110,7 @@ export function viewFetchOnWire(): boolean {
 
 export function resetViewDelivery(): void {
   fetches = 0;
+  shown = 0;
   refusedInARow = 0;
 }
 
@@ -132,5 +143,24 @@ export function parkedViewIsAhead(parked: Stand, shown: Stand | undefined): bool
   return parked.game !== undefined && shown?.game !== undefined && parked.runId === shown.runId && parked.game.undoCount === shown.game.undoCount &&
     parked.game.gameAge > shown.game.gameAge;
 }
+
+/**
+ * A VIEW OVERTAKEN ON ITS WAY — asked for before the one on screen was shown, read by the server before it, and here after it. Two requests are out at once more often
+ * than it seems (a press the network broke re-fetches the table, and the player presses again at once), and nothing keeps their answers in order: the older
+ * one put the table back by a move — a sitting the seat had just closed stood live again, for a moment, and the screen that was being handed to the draft was
+ * closed on the way (the storm's game 7000066, #591).
+ *
+ * `askedAt` — the serial of the views shown when it was ASKED for. Without it «older» is no verdict: a server that came back on an earlier save answers with an
+ * older table too, to a request of now, and the page follows that one. PURE.
+ */
+export function viewOvertaken(fetched: Dated, shown: Dated | undefined, askedAt: number, shownAt: number): boolean {
+  if (askedAt === shownAt || fetched.game === undefined || shown?.game === undefined || fetched.id !== shown.id || fetched.runId !== shown.runId ||
+    fetched.game.undoCount !== shown.game.undoCount) {
+    return false;
+  }
+  return fetched.game.gameAge < shown.game.gameAge ||
+    fetched.game.gameAge === shown.game.gameAge && (fetched.answersTaken ?? 0) < (shown.answersTaken ?? 0);
+}
+type Dated = Stand & {id?: string, answersTaken?: number};
 
 sessionState('view-delivery', resetViewDelivery, 665);

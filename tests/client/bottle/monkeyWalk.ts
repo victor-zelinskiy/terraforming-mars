@@ -10,7 +10,7 @@
  * ⚠ If the box spec's generator changes, this changes with it in the same diff: two streams are two different walks.
  */
 import type {BottleKey, ConsoleBottle, PageLeave} from './consoleBottle';
-import {WIRE_FAULTS, WireFault} from './bottleNet';
+import {ASKED_WIRE_FAULTS, WIRE_FAULTS, WireFault} from './bottleNet';
 
 /** mulberry32 — the box monkey's generator (`console-monkey.spec.ts` `rng`). */
 export function monkeyRng(seed: string): () => number {
@@ -337,9 +337,11 @@ export async function monkeyWalk(start: ConsoleBottle, seats: number, seed: stri
       continue;
     }
     if (faulty !== undefined && faulty() < 1 / (opts.faultEvery ?? 1)) {
-      const fault = WIRE_FAULTS[Math.floor(faulty() * WIRE_FAULTS.length)];
+      const which = faulty();
       const roll = faulty();
       const target: FaultTarget = roll < 0.7 ? 'submit' : roll < 0.85 ? 'poll' : 'view';
+      const ways = target === 'submit' ? WIRE_FAULTS : ASKED_WIRE_FAULTS;
+      const fault = ways[Math.floor(which * ways.length)];
       log.push(`[FAULT ${fault}@${target}]`);
       steps.push({do: 'fault', fault, target});
       armFault(bottle, fault, target);

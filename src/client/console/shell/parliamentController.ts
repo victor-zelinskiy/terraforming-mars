@@ -832,7 +832,9 @@ export function createParliamentController(shell: ParliamentPort) {
       handoffPendingEntries.delete('draft');
       setConsoleTaskHandoffPending(handoffPendingEntries.size > 0);
       if (outcome === 'dead') {
-        if (phaseRootAnywhere('parliament')) {
+        // (The purchase is over — or the seat is in its sitting again, and then the chamber is that sitting's: closed here, it left the plate of a beat the
+        //  player had opened, and the board under it, #591.)
+        if (phaseRootAnywhere('parliament') && !parliamentSittingLive(shell.playerView)) {
           closePhaseRoot('parliament');
         }
         return;

@@ -69,7 +69,7 @@ const STRUCK = new Set<string>();
 /** NO PREVIEW AT ALL: every one the page asks fails this way, the whole game — a preview is an enrichment, and no question may stand on it. */
 const BLIND = ['network', 'error500', 'malformed', 'silent'].includes(env.TM_BOTTLE_AUTOPILOT_BLIND ?? '') ? env.TM_BOTTLE_AUTOPILOT_BLIND as WireFault : undefined;
 /** How a request that carries no answer breaks (a refusal by the rules is an answer's). */
-const ASKED_FAULTS: ReadonlyArray<WireFault> = ['network', 'error500', 'malformed', 'silent'];
+const ASKED_FAULTS: ReadonlyArray<WireFault> = ['network', 'error500', 'malformed', 'silent', 'overtaken'];
 const OF_THE_WEATHER = /transport\/server-silent|caught by [^:]*: SyntaxError|not a waiting-for model|Error getting game data/;
 /** The rivals think before they move (`TM_BOTTLE_AUTOPILOT_RIVAL=0` — every move at once, as the games before 2026-12-28 were played: one of those is replayed so). */
 const RIVAL_THINKS = env.TM_BOTTLE_AUTOPILOT_RIVAL !== '0';
