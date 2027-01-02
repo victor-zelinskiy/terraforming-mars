@@ -161,6 +161,28 @@ describe('ConsolePlayCardConfirm — the play composer', () => {
     expect(consolePlayCardUi.commands, 'the bar is handed back on unmount').to.deep.eq([]);
   });
 
+  it('an option that brings M€ stands on what the card\'s price leaves — and another player\'s purse is nobody\'s price', async () => {
+    const gain = (title: string, effect: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+      ({type: 'option', title, metadata: {kind: 'resourceGain', icon: effect.icon, amount: effect.amount, effects: [{direction: 'gain', ...effect}], ...extra}});
+    const playerView = viewOf();
+    storeHandPlayPreview(playerView, CARD, {...PREVIEW, branches: [{
+      index: -1, title: '', available: true, renderKeys: [], effects: [],
+      steps: [{kind: 'input', input: {type: 'or', title: 'pick', options: [
+        gain('5 M€', {icon: 'megacredits', amount: 5, current: WALLET, resulting: WALLET + 5}),
+        gain('2 plants', {icon: 'plants', amount: 2, current: 3, resulting: 5}),
+        gain('5 M€ of theirs', {icon: 'megacredits', amount: 5, current: WALLET, resulting: WALLET + 5}, {player: {color: 'red', name: 'Red'}}),
+      ]}}],
+    }]} as unknown as ActionPreview);
+    const wrapper = mount(ConsolePlayCardConfirm, {global, props: {playerView, cardName: CARD, input: INPUT}});
+    await nextTick();
+    const vm = wrapper.vm as any;
+    vm.sub = {kind: 'list', choiceId: vm.allChoices[0].id, index: 0};
+    await nextTick();
+    expect(vm.listItems.map((it: any) => `${it.chips[0].current} → ${it.chips[0].resulting}`))
+      .to.deep.eq([`${WALLET - COST} → ${WALLET - COST + 5}`, '3 → 5', `${WALLET} → ${WALLET + 5}`]);
+    wrapper.unmount();
+  });
+
   /* The pilot's game 315236, 2026-12-28: Live Experiments takes 6 M€ first, and the sheet read «29 → 27» over a rail of 35 without a word. */
   it('a card played THROUGH A LAW: the wallet reads whole, and the sheet says what the law takes of it', async () => {
     enterConsolePlayPick({input: INPUT, reserve: 6, resolution: 'RDX_SCIENTISTS_LIVE_EXPERIMENTS', stage: 'Selection'}, () => {});

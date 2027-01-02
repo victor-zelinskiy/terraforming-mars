@@ -4730,7 +4730,8 @@ function chosenImpact(c: ComposerChoice): string {
     }
     const item = buildOrItems(c.input as OrOptionsModel)
       .find((it) => String(it.optionIndex) === picks.value[c.id]);
-    const chip = item?.chips.find((e) => e.current !== undefined && e.resulting !== undefined);
+    const before = c.scope === 'option' ? answeredPartChipsBefore(c.index) : [];
+    const chip = effectsAfterAnswers(item?.chips ?? [], before).find((e) => e.current !== undefined && e.resulting !== undefined);
     return chip === undefined ? '' : `${chip.current} → ${chip.resulting}`;
   }
   // An ANSWERED PLAYER target keeps the reading the list showed — who loses what (PL-899; T14 · CC).
