@@ -7,7 +7,7 @@ import {Resource} from '@/common/Resource';
 import {CardResource} from '@/common/CardResource';
 import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
-import {reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
+import {drawnCardsState, markAllTaken, markRevealPresented, reconcileDrawnCards} from '@/client/components/drawnCards/drawnCardsState';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {sittingRiseState} from '@/client/console/parliament/sittingRise';
 import {consoleParliamentUi, resetConsoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
@@ -399,6 +399,21 @@ describe('parliamentRewardBeat — the ledger of what the sitting still owes', (
     markAgendaBonusLanded();
     expect(heldStock(RATING_RAIL_KEY)).eq(0);
     expect(parliamentRewardState.agendaBonuses).deep.eq([]);
+  });
+
+  /* The gate's dense4 (`scenario-politics`, 2027-01-02): the play drew cards and moved the marker; the walk opens behind the take, and nothing of it plays meanwhile. */
+  it('…and never holds the screen while the player still takes the cards that stand before the walk', () => {
+    const holds = (): boolean => activeAnimationHoldLabels().some((label) => label.startsWith('parliament-agenda-bonus-owed'));
+    consoleParliamentUi.stageStanding = true;
+    seedParliamentRewardHold(view(undefined), view({generation: 3, seq: 7, agenda: {player: BLUE, from: 1, to: 2, bonus: 'tr'}}));
+    expect(holds(), 'owed, and nothing stands before it').is.true;
+    const id = 7702;
+    reconcileDrawnCards([{id, source: {type: 'card', cardName: CardName.FISH}, segments: [{count: 1}], cards: [{name: CardName.FISH}]} as unknown as Parameters<typeof reconcileDrawnCards>[0][number]]);
+    markRevealPresented(id);
+    expect({holds: holds(), rail: heldStock(RATING_RAIL_KEY)}, 'their reading is nobody\'s motion; the rating still waits for its walk').deep.eq({holds: false, rail: 1});
+    markAllTaken(id);
+    expect(holds(), 'the cards are theirs: the walk is next').is.true;
+    drawnCardsState.events.splice(0);
   });
 
   it('A WALK OF TWO PAYING STEPS (TR04): the queue holds the rail once per TR step, each entry is taken and released by ITS step, in order — the second point ticks only on the second landing', () => {

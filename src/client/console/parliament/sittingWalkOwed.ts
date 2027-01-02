@@ -131,7 +131,8 @@ const SEAT_ASKED_STEPS: ReadonlySet<SittingRewardStep> = new Set<SittingRewardSt
 
 /**
  * THE SITTING WAITS FOR THE PLAYER — it owes beats and the planet owes it nothing (its trip to the board under way, or a
- * move still owed to it — the planet's story, never the player's time), and: the server asks this seat (a decision hosted
+ * move still owed to a sitting that STANDS — the planet's story, never the player's time; a move owed to one behind its plate is told once the player has
+ * opened it, and is theirs as the plate is: #591, a card's answer counted twelve seconds of a plate nobody had pressed), and: the server asks this seat (a decision hosted
  * in the stage, the winner's tile behind «К ПОЛЮ» or on the board, a take — stage up or yielded), a card it drew stands for
  * the player's take («ПРИЁМКА»), or its stage is not up — its plate stands (opened by A), it yielded its stage to a
  * question it does not host, or its stage was folded to the overview. The reason, or `undefined`. (A reader asks it only
@@ -143,7 +144,7 @@ export function sittingAwaitsPlayer(): string | undefined {
     return undefined;
   }
   const sitting = sittingKeyOf(view.game?.parliament?.phase);
-  if (parliamentWorldBeatState.away || worldMoveOwed(sitting)) {
+  if (parliamentWorldBeatState.away || (worldMoveOwed(sitting) && parliamentSittingUp())) {
     return undefined;
   }
   const position = sittingPositionOf(view.game?.parliament, view.waitingFor, view.thisPlayer?.color);

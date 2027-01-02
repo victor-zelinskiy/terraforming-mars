@@ -17,7 +17,7 @@ import {CardAdjacencyPayoutModel} from '@/common/models/CardAdjacencyPayoutModel
 import {CardName} from '@/common/cards/CardName';
 import {CardResource} from '@/common/CardResource';
 import {resetCityPayoutClaims} from '@/client/console/tilePlacement/cityDataPayoutModel';
-import {heldVictoryPoints, panelRewardHold} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {heldVictoryPoints, panelRewardHold, registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {deckDrawState} from '@/client/console/deckDraw/consoleDeckDraw';
 import {waitTable} from '@/client/console/kernel/flowScope';
@@ -162,6 +162,30 @@ describe('the remote stage — each landing is a run of it, bounded by ONE safet
     seedVpShares(seat(1), seat(2));
     await motion.advance(3_000);
     expect(heldVictoryPoints()).eq(0);
+  });
+
+  /* #570, the pilot's game 355010: a sitting has promised the landing its step aside, and stands behind its plate — the player is in «Колонии», beside the rail. */
+  it('…and a sitting\'s promise does not keep them while the player stands in a screen of their own', async () => {
+    const seat = (tiles: number) => ({id: 'p-viewer', game: {phase: 'action', gameAge: tiles}, thisPlayer: {color: 'red', terraformRating: 20, tableau: [],
+      victoryPointsBreakdown: {terraformRating: 20, milestones: 0, awards: 0, greenery: tiles, city: 0, escapeVelocity: 0, moonHabitats: 0, moonMines: 0, moonRoads: 0, planetaryTracks: 0,
+        victoryPoints: 0, total: 20 + tiles, detailsCards: [], detailsMilestones: [], detailsAwards: [], detailsPlanetaryTracks: [], negativeVP: 0}}}) as unknown as PlayerViewModel;
+    const own = ref<string | undefined>(undefined);
+    registerRemoteBoardWaitKeeper(() => true);
+    registerPlayersScreenProbe(() => own.value);
+    try {
+      enterWorkspace('colonies');
+      stageRemotePlacements([space('92')], [space('92', {tileType: TileType.GREENERY, color: 'blue'})], {gamePhase: 'action'});
+      seedVpShares(seat(0), seat(1));
+      await motion.until(() => remotePlacementState.waitingForBoard, 'the landing waits');
+      await motion.advance(4_000);
+      expect(heldVictoryPoints(), 'the sitting itself on stage: its walk tells the tile').eq(1);
+      own.value = 'colonies browse';
+      await motion.advance(3_500);
+      expect({held: heldVictoryPoints(), tile: isRemoteRevealHeld('92')}).deep.eq({held: 0, tile: true});
+    } finally {
+      registerPlayersScreenProbe(undefined);
+      registerRemoteBoardWaitKeeper(undefined);
+    }
   });
 
   /*

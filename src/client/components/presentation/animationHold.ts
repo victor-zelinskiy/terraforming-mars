@@ -179,6 +179,8 @@ type SupplierEntry = {
   run: FlowScope<'scene'> | undefined,
   /** Epoch ms of the current rising edge (undefined = not holding). */
   heldSince: number | undefined,
+  /** …and since when its bound runs, where the bound was given anew (`keepsTheDoorForThePlayer`). */
+  boundSince?: number,
 };
 
 /** A hold's run: a `scene` scope in the session that stands NOW (the game's; the lobby's when no game screen is up). */
@@ -451,9 +453,18 @@ function whenCeilingDue(run: {after(ms: number, what: string, fn: () => void): u
  * starved page (`FrameWatch.starved`), the ceiling is armed again for what the motion has not yet been given. A page
  * that paints spends the budget and the ceiling ends a leak as before; a page never painted again ends nothing —
  * nobody is looking at it.
+ *
+ * …AND NEVER THE PLAYER'S TIME AT A DOOR (#40, 2027-01-02): a hold that has PLAYED and keeps a door shut (`handsOver`) while the player still takes what
+ * they are owed has no motion to bound — the door's own wait is (`screenHandoff`, which stops its clock for them). Counted as a leak, the generation's
+ * scene was ended under a card the player was reading in the viewer, and the draft it was to stand up never rose. The bound is given again, whole.
  */
-function whenPaintedCeilingDue(run: {after(ms: number, what: string, fn: () => void): unknown}, maxHoldMs: number, painted: FrameWatch, due: () => void): void {
+function whenPaintedCeilingDue(run: {after(ms: number, what: string, fn: () => void): unknown}, maxHoldMs: number, painted: FrameWatch, due: () => void,
+  atThePlayersDoor: () => boolean = () => false): void {
   const check = (): void => {
+    if (atThePlayersDoor()) {
+      whenCeilingDue(run, maxHoldMs, check);
+      return;
+    }
     const given = painted.motionMs();
     if (painted.starved() !== undefined && given < maxHoldMs) {
       whenCeilingDue(run, Math.max(CEILING_REARM_MIN_MS, maxHoldMs - given), check);
@@ -491,12 +502,25 @@ function ceilingWhy(painted: FrameWatch, heldForPlayer: (() => string | undefine
   return starved === undefined ? '(leaked hold?)' : `(planned: ${starved})`;
 }
 
+/** The hold has played, it keeps the screen's door (`handsOver`), and what it waits for there is the player's own press — one the screen takes. */
+function keepsTheDoorForThePlayer(label: string, entry: SupplierEntry): boolean {
+  if (entry.handsOver === undefined || entry.heldForPlayer === undefined || !safeRead(label, entry.handsOver)) {
+    return false;
+  }
+  try {
+    return entry.heldForPlayer() !== undefined && playerCanAnswerNow();
+  } catch {
+    return false;
+  }
+}
+
 /** Arm the ceiling for a supplier's rising edge (idempotent): the hold's run opens, bounded. */
 function armCeiling(label: string, entry: SupplierEntry): void {
   if (entry.run !== undefined || store.expired.has(label) || store.quarantined.has(label)) {
     return;
   }
   entry.heldSince = entry.heldSince ?? pageNow();
+  entry.boundSince = undefined;
   noteHoldStep(entry);
   const run = openHoldRun(label);
   entry.run = run;
@@ -514,7 +538,13 @@ function armCeiling(label: string, entry: SupplierEntry): void {
     safeExpireRecovery(label, entry.expire);
     run.end({how: 'expired', bound: `the ${entry.maxHoldMs} ms ceiling`});
   };
-  whenPaintedCeilingDue(run, entry.maxHoldMs, painted, due);
+  whenPaintedCeilingDue(run, entry.maxHoldMs, painted, due, () => {
+    const at = keepsTheDoorForThePlayer(label, entry);
+    if (at) {
+      entry.boundSince = pageNow(); // (the bound begins anew, and every reader of it is told so: `ActiveHoldWait.since`)
+    }
+    return at;
+  });
   run.onEnd(() => {
     if (entry.run !== run) {
       return; // ended by the registry — the falling edge, the ceiling, a net, an unregister
@@ -947,7 +977,7 @@ export function activeAnimationHoldDetails(): Array<string> {
   return details;
 }
 
-/** A live hold as a wait: since when it stands, its bound, whom it waits for — and when its flow last came to another step. */
+/** A live hold as a wait: since when it stands (or since its bound was given anew — `keepsTheDoorForThePlayer`), its bound, whom it waits for — and when its flow last came to another step. */
 export type ActiveHoldWait = {
   label: string, scope: AnimationHoldScope, since: number, maxHoldMs: number, waitsFor?: 'player' | 'server', playersNow?: string, movedAt?: number,
 };
@@ -970,7 +1000,7 @@ export function activeAnimationHoldWaits(): Array<ActiveHoldWait> {
           playersNow = undefined;
         }
       }
-      out.push({label, scope: entry.scope, since: entry.heldSince, maxHoldMs: entry.maxHoldMs, waitsFor: entry.waitsFor,
+      out.push({label, scope: entry.scope, since: entry.boundSince ?? entry.heldSince, maxHoldMs: entry.maxHoldMs, waitsFor: entry.waitsFor,
         ...(playersNow !== undefined ? {playersNow} : {}),
         ...(entry.stepSince !== undefined ? {movedAt: entry.stepSince} : {})});
     }

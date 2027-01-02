@@ -431,9 +431,11 @@ function readingForMs(): number | undefined {
  * the cards. Their time, not the story's: the debt does not age (`waitsOn`), up to `BOARD_BEAT_READING_MAX_MS`. Never
  * over a parked batch (a hidden card is a worse lie than a missed glide), a scene that holds the values, or a question
  * of the game that waits for the story — the same three that keep the wall's clock behind a screen of the player's.
+ * (…a parked batch that could be SHOWN: behind cards the player has still to take it is not hidden from them, it is next. Counted as hidden, thirty seconds
+ * of reading three cards cut the scales that stood behind them — the gate's dense4, `venus-trade`, 2027-01-02.)
  */
 function playerReadsTheReveal(): string | undefined {
-  if (parkedBatchPending() || boardBeatParkState.sceneHeld || storyWaiterProbe?.() !== undefined) {
+  if ((parkedBatchPending() && !cardsWaitForPlayer()) || boardBeatParkState.sceneHeld || storyWaiterProbe?.() !== undefined) {
     return undefined;
   }
   const reading = readingForMs();
@@ -447,7 +449,7 @@ function playerReadsTheReveal(): string | undefined {
  */
 export function scalesWaitForTheHand(): string | undefined {
   const held = boardBeatParkState.heldParams !== undefined || boardBeatParkState.heldClaims !== undefined;
-  return held && !parkedBatchPending() && !boardBeatParkState.sceneHeld && cardsWaitForPlayer() ?
+  return held && !boardBeatParkState.sceneHeld && cardsWaitForPlayer() ?
     'the player reads the cards they were shown — the scales go after the take' : undefined;
 }
 
@@ -507,6 +509,16 @@ function boardGivenBackSoon(): string | undefined {
   }
   const stood = flowClock().now() - parkWindow.soleCoverSince;
   return stood < (SELF_BOUNDED_COVERS.get(cover) ?? 0) ? `${cover} ${Math.round(stood / 1000)}s` : undefined;
+}
+
+/**
+ * THE CAMERA IS GIVING THE BOARD BACK — its way home after a placement is all that stands over the board: a second, and every story of the board can be
+ * told. A due that falls inside it would cut a story on the very edge of its telling (the gate's brink, 2027-01-02: the rating of a step to 0 °C, aged by
+ * the ocean it asked for, let go 0.4 s before the scales went). Read by `boardStoryStage` as a telling begun — the ledger's own grace bounds it.
+ */
+export function cameraGivesTheBoardBack(): boolean {
+  const covers = coverReasonsProbe?.() ?? [];
+  return covers.length === 1 && covers[0] === 'planet-focus';
 }
 
 /** One look of the window at WHO covers the board: a sole self-bounded cover of the game's is timed from its first look. */

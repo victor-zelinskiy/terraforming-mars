@@ -151,6 +151,8 @@ let flipNet: (() => void) | undefined;
 registerAnimationHoldSupplier('generation-scene', () => generationSceneState.phase !== 'idle', {
   // Waits for the PLAYER — never judged as a still motion (`motionWitness.ts`): the rise waits for the player's take of a reveal (`waitScreenHandoff`).
   waitsFor: 'player',
+  // …said of this moment: what the rise still waits for is theirs to take — and the ceiling, a bound over motion, is not spent by it (#40).
+  heldForPlayer: () => generationSceneState.phase === 'rise' && generationSceneState.riseInto !== '' ? riseHeldByPlayer?.(generationSceneState.riseInto) : undefined,
   // …and in `rise` the scene has PLAYED: it stands in the screen's handoff, holding the door while what this screen
   // still owes the player finishes under it — an owed story plays under this hold, never waits for it.
   handsOver: () => generationSceneState.phase === 'rise',
@@ -167,9 +169,15 @@ registerAnimationHoldSupplier('generation-scene', () => generationSceneState.pha
  * imported here); unregistered — tests, a torn-down shell — the rise is immediate, as before.
  */
 let riseHandoff: ((id: string, into: 'parliament' | 'draft' | 'none') => Promise<unknown>) | undefined;
+/** …and whether that wait is the PLAYER's right now, and for what (`screenHandoffHeldByPlayer`). */
+let riseHeldByPlayer: ((into: 'parliament' | 'draft' | 'none') => string | undefined) | undefined;
 
-export function registerGenerationSceneHandoff(wait: ((id: string, into: 'parliament' | 'draft' | 'none') => Promise<unknown>) | undefined): void {
+export function registerGenerationSceneHandoff(
+  wait: ((id: string, into: 'parliament' | 'draft' | 'none') => Promise<unknown>) | undefined,
+  heldByPlayer?: (into: 'parliament' | 'draft' | 'none') => string | undefined,
+): void {
   riseHandoff = wait;
+  riseHeldByPlayer = wait === undefined ? undefined : heldByPlayer;
 }
 
 function viewerRecord(view: PlayerViewModel | undefined): {color: Color, record: ProductionIncomeModel} | undefined {

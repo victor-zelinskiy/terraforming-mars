@@ -40,7 +40,7 @@ describe('animation holds · every hold is a run of the flow tree', () => {
   });
   afterEach(() => {
     console.warn = warn;
-    unregisterAnimationHoldSupplier('spec-run-supplier');
+    ['spec-run-supplier', 'spec-run-door', 'spec-run-plays'].forEach((label) => unregisterAnimationHoldSupplier(label));
     resetAnimationHoldsForTest();
     resetConsoleSession();
     setFlowClock(undefined);
@@ -93,6 +93,35 @@ describe('animation holds · every hold is a run of the flow tree', () => {
       paint();
     }
     expect(hold.scope.ended?.how, 'the budget spent on a painting page — the ceiling ends it').to.equal('expired');
+    expect(recovered).to.equal(1);
+  });
+
+  it('AT THE PLAYER\'S DOOR the ceiling is not spent: a scene that has played waits for their take, and is a leak again once the wait is its own (#40)', () => {
+    beginConsoleSession();
+    let recovered = 0;
+    const door = {on: true, players: true};
+    registerAnimationHoldSupplier('spec-run-door', () => flag.on, {
+      maxHoldMs: 5_000, expire: () => recovered++, handsOver: () => door.on, heldForPlayer: () => door.players ? 'the player takes the cards they drew' : undefined,
+    });
+    flag.on = true;
+    refreshAnimationHolds();
+    clock.advance(60_000);
+    expect(recovered, 'a minute of the player\'s reading ends nothing').to.equal(0);
+    door.players = false;
+    clock.advance(10_000);
+    expect(recovered, 'their part is done, and it still stands: its own bound, whole, and then the leak it is').to.equal(1);
+    expect(warned.filter((line) => line.includes('"spec-run-door" held for over 5000ms'))).to.have.length(1);
+  });
+
+  it('…and a hold that still PLAYS is bounded whoever it names', () => {
+    beginConsoleSession();
+    let recovered = 0;
+    registerAnimationHoldSupplier('spec-run-plays', () => flag.on, {
+      maxHoldMs: 5_000, expire: () => recovered++, handsOver: () => false, heldForPlayer: () => 'the player reads',
+    });
+    flag.on = true;
+    refreshAnimationHolds();
+    clock.advance(5_000);
     expect(recovered).to.equal(1);
   });
 

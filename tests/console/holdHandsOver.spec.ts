@@ -16,7 +16,7 @@ describe('a hold that hands the screen over is not waited out (the wiring)', () 
 
   it('the generation scene says when it only holds the door: its `rise` is the handoff', () => {
     const scene = read('console/generationScene/generationScene.ts');
-    expect(scene).to.match(/registerAnimationHoldSupplier\('generation-scene'[\s\S]{0,600}handsOver: \(\) => generationSceneState\.phase === 'rise'/);
+    expect(scene).to.match(/registerAnimationHoldSupplier\('generation-scene'[\s\S]{0,1000}handsOver: \(\) => generationSceneState\.phase === 'rise'/);
     // …and `rise` is exactly the wait for the handoff: set before it, left only by the scene's end.
     expect(scene).to.match(/generationSceneState\.phase = 'rise';[\s\S]{0,900}await riseHandoff\('generation-rise', into\)/);
   });

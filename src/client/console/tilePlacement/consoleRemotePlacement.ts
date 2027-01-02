@@ -125,6 +125,7 @@ import {
 } from '@/client/components/board/cubeDropState';
 import {
   beginPanelRewardHold, declareHeldAnswers, releasePanelRewardHold, beginPanelVpHold, releasePanelVpHold, isResourceTransferActive,
+  playersOwnScreen,
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {TransferPoint, transferWaveDelayMs} from '@/client/console/resourceTransfer/resourceTransferModel';
 import {workspaceStackActive} from '@/client/console/consoleWorkspaceStack';
@@ -2045,7 +2046,8 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   // for this story goes after a glance, as every story of the board lets its rows go (`boardStoryStage`, law 3) — and what is seeded later
   // under the same screen waits no longer. (Fourteen seconds of «26» over an applied 27: the pilot's game 600304, 2026-12-27.)
   // …AND NEITHER DO THEY FOR A SITTING THAT WILL STEP ASIDE FOR THE LANDING, ONCE THE GAME ASKS: the rail is what the player chooses by
-  // (law 3 again).
+  // (law 3 again) — nor while the sitting waits behind its plate and the player stands in a screen of their own: its promise begins when they open it
+  // (#570, the pilot's game 355010: «33» over an applied 34 for as long as «Колонии» stood over a sitting nobody had opened).
   let takeGlanceBack: (() => void) | undefined;
   const pointsBehindScreen = (behind: boolean): void => {
     if (!behind) {
@@ -2060,7 +2062,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
   };
   const boardKey = (): string => `${epoch === myEpoch ? 'stage' : 'over'}|${handedOver ? 'handed' : ''}|${boardBusyForRemote() ? 'busy' : 'free'}|` +
     `${boardCoverTerms().join('+')}|${ownPlacementStoryTerms().join('+')}|${remoteBoardWaitKept() ? 'kept' : ''}|` +
-    `${playerIsAsked() ? 'asked' : ''}|${queue.length}`;
+    `${playerIsAsked() ? 'asked' : ''}|${playersOwnScreen() ?? ''}|${queue.length}`;
   // LOOKS OF THE KERNEL (the ceiling-poll worklist — `ceilingPollRatchet.spec`): it was a 140 ms look re-armed by hand.
   // Each look waits for what it reads to MOVE — the cover's terms and the own placement's story (reactive), the stage's
   // epoch and the hand-over (plain flags: the `polledMs` re-read, the old look's cadence, sees them) — each look a row of
@@ -2074,7 +2076,7 @@ async function watchableBoardAfterTick(myEpoch: number, landing: FlowScope, safe
       queue.forEach(tickViewerHoldsNow);
     }
     stoodMs = clock.look(behind, pageNow());
-    pointsBehindScreen(behind || (busy && playerIsAsked() && boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM)));
+    pointsBehindScreen(behind || (busy && (playerIsAsked() || playersOwnScreen() !== undefined) && boardCoverTerms().includes(BOARD_OFF_SCREEN_TERM)));
     if (!behind) {
       handedOver = false;
     }

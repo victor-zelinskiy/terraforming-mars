@@ -325,6 +325,25 @@ describe('boardStoryStage — a story owed on the board waits for its stage on i
     await clock.until(() => scaleStepRatingState.phase === 'idle', 'the flight ends', 8_000);
   });
 
+  /* The gate's brink (2027-01-02): a step to 0 °C asked its ocean, the camera was on its way home from the placement — and the due fell in that second. */
+  it('a due that falls while the CAMERA gives the board back does not cut the story — the board comes, and the token flies', async () => {
+    boardBack();
+    watchable.value = false;
+    covers.value = ['placement'];
+    TELLERS[0].seed();
+    await clock.advance(SCALE_STEP_STAGE_DUE_MS - 600);
+    covers.value = ['planet-focus'];
+    await clock.advance(1_200);
+    expect({phase: scaleStepRatingState.phase, cut: cutByAClock()}).deep.eq({phase: 'waiting', cut: []});
+    boardBack();
+    noteScaleMarkerMoving('venus', 18);
+    await clock.advance(600);
+    noteScaleMarkerSettled('venus', 18);
+    await clock.until(() => scaleStepRatingState.phase !== 'waiting', 'the token leaves the marker', 3_000);
+    await clock.until(() => scaleStepRatingState.phase === 'idle', 'the flight ends', 8_000);
+    expect({held: heldStock(RATING_RAIL_KEY), cut: cutByAClock()}).deep.eq({held: 0, cut: []});
+  });
+
   it('…and a board in plain view where nothing comes is a defect at the due, as before', async () => {
     boardBack();
     TELLERS[0].seed();

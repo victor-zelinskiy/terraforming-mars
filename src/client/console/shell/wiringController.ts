@@ -95,7 +95,7 @@ import {FLOW_BEAT_WORKSPACE, FlowBeatWorkspace, isMandatoryBeatPresented, mandat
 import {reactivePredicate} from '@/client/components/presentation/reactivityWitness';
 import {startShadowLog} from '@/client/console/startDirector';
 import {promptAdmissionBlock, releasePromptPresence} from '@/client/console/consolePromptAdmission';
-import {waitScreenHandoff} from '@/client/console/screenHandoff';
+import {screenHandoffHeldByPlayer, waitScreenHandoff} from '@/client/console/screenHandoff';
 import {PARLIAMENT_DOOR} from '@/client/console/parliament/parliamentDoorHandoff';
 import {setConsoleBoardHomeIdle} from '@/client/console/consoleForegroundWatchdog';
 import {registerColonyTrackMoveHost} from '@/client/console/colonyTrade/colonyTrackMove';
@@ -1120,11 +1120,12 @@ ${ownerEdge.facts}`;
     registerPlayerAskedProbe(() => shell.playerIsAsked());
     // THE GENERATION SCENE'S RISE waits for the screen handoff (state delivery, 2026-10-28): the scene holds the
     // foreground itself through the wait, so its own label is the one the director ignores.
-    registerGenerationSceneHandoff((id, into) => waitScreenHandoff(id, {
+    const riseHandoff = (into: 'parliament' | 'draft' | 'none') => ({
       ignoreHolds: ['generation-scene'],
       // A rise INTO THE SITTING waits for the player's own owed objects only (see `enterWorkspaceAfterHandoff`).
       ...(into === 'parliament' ? PARLIAMENT_DOOR : {}),
-    }));
+    });
+    registerGenerationSceneHandoff((id, into) => waitScreenHandoff(id, riseHandoff(into)), (into) => screenHandoffHeldByPlayer(riseHandoff(into)));
     // …and «a workspace surface is still LEAVING» — the bridge counts a
     // `.con-ws` through its whole fade, so the scale story starts on a board
     // the player can actually see (never under a dissolving workspace).

@@ -12,7 +12,7 @@
  *     cell and the cell's resource still aged on the wall: in the owner's game of 2026-12-11 a trade drew cards, the
  *     player read them for thirty-one seconds, came back — and the rating's due fell 0.9 s into the marker's own glide.
  *  2. A DUE THAT FALLS INSIDE THE TELLING DOES NOT CUT IT (`telling`): the park gliding the scales, the marker on its way
- *     to the value — the ledger's bounded grace (`STORY_TELLING_GRACE_MS`).
+ *     to the value, the camera on its way home with nothing else over the board — the ledger's bounded grace (`STORY_TELLING_GRACE_MS`).
  *  3. THE PLAYER's TIME IS THEIR READING, AND IT IS BOUNDED (`PLAYERS_SCREEN_MAX_MS`). The rail is an instrument in view,
  *     and the rows it holds are behind the server's word: a story waits for a player who READS — never for an evening. Past
  *     that the debt ages, and its due ends the wait — the rows tick, untold, said `planned`.
@@ -37,7 +37,7 @@
  * Guard: `tests/console/boardStoryStageGuard.spec.ts` — no other file owes the ledger a story of the board.
  */
 import {shallowRef, watch, WatchStopHandle} from 'vue';
-import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, boardOutOfViewForStory, boardStoryHeldByPlayer, playerIsAsked, scalesWaitForTheHand} from '@/client/console/boardBeatPark';
+import {BOARD_BEAT_READING_MAX_MS, boardBeatParkState, cameraGivesTheBoardBack, boardOutOfViewForStory, boardStoryHeldByPlayer, playerIsAsked, scalesWaitForTheHand} from '@/client/console/boardBeatPark';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {FlowScope, until} from '@/client/console/kernel/flowScope';
 import {LEDGER_TICK_MS, OwedStoryHandle, owePresentation, STORY_TELLING_GRACE_MS} from '@/client/console/presentationLedger';
@@ -138,7 +138,7 @@ export async function waitForBoardStage<V extends string>(spec: BoardStageSpec<V
     redrive: spec.redrive,
     dueMs,
     waitsOn: () => playersScreen(budget),
-    telling: () => boardBeatParkState.draining || spec.telling?.() === true,
+    telling: () => boardBeatParkState.draining || cameraGivesTheBoardBack() || spec.telling?.() === true,
     degrade: () => {
       due.value = true;
       spec.onDue?.();

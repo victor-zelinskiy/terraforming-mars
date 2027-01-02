@@ -52,7 +52,7 @@
  */
 import {reactive, shallowReactive} from 'vue';
 import {sittingBaselineOf} from './sittingBaseline';
-import {pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
+import {cardsWaitForPlayer, pendingRevealEvents} from '@/client/components/drawnCards/drawnCardsState';
 import {Color} from '@/common/Color';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ParliamentEnactOutcomeModel, ParliamentPhaseModel} from '@/common/models/ParliamentModel';
@@ -391,8 +391,12 @@ function flushAgendaAnswers(why: RewardReleaseReason | string): void {
   }
 }
 
-/** The Agenda bonuses ride the same law: held until each step's own landing, bounded by the registry's ceiling alone. */
-registerAnimationHoldSupplier('parliament-agenda-bonus-owed', () => parliamentAgendaBonusHeld() && claimsForeground(), {
+/**
+ * The Agenda bonuses ride the same law: held until each step's own landing, bounded by the registry's ceiling alone — AND NEVER WHILE THE PLAYER STILL TAKES THE
+ * CARDS THAT STAND BEFORE THE WALK: the walk opens behind them, nothing of it plays, and the scene of those cards keeps the screen by itself. A play that drew
+ * two cards and moved the marker had its rating flushed at the thirty-fifth second of the player's reading (the gate's dense4, `scenario-politics`, 2027-01-02).
+ */
+registerAnimationHoldSupplier('parliament-agenda-bonus-owed', () => parliamentAgendaBonusHeld() && claimsForeground() && !cardsWaitForPlayer(), {
   // Waits for the PLAYER — never judged as a still motion (`motionWitness.ts`): a later bonus waits through the walk's card take.
   waitsFor: 'player',
   diagnose: () => ({
