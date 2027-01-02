@@ -18,8 +18,12 @@ import {bootFixture, fetchPlayerModel, focusInfoZone, press, pressUntil, settle}
  *       appear here;
  *   (г) the crumb is «ИНФОРМАЦИЯ › <место> › ПАРЛАМЕНТ», and B walks one
  *       level back to the summary.
+ *
+ * It stands on the couch's own page (the product's screen): (в2) asks whether the whole standing is ONE screen of it —
+ * a smaller page scrolls it, as it always did.
  */
 const FIXTURE = 'parliament-aquifer-vote';
+const COUCH = {viewport: {width: 3840, height: 2160}, query: '&consoleProfile=tv'} as const;
 
 type Wire = {
   game: {parliament: {players: Array<{color: string, participates: boolean, influence: number, agenda: number}>}},
@@ -57,7 +61,8 @@ const crumbOf = (page: Page) => page.locator('.con-wshead').first().evaluate((el
 test.describe('Information · «ПАРЛАМЕНТ»', () => {
   test('the zone reads the seat\'s own standing, and its detail restates no other zone', async ({page, request}) => {
     test.setTimeout(240_000);
-    const playerId = await bootFixture(page, request, FIXTURE);
+    await page.setViewportSize({...COUCH.viewport});
+    const playerId = await bootFixture(page, request, FIXTURE, {query: COUCH.query});
     const wire = await fetchPlayerModel(request, playerId) as unknown as Wire;
     const viewer = wire.game.parliament.players.find((p) => p.color === wire.thisPlayer.color);
     expect(viewer, 'the viewer has a seat in this fixture').toBeDefined();
