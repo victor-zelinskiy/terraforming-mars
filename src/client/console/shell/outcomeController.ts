@@ -22,7 +22,7 @@ import {hostedStepLiveIn, hostedStepOwedTo} from '@/client/console/parliament/ho
 import {closeWorkspaceRoot, workspaceFrameMounted, stackYieldedToBoard, workspaceStackCollapsed, handFrameToQuestion, frameServing, goBoardHome, popWorkspaceFrame, pushWorkspaceFrame, setWorkspaceFramePhase, workspaceFrameDescended, workspaceFrameHasNested, workspaceFrameIndex, workspaceFramePhase, workspaceStackTop, workspaceFrameStage, workspaceFrameAnchor, workspaceFrameHost, workspaceFrameKnown, workspaceFrameParked, workspaceFrameIsLookBesidePark, workspaceHostForStep, workspaceFrameOffStage, workspaceSceneHidden, workspaceSceneOnStage, FrameAnchor, WorkspaceFrameKind, workspaceStackState, workspaceFrameSelector, workspaceVerbTrail} from '@/client/console/consoleWorkspaceStack';
 import {frameAnswering} from '@/client/console/questionHome';
 import {workspaceConclusionFor} from '@/client/console/consoleWorkspaceFlow';
-import {openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
+import {frameQuestionDoorReads, openFrameQuestionDoor} from '@/client/console/frameQuestionDoor';
 import {colonyTradeEntryLocked} from '@/client/console/colonyTrade/colonyTradeEntry';
 import {colonyTradeClaimsReveal} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {isPlayedHeroActive, finishStagedPlayedLanding} from '@/client/console/played/consolePlayedHero';
@@ -790,7 +790,8 @@ export function createOutcomeController(shell: OutcomePort) {
    * reads to let a claim go with no response behind it (its stage, whether it serves, the board-beat park) — a re-ask
    * reconciles first, so those moving is a reason to ask again even while the verdict would still be «hold». And the
    * three ways a debt simply ends: the frame is on no stack, a NEW claim of this host owns the ending, the flow was
-   * handed to its own question.
+   * handed to its own question. And WHAT THE QUESTION'S DOOR READS (`frameQuestionDoorReads`): a hold for the frame's own
+   * question is refused by the surface, of facts only the surface has.
    */
   function conclusionFactsKey(kind: WorkspaceFrameKind, servedPromptHolds: boolean): string {
     if (!workspaceFrameKnown(kind) && !workspaceFrameOffStage(kind)) {
@@ -803,6 +804,7 @@ export function createOutcomeController(shell: OutcomePort) {
       workspaceOutcomeServingNow.value,
       boardBeatParkPending(),
       questionDoorServedKind.value === kind,
+      frameQuestionDoorReads(kind),
     ]);
   }
 

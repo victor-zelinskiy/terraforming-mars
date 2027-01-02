@@ -15,6 +15,7 @@
  * screen at the top of the stack. A door is IDEMPOTENT: a stage already serving the question answers `true` and does
  * nothing. A frame kind with no door is a named worklist row (`[workspace-question] … no door`), never a silent wait.
  */
+import {shallowReactive} from 'vue';
 import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
 
 /**
@@ -23,10 +24,20 @@ import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
  */
 export type FrameQuestionDoor = () => boolean;
 
-const doors = new Map<WorkspaceFrameKind, FrameQuestionDoor>();
+/**
+ * WHAT THE DOOR READS, as one word — pure and reactive: while a conclusion is owed, a refusal stands on these, and the door is asked again when they move.
+ *
+ * WHY (the gate's dense3, 2027-01-02): the shell asks in the very flush a view arrives in, and a Vapor child takes its props LATER IN THAT FLUSH — the
+ * door answered of the view before («no sitting»), the conclusion was refused by facts of the shell's alone, and nothing of theirs moved again: a told
+ * vote stood four seconds over a sitting that had begun, until the debt's own cadence asked once more.
+ */
+export type FrameQuestionDoorReading = () => string;
+
+const doors = shallowReactive(new Map<WorkspaceFrameKind, {open: FrameQuestionDoor, reads: FrameQuestionDoorReading}>());
 
 /** Register `kind`'s door (a mounted surface — the returned function retracts it, and only THIS door). */
-export function registerFrameQuestionDoor(kind: WorkspaceFrameKind, door: FrameQuestionDoor): () => void {
+export function registerFrameQuestionDoor(kind: WorkspaceFrameKind, open: FrameQuestionDoor, reads: FrameQuestionDoorReading): () => void {
+  const door = {open, reads};
   doors.set(kind, door);
   return () => {
     if (doors.get(kind) === door) {
@@ -43,7 +54,12 @@ export function openFrameQuestionDoor(kind: WorkspaceFrameKind): FrameQuestionDo
   if (door === undefined) {
     return 'no-door';
   }
-  return door() ? 'served' : 'refused';
+  return door.open() ? 'served' : 'refused';
+}
+
+/** What `kind`'s door would answer from now (`''` — none is registered): a fact of every conclusion this frame owes. */
+export function frameQuestionDoorReads(kind: WorkspaceFrameKind): string {
+  return doors.get(kind)?.reads() ?? '';
 }
 
 /** Test seam — drop every door. */

@@ -312,6 +312,8 @@ import {
 } from '@/client/console/parliament/consoleParliamentModel';
 import {influenceReadingOf} from '@/client/console/parliament/influenceReading';
 import {sittingRiseStood} from '@/client/console/parliament/sittingRise';
+import {PARLIAMENT_DOOR} from '@/client/console/parliament/parliamentDoorHandoff';
+import {screenHandoffOwed, waitScreenHandoff} from '@/client/console/screenHandoff';
 import {noteSittingWalkAtEnd, noteSittingWalkStep, sittingKeyOf} from '@/client/console/parliament/sittingWalkOwed';
 import {
   armDelegatePickFlow, armGrantVoteFlow, rememberGrantCursor, rememberedGrantCursor, armSupportPickFlow, armBannerPickFlow, parliamentBannerUp, parliamentDelegateUp, consoleParliamentUi, notePlayedSittingStage, parliamentSupportUp, parliamentCrumbCommitted, parliamentCrumbStage, parliamentCrumbSubject, WALK_SEAT_STAGE_KEY, ParliamentStage,
@@ -418,7 +420,7 @@ import {
 import {
   closeStage as closeStageOf, foldFinishedStage as foldFinishedStageOf, overviewServesQuestion as overviewServesQuestionOf, ParliamentSectionPort,
   playWalkAnswer as playWalkAnswerOf, retireFinishedFlows as retireFinishedFlowsOf, retireQuestFlow as retireQuestFlowOf,
-  serveStandingQuestion as serveStandingQuestionOf, standingDoorOwed as standingDoorOwedOf, standingQuestionServed as standingQuestionServedOf,
+  serveStandingQuestion as serveStandingQuestionOf, standingQuestionReads, standingDoorOwed as standingDoorOwedOf, standingQuestionServed as standingQuestionServedOf,
   walkRunAlive as walkRunAliveOf, questDoorStands as questDoorStandsOf, seatDoorStands as seatDoorStandsOf, owedToTheNextFrame,
 } from '@/client/components/console/consoleParliamentSectionLogic';
 import {pageNow} from '@/client/console/kernel/flowClock';
@@ -547,6 +549,10 @@ const port: ParliamentSectionPort = {
 
 // The section's own scope (architecture v2 — PLAN §10 · C1): its two nets are timers of it, taken back with it.
 const flowScope = useFlowScope('console-parliament-section');
+/** This section has stood (it was mounted): a sitting that begins from here on rises in place (`riseInPlace`). */
+let sectionStood = false;
+/** …and its rise waits for what the screen still owes the player. */
+let risingInPlace = false;
 // …and its id as a draw host (`parliamentDraw.ts` — the answer of one section never erases another's).
 const drawHostId = newParliamentDrawHostId();
 
@@ -3000,6 +3006,34 @@ function endSitting(): void {
  *    the transport seeded while the section was away — the walk goes on
  *    from there (the tile's RECEIPT is read first when one is owed).
  */
+/**
+ * THE SITTING RISES IN THE PARLIAMENT THE PLAYER ALREADY STANDS IN — by the handoff of every door into it (`PARLIAMENT_DOOR`, invariant 16: an automatic
+ * taking of the screen waits for what the player is still owed there). A section being BORN is not asked: the door that opened it has been.
+ *
+ * WHY (the gate's dense3, 2027-01-02): the player was reading a batch they had drawn, one card still to take, when the generation ended elsewhere; the
+ * verdict, the law and the agenda were all told under those cards, and the sitting was at its close by the time they were taken.
+ */
+async function riseInPlace(position: SittingPosition): Promise<void> {
+  if (parliamentFlow.stage !== 'browse' || !sectionStood || !screenHandoffOwed(PARLIAMENT_DOOR)) {
+    raiseSittingFromBrowse(position);
+    return;
+  }
+  if (risingInPlace) {
+    return; // one wait for one rise; it reads the position as it stands at its end
+  }
+  risingInPlace = true;
+  const may = (): boolean => flowScope.ended === undefined && sitting.value !== undefined && parliamentFlow.stage === 'browse' && !props.leaving;
+  try {
+    await waitScreenHandoff('parliament-in-place', {...PARLIAMENT_DOOR, alive: may});
+  } finally {
+    risingInPlace = false;
+  }
+  const now = sitting.value;
+  if (now !== undefined && may()) {
+    raiseSittingFromBrowse(now);
+    setWorkspaceFramePhase('parliament', sittingWorkspacePhase(sittingStage.value, false));
+  }
+}
 /** The sitting takes the stage from the browse layer (the phase's rising edge, or a stage folded back under it). */
 function raiseSittingFromBrowse(position: SittingPosition): void {
   if (parliamentFlow.stage !== 'browse') {
@@ -3839,7 +3873,7 @@ watch(() => sitting.value, (position: SittingPosition | undefined, was: SittingP
     if (was === undefined && parliamentFlow.stage === 'vote' && !parliamentVoteInFlight()) {
       closeStage();
     }
-    raiseSittingFromBrowse(position);
+    void riseInPlace(position);
     if (parliamentFlow.stage === 'sitting') {
       setWorkspaceFramePhase('parliament', sittingWorkspacePhase(sittingStage.value, false));
     }
@@ -3861,7 +3895,7 @@ watch(() => sitting.value, (position: SittingPosition | undefined, was: SittingP
 watch(() => parliamentFlow.stage, (stage: ParliamentStage, was: ParliamentStage): void => {
   const position = sitting.value;
   if (stage === 'browse' && was !== 'browse' && position !== undefined && !props.leaving) {
-    raiseSittingFromBrowse(position);
+    void riseInPlace(position);
   }
 });
 /** A new server step re-seats the walk: from its first unplayed page (a gate this seat already answered: its wait pose). */
@@ -4210,6 +4244,7 @@ watch(() => frameCrumb.value, (crumb: {subject: string, stage: string}): void =>
 }, {immediate: true, deep: true});
 
 onMounted(() => {
+  sectionStood = true;
   setParliamentRootEl(rootEl.value ?? undefined);
   // «САНКЦИИ» (TR12): the apply block seeds a discard's holds only while this section's support-area mode
   // stands to fly them.
@@ -4217,7 +4252,7 @@ onMounted(() => {
   // «ИЗГНАНИЕ» (TR72): the apply block owes a removal's flight only while the delegate mode stands to fly it.
   registerDelegateRemovalHost(() => parliamentDelegateUp());
   // A finished flow held for a question THIS screen serves hands the screen to it in place (ledger HC).
-  stopQuestionDoor = registerFrameQuestionDoor('parliament', () => serveStandingQuestion());
+  stopQuestionDoor = registerFrameQuestionDoor('parliament', () => serveStandingQuestion(), () => standingQuestionReads(port));
   // A sitting already holding the field at mount (a reload, a restore) has
   // no entrance to play — the overview is parked at once.
   parliamentFlow.sittingField = sittingField.value;

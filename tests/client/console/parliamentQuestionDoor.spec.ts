@@ -3,7 +3,7 @@ import {Color} from '@/common/Color';
 import {CardName} from '@/common/cards/CardName';
 import {
   closeStage, foldFinishedStage, overviewServesQuestion, owedToTheNextFrame, ParliamentSectionPort, playWalkAnswer, questDoorStands, retireFinishedFlows,
-  retireQuestFlow, seatDoorStands, serveStandingQuestion, standingDoorOwed, standingQuestionServed, walkRunAlive,
+  retireQuestFlow, seatDoorStands, serveStandingQuestion, standingDoorOwed, standingQuestionReads, standingQuestionServed, walkRunAlive,
 } from '@/client/components/console/consoleParliamentSectionLogic';
 import {AgendaWalkBeat, agendaWalkFlow, resetAgendaWalkFlow} from '@/client/console/parliament/agendaWalk';
 import {armChairmanQuestFlow, chairmanQuestFlow, resetChairmanQuestFlow} from '@/client/console/parliament/consoleChairmanQuest';
@@ -151,6 +151,17 @@ describe('ConsoleParliamentSection — wait graph R1 / W2: the question door say
     const embedded = section({sittingWaits: true, embedded: true});
     parliamentFlow.stage = 'landed';
     expect(serveStandingQuestion(embedded), 'a step of another workspace ends with its host').is.false;
+  });
+
+  it('a refusal is said with what it was read from: the sitting that the section learns of a moment later is another word', () => {
+    parliamentFlow.stage = 'access';
+    const before = section({sittingWaits: false});
+    const word = standingQuestionReads(before);
+    expect(serveStandingQuestion(before), 'the view before: no sitting').is.false;
+    expect(standingQuestionReads(before), 'a refusal changes nothing it reads').eq(word);
+    expect(standingQuestionReads(section({sittingWaits: true})), 'the sitting').not.eq(word);
+    parliamentFlow.stage = 'browse';
+    expect(standingQuestionReads(before), 'the stage').not.eq(word);
   });
 
   it('R1 — a FINISHED mode (support / banner / delegate `done`) folds back by its own close; the overview\'s doors are asked on the next tick', () => {

@@ -183,6 +183,14 @@ export function serveStandingQuestion(self: ParliamentSectionPort): boolean {
   return self.standingQuestionServed();
 }
 
+/** What the question door above answers FROM (`FrameQuestionDoorReading`): every term of it, so a refusal is asked again when one of them moves. */
+export function standingQuestionReads(self: ParliamentSectionPort): string {
+  const f = parliamentFlow;
+  return [self.warm, self.leaving, self.embedded, self.standingDoorOwed(), self.sittingWaits, self.standingQuestionServed(), self.overviewServesQuestion(),
+    f.stage, f.supportBeat, f.bannerBeat, f.delegateBeat, chairmanQuestFlow.live, chairmanQuestFlow.beat, agendaWalkFlow.live, agendaWalkFlow.beat,
+    neutralRallyFlow.live, neutralRallyFlow.beat].join('|');
+}
+
 /**
  * DOES A STAGE OF THIS SECTION SERVE THE STANDING QUESTION NOW? Per door, the stage that answers it: the quest's own
  * flow (its stage, its seat pick, its submit) for the gate; the seat pick for a stand-alone seat; the vote mode (its

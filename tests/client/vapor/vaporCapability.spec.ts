@@ -47,6 +47,7 @@ import VaporSelectorProbe from './fixtures/VaporSelectorProbe.vue';
 import VaporNodeMarkProbe from './fixtures/VaporNodeMarkProbe.vue';
 import VaporShowOrderProbe from './fixtures/VaporShowOrderProbe.vue';
 import SetupShowOrderProbe from './fixtures/SetupShowOrderProbe.vue';
+import VaporPropsLagProbe from './fixtures/VaporPropsLagProbe.vue';
 import {embedZoneMounted, resetEmbedZones} from '@/client/console/embedZoneRegistry';
 import {lendFrames} from './lendFrames';
 
@@ -727,6 +728,17 @@ describe('Vapor in the virtual-DOM app — what it takes (vue 3.6.0-rc.15, throu
    * it. `ConsoleTeleport`'s two home marks stand on this row (vue 3.6.0-rc.15: `createDynamicComponent` returns a
    * block as it is).
    */
+  it('a child takes its PROPS later in the flush than a pre-flush watcher of its parent runs: asked there through its ref, it answers of the value before', async () => {
+    // (The gate's dense3, 2027-01-02: the shell asked the Parliament «may this question be served?» in the flush a view arrived in, was refused by the view
+    //  before, and nothing it read moved again. Whoever asks a child in that flush owes it a second look — on the child's own reactive reading.)
+    const asked: Array<[string, number, number]> = [];
+    const {props} = mountVapor(VaporPropsLagProbe, {n: 1, asked: (when: string, own: number, childs: number) => asked.push([when, own, childs])});
+    await nextTick();
+    props.n = 2;
+    await nextTick();
+    expect(asked).to.deep.equal([['pre', 2, 1], ['post', 2, 2]]);
+  });
+
   it('`<component :is>` given a DOM NODE mounts that very node: a comment the component keeps as a handle on a place — no element added', async () => {
     const Host = defineComponent({
       props: {on: {type: Boolean, default: false}},
