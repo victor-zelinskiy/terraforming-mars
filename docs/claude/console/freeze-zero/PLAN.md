@@ -3414,6 +3414,23 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
      - **a press that is swallowed says by whom**: the discard's album took a second press in silence once its scene stood for the whole of the wire's time.
      **A cure is proved by the press that comes after it.** A recorded walk ends where the judge spoke; `ends` of `replayLifeElsewhere` presses on until the turn's menu
      is back, and two of this day's causes were found behind a walk that was already clean.
+  34. *A bound counts a motion, and somebody was reading* (2 January 2027). The final gate of the seventh landing walked nine seeds and named ten classes; every one was red
+     again on the laptop from its seed alone.
+     - **a child asked in the flush that brought the view answers of the view before** (`frameQuestionDoorReads`): a Vapor child takes its props later in that flush. The
+       Parliament refused the sitting by a view without one, and a told vote stood four seconds over it. What a door reads is a fact of whatever it refused;
+     - **a sitting rises over nothing the player is still owed** (`riseInPlace`): the one way up that had never asked the screen's hand-over — it told the verdict, the
+       law and the agenda under cards nobody had taken;
+     - **the player's reading is no motion**, in four more places: the generation's scene keeps the door for them and its bound is given anew (#40); the walk of the Agenda
+       claims no screen behind cards to take; the scales wait for the hand though a batch is parked behind it; a sitting behind its plate waits for the press, its owed
+       move of the planet too (#591);
+     - **a due that falls as the camera gives the board back cuts nothing** (`cameraGivesTheBoardBack`);
+     - **a step that is over leaves by its own name, and under a guest it waits for the guest** (`colonyStepUncovered`): the colonies' step took the next question's screen off
+       the top for its own, and stood on under the opening for the rest of the turn with a B nobody took;
+     - **a surface leaves from the stage it stood in** (`deckPickLeavesFrom`): answered, the pick lost the claim's zone and stood up across the whole screen;
+     - **a zone being taken down is no zone** (`suspectUndeclared`); **a start that handed the screen over claims nothing** (`startPresents`); **an unreadable answer ends the
+       beat of the scenes it unwound** (`workspace-outcome-beat`), and the question stands at once;
+     - **the record says what came**: Preservation Program ate the Agenda's rating inside the funnel, and the journal, the record and the rail said «+1» (`payStep` measures);
+     - **the points of a tile go to the rail beside the player's own screen**, whoever has promised the landing its board (#570).
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on

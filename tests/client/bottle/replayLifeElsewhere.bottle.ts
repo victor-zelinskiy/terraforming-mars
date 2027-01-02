@@ -4,13 +4,14 @@
  */
 import {expect} from 'chai';
 import {bootBottle, BottleKey, disposeLiveBottle} from './consoleBottle';
+type LiveBottle = Awaited<ReturnType<typeof bootBottle>>;
 import {bottleServer} from './bottleNode';
 import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
 import {oneOfEachCard} from './oneOfEachCard';
 
 type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-/** `ends` — what the server asks at the end, over a board with nothing of the walk left on it: the player got THROUGH, not only past the judges. `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. */
-const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, ends?: string, what: string, steps: ReadonlyArray<Step>}> = [
+/** `ends` — what the server asks at the end, over a board with nothing of the walk left on it: the player got THROUGH, not only past the judges. `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. `then` — what the player does instead of the walk's last steps, from the step `after`, and what must stand. */
+const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, ends?: string, then?: {after: number, play: (live: LiveBottle) => Promise<void>}, what: string, steps: ReadonlyArray<Step>}> = [
   {
     seed: 'else6',
     table: 'scenario-parliament',
@@ -325,6 +326,117 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
       ['Enter', 4000], ['Enter', 4000], ['Enter', 4000],
     ],
   },
+  {
+    seed: 'dense3',
+    table: 'scenario-opening',
+    dressed: true,
+    what: 'a told vote and a card still to take as the generation ends into its sitting: the vote folds on the door\'s own word (`conclusion/cadence/parliament/owned-prompt`), and the sitting rises once the card is taken',
+    then: {after: 61, play: async (live) => {
+      const stage = () => live.pageModules.consoleParliamentFlow.parliamentFlow.stage;
+      expect({stage: stage(), frames: live.frames(), cards: document.querySelectorAll('.con-reveal [data-zoom-slot]').length > 0}, 'the player takes what they drew')
+        .to.deep.equal({stage: 'browse', frames: ['parliament:browse'], cards: true});
+      await live.press('Enter');
+      await live.advance(3_000);
+      expect(stage(), '…and the sitting rises').to.equal('sitting');
+    }},
+    steps: [
+      ['Enter', 434], ['ArrowRight', 1308], {elsewhere: [1721140623, 1776164484, 1959822514, 1696612987, 1417205858, 1650182002]}, ['Period', 491],
+      ['Comma', 949], ['ArrowUp', 500], {elsewhere: [1403275229, 60382993, 651197859, 491543818, 793319069]},
+      {elsewhere: [1332844219, 218765641, 575906800]}, ['ArrowUp', 751], ['ArrowUp', 1072], ['Escape', 478], 'seats', ['Period', 1622],
+      ['Comma', 275], {elsewhere: [1721784358, 1957822705, 81209644, 1756825606]},
+      {elsewhere: [238153712, 1942451018, 271596679, 521137832, 1894741578, 646486141]}, ['Enter', 1456], ['Enter', 7841], ['Period', 1014],
+      ['Escape', 161], ['Comma', 126], ['Period', 147], {elsewhere: [1100622784, 1384335309, 884902022, 1426835473, 1448784903, 1755333199]},
+      ['Comma', 739], 'seats', ['ArrowLeft', 1328], {elsewhere: [34688308]}, {elsewhere: [2107981515, 1351133226, 2075065013]}, ['Escape', 423],
+      {elsewhere: [1990105965, 547111400, 839347455, 2042884576, 1183842892, 497678981]}, ['ArrowLeft', 1052], ['Escape', 468], ['ArrowDown', 349],
+      ['Period', 757], ['Comma', 1273], ['ArrowLeft', 276], ['Period', 347], 'seats', ['ArrowDown', 457],
+      {elsewhere: [71451074, 527063975, 90968157, 755427143, 293986126]}, {elsewhere: [592813110]}, ['Enter', 272],
+      {elsewhere: [44515508, 160990691]}, ['Enter', 1005], ['Period', 472], ['Comma', 409], ['Period', 879], ['Comma', 132],
+      {elsewhere: [1923535462, 1535504236]}, ['Escape', 484], 'seats', ['Period', 7020], ['ArrowDown', 405], ['Enter', 1815], ['Enter', 408],
+      ['ArrowRight', 1256], ['ArrowDown', 446], {elsewhere: [1921967836, 1471734921, 1427198082, 1214998222]}, ['Enter', 179],
+      {elsewhere: [1308101753, 1671185606]}, ['ArrowUp', 310], {elsewhere: [1355730498, 245749876, 1035618572, 1058817499]}, ['ArrowUp', 425],
+      'seats', ['ArrowUp', 448],
+    ],
+  },
+  {
+    seed: 'else20261230',
+    table: 'ceres-tech-market',
+    dressed: true,
+    tail: 40_000,
+    what: 'a drawn card stands untaken under the viewer as the generation ends: the scene keeps the door for the player, and no bound of a motion ends it (`animation-hold/ceiling/generation-scene`)',
+    steps: [
+      ['Period', 226], ['Comma', 3387], ['ArrowDown', 186], ['Enter', 490], ['Period', 196], ['Comma', 312], {elsewhere: [1162280662, 1647584706]},
+      ['Period', 152], ['ArrowLeft', 1683], ['Comma', 275], ['Period', 481], 'seats', ['Comma', 265], ['Period', 727], ['Comma', 1432],
+      ['ArrowDown', 495], {elsewhere: [1620564710, 1474042098]}, ['Escape', 1461], ['Comma', 352], ['Period', 211], ['Comma', 1058],
+      ['ArrowLeft', 1953], ['Period', 198], ['Comma', 1521], 'seats', ['Escape', 151], ['KeyX', 328], ['Enter', 1776], ['KeyX', 1766],
+      {elsewhere: [743651518, 1222460876, 1784565457]}, ['Enter', 427], ['Enter', 235], {elsewhere: [441862637, 1541752990, 924199128, 502211269]},
+      ['Enter', 1312], ['KeyV', 239], ['Enter', 248], ['KeyC', 5752], 'seats', ['Escape', 122], ['Enter', 411], ['Enter', 1728], ['Escape', 441],
+      ['ArrowRight', 468], ['Comma', 296], ['ArrowDown', 130], ['Enter', 1001], ['ArrowUp', 141], ['ArrowDown', 416], ['ArrowUp', 179],
+      ['KeyC', 1640], 'seats', ['Enter', 438], ['Enter', 1941], ['ArrowLeft', 302], ['Enter', 727], ['ArrowUp', 160], ['ArrowDown', 1363],
+      ['ArrowRight', 701], ['ArrowRight', 473], ['ArrowDown', 1807], ['KeyC', 1461], ['Enter', 3417], ['KeyC', 1260], 'seats',
+      {elsewhere: [79287599, 1699341113, 1449023553, 679607509]},
+    ],
+  },
+  {
+    seed: 'dense4',
+    table: 'scenario-delta',
+    dressed: true,
+    what: 'the opening\'s colony is built elsewhere and the next question opens its screen inside that step: the step leaves when its guest has (`start-stranded/confirmed/or`, `settleColonyFollowUp`)',
+    steps: [
+      ['Enter', 417], ['ArrowRight', 721], {elsewhere: [573031910, 279400405, 363849336, 1493853680, 1637994134, 896689003]}, ['Enter', 1663],
+      ['KeyX', 1476], {elsewhere: [1675200943, 1741253616, 1507524655, 1610432902, 1563792529]}, ['Enter', 1399], ['Escape', 313], ['ArrowUp', 830],
+      ['Enter', 138], ['Escape', 245], 'seats', {elsewhere: [1943472036, 1618262648, 1181545545]}, ['Escape', 411], ['Escape', 275],
+      {elsewhere: [490879691, 52329425, 302748656, 1850344376, 843531545]}, ['Period', 1111], ['ArrowUp', 321], ['ArrowUp', 267], ['Enter', 6922],
+      ['Enter', 290], ['ArrowRight', 230], {elsewhere: [735989573, 917893800, 2005289330, 802395981]}, ['Period', 321], 'seats', ['Comma', 304],
+      ['ArrowRight', 344], ['Enter', 184], ['ArrowLeft', 334], ['Escape', 854], ['Escape', 191], ['ArrowDown', 400],
+      {elsewhere: [1758181394, 210611584, 36781920]}, {elsewhere: [837332380]}, ['ArrowRight', 1735], {elsewhere: [756041368]},
+      {elsewhere: [1250835610, 1600561653, 629841401, 1510625352, 205281639, 808014370]}, 'seats', ['KeyX', 7977], ['Enter', 437], ['Escape', 341],
+      ['ArrowRight', 159], {elsewhere: [2055941997, 375141709, 286061675, 1881646022, 491910967]}, {elsewhere: [26215026, 1936610425]},
+      ['ArrowDown', 740], ['ArrowRight', 335], ['Enter', 1882], ['Escape', 181], ['Escape', 6697], ['KeyX', 629], 'seats', ['KeyQ', 272],
+      ['KeyQ', 151], ['Enter', 259], ['ArrowRight', 359], ['ArrowLeft', 649], ['KeyX', 292], ['Escape', 760],
+      {elsewhere: [691726349, 1672547258, 1334586980, 2069416081, 1793536351]}, ['ArrowRight', 1378], ['Escape', 179], ['ArrowUp', 211],
+      ['ArrowUp', 324], 'seats', ['Escape', 361],
+    ],
+  },
+  {
+    seed: 'dense4',
+    table: 'scenario-politics',
+    dressed: true,
+    what: 'the player reads the cards a play drew, its walk of the Agenda behind them: the rating waits, and no bound of a motion counts the reading (`animation-hold/ceiling/parliament-agenda-bonus-owed`)',
+    steps: [
+      {elsewhere: [1358314576, 1157693394, 1080706050, 721993706, 1884799059, 2115008027]}, {elsewhere: [467347053, 740744625, 171433343]},
+      ['Enter', 1733], ['Period', 342], ['Escape', 161], ['KeyX', 1971], ['Escape', 312], ['KeyE', 353],
+      {elsewhere: [80451772, 1426832000, 842695011]}, {elsewhere: [144910402]}, ['Escape', 723], 'seats', ['Enter', 148], ['ArrowUp', 369],
+      ['Escape', 1145], ['Period', 1298], ['Comma', 275], ['ArrowUp', 314], ['ArrowLeft', 837], ['Escape', 271], ['Period', 185], ['Enter', 216],
+      {elsewhere: [735045459, 1949475592, 646573056, 1301357620, 211970235, 452886033]}, ['Enter', 752], 'seats', ['Escape', 1006], ['KeyX', 161],
+      ['ArrowRight', 231], ['Enter', 214], {elsewhere: [1429230917, 193935674, 1519070709, 396969882]}, ['Enter', 152], ['ArrowUp', 1284],
+      ['KeyC', 1904], ['ArrowLeft', 464], {elsewhere: [784990864, 1616686055, 798431518, 1230444689, 1622388324]}, ['ArrowDown', 295],
+      ['KeyC', 1398], 'seats', ['Enter', 236], {elsewhere: [512487054, 1152388839, 332961626]}, {elsewhere: [1490772959, 1829669196, 1034172401]},
+      {elsewhere: [1591990288]}, ['Enter', 128], ['ArrowDown', 1468], ['KeyV', 1116], {elsewhere: [1692629899, 593511349, 314571937]},
+      ['Enter', 415], ['Enter', 644], ['ArrowUp', 7730], ['ArrowLeft', 1870], 'seats', ['Enter', 1012], ['KeyE', 236],
+      {elsewhere: [629740360, 2000206881, 1911208316, 982436016, 1119877671, 1730299584]}, {elsewhere: [376200536, 57863369, 1351299139, 959401744]},
+      ['ArrowUp', 986], ['Enter', 1062], ['KeyC', 1322], ['ArrowLeft', 189], ['KeyE', 280], ['KeyC', 311], ['ArrowUp', 5314], ['KeyC', 374], 'seats',
+      {elsewhere: [20225277, 1197558447, 433460300, 862837350]},
+    ],
+  },
+  {
+    seed: 'else19',
+    table: 'board-of-directors-draw',
+    dressed: true,
+    what: 'a prelude chosen in a pick is played out of it, the answer applied meanwhile: the pick leaves from the stage it stood in (`batch-overlap`, `deckPickLeavesFrom`)',
+    steps: [
+      ['Period', 1934], ['ArrowDown', 1134], ['ArrowUp', 348], {elsewhere: [86834242]}, ['ArrowDown', 241], ['Enter', 474], ['Enter', 298],
+      ['ArrowRight', 323], ['ArrowLeft', 1389], ['Enter', 195], ['ArrowLeft', 420], 'seats', ['ArrowDown', 266], ['ArrowDown', 257],
+      ['ArrowDown', 403], ['ArrowLeft', 1722], ['ArrowRight', 470], ['ArrowUp', 1261], ['Enter', 803], ['ArrowLeft', 155], ['Enter', 662],
+      ['Comma', 1052], ['ArrowUp', 300], ['Period', 338], 'seats', ['Comma', 408], ['Period', 402], ['Comma', 395], ['Period', 451], ['Comma', 1800],
+      {elsewhere: [198961150, 1925053231, 1322578654, 198485937]}, ['ArrowRight', 393], {elsewhere: [1559003547, 1979024245, 748114085, 1937644779]},
+      ['Period', 134], ['ArrowLeft', 982], ['Comma', 252], {elsewhere: [1757282170]}, 'seats', ['Escape', 193], ['Enter', 7734], ['Period', 286],
+      ['Comma', 308], ['Escape', 275], ['ArrowLeft', 350], ['Comma', 146],
+      {elsewhere: [595041574, 338301952, 687549073, 452808319, 11876789, 793226715]}, ['Period', 1859], ['Comma', 770], ['ArrowUp', 388],
+      {elsewhere: [1293067571, 440569522, 1558979824, 660308914, 1082587469]}, 'seats', ['Period', 1487], ['Comma', 360], ['ArrowLeft', 441],
+      ['Period', 4677], ['ArrowRight', 288], {elsewhere: [1023405209]}, ['Escape', 251], ['Comma', 865], ['Period', 358], ['Comma', 1569],
+      ['Escape', 1413], ['Comma', 183], 'seats', ['Escape', 264],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
@@ -349,5 +461,17 @@ describe('replay · walks with a life elsewhere', function() {
         expect({asked: live.view()?.waitingFor?.type, frames: live.frames()}).to.deep.equal({asked: walk.ends, frames: []});
       }
     });
+    const then = walk.then;
+    if (then !== undefined) {
+      it(`${walk.table}: …and the player goes on from the step ${then.after}`, async () => {
+        restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${walk.seed}:${walk.table}:world`)());
+        const table = await bottleServer().bootFixture(walk.table, walk.dressed === true ? oneOfEachCard : undefined);
+        let live = await bootBottle(table);
+        await live.advance(3_000);
+        live = await replaySteps(live, table.seats.length, walk.steps.slice(0, then.after).map(stepOf));
+        await then.play(live);
+        expect(live.liveness().defects.map((defect) => `${defect.cls} — ${defect.text.slice(0, 200)}`)).to.deep.equal([]);
+      });
+    }
   }
 });

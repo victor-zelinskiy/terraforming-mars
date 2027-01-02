@@ -38,6 +38,7 @@ import * as consoleWorkspaceOutcome from '@/client/console/consoleWorkspaceOutco
 import * as consoleDraftFlow from '@/client/console/draft/consoleDraftFlow';
 import * as animationHold from '@/client/components/presentation/animationHold';
 import * as consoleParliamentFlow from '@/client/console/parliament/consoleParliamentFlow';
+import * as parliamentWorldBeat from '@/client/console/parliament/parliamentWorldBeat';
 import * as frameOwnedRecords from '@/client/console/frameOwnedRecords';
 import * as consoleHydroFlow from '@/client/console/hydroFlow/consoleHydroFlow';
 import * as consoleHydroMarker from '@/client/console/hydroMarker/consoleHydroMarker';
@@ -98,7 +99,7 @@ import * as cityDataPayoutBeat from '@/client/console/tilePlacement/cityDataPayo
 export const PAGE_MODULES = {
   consolePlayedHero,
   vue, realtimeService, consoleTradeFleet, deferredViewRefresh, consoleWorkspaceStack, consoleStartState, consoleWorkspaceOutcome, consoleDraftFlow,
-  animationHold, consoleParliamentFlow, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
+  animationHold, consoleParliamentFlow, parliamentWorldBeat, frameOwnedRecords, consoleHydroFlow, consoleHydroMarker, storyBook, storyWitness, consoleLiveness, setAside,
   consoleMandatoryGate, shellFlowState, presentationFlow, consoleDeckPick, loadingScreenState, handRevealState,
   colonyBonusPayout, placementFlow, promptReceive, pressUnwind, gameTransport, boardBeatPark, scaleSwingDirector, consoleCardDiscard, inputAbsorb, consoleActionCommit, stagedPlay, flowScope,
   parliamentDisplayHolds, allianceImpulse, cardReactionStage, sittingWalkOwed, consoleLeakDetector, consoleResourceTransfer, cityDataPayoutBeat, previewFetch, rulingChangeDraw,
