@@ -1052,6 +1052,10 @@ const ZONE_PAD_Y = 8;
 const OWNER_PAD_Y = 9;
 /** `.con-ptsel__owner` `gap: .4rem` — the owner bar to its sections. */
 const OWNER_GAP = 8;
+/** `.con-ptsel[data-bar='beside']` — the name's column (`12rem`) and the gap to the cards (`1rem`), rem-equivalent px at ui 1. */
+export const PLAYED_TARGET_BESIDE_BAR_W = 260;
+/** …and the owner's own `padding-block: .05rem` there — top + bottom (no line of a name to keep clear of the cards). */
+export const PLAYED_TARGET_BESIDE_PAD_Y = 2;
 /** `.con-ptsel__cards` `padding: .3rem 0` — where the focus lift happens. */
 const CARDS_PAD_Y = 12;
 
@@ -1125,6 +1129,12 @@ export type PlayedTargetSizing = {
    */
   ownerRows?: Readonly<Record<string, number>>;
   /**
+   * `board` only — THE OWNER'S NAME STANDS BESIDE ITS CARDS, not over them. The bands stay bands, one under another (the owner,
+   * B2), and a band gives its name a column of the width it has to spare instead of a line of the height it has not: three
+   * bands over a formula at 4K spent a third of the zone on their names. Absent: the name over the cards.
+   */
+  bar?: 'beside';
+  /**
    * The tag's LINES as drawn (absent: as asked). A stacked tag lies on ONE line when the drawn card holds it whole
    * (`tagOneLineW`) — the two-line reserve was what kept a page from standing TWO ROWS at 4K (the owner, 2026-11-02:
    * «дать страницам занимать два ряда на TV 4K — с достойной читаемостью»).
@@ -1181,6 +1191,8 @@ type GridShape = {
   columns: number;
   /** The uniform card width this shape affords, before clamping. */
   cardW: number;
+  /** …and by the WIDTH alone — what a set that scrolls anyway is laid out by. */
+  byWidth: number;
 };
 
 /**
@@ -1304,6 +1316,7 @@ function solveGrid(
   const shapes: Array<GridShape> = [];
   for (let rows = 1; rows <= Math.min(MAX_GRID_ROWS, maxCards); rows++) {
     let cardW = Infinity;
+    let widthW = Infinity;
     let columns = 1;
     for (const sections of groups) {
       const cols = sectionColumnsAt(sections, rows);
@@ -1312,10 +1325,11 @@ function solveGrid(
       const byWidth = (ownerW - gaps) / c;
       const byHeight = ((ownerH - railH - (rows - 1) * gap - rows * tagRow) / rows) * ASPECT_W_OVER_H;
       cardW = Math.min(cardW, byWidth, byHeight);
+      widthW = Math.min(widthW, byWidth);
       columns = Math.max(columns, c);
     }
     if (cardW > 0 && Number.isFinite(cardW)) {
-      shapes.push({rows, columns, cardW});
+      shapes.push({rows, columns, cardW, byWidth: widthW});
     }
   }
   return shapes;
@@ -1424,9 +1438,21 @@ function planPlayedTargetSizingAt(o: PlayedTargetSizingInput, floorZoom: number)
     // `board` — EVERY group on screen as BANDS one under another (the owner's decision B2, 2026-10-29: always bands),
     // each band carrying its own bar and headroom. The height is shared BY NEED (`solveBands`); the equal share is
     // the fallback when even that cannot stand the floor.
-    return solveBands(g, o.owners.map((owner) => owner.id), {
-      w: o.availW - cut, h: o.availH - n * bandChrome, gap, sectionGap, rails: railsOf, tagRow, headroom, minCardW, maxCardW,
-    }) ?? solve(g, o.availW - cut, (o.availH - n * bandChrome) / n, sectionGap);
+    const bands = (w: number, chrome: number): PlayedTargetSizing | undefined => solveBands(g, o.owners.map((owner) => owner.id), {
+      w, h: o.availH - n * chrome, gap, sectionGap, rails: railsOf, tagRow, headroom, minCardW, maxCardW,
+    });
+    const over = bands(o.availW - cut, bandChrome);
+    if (paged || o.ownerBar === false) { // (a page's spine needs the name's line)
+      return over ?? solve(g, o.availW - cut, (o.availH - n * bandChrome) / n, sectionGap);
+    }
+    // The name goes BESIDE the cards where that draws them LARGER — so a taller zone never draws a smaller card than a shorter one did.
+    const besideW = o.availW - PLAYED_TARGET_BESIDE_BAR_W * o.ui;
+    const besideChrome = bandChrome - (OWNER_BAR_H + OWNER_GAP + OWNER_PAD_Y - PLAYED_TARGET_BESIDE_PAD_Y) * o.ui;
+    const beside = bands(besideW, besideChrome);
+    if (over !== undefined && (beside === undefined || beside.cardZoom <= over.cardZoom)) {
+      return over;
+    }
+    return {...(beside ?? solve(g, besideW, (o.availH - n * besideChrome) / n, sectionGap)), bar: 'beside'};
   };
   const whole = solveFor(groups);
   // A set that stands whole at a readable size within the row cap is ONE page. A frieze past the cap is paged too.
@@ -1573,9 +1599,12 @@ function solveSizing(
 
   // NOTHING fits at a readable size. The cards stay readable and the viewport
   // scrolls — the one thing this surface may never trade away is being able to
-  // read the candidates. The shape taken is the flattest one considered, at the
-  // floor, so the scroll is as short as the floor allows.
-  const fallback = shapes[shapes.length - 1] ?? {rows: 1, columns: 1, cardW: minCardW};
+  // read the candidates. The shape taken is the FLATTEST one the width holds at the
+  // floor, so the scroll is as short as the floor allows. (It took the last one — the
+  // most rows: two cards of a band stood one under the other, in a column of a zone
+  // four fifths empty, and the band below them was out of sight.)
+  const fallback = shapes.find((shape) => shape.byWidth >= minCardW && shape.columns <= PLAYED_TARGET_MAX_PER_ROW) ??
+    shapes[shapes.length - 1] ?? {rows: 1, columns: 1, cardW: minCardW, byWidth: minCardW};
   return {
     cardZoom: minCardW / SLOT_W,
     gapPx: gap,

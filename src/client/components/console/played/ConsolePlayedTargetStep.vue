@@ -6,6 +6,7 @@
        :data-flow="sizing.sectionFlow"
        :data-direction="model.contract.direction"
        :data-overflow="sizing.overflows ? '1' : undefined"
+       :data-bar="sizing.bar"
        :data-ptsel-geom="geomStamp"
        :style="sizeVars">
     <!-- ── THE SELECTION CONTRACT — one question, answered once. The count
@@ -58,7 +59,8 @@
                 :class="{'con-ptsel__scope-picked--full': atCap}">{{ pickedLine }}</span>
           <span v-if="atCap" class="con-ptsel__scope-note">{{ $t('Deselect another card first') }}</span>
         </template>
-        <span v-else-if="model.contract.selfAllowed && model.contract.opponentsInvolved"
+        <!-- (Said only where one group stands at a time: with every group on screen the player's own is there to see.) -->
+        <span v-else-if="layout.mode === 'tabs' && model.contract.selfAllowed && model.contract.opponentsInvolved"
               class="con-ptsel__scope-note">{{ $t('Your own card or another player\'s') }}</span>
         <!-- An OPTIONAL choice's DECLINE — the button (RT) repeated in the question line, never a candidate. -->
         <ConsoleDeclinePlate v-if="decline !== undefined" class="con-ptsel__decline"

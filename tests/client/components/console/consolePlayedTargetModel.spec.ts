@@ -1453,6 +1453,26 @@ describe('the target selector’s PAGES (the owner, 2026-11-02)', () => {
     expect(sized.cardZoom * 320, 'at no less than the readable floor').gte(0.4 * 2 * 320 - 0.01);
   });
 
+  /** Ants against a table with the bot at 4K: a rival's two cards, the bot's tile, the player's own one, over a composer's formula. */
+  it('three bands in a low zone: the names stand BESIDE the cards, each band is one line, and all three are in sight', () => {
+    const band = (id: string, n: number) => ({...owner(n), id, color: id, self: id === 'blue'});
+    const owners = [band('red', 2), band('green', 1), band('blue', 1)];
+    const at = (availH: number) => planPlayedTargetSizing({owners, mode: 'board', availW: 1860, availH, ui: 2, handheld: false});
+    const low = at(1010);
+    expect([low.overflows, low.bar, low.ownerRows]).deep.eq([false, 'beside', {red: 1, green: 1, blue: 1}]);
+    // …and where even that does not stand, a band is still a LINE of cards, never a column of them in an empty zone.
+    const lower = at(800);
+    expect([lower.overflows, lower.rows]).deep.eq([true, 1]);
+    // A taller zone never draws a smaller card — whichever side the name is on.
+    let last = 0;
+    for (let h = 1000; h <= 2600; h += 50) {
+      const zoom = at(h).cardZoom;
+      expect(zoom, `${h}`).gte(last - 1e-6);
+      last = zoom;
+    }
+    expect(at(5000).bar, 'room for the largest card either way: the name over its cards').is.undefined;
+  });
+
   it('the shared height never draws a card SMALLER than the equal share did', () => {
     const band = (id: string, n: number) => ({...owner(n), id, color: id, self: false});
     for (const [w, h] of [[2900, 1250], [2400, 900], [3400, 1600]]) {

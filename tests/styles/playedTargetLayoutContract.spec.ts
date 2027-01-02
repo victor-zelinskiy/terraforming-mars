@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import * as fs from 'fs';
 import * as path from 'path';
+import {PLAYED_TARGET_BESIDE_BAR_W, PLAYED_TARGET_BESIDE_PAD_Y} from '../../src/client/console/played/consolePlayedTargetModel';
 
 const LESS = path.join(__dirname, '..', '..', 'src', 'styles', 'console.less');
 const MODEL = path.join(__dirname, '..', '..', 'src', 'client', 'console', 'played', 'consolePlayedTargetModel.ts');
@@ -198,6 +199,15 @@ describe('played-target layout contract (LESS ⇄ solver)', () => {
    * It was hardcoded to three seams; a single-owner step (the common case) has
    * two, so the budget carried 11 px of phantom room straight into the fit.
    */
+  it('the name beside the cards: its column, its gap and the band\'s padding are the solver\'s own', () => {
+    const less = fs.readFileSync(LESS, 'utf8');
+    const rule = (part: string) => less.match(new RegExp(`&\\[data-bar='beside'\\] &__${part} \\{([^}]*)\\}`))![1];
+    const rem = (css: string, prop: string) => parseFloat(css.match(new RegExp(`(?:^|[;\\s])${prop}:\\s*([\\d.]+)rem`))![1]) * 20;
+    const column = parseFloat(rule('ownerbar').match(/flex: 0 0 ([\d.]+)rem/)![1]) * 20;
+    expect(column + rem(rule('owner'), 'gap')).to.eq(PLAYED_TARGET_BESIDE_BAR_W);
+    expect(2 * rem(rule('owner'), 'padding-block')).to.eq(PLAYED_TARGET_BESIDE_PAD_Y);
+  });
+
   it('the step column gap is the same number in both places', () => {
     const less = fs.readFileSync(LESS, 'utf8');
     const scope = blockAfter(less, /^\.con-ptsel\s*\{/m);
