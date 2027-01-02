@@ -450,6 +450,31 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
       ['Escape', 1413], ['Comma', 183], 'seats', ['Escape', 264],
     ],
   },
+  {
+    seed: 'else20',
+    table: 'vp-cell-rival',
+    dressed: true,
+    what: 'the seat\'s own effects are read inside the Parliament as a sitting begins and its law asks: the reading gives the stage to it (`question:held-by-nobody`)',
+    then: {after: 45, play: async (live) => {
+      // (The card they were reading over it closes first; the chamber is the sitting\'s by then.)
+      for (let i = 0; i < 4 && document.querySelector('.con-zoom, .card-zoom-container') !== null; i++) {
+        await live.press('Escape');
+        await live.advance(1_500);
+      }
+      await live.advance(6_000);
+      expect({stage: live.pageModules.consoleParliamentFlow.parliamentFlow.stage, asked: live.view()?.waitingFor?.type}, 'the sitting stands in the chamber, with its question').to.deep.equal({stage: 'sitting', asked: 'card'});
+    }},
+    steps: [
+      ['ArrowLeft', 297], ['Comma', 4689], ['ArrowUp', 381], ['Period', 485], ['ArrowDown', 474], ['Enter', 298], ['KeyX', 123], ['ArrowUp', 360],
+      ['KeyX', 370], ['Escape', 1371], ['Enter', 254], 'seats', ['ArrowDown', 301], ['ArrowDown', 301], ['Escape', 161], ['ArrowDown', 359],
+      ['ArrowLeft', 446], ['ArrowUp', 720], ['Enter', 1597], ['ArrowDown', 241], ['Enter', 203], ['ArrowUp', 1248], ['KeyX', 401], ['Escape', 7091],
+      'seats', ['KeyX', 244], ['Enter', 154], ['ArrowDown', 374], ['Enter', 211], ['KeyX', 398], ['ArrowRight', 1032], ['KeyX', 318], ['KeyX', 157],
+      ['Enter', 1019], ['Enter', 334], ['Enter', 1896], ['Enter', 333], 'seats', ['Escape', 433], ['ArrowUp', 267], ['ArrowLeft', 426],
+      {elsewhere: [1361712594, 1541667853, 367694531, 1610689913, 937530832]}, ['Enter', 308], ['KeyX', 321], {elsewhere: [1707807851, 1369857025]},
+      ['Escape', 415], ['Escape', 153], ['ArrowUp', 327], ['KeyQ', 6905], ['ArrowRight', 1760], 'seats', ['Enter', 166], ['Period', 144],
+      ['KeyX', 137],
+    ],
+  },
 ];
 const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 

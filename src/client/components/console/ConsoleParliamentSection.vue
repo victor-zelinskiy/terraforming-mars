@@ -4171,6 +4171,17 @@ watch(() => grantCursorInstance.value, (instance: string | undefined): void => {
     rememberGrantCursor(pv.value.waitingFor?.promptId, instance);
   }
 });
+/**
+ * …AND NEVER OVER A QUESTION THE OVERVIEW WOULD OPEN. The step is reading, and the overview it stands in gives its stage to a sitting — to the chairman's gate,
+ * a seat, a grant — the moment one is asked. Under the step nothing rose and nothing said so: the frame is the question's own home, so no plate announces it,
+ * and the player read their effects beside a law that waited for them (the gate's else20, 2027-01-02: `question:held-by-nobody`). It folds, and the overview's
+ * own doors take the stage from there.
+ */
+watch(() => parliamentFlow.stage === 'effects' && !props.leaving && (sitting.value !== undefined || standingDoorOwed() && overviewServesQuestion()), (owed: boolean): void => {
+  if (owed) {
+    closeEffectsStep();
+  }
+});
 /** «ВАШИ ЭФФЕКТЫ» stands over what the seat holds NOW: emptied under the player, its cursor moves to what is left, or the step folds. */
 watch(() => (parliamentFlow.stage === 'effects' ? `${effectsHostGroups.value.length}|${effectsHostEntries.value.length}` : ''), (held: string): void => {
   if (held !== '' && !settleParliamentEffectsHost(effectsHostGroups.value.length, effectsHostEntries.value.length)) {
