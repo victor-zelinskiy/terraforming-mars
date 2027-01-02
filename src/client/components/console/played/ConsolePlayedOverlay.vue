@@ -80,6 +80,7 @@
                  :class="{'con-played__seat-place--events': st.key === 'events'}"
                  :style="{width: stacks.slotW + 'px', height: stacks.slotH + 'px'}">
               <span v-if="st.key === 'events'" class="con-played__seat-note" v-i18n>No events played yet</span>
+              <span v-else-if="st.key === 'corporation'" class="con-played__seat-note" v-i18n>No corporation on the table</span>
             </div>
             <!-- A CASCADE — the zone's cards in their lanes. -->
             <ConsolePlayedStack v-else
