@@ -1,7 +1,8 @@
 import {test, expect, Page} from './consoleTest';
 import {bootFixtureSeats, openMandatoryAnnounce, press, pressUntil, settle} from './consoleStart';
 import {armWitness, witnessOf} from './witness';
-import {closeSitting, closeSittingAs, enterSittingByPass, focusParliamentZone, mandatoryPlate, openParliament, parliament, sittingStage, slowSectionLeave, waitSittingAtRest} from './parliamentDrive';
+import {closeSitting, closeSittingAs, enterSittingByPass, focusParliamentZone, mandatoryPlate, openParliament, parliament, sittingStage, waitSittingAtRest} from './parliamentDrive';
+import {armPressInWindow} from './pressInWindow';
 import {readSettled} from './settledRead';
 
 /**
@@ -204,10 +205,15 @@ test.describe('the parliament leaves as one surface (standard-1080)', () => {
     test.setTimeout(240_000);
     const {playerId} = await bootFixtureSeats(page, request, 'parliament-climate-assembly', {query: '&consoleProfile=auto'});
     await enterSittingByPass(page, request, playerId);
-    await slowSectionLeave(page);
+    // (Marked: brought back inside its leave it is the same element, and a section mounted anew is not.)
+    await parliament(page).evaluate((el) => el.setAttribute('data-e2e-same', ''));
+    const back = await armPressInWindow(page, 'back-inside-the-leave', 'Enter', () => {
+      const leaving = document.querySelector('.con-parl[data-e2e-same][data-motion-leaving]') !== null;
+      const verb = document.querySelector('.con-cmdbar [data-cmd="confirm"]')?.getAttribute('data-cmd-label') ?? '';
+      return leaving && verb === 'Return to the sitting' ? verb : undefined;
+    });
     await press(page, 'Escape', 0);
-    await expect(page.locator('.con-parl[data-e2e-same][data-motion-leaving]'), 'the section is on its way out').toHaveCount(1, {timeout: 20_000});
-    await press(page, 'Enter', 0, {absorbed: 'allow'});
+    await back.sent({message: 'the bar offered the way back while the section was still leaving'});
     await expect(page.locator('.con-parl[data-e2e-same]:not([data-motion-leaving])'), 'the road walked: brought back inside its leave, never mounted anew').toHaveCount(1, {timeout: 20_000});
     const seen = await readSettled(page, () => parliament(page).evaluate((el) => {
       const style = getComputedStyle(el);
