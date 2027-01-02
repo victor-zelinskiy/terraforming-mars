@@ -134,9 +134,15 @@ function readNames(wideTile: number | undefined): void {
 }
 onMounted(() => {
   measurePlate();
-  watch(() => [props.tiles.map((tile) => tile.name).join('|'), props.columns, props.max], () => {
+  watch(() => `${props.tiles.map((tile) => tile.name).join('|')}|${props.columns}|${props.max}`, () => {
+    if (!nameLost.value) {
+      measurePlate();
+      return;
+    }
+    // (Another list asks anew — and is measured once its pictures stand at their own height again: read off the low ones, two rows were promised a plate that
+    //  holds one, and the legend under them stood past its edge.)
     nameLost.value = false;
-    measurePlate();
+    void nextTick(measurePlate);
   }, {flush: 'post'});
 });
 useResizeObserver(root, () => {

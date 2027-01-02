@@ -117,6 +117,28 @@ describe('ConsoleDossierActions — the dossier\'s actions plate', () => {
       expect(await stand(), 'every name whole: the dense grid').to.deep.eq(['4', '7', '+2']);
       lost = softHyphenate($t(CardName.DIRIGIBLES), 9);
       expect(await stand(), 'one name cut: three columns, two rows').to.deep.eq(['3', '5', '+4']);
+
+      // ANOTHER SEAT'S LIST under the same plate is measured anew — off its own pictures, not off the low ones the long name had asked for.
+      const w = mount(ConsoleDossierActions, {...globalConfig, attachTo: document.body, props: {tiles: names.map((name) => tile(name, 'ready'))}});
+      const seen: Array<string> = [];
+      const grid = (): string => w.find('.con-dacts__grid').element.getAttribute('style') ?? '';
+      await w.vm.$nextTick();
+      await w.vm.$nextTick();
+      expect(grid(), 'the premise: the low picture').to.contain('--dact-art');
+      const width = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')!;
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {configurable: true, get(this: HTMLElement) {
+        if (this.classList.contains('con-dact__art')) {
+          seen.push(grid().includes('--dact-art') ? 'low' : 'own');
+        }
+        return 210;
+      }});
+      await w.setProps({tiles: [CardName.BIRDS, CardName.PETS, CardName.ANTS].map((name) => tile(name, 'idle'))});
+      await w.vm.$nextTick();
+      await w.vm.$nextTick();
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', width);
+      expect(grid()).to.not.contain('--dact-art');
+      expect([...new Set(seen)], 'what the new list was measured off').to.deep.eq(['own']);
+      w.unmount();
     } finally {
       sheet.remove();
       document.documentElement.style.fontSize = '';
