@@ -66,7 +66,7 @@ import {discardExchangeRailKey} from '@/client/console/cardDiscard/discardExchan
 import {playCardPriceReward} from '@/client/console/consoleActionCommit';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {consoleState, closeConsoleLayers} from '@/client/console/consoleRouter';
-import {surfaceLeaveHook, surfaceLeaveCancelledHook} from '@/client/console/surfaceMotion/surfaceMotionDirector';
+import {surfaceLeaveHook, surfaceLeaveCancelledHook, surfaceLeaveTakenBack} from '@/client/console/surfaceMotion/surfaceMotionDirector';
 import {beginLawPlayLanding, lawPlayLandingOf, lawPlayStagedDoor, type LawPlayDetail} from '@/client/console/consolePlayPick';
 import {resolutionTileKey} from '@/client/console/parliament/partyActionKey';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
@@ -1546,6 +1546,11 @@ export function createParliamentController(shell: ParliamentPort) {
       // its CSS opacity again, and its release (the token above) never runs over the live section. (A step ENTERED
       // AGAIN — B, then A inside the dissolve: the box probe B → 90 ms → A — is a NEW frame by the stack's count,
       // and takes the road above: its fresh section is born in its pose exactly as on a slow A.)
+      // (A section that stands by itself leaves by the director, and the director takes that leave back. The hosted step's fade alone was cancelled here:
+      //  the section's own went on under the sitting that had come back, and held it at nothing to its end.)
+      if (el instanceof HTMLElement && parliamentLeaving.value) {
+        surfaceLeaveTakenBack(el);
+      }
       if (el instanceof HTMLElement && typeof el.getAnimations === 'function') {
         el.getAnimations().filter((a) => a.id === PARLIAMENT_STEP_LEAVE_ID).forEach((a) => a.cancel());
       }
