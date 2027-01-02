@@ -126,6 +126,34 @@ describe('THE HAND COMES BACK while its last flight goes home — the Reds\' dis
     }, `its cards are home · ${told(live)}`).to.deep.equal({frames: [], hand: false, flight: 'docked', held: false, filed: [], standing: []});
   });
 
+  /**
+   * …AND WHILE THE HAND STANDS (#602, the census's seed 5007004): the step left with its question, and the workspace took the view it learnt that from for the one
+   * BEFORE the answer. It waited for a next view under «Card actions» with no name on it and nothing to press but B. The answer has come: the flow is over.
+   */
+  for (const road of ['the action\'s own', 'the plate\'s, on a page opened anew'] as const) {
+    it(`its question is answered ELSEWHERE while the hand stands (${road} way in): the workspace leaves with the step, its line whole to the end`, async () => {
+      let live = await standInTheDiscard();
+      if (road !== 'the action\'s own') {
+        live = await live.reload();
+        await live.advance(6_000);
+        await pressUntil(live, 'Enter', () => handStep() && reveal(live).phase === 'open', 'A on the plate brings the discard back');
+        await live.advance(1_500);
+      }
+      const wf = live.view()?.waitingFor;
+      expect(wf?.type, `the discard is asked · ${told(live)}`).to.equal('card');
+      const subject = (): string => [...doc().querySelectorAll('.con-cardactions .con-wshead__subject')].at(-1)?.textContent?.trim() ?? '';
+      expect(subject(), `premise: the line names the party · ${told(live)}`).to.not.equal('');
+      if (wf?.type === 'card') {
+        await bottleServer().answerAs(live.seatId, {type: 'card', cards: wf.cards.slice(0, wf.min).map((card) => card.name)});
+      }
+      expect(await live.until(() => !handStep(), 25_000, 50), `the page learns it, and the step leaves · ${told(live)}`).to.equal(true);
+      expect(await live.until(() => live.frames().length === 0, 4_000, 50), `the workspace leaves with it · ${told(live)}`).to.equal(true);
+      await live.advance(JUDGED_MS);
+      expect({frames: live.frames(), filed: live.liveness().defects.map((defect) => defect.cls), standing: live.liveness().standing}, told(live))
+        .to.deep.equal({frames: [], filed: [], standing: []});
+    });
+  }
+
   // (The field's own pair first: A, B 340 ms later, A 251 ms after that.)
   for (const [flown, ms] of [[340, HOME_MS], [340, 251], [340, 120], [340, 20], [520, 400], [520, 60]] as const) {
     it(ms === HOME_MS ? 'CONTROL — A comes after the flight home has ended' :

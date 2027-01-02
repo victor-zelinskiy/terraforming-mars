@@ -329,7 +329,8 @@
       "id": "filter-reset",
       "restricts": "Always restores «Все»",
       "pilots": [
-        "browser"
+        "browser",
+        "bottle"
       ],
       "walkedBy": [
         {

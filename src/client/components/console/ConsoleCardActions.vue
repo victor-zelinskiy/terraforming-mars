@@ -402,6 +402,7 @@
  *   on the CTA row) · X = inspect the SOURCE card · B = back to browse
  *   (until the commit — after it, input is absorbed).
  */
+import {submitInFlight} from '@/client/console/session/pressState';
 import {joinDots} from '@/client/text/dots';
 import {handPadTo} from '@/client/console/padHandOver';
 import {pressMayBeSent} from '@/client/console/transport/pressGate';
@@ -2812,7 +2813,9 @@ watch(() => handStepHosted.value, (on: boolean, was: boolean): void => {
       if (discardStanding.value || consoleCardActionsUi.payoutAwaited) {
         return;
       }
-      if (railRewardPending(discardExchangeRailKey(composer.value?.cardName ?? ''))) {
+      // (…and with no answer of this page's on the wire the discard was made on ANOTHER DEVICE: this very view is the answer, and no other comes. Waited for,
+      //  it left the workspace past its commit with no name on its line and nothing to press but B — #602.)
+      if (railRewardPending(discardExchangeRailKey(composer.value?.cardName ?? '')) || !submitInFlight()) {
         payDiscardAndConclude();
       } else {
         consoleCardActionsUi.payoutAwaitedAge = props.playerView.game.gameAge;

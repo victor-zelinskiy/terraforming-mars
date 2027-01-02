@@ -885,6 +885,20 @@ export async function autopilotGame(bottle: ConsoleBottle, seats: ReadonlyArray<
     const offeredNow = bottle.offered();
     const aNow = offeredNow.find((o) => o.key === 'Enter')?.label ?? '';
     const rtCommits = offeredNow.some((o) => o.key === 'Period' && !/^Actions/.test(o.label));
+    // THE TAG FILTER OVER A PICK (the browser pilot's rule — the fault census on `6cb160ddb6`, #583 · #602: the thumb applied a tag over the Reds' «discard 2», the
+    // album showed the one card already taken, and the walk over it went round until the door answered). A player whose cards ran out reads «Hidden by the filter»
+    // and puts «All» back: up to the chip row, ◄ to «All», A, and down to the cards. Only once the question has stood a third of its budget: a pick MADE under a tag
+    // is a player's way too.
+    if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) && !rtCommits &&
+        !sees('dialog.con-zoom[open]') && !sees('.con-quick')) {
+      const onRow = sees('[data-hand-filters-focused]');
+      const filtered = sees('[data-hand-filter-active]:not([data-hand-filter="all"])');
+      if (onRow || filtered) {
+        // PILOT-RULE filter-reset
+        await press(!onRow ? 'ArrowUp' : !filtered ? 'ArrowDown' : sees('.con-hand__filter--focused[data-hand-filter="all"]') ? 'Enter' : 'ArrowLeft', pause());
+        continue;
+      }
+    }
     if (asked.type === 'card' && !standing.turn && standing.presses >= Math.floor(standing.budget / 3) &&
         // (A pick off the deck stands with no frame of its own: «keep 2» toggled one card a hundred times — games 600408 and 600430.)
         (bottle.frames().length > 0 || sees('.con-deckpick') || sees('.con-task .con-cards__slot')) &&
