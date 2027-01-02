@@ -8,7 +8,7 @@ import type {RouterController} from '@/client/console/shell/routerController';
 import type {UnwrapRef} from 'vue';
 import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
-import {computed, ref} from 'vue';
+import {computed, ref, watch} from 'vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardIntakeBatchRef} from '@/common/models/CardDrawRevealModel';
 import {CardName} from '@/common/cards/CardName';
@@ -18,6 +18,7 @@ import {ConsoleHandEntry, HandTransitionTargets} from '@/client/components/conso
 import {shortBlockerLabel} from '@/client/components/console/consoleHandGrid';
 import {unplayableReasonChip} from '@/client/components/handCards/unplayableReasonFormat';
 import {consoleParliamentUi} from '@/client/console/parliament/consoleParliamentFlow';
+import {embedZoneMounted} from '@/client/console/embedZoneRegistry';
 import {deckPickHolding} from '@/client/console/deckPick/consoleDeckPick';
 import {ConsoleRevealMode} from '@/client/components/console/consoleRevealOverlayTypes';
 import {closeWorkspaceRoot, workspaceFrameMounted, workspaceFrameRenders, workspaceStackCollapsed, WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
@@ -196,7 +197,22 @@ export function createRevealController(shell: RevealPort) {
       (workspaceOutcomeZone() === '' || workspaceOutcomeBeatPending());
   });
 
+  /**
+   * THE HOME THE OUTGOING PICK LEAVES FROM — the zone it stood in when it was answered. Its question is gone with the answer, and with it the claim's
+   * right to questions; the picks still fly and the chosen card is still being played out of it. Read off the claim alone, the surface lost its zone in that
+   * very moment and stood up across the whole screen for three seconds, over the workspace it had been a stage of (`board-of-directors-draw`, 2027-01-02).
+   */
+  const deckPickLeavesFrom = ref(undefined as string | undefined);
+  // (Sync: the home is the one of the press itself — the view that takes the question away is applied a step later.)
+  watch(deckPickHolding, (outgoing) => {
+    deckPickLeavesFrom.value = outgoing ? deckPickEmbedTarget.value : undefined;
+  }, {flush: 'sync'});
+
   const deckPickEmbedTarget = computed((): string | undefined => {
+    const home = deckPickLeavesFrom.value;
+    if (home !== undefined && embedZoneMounted(home)) {
+      return home;
+    }
     if (!deckPickBelongsToWorkspace.value || deckPickHeldForWorkspace.value) {
       return undefined;
     }

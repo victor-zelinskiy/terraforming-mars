@@ -31,6 +31,7 @@ const EXPLAINED: Readonly<Record<string, string>> = {
   'console/consoleWorkspaceStack.ts#frameRuntimes': 'written first: `lifetimesEpoch` moves after the map, and the readers name it',
   'console/consoleWorkspaceStack.ts#offStageAnchorDead': 'registered at the shell\'s set-up and asked only of frames: a frame\'s arrival is the edge',
   'console/consoleWorkspaceStack.ts#taskSetAside': 'registered by the router\'s set-up; what it reads is reactive',
+  'console/embedZoneRegistry.ts#zones': 'written first: `registry.epoch` moves after the set, and every reader names it',
   'console/loadingScreenState.ts#epoch': 'a button\'s verb, called on the press and not while the button is computed',
   'console/resourceTransfer/consoleResourceTransfer.ts#playersScreenProbe': 'registered at the shell\'s set-up; the watches that ask are opened by a story, later',
   'console/startFirstActionRail.ts#seeded': 'written first on the way up; on the way down the phase answers before it is read',

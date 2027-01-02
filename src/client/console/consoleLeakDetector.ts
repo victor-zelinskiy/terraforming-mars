@@ -1003,8 +1003,10 @@ export function runLeakDetection(view: PlayerViewModel | undefined, heldBy: stri
   // and one warning with both batch identities beats a silent screenshot.
   const pickCard = document.querySelector<HTMLElement>('.con-deckpick [data-deckpick-slot]');
   const revealCard = document.querySelector<HTMLElement>('.con-reveal [data-zoom-slot]');
+  // (A stage in its LEAVE is no second stage: it paints through its dissolve under the one that takes its place — `data-motion-leaving`, for exactly that long.)
   if (pickCard !== null && revealCard !== null &&
-      pickCard.offsetParent !== null && revealCard.offsetParent !== null) {
+      pickCard.offsetParent !== null && revealCard.offsetParent !== null &&
+      pickCard.closest('[data-motion-leaving]') === null && revealCard.closest('[data-motion-leaving]') === null) {
     console.warn('[console-leak-detector] BATCH OVERLAP: a deck pick and a reveal are both showing cards',
       pickCard.getAttribute('data-deckpick-slot'), revealCard.getAttribute('data-zoom-slot'));
   }
