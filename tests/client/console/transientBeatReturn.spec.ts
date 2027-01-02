@@ -275,7 +275,7 @@ describe('② …and the standard projects\' flow-driven endings take their own 
   function colonyStepOfAProject(): void {
     enterWorkspace('standard-projects');
     beginStdProjectSubmit('Build Colony:SP', [], 0, '9|0', 3);
-    markStdProjectTarget();
+    markStdProjectTarget('colony');
     setWorkspaceFramePhase('standard-projects', 'configure');
     pushWorkspaceFrame({kind: 'colonies', subject: '', stage: 'Colony selection', phase: 'configure', serves: ['colony'], anchor: {type: 'prompt', promptType: 'colony'}});
     expect(workspaceFrameHost('colonies')).to.equal('standard-projects');

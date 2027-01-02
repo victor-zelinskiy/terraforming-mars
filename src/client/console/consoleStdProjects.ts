@@ -104,6 +104,8 @@ export const stdProjectsFlow = reactive({
    * open). Cleared when the flow moves past the placement.
    */
   boardExcursion: undefined as BoardExcursionDraft | undefined,
+  /** Where the project's next step is asked: a colony stands in this workspace, a cell takes the screen to the board. */
+  targetOn: undefined as 'colony' | 'board' | undefined,
   /**
    * A cancel is in flight (B on the nested step / the placement). The
    * response that answers it is the flow's cue to fold the step back to the
@@ -175,9 +177,10 @@ export function stdProjectSubmitLive(seq: number): boolean {
 }
 
 /** The server answered with the project's own follow-up prompt. */
-export function markStdProjectTarget(): void {
-  noteTransferTrail('stdp:target', {card: stdProjectsFlow.card});
+export function markStdProjectTarget(where: 'colony' | 'board'): void {
+  noteTransferTrail('stdp:target', {card: stdProjectsFlow.card, where});
   stdProjectsFlow.state = 'target';
+  stdProjectsFlow.targetOn = where;
 }
 
 /** A terminal project's answer arrived — the short committed beat begins. */
@@ -223,5 +226,6 @@ export function resetStdProjectsFlow(): void {
   stdProjectsFlow.frozenItems = undefined;
   stdProjectsFlow.handsOver = false;
   stdProjectsFlow.boardExcursion = undefined;
+  stdProjectsFlow.targetOn = undefined;
   stdProjectsFlow.cancelRequested = false;
 }

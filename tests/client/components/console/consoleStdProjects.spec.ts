@@ -63,7 +63,7 @@ describe('consoleStdProjects (the flow model)', () => {
 
   it('a target follow-up keeps the flow reversible and the draft armed', () => {
     beginStdProjectSubmit('City:SP', [ROW], 1, '5|0');
-    markStdProjectTarget();
+    markStdProjectTarget('colony');
     expect(stdProjectsFlow.state).to.eq('target');
     expect(stdProjectsFlow.boardExcursion).to.deep.eq({card: 'City:SP', sheetIndex: 1});
     requestStdProjectCancel();
@@ -72,7 +72,7 @@ describe('consoleStdProjects (the flow model)', () => {
 
   it('reset returns EVERYTHING to idle (always safe to call)', () => {
     beginStdProjectSubmit('City:SP', [ROW], 1, '5|0');
-    markStdProjectTarget();
+    markStdProjectTarget('colony');
     requestStdProjectCancel();
     resetStdProjectsFlow();
     expect(stdProjectsFlowLive()).to.eq(false);

@@ -481,7 +481,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         // is NOT finished, and the root list must not flash gold at a
         // project whose target has not been chosen yet.
         releaseStdProjectCommit();
-        markStdProjectTarget();
+        markStdProjectTarget('colony');
         if (workspaceFrameMounted('standard-projects')) {
           setWorkspaceFramePhase('standard-projects', stdProjectsFramePhase('target'));
         }
@@ -492,7 +492,7 @@ export function createStdProjectsController(shell: StdProjectsPort) {
         // folded the frames — the board IS the step). The excursion draft
         // is what brings a cancel back to this very row.
         releaseStdProjectCommit(); // …and no gold: the move is not finished
-        markStdProjectTarget();
+        markStdProjectTarget('board');
         return;
       }
       if (task === undefined || task.kind === 'actionMenu') {
@@ -580,11 +580,16 @@ export function createStdProjectsController(shell: StdProjectsPort) {
    * THE TARGET IS NOT ASKED ANY MORE, and it was not answered here: the colony was chosen on another device (or its question withdrawn), its step went with
    * the question, and the project stood on at «where», over rows frozen for its own beat — «Select» offered over a sitting, and nothing under it (the
    * gate's else20261230, #578). Nothing was spent from here: back to the list as it is now. (An own answer stands past the commit by then.)
+   *
+   * …AND A CELL OF THE BOARD THE SAME. The workspace folds for a placement when the board takes the question; while a scene of the game's still held it, the
+   * greenery was placed on the other device — and the workspace stood at the press's own beat, no verb lit, until the arbiter took it down (the gate's
+   * dense5, 2027-01-02: `liveness/stall/unserved/actionmenu/standard-projects:executing`). A frame that is still here was never folded, so the cell was not
+   * answered from here.
    */
   function targetGone(): boolean {
     const task = taskFor(shell.playerView)?.kind;
-    return stdProjectsFlow.state === 'target' && !stdProjectsFlow.cancelRequested &&
-      workspaceFramePhase('standard-projects') === stdProjectsFramePhase('target') && !workspaceFrameHasNested('standard-projects') &&
+    const waits = workspaceFramePhase('standard-projects') === (stdProjectsFlow.targetOn === 'board' ? 'executing' : stdProjectsFramePhase('target'));
+    return stdProjectsFlow.state === 'target' && !stdProjectsFlow.cancelRequested && waits && !workspaceFrameHasNested('standard-projects') &&
       !shell.colonyResolutionLive && !shell.placementActive && task !== 'colony' && task !== 'space';
   }
 
