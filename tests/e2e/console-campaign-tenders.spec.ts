@@ -337,6 +337,10 @@ test.describe('campaign «Тендеры» — the finale\'s start', () => {
     await press(page, 'Enter', 900);
     await expect(sheet).toHaveAttribute('data-tender-sheet-id', 'openCall', {timeout: 8_000});
     await expect(sheet).toHaveAttribute('data-tender-sheet-open', 'yes', {timeout: 8_000});
+    // THE VERBS STAND TOGETHER AT THE EDGE: the restructuring's «Take X instead of Y» had been an A label of this very screen, and its
+    // room was kept to the end of the opening — X and B stood at the far left, A alone in the middle of the bar.
+    await expect(page.locator('.con-cmdbar__cmds--right > [data-cmd]'), 'X · B · A in one zone').toHaveCount(3, {timeout: 5_000});
+    await expect(page.locator('.con-cmdbar__cmds--left > :is([data-cmd="secondary"], [data-cmd="back"], [data-cmd="confirm"])'), 'no verb over the dock').toHaveCount(0);
     await expect.poll(crumb, {timeout: 5_000, message: 'the crumb names the tender'}).toMatch(/открытый конкурс/i);
     const openRow = sheet.locator('[data-tsheet-row="Preludes in the deal"]');
     await expect(openRow.locator('[data-tsheet-from]')).toHaveText(String(dealt));

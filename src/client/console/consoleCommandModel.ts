@@ -95,6 +95,8 @@ export type CommandFitEntry = {
   dropPriority: number,
   /** This command and the NEXT one are two halves of one gesture («LB −1 · RB +1», the pages' LB · RB): the dock never stands between. */
   pairedWithNext?: boolean,
+  /** One of the face buttons (`COMMAND_SPINE`) — the verbs that stand together at the edge. */
+  spine?: boolean,
 };
 
 export type CommandRunPlan = {
@@ -211,6 +213,10 @@ function wholePairSplit(
  * with A reserving the wizard's widest word, the page's own commit «RT Заменить отмеченные» was dropped from the bar —
  * `console-campaign-tenders`, the full e2e of the change.)
  *
+ * …AND NEVER ROOM A VERB CROSSES THE DOCK FOR. Nothing was dropped and the bar was still wrong: the start's tender pages
+ * stood «X Осмотреть · B Назад» at the far left and A alone in the middle, for the room of a sentence another page had
+ * shown. A reserve that carries a face button over to the left zone, where its words alone would not, is given up too.
+ *
  * `reserved` and `bare` are the same run measured with and without the reserves. `reserve` says which was drawn.
  */
 export function planCommandRunWithReserve(
@@ -220,10 +226,11 @@ export function planCommandRunWithReserve(
   zoneRightRem: number,
 ): CommandRunPlan & {reserve: boolean} {
   const withReserve = planCommandRun(reserved, zoneLeftRem, zoneRightRem);
-  if (withReserve.dropped.length === 0) {
-    return {...withReserve, reserve: true};
-  }
   const without = planCommandRun(bare, zoneLeftRem, zoneRightRem);
+  const spineOnTheLeft = (plan: CommandRunPlan) => plan.kept.slice(0, plan.splitIndex).filter((i) => reserved[i].spine === true).length;
+  if (withReserve.dropped.length === 0) {
+    return spineOnTheLeft(withReserve) > spineOnTheLeft(without) ? {...without, reserve: false} : {...withReserve, reserve: true};
+  }
   return without.dropped.length < withReserve.dropped.length ? {...without, reserve: false} : {...withReserve, reserve: true};
 }
 
@@ -313,11 +320,14 @@ export function spineOrder<T extends {control: string, priority?: number}>(comma
  * («Взять» is half of «Начать партию»), and in a run packed from the right a cell's glyph stands at its LEFT edge: the
  * glyph moved by its own words. So the cell reserves the widest label its screen has shown so far — a reserve that
  * only grows while the screen (the bar's `context`) lasts and is given back when the screen changes.
+ *
+ * A SENTENCE IS NO WORD TO RESERVE (`mostPx`): the restructuring's «Take X instead of Y» is thirty rem long and is said
+ * on one page of a screen that lasts the whole opening. Its own cell is as wide as it is; the ones after it are not.
  */
 export type LabelReserve = {context: string, px: number};
 
-export function labelReserve(held: LabelReserve | undefined, context: string, labelPx: number | undefined): LabelReserve {
-  const px = labelPx === undefined || !isFinite(labelPx) ? 0 : Math.max(0, labelPx);
+export function labelReserve(held: LabelReserve | undefined, context: string, labelPx: number | undefined, mostPx = Infinity): LabelReserve {
+  const px = labelPx === undefined || !isFinite(labelPx) || labelPx > mostPx ? 0 : Math.max(0, labelPx);
   if (held === undefined || held.context !== context) {
     return {context, px};
   }
