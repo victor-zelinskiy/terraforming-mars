@@ -29,6 +29,9 @@
             played-card selector (one level deeper, reversible: B returns and
             everything under the pose is untouched). The hero planet stays. */
          'con-colfocus--targeting': sub === 'targets',
+         /* THE SCENE AT ITS SIZE — a trade or a look whose rows leave the room (`colonyStageRoom.ts`); the rail beside it, while its own sections stand in that size. */
+         'con-colfocus--roomy': roomy,
+         'con-colfocus--roomy-rail': roomy && !railDense,
          /* THE FINISH OF THE VENUS SCALE — three zones one under another: the OR, its card, the six. The colony's berths are
             no part of that question and lend it their room; the track, which says what the trade pays, stays. */
          'con-colfocus--venus-finish': sub === 'venus' && venusBonusMetaOf(venusStepInput)?.kind === 'final',
@@ -875,6 +878,7 @@ import {$t, translateMessage, translateText, translateTextWithParams} from '@/cl
 import {GamepadIntent, NavDirection} from '@/client/gamepad/gamepadPollModel';
 import {consoleActionOf, ConsoleAction} from '@/client/console/composables/consoleActionModel';
 import {consoleColoniesUi, setColonyFocusStage, ColonyFocusIntent} from '@/client/console/consoleColoniesModel';
+import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import {resolveDetailFit} from '@/client/console/consoleDetailFit';
 import {
   paymentLanes,
@@ -920,6 +924,7 @@ import {PlayedTargetModel, PlayedTargetNavDir} from '@/client/console/played/con
 import {cardResourceLandings, resourceTransferState} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {readingText} from '@/client/console/readingText';
+import {colonyStageStandsLarge} from '@/client/console/colonyTrade/colonyStageRoom';
 import {settlementTable} from '@/client/console/colonyTrade/settlementTable';
 import {colonyBonusEntry, colonyResolutionUi, colonyRevealSourceOf, revealIsOwnerBonus} from '@/client/console/colonyTrade/colonyResolution';
 import {cardColonyTradeCard, lockedTradePaymentIndex, partyColonyTradeParty} from '@/client/console/colonyTrade/colonyTradeEntry';
@@ -1076,6 +1081,8 @@ type Focusable = {zone: 'pay' | 'step', index: number};
  */
 type HeldView = {
   mode: string,
+  /** The scene's size as it stood at the press: nothing the action lands on changes its size under it. */
+  roomy: boolean,
   available: boolean,
   payment?: PayEntry,
   options: ReadonlyArray<SelectOptionModel>,
@@ -1209,6 +1216,10 @@ const venusParts = ref<VenusBonusParts>({});
 const venusFocus = ref({zone: 'lane', index: 0} as VenusInnerFocus);
 /** The MEASURED height the panel's columns want (see `measureFit`). */
 const fitNeedPx = ref(0);
+/** The host's height in rem (0 — not measured yet) — what the scene's size is counted against (`colonyStageRoom.ts`). */
+const hostRem = ref(0);
+/** The summary rail asked for more than the host has at the scene's size: it reads at its own, until another composition asks. */
+const railDense = ref(false);
 /** The pending measure frame's cancel (`flow.afterFrame`) — `undefined` when none is owed. */
 let fitRaf: (() => void) | undefined;
 let stopFitObs: (() => void) | undefined;
@@ -3164,6 +3175,22 @@ function openTargetStep(): void {
   }
   sub.value = 'targets';
 }
+/** The couch's scene at its own size (`colonyStageRoom.ts`) — counted from the rows, and held from the press to the end. */
+const roomy = computed((): boolean => {
+  return pinnedConfig.value?.roomy ?? (consoleLayoutState.profile === 'tv' && colonyStageStandsLarge({
+    mode: presentMode.value,
+    payRows: tradeConfigLive.value ? visiblePayEntries.value.length + visibleDisabledEntries.value.length : 0,
+    stepRows: stepRows.value.length,
+    trackRows: trackStep.value === undefined ? 0 : trackOptions.value.length,
+    mixes: energyMixInfo.value !== undefined || stepRows.value.some((row) => row.kind === 'payment'),
+    venus: venusStepInput.value !== undefined,
+    hostRem: hostRem.value,
+  }));
+});
+function measureHost(): void {
+  const host = rootEl.value?.clientHeight ?? 0;
+  hostRem.value = host === 0 ? 0 : host / parseFloat(getComputedStyle(document.documentElement).fontSize);
+}
 /**
  * THE PANEL TAKES THE ROOM IT NEEDS — measured, because CSS cannot see it.
  *
@@ -3212,6 +3239,11 @@ function measureFit(): void {
       rail.setAttribute('data-fit', rung ?? '0');
     }
     const rounded = Math.ceil(need);
+    if (roomy.value && !railDense.value && rounded > root.clientHeight) {
+      railDense.value = true; // (one way: a rail that is small again fits, and asked again it would hunt)
+      measureFit();
+      return;
+    }
     // A tolerance, so sub-pixel layout noise can never re-write the token
     // every frame (each write is a layout the next measure reads back).
     if (Math.abs(rounded - fitNeedPx.value) > 2) {
@@ -3306,6 +3338,7 @@ function pinConfig(): void {
   const mix = energyMixInfo.value;
   heldView.value = {
     mode: presentMode.value,
+    roomy: roomy.value,
     available: presentAvailable.value,
     payment: held === undefined ? undefined : {
       ...held,
@@ -3580,6 +3613,11 @@ watch(() => stepRows.value, () => {
 watch(() => presentMode.value, () => {
   measureFit();
 });
+watch(() => `${props.colony.name}|${presentMode.value}|${stepRows.value.length}|${props.preview === undefined}`, () => {
+  if (pinnedConfig.value === undefined) {
+    railDense.value = false;
+  }
+}, {flush: 'sync'});
 watch(() => cardTargetLines.value, () => {
   measureFit();
 });
@@ -3871,12 +3909,16 @@ watch(() => cardlandVisible.value, (live: boolean) => {
 }, {immediate: true});
 
 onMounted(() => {
+  measureHost(); // (in the mount's own task: the first frame already stands at its size)
   measureFit();
   // The RESPONSIVE path: the band itself changing (a profile switch, the
   // rail lifting, a font settling) — never a manual window listener.
   const root = rootEl.value ?? undefined;
   if (root !== undefined && root !== null) {
-    stopFitObs = useResizeObserver(root, () => measureFit()).stop;
+    stopFitObs = useResizeObserver(root, () => {
+      measureHost();
+      measureFit();
+    }).stop;
   }
   seedPaymentDefault();
   syncLockedPayment();

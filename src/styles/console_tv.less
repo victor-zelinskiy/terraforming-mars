@@ -1236,6 +1236,8 @@ html.con-profile-tv {
            ability text at TV type sizes (iteration 4 — 21rem starved `__desc`
            to zero under «Здесь стоит ваш флот»). */
         &--inspect { --colfocus-h: 23.5rem; }
+        /* …and at the scene's size (`--roomy` — colonyStageRoom.ts) the identity column is the tallest thing on it. */
+        &--inspect:where(.con-colfocus--roomy) { --colfocus-h: 29rem; }
         /* A BUILD, A TRACK STEP, A CITY, A REPLACED TILE pay for nothing on this stage: the planet and its track ARE the
            scene, on a plate of their own height. (The trade's height above outweighed the base sheet's own rule for them,
            and the couch saw the pair in the upper half of an empty plate.) */
@@ -1282,12 +1284,20 @@ html.con-profile-tv {
         &__muted { font-size: var(--con-t-caption); }
     }
 
-    /* …and the pair stands at the size of that scene; the result reads at the size of its subject. */
-    .con-colfocus:is(.con-colfocus--build, .con-colfocus--pick, .con-colfocus--track) {
+    /* …and the pair stands at the size of that scene; the result reads at the size of its subject. A TRADE and a LOOK stand at it too wherever their rows
+       leave the room (`--roomy`, counted from the rows: colonyStageRoom.ts); their rail does while its sections stand in it (`--roomy-rail`). */
+    .con-colfocus:is(.con-colfocus--build, .con-colfocus--pick, .con-colfocus--track, .con-colfocus--roomy) {
         .con-colfocus__planet { --con-planet-size: 15.4rem; }
         .con-colfocus__xtrack { height: 10.4rem; }
         .con-colfocus__xcell-num { font-size: var(--con-t-caption); }
         .con-colfocus__xcell-glyph:not(.con-colfocus__xcell-glyph--multi) { zoom: calc(1.6 * var(--con-ui-scale, 1)); }
+        /* A unit of several kinds stands as a column in the tall cell: in a row its outer icons lay on the cell's own frame. */
+        .con-colfocus__xcell-glyph--multi {
+            height: auto;
+            .benefit-glyph--compact.benefit-glyph--multi { height: auto; }
+            .benefit-glyph--compact.benefit-glyph--multi .benefit-glyph__multi { flex-direction: column; gap: 2px; } /* keep-px: inside the glyph's zoom */
+            .benefit-glyph--compact.benefit-glyph--multi .benefit-glyph__icon.resource { flex: 0 0 34px; width: 34px; height: 34px; } /* keep-px */
+        }
         .con-colfocus__xcell-qty { font-size: 1.4rem; }
         .con-colfocus__berths { height: 9rem; }
         .con-colfocus__berth-seat { zoom: calc(1.4 * var(--con-ui-scale, 1)); }
@@ -1296,6 +1306,8 @@ html.con-profile-tv {
             .con-colfocus__ob-tokens { zoom: calc(1.3 * var(--con-ui-scale, 1)); }
             .con-colfocus__ob-label { font-size: var(--con-t-caption); }
         }
+    }
+    .con-colfocus:is(.con-colfocus--build, .con-colfocus--pick, .con-colfocus--track, .con-colfocus--roomy-rail) {
         .con-colfocus__result { padding: .9rem 1.1rem; gap: .7rem; }
         .con-colfocus__rsec-label { font-size: var(--con-t-caption); }
         .con-colfocus__rrow { font-size: var(--con-t-body); }
