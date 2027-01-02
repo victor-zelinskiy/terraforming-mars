@@ -18,9 +18,9 @@ import {observeDraftTransition} from '@/client/console/cardDeal/consoleDraftTray
 import {observeDraftWorkspace} from '@/client/console/draft/consoleDraftFlow';
 import {noticeColonyTradeCommit} from '@/client/console/colonyTrade/consoleColonyTrade';
 import {actionCentreLeavesOnPromptChange} from '@/client/console/actionCentreLeave';
-import {taskFor} from '@/client/console/consoleTaskRouter';
+import {taskFor, TaskKind} from '@/client/console/consoleTaskRouter';
 import {commitGovScaleFocus} from '@/client/console/consoleGovScaleFocus';
-import {workspaceOutcomeClaimed, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
+import {workspaceClaimsPick, workspaceOutcomeClaimed, workspaceOutcomeState} from '@/client/console/consoleWorkspaceOutcome';
 import {noteBoardScaleAdvance} from '@/client/console/boardBeatPark';
 import {noteBonusGainRows} from '@/client/console/startBonusGain';
 import {isPatentSaleActive} from '@/client/console/patentSale/consolePatentSale';
@@ -82,6 +82,18 @@ export type ViewApplyPort = {
   stdProjectItems: UnwrapRef<StdProjectsController['stdProjectItems']>,
   thisPlayer: UnwrapRef<SeatController['thisPlayer']>,
 };
+
+/** The families a claim's own next step comes as: the cards it offers, and their bill (`RouterController.taskBelongsToWorkspace`). */
+const CLAIMED_STEP_KINDS: ReadonlySet<TaskKind> = new Set<TaskKind>(['cardSelect', 'deckSelect', 'payment']);
+
+/**
+ * IS THE QUESTION A STEP OF THE WORKSPACE THAT STANDS — its claim's own, and the claim's host is on the live stack? Read off the QUESTION, never off «is it
+ * shown»: asked as the view arrives, before any surface has been admitted for it.
+ */
+function standingWorkspaceAsks(kind: TaskKind | undefined): boolean {
+  const host = workspaceOutcomeState.host;
+  return kind !== undefined && host !== undefined && CLAIMED_STEP_KINDS.has(kind) && workspaceClaimsPick() && workspaceFrameMounted(host);
+}
 
 export function createViewApplyController(shell: ViewApplyPort) {
   // ── verbs ────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -237,7 +249,11 @@ export function createViewApplyController(shell: ViewApplyPort) {
       // that same computed, and `restoreWorkspaceStack` has exactly one
       // caller behind them. Clearing it with frames still parked leaves
       // them owned by nobody and reachable by nothing.
-      if (workspaceStackCollapsed()) {
+      // …BUT NEVER THE QUESTION OF THE WORKSPACE THAT STANDS. A trade finished over the parked opening asks its own next step — «which card takes the
+      // floater» — and that step is the claim's: put by with somebody else's park, it stood on no surface, and the colonies over it with «B Minimize» and not
+      // a word of what was asked (#604). The park keeps its way back: the next question that is not this workspace's is put by with it as before, and so is
+      // this one, by the player's own B.
+      if (workspaceStackCollapsed() && !standingWorkspaceAsks(taskFor(shell.playerView)?.kind)) {
         setQuestionAside('chain');
       }
       // THE QUESTION THAT STOOD IS OVER — and everything that belonged to it ends HERE, with its scope

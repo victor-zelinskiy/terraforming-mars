@@ -320,6 +320,19 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
     dressed: true,
     ends: 'or',
     what: '…and by the plate, the opening put by: the card waits behind the scales\' story, and the door shows it before the discard',
+    // #604: the trade's last step — «which card takes the floater» — was put by with the opening parked under it, and the colonies stood over it with no word of it.
+    then: {after: 11, play: async (live) => {
+      const asked = () => ({
+        frames: live.frames(),
+        aside: live.pageModules.setAside.questionSetAside(),
+        cards: [...document.querySelectorAll('.con-cards__strip [data-zoom-slot]')].map((card) => card.getAttribute('data-zoom-slot')),
+      });
+      expect(asked(), 'the step after the discard stands on the colonies it belongs to')
+        .to.deep.equal({frames: ['colonies:committed'], aside: false, cards: ['Dirigibles', 'Atmo Collectors']});
+      await live.press('Enter');
+      await live.advance(4_000);
+      expect({asked: live.view()?.waitingFor?.type, frames: live.frames()}, 'answered, and the turn goes on over a clear board').to.deep.equal({asked: 'or', frames: []});
+    }},
     steps: [
       ['Enter', 284], {elsewhere: [2112987512, 1839824660]}, ['Escape', 435], {elsewhere: [306028937, 1434192842, 909978451, 1622534149]},
       ['Escape', 1450], ['Escape', 338], ['Enter', 183], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Enter', 3000], ['Escape', 496],
