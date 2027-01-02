@@ -23,7 +23,8 @@ import {Phase} from '@/common/Phase';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {ActionPreviewBranch} from '@/common/models/ActionPreviewModel';
 import {
-  resetScaleStepRating, scaleStepRatingBusy, scaleStepRatingHeldForPlayer, scaleStepRatingPlan, scaleStepRatingRefusal, scaleStepRatingState, seedScaleStepRatingHold,
+  resetScaleStepRating, scaleStepRatingBusy, scaleStepRatingHeldForPlayer, scaleStepRatingPlan, scaleStepRatingRefusal, scaleStepRatingStageCovered, scaleStepRatingState,
+  seedScaleStepRatingHold,
 } from '@/client/console/scaleStepReward/scaleStepRatingBeat';
 import {commitRailPlan, playRailReward, withoutAgendaWalkAnswers, withoutScaleStepAnswers} from '@/client/console/consoleActionCommit';
 import {noteScaleMarkerMoving, noteScaleMarkerSettled, resetScaleMarkerPoses} from '@/client/components/board/scaleMarkerArrival';
@@ -329,11 +330,14 @@ describe('scaleStepRatingBeat — cause before consequence', () => {
       await Promise.resolve();
       expect(presentationLedgerSnapshot().stories.map((s) => s.id), 'the stage is owed — the marker is under glass').to.have.length(1);
       expect(heldStock(RATING_RAIL_KEY), 'the rating waits with its token').eq(1);
+      // (#603 — the card that answers this rating asks it here: it counted twelve seconds of a board in view, and left before the token.)
+      expect(scaleStepRatingStageCovered(), 'whoever waits for its touchdown is told that it waits, and what for').to.contain('the marker stands under');
       // The plate leaves (the answer was given): the ledger's re-drive asks the end again.
       covered = false;
       scaleStepRatingState.nudge++;
       await Promise.resolve();
       expect(presentationLedgerSnapshot().stories, 'the stage stands — nothing is owed any more').to.have.length(0);
+      expect(scaleStepRatingStageCovered(), 'its touchdown is owed from now').eq('');
     } finally {
       doc.elementsFromPoint = original;
     }

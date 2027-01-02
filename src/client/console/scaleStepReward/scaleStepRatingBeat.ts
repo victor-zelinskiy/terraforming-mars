@@ -273,9 +273,20 @@ const debt: BoardStageDebt = {};
  * wait graph's two lines of the SAME incident — this beat's wait for its stage, and a rating reactor's wait for the
  * touchdown — were filed as defects (FREEZE ZERO, the monkey: `terraforming-deal-start-nodraw`, in the bottle and in
  * a real browser alike). One fact, one reading: the caller of a ceiling asks here.
+ *
+ * EVERY COVER THE STORY ITSELF WAITS OUT, never the board's alone: the cards the player has not taken (the scale goes after them), and whatever stands over the very
+ * marker the token leaves — the quick wheel opened a moment after the heat was spent (#603, the browser's game 358014: the story waited, as it should, and was
+ * told; the card that answers it had counted twelve seconds of a board «in plain view», and left).
  */
 export function scaleStepRatingStageCovered(): string {
-  return debt.current !== undefined && !boardBeatBoardWatchable() ? 'the player keeps the board covered — the rating is applied at its due, untold' : '';
+  if (debt.current === undefined) {
+    return '';
+  }
+  if (!boardBeatBoardWatchable()) {
+    return 'the player keeps the board covered — the rating is applied at its due, untold';
+  }
+  const by = scaleStepRatingMarkerCoveredBy();
+  return scalesWaitForTheHand() ?? (by === undefined ? '' : `the marker stands under ${by} — the rating waits for the end it leaves from`);
 }
 
 /**
