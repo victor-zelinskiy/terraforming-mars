@@ -48,13 +48,13 @@ import {
   railRowKey, transferSignedAmount, NO_TRANSFER_COVER, transferPaintPlan, TRANSFER_HANDOVER_FROM, boxTouchesAny,
 } from '@/client/console/resourceTransfer/resourceTransferModel';
 import {
-  TransferFlightPaint, TransferFlightReport, TransferStagePiece, runDetachedTransferFlight, runTransferFlight, settleTransferChip, killTransferPiece, settleOpenTransferGuards,
+  FLIGHT_GUARD_MS, TransferFlightPaint, TransferFlightReport, TransferStagePiece, runDetachedTransferFlight, runTransferFlight, settleTransferChip, killTransferPiece, settleOpenTransferGuards,
   TransferWaveSlot, createTransferWaveGate, releaseLandingSlot, releaseWaveSlot,
 } from '@/client/console/resourceTransfer/resourceTransferDirector';
 import {polled} from '@/client/console/kernel/flowScope';
 import {flowClock} from '@/client/console/kernel/flowClock';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
-import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
+import {pageStarvedNow, watchFrames} from '@/client/console/kernel/frameWitness';
 import {
   PLACE_NOT_MOUNTED, saysNotInDocument,
   firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict, unpaintedUnder,
@@ -1307,29 +1307,41 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
     registerTransferEnds(e.id, e.spec, e.fromEl, e.detached ? undefined : e.toEl);
   }
   trail(runId, 'run:flights', {arrival: run.arrival, ids: entries.map((e) => e.id)});
+  /** What the page gives this wave, from its start: its safety's proof. */
+  const painted = watchFrames();
   try {
     await nextTick(); // the layer mounts the chips
 
     const uiScale = conUiScale();
+    // (THE OUTER NET ENDS NOTHING AN INNER ONE STILL HOLDS: every token has a guard of its own, which catches it up and lets it touch down. Counted beside the
+    //  motion alone, this one came first on a slow frame — two prices of a tile ticked with their token in the air, at 4K, 2027-01-02.)
     const waveBudget = motionMs(transferFlightBudgetMs()) * pace +
-      motionMs(transferWaveDelayMs(entries.length - 1, entries.length)) * pace + 2200 +
+      motionMs(transferWaveDelayMs(entries.length - 1, entries.length)) * pace + FLIGHT_GUARD_MS + 2200 +
       // A chained wave (`TransferWaveGate`) may stand each birth a frame or two later on a starved renderer.
       entries.length * 400;
     let safetyFired = false;
     // A GUARANTEED release (the kernel's): at the wave's budget, or when the game screen leaves — the caller's await and
     // every hold of the wave are let go either way.
-    const disarmSafety = wave.guarantee(waveBudget, 'the wave\'s touchdowns', () => {
+    let disarmSafety: () => void = () => {};
+    const safety = (): void => {
+      // A page that has painted not one frame since is waited for, as each token's own guard waits for it; the game screen leaving ends it all the same.
+      if (wave.ended === undefined && painted.motionMs() === 0 && painted.starved() !== undefined) {
+        disarmSafety = wave.guarantee(waveBudget, 'the wave\'s touchdowns', safety);
+        return;
+      }
       // rAF stall / lost stage — release everything, never wedge the caller.
       safetyFired = true;
+      const unpainted = painted.starved();
       trail(runId, 'run:safety', {arrival: run.arrival, ids: entries.map((e) => e.id)});
       entries.forEach((e) => {
         noteCardResourceLanding(e.spec);
         run.onArrive?.(e.spec);
-        run.onDegrade?.(e.spec, 'stalled');
+        run.onDegrade?.(e.spec, 'stalled', unpainted);
         // A stalled wave holds no surface: its tokens are declared gone (the fold may not wait on a clock that stopped).
         dropTransferEnds(e.id);
       });
-    });
+    };
+    disarmSafety = wave.guarantee(waveBudget, 'the wave\'s touchdowns', safety);
 
     // The caller resolves at the TOUCHDOWNS (never held on the absorb tail);
     // the finish chain removes each piece when its decoration fully ends.
@@ -1461,6 +1473,8 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
     wave.end({how: 'failed', error: e});
     leftOnce();
     absorbedOnce();
+  } finally {
+    painted.stop();
   }
 }
 

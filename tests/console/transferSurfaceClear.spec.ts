@@ -36,9 +36,18 @@ describe('the law of the fold — source guard', () => {
   it('the birth is let go on the departure (both kinds of flight), and the token on every way out', () => {
     expect(run).to.match(/handles\.launched\.then\(\(\) => markTransferEndLeft\(e\.id\)\)/);
     expect(run).to.match(/detached\.then\(\(\) => markTransferEndLeft\(e\.id\)\)/);
-    expect(run, 'a stalled wave holds no surface').to.match(/'stalled'\);\s*\n\s*\/\/[^\n]*\n\s*dropTransferEnds\(e\.id\)/);
+    expect(run, 'a stalled wave holds no surface').to.match(/'stalled', unpainted\);\s*\n\s*\/\/[^\n]*\n\s*dropTransferEnds\(e\.id\)/);
     expect(body(engine, 'function removeFlight('), 'a removed flight drops its ends').to.include('dropTransferEnds(id)');
     expect(body(engine, 'export function abortResourceTransfers('), 'an abort forgets them all').to.include('liveEnds.clear()');
+  });
+
+  it('the wave\'s net waits past every token\'s own guard — the outer one ends nothing an inner one still holds (token:tile-price at 4K, 2027-01-02)', () => {
+    const budget = run.slice(run.indexOf('const waveBudget ='), run.indexOf('let safetyFired'));
+    expect(budget, 'a token\'s guard, whole').to.include('+ FLIGHT_GUARD_MS +');
+    const director = read('src/client/console/resourceTransfer/resourceTransferDirector.ts');
+    expect(director).to.match(/FLIGHT_GUARD_MS = TOUCHDOWN_SLACK_MS \+ CATCH_UP_TOUCHDOWN_GRACE_MS/);
+    expect(body(director, 'function guarded('), 'and the guard is made of the same two').to.match(/budgetMs \+ TOUCHDOWN_SLACK_MS[\s\S]*guarantee\(CATCH_UP_TOUCHDOWN_GRACE_MS/);
+    expect(run, 'a page that painted nothing is waited for').to.match(/painted\.motionMs\(\) === 0 && painted\.starved\(\) !== undefined\) \{\s*disarmSafety = wave\.guarantee/);
   });
 
   it('the fold sentinel speaks in every build, on a refused birth and on a landing absorbed in the air', () => {

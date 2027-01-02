@@ -457,7 +457,7 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
     // the ceiling below is said the moment it comes, so the wait it names is born and ended in one statement and
     // would have nothing to judge the page by.
     const painted = watchFrames();
-    const touchdownBudgetMs = budgetMs + 1200;
+    const touchdownBudgetMs = budgetMs + TOUCHDOWN_SLACK_MS;
     const safety = (): void => {
       if (owner.ended !== undefined) {
         // The game screen left under the flight: the promise is let go — silently (not a ceiling: nothing was late).
@@ -518,6 +518,10 @@ function guarded(run: (done: () => void) => void, budgetMs: number, catchUp?: ()
 
 /** How long a caught-up flight's own touchdown may still take on the wall clock before the beat resolves anyway. */
 const CATCH_UP_TOUCHDOWN_GRACE_MS = 800;
+/** …and what a token is given past its motion before it is caught up at all. */
+const TOUCHDOWN_SLACK_MS = 1200;
+/** A token's OWN guard, whole: whoever nets a wave from outside waits past it (`consoleResourceTransfer` — the wave's safety). */
+export const FLIGHT_GUARD_MS = TOUCHDOWN_SLACK_MS + CATCH_UP_TOUCHDOWN_GRACE_MS;
 
 /** The lower edge of the cockpit's top rail (the status strip), 0 when none stands (a non-console host, a spec). */
 function topRailBottom(): number {

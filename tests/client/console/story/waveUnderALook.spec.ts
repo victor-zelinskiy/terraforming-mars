@@ -164,6 +164,13 @@ describe('a wave under a look the player opened', () => {
     resetWorkspaceStack();
   });
 
+  it('the wave\'s own safety on a page that gave it no time: the page\'s, by the proof it hands over — and with none, the game\'s', () => {
+    degraded('stalled', 'the page gave the motion 300 of 3600 ms');
+    expect(Object.keys(row()?.untold ?? {})).to.deep.equal(['safety@starved']);
+    degraded('stalled');
+    expect(Object.keys(row()?.untold ?? {}).sort()).to.deep.equal(['safety@painted', 'safety@starved']);
+  });
+
   it('CONTROLS: a place that is missing with nothing over it is the game\'s, whatever the player reads beside it — and so is a surface of the game\'s', () => {
     registerPlayersScreenProbe(() => 'hand browse');
     degraded('no-destination', '.con-res__row (faded)');

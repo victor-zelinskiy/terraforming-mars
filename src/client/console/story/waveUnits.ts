@@ -107,6 +107,8 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
       const verdict = transferDegraded(why);
       end(spec, detail === undefined || isTold(verdict) ? verdict : {
         ...verdict, what: `${verdict.what ?? verdict.untold} (${detail.slice(0, 220)})`, ...(saysNotInDocument(detail) ? {absent: true} : {}),
+        // (The wave's own safety hands over what the page gave it: a proof, as a flight's report has one.)
+        ...(why === 'stalled' ? {starved: detail} : {}),
       });
     },
     touchedDown: (spec, report, safetyFired) => {

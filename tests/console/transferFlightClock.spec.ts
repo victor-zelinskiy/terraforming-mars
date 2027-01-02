@@ -151,7 +151,7 @@ describe('a resource chip is born at its source — the flight starts on the ani
       .to.match(/disarmGrace = consoleSessionScope\(\)\.guarantee\(CATCH_UP_TOUCHDOWN_GRACE_MS, '[^\n]*', finish\);/);
     expect(guard, '…and a catch-up that already resolved the beat arms no grace (a wait nobody stands behind reads as a flight)')
       .to.match(/if \(!settled\) \{\s+disarmGrace = consoleSessionScope\(\)\.guarantee\(/);
-    expect(guard, 'the safety itself is a guaranteed release at the beat\'s budget').to.include('const touchdownBudgetMs = budgetMs + 1200;');
+    expect(guard, 'the safety itself is a guaranteed release at the beat\'s budget').to.include('const touchdownBudgetMs = budgetMs + TOUCHDOWN_SLACK_MS;');
     expect(guard, '…armed at that budget').to.include('owner.guarantee(touchdownBudgetMs,');
     expect(guard, '…and silent when it comes due because the game screen left (not a ceiling)').to.include('if (owner.ended !== undefined) {');
     for (const name of ['runTransferFlight', 'runDetachedTransferFlight']) {
