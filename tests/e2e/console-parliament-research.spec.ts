@@ -8,6 +8,7 @@ import {
   armLeakWitness, enterSittingByPass, expectDossierIsRules, expectParliamentFits, openParliament, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * JOINT RESEARCH (Turmoil Redux, RX16) — the ONE e2e of the card's new
@@ -170,7 +171,7 @@ test.describe('Joint Research · standard-1080', () => {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(RESEARCH_CLASS);
       await expectDossierIsRules(page, 'research');
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text').toContainText(/пока в руке не станет 6 карт|until you have 6 cards in hand/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text'}).toMatch(/пока в руке не станет 6 карт|until you have 6 cards in hand/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, '03-fullscreen-words');
       await closeZoomViewer(page);

@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {expectDossierIsRules} from './parliamentDrive';
 import {readSettled} from './settledRead';
+import {wordsOf} from './wordsOf';
 
 /**
  * ARCHITECTURE AWARD (Turmoil Redux, RX02) — the first resolution whose amount
@@ -185,16 +186,16 @@ for (const preset of PRESETS) {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(AWARD_CLASS);
       await expectDossierIsRules(page, preset.id);
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text names the non-negative VP icon').toContainText(/неотрицательным значком ПО|non-negative VP icon/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text names the non-negative VP icon'}).toMatch(/неотрицательным значком ПО|non-negative VP icon/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, preset.id, '03-fullscreen');
       // Paging to another resolution re-reads its own rules at once — and back again.
       await press(page, 'BracketRight', 900);
       await expect(zoom.locator('.card-zoom-stage .pcard').first()).not.toHaveClass(AWARD_CLASS, {timeout: 10_000});
-      await expect(rules, 'the neighbour reads its own text').not.toContainText(/неотрицательным значком ПО|non-negative VP icon/);
+      await expect.poll(() => wordsOf(rules), {message: 'the neighbour reads its own text'}).not.toMatch(/неотрицательным значком ПО|non-negative VP icon/);
       await press(page, 'BracketLeft', 900);
       await expect(zoom.locator('.card-zoom-stage .pcard').first()).toHaveClass(AWARD_CLASS, {timeout: 10_000});
-      await expect(rules).toContainText(/неотрицательным значком ПО|non-negative VP icon/);
+      await expect.poll(() => wordsOf(rules)).toMatch(/неотрицательным значком ПО|non-negative VP icon/);
       await closeZoomViewer(page);
       await press(page, 'Escape', 900);
     });

@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {armLeakWitness, enterSittingByPass, expectLawLeadsEffects, inspectWinningBill, parliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * HEAT CAPTURE (Turmoil Redux, RX14) — the ONE e2e of the new mechanic: a law
@@ -114,10 +115,10 @@ test.describe(`Heat Capture · ${PRESET.id}`, () => {
     // ── ⓪ THE INSPECTION says what will happen to the world, in the server's own numbers — on the table, as voted.
     await inspectWinningBill(page);
     const rules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-    await expect(rules).toContainText(/Что делает с планетой|What it does to the planet/);
-    await expect(rules).toContainText(/Температура: -20°C → -24°C|Temperature: -20°C → -24°C/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Что делает с планетой|What it does to the planet/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Температура: -20°C → -24°C|Temperature: -20°C → -24°C/);
     // …and the PASSIVE is its own block: the discount is what the law does while it stands.
-    await expect(rules).toContainText(/на 3 M€ меньше|3 M€ less/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/на 3 M€ меньше|3 M€ less/);
     await shoot(page, '01b-inspect-world');
     await closeZoomViewer(page);
     await settle(page, {timeoutMs: 15_000});

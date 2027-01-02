@@ -81,7 +81,7 @@ test.describe('console: the MarsBot corporation card', () => {
     // own boxes with their own kickers.
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     // Kickers render uppercase (text-transform) — match case-insensitively.
     expect(rulesText).toMatch(/приоритет драфта/i);
     expect(rulesText).toMatch(/больше всего меток/i);

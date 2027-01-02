@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {armLeakWitness, enterSittingByPass, expectDossierIsRules, expectParliamentFits, openParliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, Witness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * JOVIAN TAX RIGHTS (Turmoil Redux, RX17) — the ONE e2e of the card's new
@@ -251,7 +252,7 @@ test.describe('Jovian Tax Rights · standard-1080', () => {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(RIGHTS_CLASS);
       await expectDossierIsRules(page, 'jovian');
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text').toContainText(/за каждую вашу колонию|per colony you have/);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text'}).toMatch(/за каждую вашу колонию|per colony you have/);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, '03-fullscreen-tiles');
       await closeZoomViewer(page);

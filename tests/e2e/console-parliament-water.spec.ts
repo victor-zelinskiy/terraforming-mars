@@ -8,6 +8,7 @@ import {
 import {armLeakWitness, enterSittingByPass, inspectWinningBill, mandatoryPlate, parliament, sittingStage, strandedReports, waitSittingAtRest} from './parliamentDrive';
 import {expectSeeThrough, expectUncovers} from './peekWitness';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * WATER EXPORT (Turmoil Redux, RX33) — the ONE e2e of the new mechanic: a WORLD
@@ -248,9 +249,9 @@ test.describe(`Water Export · ${PRESET.id}`, () => {
     //      table, as voted, one pass before the sitting.
     await inspectWinningBill(page);
     const rules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-    await expect(rules).toContainText(/Что делает с планетой|What it does to the planet/);
-    await expect(rules).toContainText(/Океаны: 1 → 0|Oceans: 1 → 0/);
-    await expect(rules).toContainText(/на 3 M€ меньше|3 M€ less/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Что делает с планетой|What it does to the planet/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Океаны: 1 → 0|Oceans: 1 → 0/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/на 3 M€ меньше|3 M€ less/);
     await shoot(page, '01b-inspect-world');
     await closeZoomViewer(page);
     await settle(page, {timeoutMs: 15_000});

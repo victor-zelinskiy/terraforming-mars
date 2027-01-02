@@ -53,7 +53,7 @@ test.describe('console: the MarsBot corporation that lives on the thin end of th
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     expect(rulesText, 'the setup payment').toContain('8');
     expect(rulesText, 'what a card with no tags pays').toContain('10');
     expect(rulesText, 'and that it replaces the failure compensation').toMatch(/неудачн/i);
