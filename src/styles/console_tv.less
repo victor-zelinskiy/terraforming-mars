@@ -2491,7 +2491,7 @@ html.con-profile-tv {
     /* (In the wide tiles of a short list the picture has the height for a FOURTH line — «Бактерии, выделяющие парниковые газы» lost its last word.
        In the dense grid it has not: the line would stand under the tile's mark.) */
     .con-dacts:is([data-dacts-cols='1'], [data-dacts-cols='2'], [data-dacts-cols='3']) .con-dact__nametext { -webkit-line-clamp: 4; }
-    .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
+    .con-dact__art { aspect-ratio: var(--dact-art, 2.4) / 1; min-height: 0; } /* (`--dact-art` — the lower picture of a list whose long name asked for wider tiles) */
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */
     .con-botattack__head .con-prompt-head__ask, .con-botattack__ask, .con-botattack__limit { max-width: 44rem; text-wrap: balance; }

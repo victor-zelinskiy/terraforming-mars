@@ -86,6 +86,51 @@ describe('ConsoleDossierActions — the dossier\'s actions plate', () => {
     expect(w.find('[data-dossier-action-more]').exists()).to.eq(false);
   });
 
+  it('ON THE COUCH a name that loses its end in the dense grid is given the width it reads whole at: fewer tiles, as many rows, the rest counted', async () => {
+    const box = {clientWidth: 900, clientHeight: 560, offsetWidth: 210, offsetHeight: 88};
+    const was = new Map(Object.keys(box).map((key) => [key, Object.getOwnPropertyDescriptor(HTMLElement.prototype, key) ?? Object.getOwnPropertyDescriptor(Element.prototype, key)]));
+    const own = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+    let lost = '';
+    // (jsdom lays nothing out: a plate of the couch's, its tiles', and the one name whose text stands higher than its box.)
+    for (const [key, value] of Object.entries(box)) {
+      Object.defineProperty(HTMLElement.prototype, key, {configurable: true, get(this: HTMLElement) {
+        return key === 'offsetHeight' && this.classList.contains('con-dact') ? 188 : key === 'offsetHeight' && this.classList.contains('con-dacts__legend') ? 100 : value;
+      }});
+    }
+    Object.defineProperty(Element.prototype, 'scrollHeight', {configurable: true, get(this: Element) {
+      return this.classList.contains('con-dact__nametext') && lost !== '' && this.textContent === lost ? 600 : 560;
+    }});
+    document.documentElement.style.fontSize = '40px';
+    const sheet = document.createElement('style');
+    sheet.textContent = '.con-dacts { --dact-wide: 6.2; }';
+    document.head.appendChild(sheet);
+    try {
+      const names = [CardName.BIRDS, CardName.PETS, CardName.AI_CENTRAL, CardName.DIRIGIBLES, CardName.ANTS, CardName.FISH, CardName.TARDIGRADES, CardName.PREDATORS, CardName.DECOMPOSERS];
+      const stand = async (): Promise<Array<string | undefined>> => {
+        const w = mount(ConsoleDossierActions, {...globalConfig, attachTo: document.body, props: {tiles: names.map((name) => tile(name, 'ready'))}});
+        await w.vm.$nextTick();
+        await w.vm.$nextTick();
+        const stood = [w.attributes('data-dacts-cols'), String(w.findAll('[data-dossier-action]').length), w.find('[data-dossier-action-more]').text()];
+        w.unmount();
+        return stood;
+      };
+      expect(await stand(), 'every name whole: the dense grid').to.deep.eq(['4', '7', '+2']);
+      lost = softHyphenate($t(CardName.DIRIGIBLES), 9);
+      expect(await stand(), 'one name cut: three columns, two rows').to.deep.eq(['3', '5', '+4']);
+    } finally {
+      sheet.remove();
+      document.documentElement.style.fontSize = '';
+      for (const [key, value] of was) {
+        if (value === undefined) {
+          delete (HTMLElement.prototype as unknown as Record<string, unknown>)[key];
+        } else {
+          Object.defineProperty(HTMLElement.prototype, key, value);
+        }
+      }
+      Object.defineProperty(Element.prototype, 'scrollHeight', own!);
+    }
+  });
+
   it('no action cards: the silhouette of a tile and one line — no grid, no legend', () => {
     const w = mount(ConsoleDossierActions, {...globalConfig, props: {tiles: []}});
     expect(w.attributes('data-dossier-actions')).to.eq('0');
