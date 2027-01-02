@@ -314,9 +314,13 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
     }
   }
   /**
-   * THE SIZE A RUN'S LETTERS ARE PAINTED AT, px on the screen. (A MINIATURE is not asked: what stands at less than its
-   * laid-out size — a card of a pile, a face on a shelf — is a picture of a thing, read when it is opened. The bot's board on
-   * its door is such a picture too, scaled by its own fit and not by a transform.)
+   * THE SIZE A RUN'S LETTERS ARE PAINTED AT, px on the screen. (A MINIATURE is not asked: a card's face at less than its
+   * laid-out size — a card of a pile, a face on a shelf — and whatever a TRANSFORM has made smaller is a picture of a thing, read when it is
+   * opened. The bot's board on its door is such a picture too, scaled by its own fit and not by a transform.)
+   *
+   * A `zoom` UNDER ONE IS NO MINIATURE: a pill, a band, a price takes its card's scale back out of itself (`calc(1 / var(--con-ui-scale))`) and is the
+   * one thing to READ over that card. Taken for pictures, they were never asked: «A ПОЛУЧИТЬ» stood at 17 px of the 4K, «✓ ВЫБРАНА» over the first
+   * choice of every game at 17, for as long as the audit has had this class (2027-01-02, found by an eye).
    */
   const emOf = (el: Element): number | undefined => {
     const own = el as HTMLElement;
@@ -324,7 +328,11 @@ export function layoutRead({max, units: unitsSelector, unitsNotAsked, paged = '.
       return undefined;
     }
     const scale = el.getBoundingClientRect().width / own.offsetWidth;
-    return scale < 0.95 ? undefined : r1((parseFloat(getComputedStyle(el).fontSize) || 0) * scale);
+    const zoom = (el as unknown as {currentCSSZoom?: number}).currentCSSZoom ?? 1;
+    if (scale < 0.95 && (scale / zoom < 0.95 || el.closest('.pcard, .con-tender') !== null)) {
+      return undefined;
+    }
+    return r1((parseFloat(getComputedStyle(el).fontSize) || 0) * scale);
   };
   /** The runs measured, each with its element — for the two questions asked once all of them are known. */
   // (`ink` — ONE LINE OF THE RUN'S INK, its widest: where a cover is asked. A run wrapped over two lines has a box
