@@ -1324,7 +1324,7 @@ html.con-profile-tv .con-bidding {
   &__panel {
     /* Every size below is in em of the panel: a sheet taller than its layer is fitted by ONE number (`--tsheet-type`,
        `fitTenderSheet`) — the whole reading scales together, never a scroll, never a clipped head. */
-    font-size: var(--tsheet-type, 1rem);
+    font-size: var(--tsheet-type, var(--tsheet-base, 1rem));
     flex: 0 1 36em;
     min-width: 0;
     display: flex;

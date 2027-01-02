@@ -210,6 +210,7 @@ import {motionMs} from '@/client/components/motion/motionTokens';
 import {CapturedFlight, captureCards, parkSurface, registerStartDockLayer, unparkSurface} from '@/client/console/startDockMotion';
 import ConsoleTenderActivation from './ConsoleTenderActivation.vue';
 import {legacyActivationPlan, TenderActivationPlan} from '@/client/console/campaign/tenderActivation';
+import {fitTenderSheetType} from '@/client/console/campaign/tenderSheetFit';
 import ConsoleWsHead from '@/client/components/console/foundation/ConsoleWsHead.vue';
 import ConsoleCardAlbum, {CardAlbumEntry, CardAlbumPosition} from '@/client/components/console/foundation/ConsoleCardAlbum.vue';
 import ConsoleAlbumSpine from '@/client/components/console/foundation/ConsoleAlbumSpine.vue';
@@ -606,15 +607,7 @@ function fitSheet(): void {
   const foot = pane.querySelector<HTMLElement>('.con-carry__foot--tenders')?.offsetHeight ?? 0;
   const h = (pane.clientHeight - foot) * 0.88;
   sheet.style.setProperty('--tsheet-hero-w', `${Math.round(Math.min(h / 1.42, pane.clientWidth * 0.34))}px`);
-  const panel = sheet.querySelector<HTMLElement>('.con-tsheet__panel');
-  if (panel !== null) {
-    sheet.style.removeProperty('--tsheet-type');
-    const room = (pane.clientHeight - foot) * 0.96;
-    if (panel.scrollHeight > room) {
-      const rem = parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
-      sheet.style.setProperty('--tsheet-type', `${(Math.max(0.7, room / panel.scrollHeight) * rem).toFixed(2)}px`);
-    }
-  }
+  fitTenderSheetType(sheet, (pane.clientHeight - foot) * 0.96);
 }
 /** A on a certificate of this step: the list lets it go — it is CARRIED onto the sheet's hero seat (one object). */
 async function openSheet(e: TenderPortfolioEntry): Promise<void> {
