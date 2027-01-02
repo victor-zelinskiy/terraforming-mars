@@ -1281,8 +1281,11 @@ const settleSuspended = computed((): boolean => {
 });
 // ── THE EFFECT FORECAST (rides inside the preview) ──────────────────
 // (A card whose production is COPIED is chosen here, and what the table answers to that box joins the forecast with the choice — #547.)
+// (…and so does what an earlier step of the same chain has earned: this answer pays it as well — #582.)
 const forecast = computed((): EffectForecast | undefined => {
-  return forecastWithPicks(preview.value?.forecast, selectedPos.value ?? 0, capturedCardNameAt);
+  const picked = forecastWithPicks(preview.value?.forecast, selectedPos.value ?? 0, capturedCardNameAt);
+  const owed = props.playerView.owed ?? [];
+  return picked === undefined || owed.length === 0 ? picked : {...picked, facts: [...picked.facts, ...owed]};
 });
 /**
  * THE ROW AFTER THE ANSWER (TR51): a table question answered in this composer is no longer a question — its chip

@@ -24,6 +24,7 @@ import {PlacementLawPayoutModel} from './PlacementLawPayoutModel';
 import {TileMoveRewardModel} from './TileMoveRewardModel';
 import {StartingSetupModel} from './StartingSetupModel';
 import {ColonyTradeManifestModel} from './ColonyTradeManifestModel';
+import type {EffectForecastFact} from './EffectForecastModel';
 import {ColonyTradeBlockModel} from './ColonyModel';
 import {PotentialActionsModel} from './PotentialActionsModel';
 import {ResolutionId} from '../parliament/ParliamentTypes';
@@ -255,6 +256,8 @@ export type PublicPlayerModel = {
 export interface PlayerViewModel extends ViewModel {
   /** How many answers of this seat this run of the server has taken, from any device (`transport/seatElsewhere.ts`). */
   answersTaken?: number;
+  /** What an earlier step of this chain has earned and the answer to the question on stage pays (`models/owedGains.ts`) — absent when nothing stands behind it. */
+  owed?: ReadonlyArray<EffectForecastFact>;
   autopass: boolean;
   cardsInHand: ReadonlyArray<CardModel>;
   dealtCorporationCards: ReadonlyArray<CardModel>;

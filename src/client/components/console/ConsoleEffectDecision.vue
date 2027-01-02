@@ -70,6 +70,12 @@
               </template>
             </ConsoleVariantChoice>
 
+            <!-- WHATEVER IS ANSWERED, this comes too: an earlier step of the chain has earned it, and the answer pays it (#582 — Splice's own 2 M€ under
+                 its question «a microbe or 2 M€»: «+2» was chosen, four came). -->
+            <div v-if="owed.chips.length > 0" class="con-decision__owed" data-decision-owed>
+              <ConsoleForecastReactions :reaction="owed" />
+            </div>
+
             <!-- Relevant targets the rules exclude: shown, with the reason, never silently dropped and never pressable —
                  the same grammar, refused (the task host's own block). -->
             <div v-if="vm.unavailable.length > 0" class="con-decision__unavailable">
@@ -124,6 +130,8 @@ import {computed, onBeforeUnmount, onMounted, PropType, ref, useTemplateRef, wat
 import {RootElHolder} from '@/client/components/rootEl';
 import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
+import ConsoleForecastReactions from '@/client/components/console/ConsoleForecastReactions.vue';
+import {reactionChipsOf} from '@/client/console/effectForecastModel';
 import ConsoleDeclinePlate from '@/client/components/console/foundation/ConsoleDeclinePlate.vue';
 import ConsoleVariantChoice from '@/client/components/console/foundation/ConsoleVariantChoice.vue';
 // `console-source-dock` is the lazy binding of `asyncComponents.ts` (async on purpose) — see the note there.
@@ -178,6 +186,8 @@ const props = defineProps({
   promptOverride: {type: Object as PropType<PlayerInputModel | undefined>, default: undefined},
 });
 const emit = defineEmits(['submit', 'defer', 'hand-pick']);
+/** What an earlier step of the chain has earned and this answer pays. */
+const owed = computed(() => reactionChipsOf(props.playerView.owed ?? []));
 
 // The dock is a COMPONENT — its ref is read for its root element (`inspectSource`).
 const sourceCard = useTemplateRef<RootElHolder>('sourceCard');

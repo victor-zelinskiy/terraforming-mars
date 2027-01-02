@@ -1,5 +1,6 @@
 import {campaignLineageOf} from '../campaign/CampaignMissionSetup';
 import {CardModel} from '../../common/models/CardModel';
+import {owedGainFacts} from './owedGains';
 import {railGainsOf} from './railGains';
 import {ratingSkipMarkOf} from './skippedRating';
 import {Color} from '../../common/Color';
@@ -257,6 +258,7 @@ export class Server {
 
     const thisPlayerIndex = players.findIndex((p) => p.color === player.color);
     const thisPlayer: PublicPlayerModel = players[thisPlayerIndex];
+    const owed = owedGainFacts(player);
 
     const rv: PlayerViewModel = {
       cardsInHand: cardsToModel(player, player.cardsInHand, {showCalculatedCost: true, unplayableReasons: true}),
@@ -274,6 +276,7 @@ export class Server {
       id: player.id,
       runId: runId,
       answersTaken: player.answersTaken,
+      ...(owed.length > 0 ? {owed} : {}),
       pickedCorporationCard: player.pickedCorporationCard ? cardsToModel(player, [player.pickedCorporationCard]) : [],
       // CAMPAIGN, self-only (this whole model IS the owner's view): the
       // project cards carried from the previous mission — the «Наследие»

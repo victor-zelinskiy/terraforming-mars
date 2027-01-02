@@ -44,6 +44,8 @@
     "You raise a production this action": "Вы повышаете производство в этом действии",
     "Once per action": "Раз за действие",
     "You raise one production by 2 or more steps": "Вы повышаете одно производство на 2 и более шага",
+    "Earned before this question, paid with its answer": "Заработано до этого вопроса, придёт с ответом на него",
+    "Earned by ${0}, paid with this answer": "Заработано картой «${0}», придёт с этим ответом",
     "You gain an animal on a card": "Вы получаете животное на карту",
     "You gain a microbe on a card": "Вы получаете микроба на карту",
     "You add data to a card": "Вы кладёте данные на карту",
