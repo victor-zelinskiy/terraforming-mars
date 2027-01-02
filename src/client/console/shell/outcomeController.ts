@@ -510,7 +510,9 @@ export function createOutcomeController(shell: OutcomePort) {
       // flow around a PARKED browse layer — the picker the prompt needs,
       // invisible behind a finished stage.
       ownsPrompt: (mine && (shell.taskBelongsToWorkspace || shell.deckPickBelongsToWorkspace || shell.venusBonusBelongsToWorkspace)) ||
-        (servedPromptHolds && task !== undefined && frameServing(task.kind)?.kind === kind) ||
+        // …AND NOT SET ASIDE: a question that came while another chain is parked is put by with it, and its way back is the board's plate. Held for it, a
+        // finished colony stood over the parked opening with «B Minimize» alone and no word of what was asked (#604).
+        (servedPromptHolds && task !== undefined && !consoleState.task.deferred && frameServing(task.kind)?.kind === kind) ||
         // THE ENACTED LAW'S ACTION still owes a step (Turmoil Redux, RX36): its card landing in the stage, or the live
         // play pick a bill with a payment of its own raised after it — neither a prompt this frame «serves» by registry.
         held('ownsPrompt'),
