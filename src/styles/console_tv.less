@@ -672,6 +672,19 @@ html.con-profile-tv {
     .con-composer__beatstatus.con-ws-stage-status { height: 2.6rem; }
     /* (1.05, not the band's 1.15: beside a requirement not met yet «Бактерии, выделяющие парниковые газы» lost its last word.) */
     .con-reveal__namebar.con-ws-stage-status .con-cards__verdict-name { font-size: 1.05rem; }
+    /* The rail of a law's draw is as wide as the sitting's stage, not the screen: a long name, «Заберите карты: 6», the verdict and its fact were 40 px more than
+       it holds, and two of them lost their ends. The NAME gives first, and by a second line: the rail is two of its lines high. */
+    .con-extdraw__status .con-cards__verdict-name {
+        flex: 0 1000 auto;
+        min-width: min-content;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        text-wrap: balance;
+        text-align: center;
+        line-height: 1.1;
+    }
     /* (The hand album reserves the focused card + state band headroom in its
        pure plan — ALBUM_GUTTER_TOP scales with the profile's uiScale.) */
     /* The TV rules panel beside the hero card (Этап 1-R2): a full reading
