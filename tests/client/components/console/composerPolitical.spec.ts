@@ -113,6 +113,42 @@ describe('ConsoleActionComposer — the Industrialists and Unity in the card com
     expect(vm.canConfirm).to.eq(true);
   });
 
+  it('the second part goes on from the first one\'s answer: M€ production lowered 3 → 2 is raised 2 → 4, never 3 → 5', async () => {
+    const move = (icon: string, amount: number, from: number, to: number) => ({
+      type: 'option', title: `${icon} ${amount}`,
+      metadata: {kind: amount < 0 ? 'resourceRemoval' : 'resourceGain', icon, amount: Math.abs(amount), effects: [
+        {direction: amount < 0 ? 'cost' : 'gain', icon, amount: Math.abs(amount), current: from, resulting: to, note: 'production'}]},
+    });
+    const preview: PoliticalActionPreview = {
+      source: {kind: 'party', party: PartyName.INDUSTRIALISTS as never},
+      answer: 'direct',
+      kind: 'bespoke',
+      branches: [{
+        index: -1, title: 'Shift', available: true, renderKeys: [], steps: [],
+        effects: [{direction: 'cost', icon: 'resources', amount: 1, note: 'production'}, {direction: 'gain', icon: 'megacredits', amount: 2, note: 'production'}],
+        optionInput: {type: 'and', title: 'Shift', options: [
+          {type: 'or', title: 'lower', options: [move('megacredits', -1, 3, 2), move('steel', -1, 1, 0)]},
+          {type: 'or', title: 'raise', options: [move('megacredits', 2, 3, 5), move('energy', 2, 0, 2)]},
+        ]} as never,
+      }],
+    };
+    const wrapper = factory(partyEntry(PartyName.INDUSTRIALISTS), preview);
+    const vm = wrapper.vm as any;
+    const readings = () => vm.listItems.map((it: any) => `${it.chips[0].current} → ${it.chips[0].resulting}`);
+    vm.sub = {kind: 'list', choiceId: 'option#0', index: 0};
+    await wrapper.vm.$nextTick();
+    expect(readings(), 'the first part reads what stands').to.deep.eq(['3 → 2', '1 → 0']);
+    vm.pickListItem(0);
+    await wrapper.vm.$nextTick();
+    vm.sub = {kind: 'list', choiceId: 'option#1', index: 0};
+    await wrapper.vm.$nextTick();
+    expect(readings(), 'the second — what the first has left').to.deep.eq(['2 → 4', '0 → 2']);
+    vm.pickListItem(0);
+    await wrapper.vm.$nextTick();
+    expect([...vm.heroCost, ...vm.heroGain].map((e: any) => `${e.current} → ${e.resulting}`), 'and the formula says the same').to.deep.eq(['3 → 2', '2 → 4']);
+    wrapper.unmount();
+  });
+
   it('Unity\'s branch is the trade\'s door, its payment path the PARTY\'s — the verb names the colony, nothing is composed here', () => {
     const preview: PoliticalActionPreview = {
       source: {kind: 'party', party: PartyName.UNITY as never},
