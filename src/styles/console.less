@@ -36806,6 +36806,15 @@ html.con-profile-tv {
        another, each a grid of its cards (the solver shares the height between them, `planPlayedTargetSizing`). */
     &[data-mode='board'] &__zone { flex-direction: column; align-items: stretch; gap: .9rem; }
     &[data-mode='board'] &__owner { flex: 0 0 auto; width: 100%; }
+    /* …AND WHERE THE HEIGHT DOES NOT HOLD A LINE FOR EVERY NAME, THE NAME STANDS BESIDE ITS CARDS (`bar: 'beside'`): the same bands, one under
+       another; the column and the gap are the solver's own (`PLAYED_TARGET_BESIDE_BAR_W`). */
+    &[data-bar='beside'] &__zone { gap: .4rem; }
+    &[data-bar='beside'] &__owner { flex-direction: row; align-items: center; gap: 1rem; padding-block: .05rem; }
+    &[data-bar='beside'] &__ownerbar { flex: 0 0 12rem; height: auto; flex-wrap: wrap; align-items: center; row-gap: .3rem; }
+    &[data-bar='beside'] &__ownername { flex: 1 1 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
+    &[data-bar='beside'] &__ownerwarn, &[data-bar='beside'] &__ownercount { margin-left: 1.05rem; }
+    &[data-bar='beside'] &__ownercount { flex-basis: 100%; }
+    &[data-bar='beside'] &__sections { flex: 1 1 auto; }
     /* A LONE GROUP STANDS IN THE MIDDLE OF ITS ROOM (PL-170). Inside a composer the
        step is the decision column beside the hero card, and one owner's few
        candidates hugged its left edge with ⅔ of the zone dark beside them (the 4K
