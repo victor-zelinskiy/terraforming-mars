@@ -6,6 +6,7 @@ import {declareStory, storyBookSnapshot} from '@/client/console/story/storyBook'
 import {waveUnits} from '@/client/console/story/waveUnits';
 import {collapseWorkspaceStack, enterWorkspace, resetWorkspaceStack, restoreWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
 import {registerPlayersScreenProbe} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {showConsoleAlert} from '@/client/console/consoleSystemAlertState';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
 
@@ -95,6 +96,19 @@ describe('a wave under a look the player opened', () => {
     degraded('no-destination', '.board-cell (covered by con-hand)');
     degraded('no-source', '.con-scale__marker (covered by con-hand)');
     expect({cut: row()?.cut, said}).to.deep.equal({cut: 2, said: []});
+  });
+
+  /*
+   * …AND UNDER A SYSTEM MESSAGE (#571 · #514, the browser's games 355002 and 356019): the network was lost as a rival's tile paid, and the alert stood over the
+   * seat's chip and the score. Nobody can show a token under it, and the number is true when it is dismissed.
+   */
+  it('a system message over the whole interface: the player reads it, and the wave is cut in silence — gone, the same loss is the game\'s again', () => {
+    const takeDown = showConsoleAlert('Connection lost', 'Unable to reach the server');
+    degraded('no-destination', 'span.con-status__dot (covered by con-alert)');
+    expect({cut: row()?.cut, said}).to.deep.equal({cut: 1, said: []});
+    takeDown();
+    degraded('no-destination', 'span.con-status__dot (covered by con-ws)');
+    expect({cut: row()?.cut, untold: row()?.untold['no-destination@painted']}).to.deep.equal({cut: 1, untold: 1});
   });
 
   /*

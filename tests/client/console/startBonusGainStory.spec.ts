@@ -564,6 +564,8 @@ describe('#161 · the bonus gain is ONE story of the book — opened at the comm
     expect(await playFrames(() => storyBookSnapshot().open[ID] === undefined)).to.eq(true);
     expect(stories()).to.have.length(1);
     expect(stories()[0]).to.match(/untold token:start-bonus — no-source, shown ticked/);
+    // (…and the line says what was found in its place — #572 could only say that the source was gone.)
+    expect(stories()[0]).to.contain('its source was gone at the birth (its object is not on screen)');
   });
 
   it('…and gone under the player\'s OWN next press, made before that birth: they hurried it — their cut, in silence, the rail true (#368, game 357002)', async () => {

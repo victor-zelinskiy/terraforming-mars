@@ -1547,7 +1547,7 @@ function reportEnds(runId: number, run: ResourceTransferRun, e: {id: number, spe
   }
   if (report.born === 'unpainted') {
     if (!safetyFired) {
-      run.onDegrade?.(e.spec, 'source-gone');
+      run.onDegrade?.(e.spec, 'source-gone', report.unbornBy);
       foldSentinel(e.id, 'birth');
     }
     return;
@@ -1939,7 +1939,7 @@ function flyDetached(
     if (!safetyFired()) {
       run.onArrive?.(e.spec);
       if (handles.report.born === 'unpainted') {
-        run.onDegrade?.(e.spec, 'source-gone');
+        run.onDegrade?.(e.spec, 'source-gone', handles.report.unbornBy);
       } else if (!reached) {
         run.onDegrade?.(e.spec, 'no-destination');
       }

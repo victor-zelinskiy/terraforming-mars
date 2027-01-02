@@ -146,9 +146,20 @@ function barePointUnborn(at: TransferPoint): boolean {
   return fullscreenCoverAt(at) !== undefined || unpaintedUnder(at) !== undefined;
 }
 
+/** WHY a token found no source at its birth, in words: what stands over the point, or what is left under it. (`undefined` — its object is not on screen.) */
+function unbornBy(at: TransferPoint | undefined): string {
+  if (at === undefined) {
+    return 'its object is not on screen';
+  }
+  const cover = fullscreenCoverAt(at);
+  return cover === undefined ? `nothing but ${unpaintedUnder(at) ?? 'the board'} under the point` : `covered by ${cover}`;
+}
+
 export type TransferFlightReport = {
   /** `painted` — born on its live source; `unpainted` — the source was gone at the birth: never born. */
   born?: 'painted' | 'unpainted';
+  /** …and what it found there instead: an untold story names it, or its line sends the reader to guess (#572). */
+  unbornBy?: string;
   /** `live` — landed where planned; `moved` — the object moved, the approach followed it; `stand-in` — re-homed; `lost` — absorbed in place. */
   end?: 'live' | 'moved' | 'stand-in' | 'lost';
   /** Where the chip was born / came to rest (the sentinel asks what was painted there). */
@@ -721,6 +732,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     if (opts.liveFrom === undefined) {
       if (barePointUnborn(opts.from)) {
         report.born = 'unpainted';
+        report.unbornBy = unbornBy(opts.from);
         unborn = true;
         done();
         return false;
@@ -734,6 +746,7 @@ export function runTransferFlight(piece: TransferStagePiece, opts: TransferFligh
     const at = opts.liveFrom();
     if (at === undefined || birthPointCovered(at)) {
       report.born = 'unpainted';
+      report.unbornBy = unbornBy(at);
       unborn = true;
       done();
       return false;
@@ -990,6 +1003,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
     if (opts.liveFrom === undefined) {
       if (barePointUnborn(from)) {
         report.born = 'unpainted';
+        report.unbornBy = unbornBy(from);
         unborn = true;
         done();
         return false;
@@ -1001,6 +1015,7 @@ export function runDetachedTransferFlight(piece: TransferStagePiece, opts: Detac
     const at = opts.liveFrom();
     if (at === undefined || birthPointCovered(at)) {
       report.born = 'unpainted';
+      report.unbornBy = unbornBy(at);
       unborn = true;
       done();
       return false;

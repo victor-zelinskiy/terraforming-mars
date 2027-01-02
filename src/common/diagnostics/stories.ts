@@ -127,9 +127,10 @@ export type StoryInstead = (typeof STORY_INSTEADS)[number];
 /**
  * The PLAYER ended it early. Closed. `left` — the game screen itself left under it. `look` — they opened a look over it (a card
  * read full-screen, a seat's dossier, a workspace of their own), and it stood there for the whole of the story's time: the number is true
- * when they come back, and nothing is replayed (the owner, 2026-12-26).
+ * when they come back, and nothing is replayed (the owner, 2026-12-26). `alert` — a system message stood over the whole interface (the network
+ * lost, an answer refused): they read it and dismiss it, and the number is true when it goes.
  */
-export const PLAYER_CUTS = ['hurry', 'back', 'collapse', 'look', 'left'] as const;
+export const PLAYER_CUTS = ['hurry', 'back', 'collapse', 'look', 'alert', 'left'] as const;
 export type PlayerCut = (typeof PLAYER_CUTS)[number];
 
 /** No story is owed in this mode. Closed — two members, both a setting of the player's. */

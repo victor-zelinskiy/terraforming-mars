@@ -8,6 +8,7 @@
  */
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {PLAYER_SCREEN_SELECTOR} from '@/client/console/consoleLiveness';
+import {isConsoleAlertActive} from '@/client/console/consoleSystemAlertState';
 import {asideFrameIdentities, foldedSince, liveFrameIdentities, takenUpSince} from '@/client/console/consoleWorkspaceStack';
 import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
@@ -41,7 +42,8 @@ function hiddenByPlayer(detail: string | undefined, takenUp: boolean): boolean {
  * AND unflown). A safety that fired and the late touchdowns behind it: the first word stands. The run resolved and a
  * unit no word reached: it is ended now — never left standing.
  * A TOKEN WHOSE PLACE WENT UNDER A SCREEN THE PLAYER OPENED is skipped by their choice (the owner, 2026-12-26 — `cut look`), whoever tells it
- * and whenever it happened: before the birth, at it, in the air (`hiddenByPlayer`).
+ * and whenever it happened: before the birth, at it, in the air (`hiddenByPlayer`). So is one a SYSTEM MESSAGE stood over (`cut alert` — #571, #514: the
+ * network was lost as a rival's tile paid, and the seat's chip lay under the message).
  * `subject` — whose tokens they are (a card, a seat): an untold unit's words begin with it, or the line names a wave of
  * nobody's.
  */
@@ -54,6 +56,8 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
 } {
   const ended = new Set<ResourceTransferSpec>();
   const pending = new Map<ResourceTransferSpec, TransferDegradeReason>();
+  /** What the engine saw in the place of a source that was gone. */
+  const found = new Map<ResourceTransferSpec, string>();
   // The story's end, HEARD (its scope's end — the teller's own record, never a read of the book): from then on a unit of
   // the wave has nothing to end.
   let over = false;
@@ -68,7 +72,9 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
     pending.delete(spec);
     // (A story that ended by another word — the game screen left — takes no unit of a wave that outlived it.)
     if (!over) {
-      story.unit(subject === '' || isTold(verdict) ? verdict : {...verdict, what: `${subject} — ${verdict.what ?? verdict.untold}`});
+      const instead = found.get(spec);
+      const what = isTold(verdict) ? '' : `${verdict.what ?? verdict.untold}${instead !== undefined && verdict.untold === 'no-source' ? ` (${instead.slice(0, 220)})` : ''}`;
+      story.unit(isTold(verdict) ? verdict : {...verdict, what: subject === '' ? what : `${subject} — ${what}`});
     }
   };
   /** The pages on the stage as the wave sets out: one of them folded by the player takes its tokens' places with it. */
@@ -76,7 +82,7 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
   const aside = asideFrameIdentities();
   /** Is it the PLAYER who took the place away — by a screen of theirs over it, or by folding the page it was on? */
   const takenByPlayer = (detail: string | undefined): PlayerCut | undefined =>
-    foldedSince(stood) ? 'collapse' : hiddenByPlayer(detail, takenUpSince(aside)) ? 'look' : undefined;
+    foldedSince(stood) ? 'collapse' : isConsoleAlertActive() ? 'alert' : hiddenByPlayer(detail, takenUpSince(aside)) ? 'look' : undefined;
   /** The player's cut ends the whole story: what the rest of the wave says after it is nobody's. */
   const cutByPlayer = (spec: ResourceTransferSpec, by: PlayerCut): void => {
     ended.add(spec);
@@ -85,12 +91,16 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
   };
   return {
     degraded: (spec, why, detail) => {
-      const by = PLACE_LOST.has(why) && !over && !ended.has(spec) ? takenByPlayer(detail) : undefined;
+      // (Of a source that was gone at the birth the engine knows what it found there — said, never the question whose screen it was.)
+      const by = PLACE_LOST.has(why) && !over && !ended.has(spec) ? takenByPlayer(why === 'source-gone' ? undefined : detail) : undefined;
       if (by !== undefined) {
         cutByPlayer(spec, by);
         return;
       }
       if (why === 'source-gone' || why === 'destination-gone') {
+        if (why === 'source-gone' && detail !== undefined) {
+          found.set(spec, detail);
+        }
         pending.set(spec, why);
         return;
       }
