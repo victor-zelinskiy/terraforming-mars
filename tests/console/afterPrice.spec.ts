@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {ActionEffect} from '../../src/common/models/ActionPreviewModel';
-import {effectsAfterOwnTarget, effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, stockPriceOfBatch, withPlayedCard} from '../../src/client/console/afterPrice';
+import {effectsAfterAnswers, effectsAfterOwnTarget, effectsAfterPrice, priceWithCosts, stockAfterPrice, stockPriceOf, stockPriceOfBatch, withPlayedCard} from '../../src/client/console/afterPrice';
 import {chipPromiseOf} from '../../src/client/components/actions/actionEffectReading';
 
 /*
@@ -48,6 +48,22 @@ describe('afterPrice — the price leaves first', () => {
     const counted = [two[0], chip({amount: 4, current: 7, resulting: 11, icon: 'energy'})];
     expect(reads(effectsAfterPrice(counted, {}))).to.deep.equal(['10 → 7', '7 → 11']);
     expect(reads(effectsAfterPrice(counted, {energy: 2})), 'the price alone is owed to it').to.deep.equal(['8 → 5 chained', '5 → 9 chained']);
+  });
+
+  it('two moves of one PRODUCTION in one press go on one from the other — and no price is taken from it (the Industrialists)', () => {
+    const lower = chip({direction: 'cost', amount: 1, current: 3, resulting: 2, note: 'production'});
+    const raise = chip({amount: 2, current: 3, resulting: 5, note: 'production'});
+    const energy = chip({icon: 'energy', amount: 2, current: 0, resulting: 2, note: 'production'});
+    const stock = chip({amount: 2, current: 3, resulting: 5});
+    expect(reads(effectsAfterPrice([lower, raise, energy], {megacredits: 9}))).to.deep.equal(['3 → 2', '2 → 4 chained', '0 → 2']);
+    expect(reads(effectsAfterPrice([lower, stock], {})), 'the stock is another row').to.deep.equal(['3 → 2', '3 → 5']);
+    // The options of the second answer, counted on from the first one's.
+    expect(reads(effectsAfterAnswers([raise], [lower]))).to.deep.equal(['2 → 4 chained']);
+    expect(effectsAfterAnswers([raise, energy], []), 'nothing answered yet').to.deep.equal([raise, energy]);
+    expect(chipPromiseOf(effectsAfterAnswers([raise], [lower])[0]), 'a promise of its step').to.deep.include({step: 2, end: 4});
+    // M€ production goes below nought: lowered from −3 to −4, then raised to −2.
+    const deep = [chip({direction: 'cost', amount: 1, current: -3, resulting: -4, note: 'production'}), chip({amount: 2, current: -3, resulting: -1, note: 'production'})];
+    expect(reads(effectsAfterPrice(deep, {}))).to.deep.equal(['-3 → -4', '-4 → -2 chained']);
   });
 
   it('nobody pays from a production, a scale, a card\'s pool or a chip with no reading — and nothing changed is the same list', () => {
