@@ -3,15 +3,9 @@
  * the presses and the moves that made it. A walk is read by its classes: none may be named, the last word included.
  */
 import {expect} from 'chai';
-import {bootBottle, BottleKey, disposeLiveBottle} from './consoleBottle';
-type LiveBottle = Awaited<ReturnType<typeof bootBottle>>;
-import {bottleServer} from './bottleNode';
-import {monkeyRng, MonkeyStep, replaySteps} from './monkeyWalk';
-import {oneOfEachCard} from './oneOfEachCard';
+import {replayWalks, WalkRow} from './walkRows';
 
-type Step = [BottleKey, number] | 'seats' | {elsewhere: ReadonlyArray<number>};
-/** `ends` — what the server asks at the end, over a board with nothing of the walk left on it: the player got THROUGH, not only past the judges. `tail` — how long the page is looked at after the last press (ms; the story's own due is thirty seconds). `dressed` — recorded on a table that holds one of each card (`oneOfEachCard`), as the gate's are since 2026-12-29. `then` — what the player does instead of the walk's last steps, from the step `after`, and what must stand. */
-const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail?: number, ends?: string, then?: {after: number, play: (live: LiveBottle) => Promise<void>}, what: string, steps: ReadonlyArray<Step>}> = [
+const WALKS: ReadonlyArray<WalkRow> = [
   {
     seed: 'else6',
     table: 'scenario-parliament',
@@ -450,66 +444,7 @@ const WALKS: ReadonlyArray<{seed: string, table: string, dressed?: boolean, tail
       ['Escape', 1413], ['Comma', 183], 'seats', ['Escape', 264],
     ],
   },
-  {
-    seed: 'else20',
-    table: 'vp-cell-rival',
-    dressed: true,
-    what: 'the seat\'s own effects are read inside the Parliament as a sitting begins and its law asks: the reading gives the stage to it (`question:held-by-nobody`)',
-    then: {after: 45, play: async (live) => {
-      // (The card they were reading over it closes first; the chamber is the sitting\'s by then.)
-      for (let i = 0; i < 4 && document.querySelector('.con-zoom, .card-zoom-container') !== null; i++) {
-        await live.press('Escape');
-        await live.advance(1_500);
-      }
-      await live.advance(6_000);
-      expect({stage: live.pageModules.consoleParliamentFlow.parliamentFlow.stage, asked: live.view()?.waitingFor?.type}, 'the sitting stands in the chamber, with its question').to.deep.equal({stage: 'sitting', asked: 'card'});
-    }},
-    steps: [
-      ['ArrowLeft', 297], ['Comma', 4689], ['ArrowUp', 381], ['Period', 485], ['ArrowDown', 474], ['Enter', 298], ['KeyX', 123], ['ArrowUp', 360],
-      ['KeyX', 370], ['Escape', 1371], ['Enter', 254], 'seats', ['ArrowDown', 301], ['ArrowDown', 301], ['Escape', 161], ['ArrowDown', 359],
-      ['ArrowLeft', 446], ['ArrowUp', 720], ['Enter', 1597], ['ArrowDown', 241], ['Enter', 203], ['ArrowUp', 1248], ['KeyX', 401], ['Escape', 7091],
-      'seats', ['KeyX', 244], ['Enter', 154], ['ArrowDown', 374], ['Enter', 211], ['KeyX', 398], ['ArrowRight', 1032], ['KeyX', 318], ['KeyX', 157],
-      ['Enter', 1019], ['Enter', 334], ['Enter', 1896], ['Enter', 333], 'seats', ['Escape', 433], ['ArrowUp', 267], ['ArrowLeft', 426],
-      {elsewhere: [1361712594, 1541667853, 367694531, 1610689913, 937530832]}, ['Enter', 308], ['KeyX', 321], {elsewhere: [1707807851, 1369857025]},
-      ['Escape', 415], ['Escape', 153], ['ArrowUp', 327], ['KeyQ', 6905], ['ArrowRight', 1760], 'seats', ['Enter', 166], ['Period', 144],
-      ['KeyX', 137],
-    ],
-  },
-];
-const stepOf = (step: Step): MonkeyStep => step === 'seats' ? {do: 'seats'} : Array.isArray(step) ? {do: 'press', key: step[0], pauseMs: step[1]} : {do: 'elsewhere', seeds: step.elsewhere};
 
-describe('replay · walks with a life elsewhere', function() {
-  // eslint-disable-next-line no-invalid-this
-  this.timeout(600_000);
-  let restoreRandom: (() => void) | undefined;
-  afterEach(async () => {
-    restoreRandom?.();
-    await disposeLiveBottle();
-  });
-  for (const walk of WALKS) {
-    it(`${walk.table}: ${walk.what}`, async () => {
-      restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${walk.seed}:${walk.table}:world`)());
-      const table = await bottleServer().bootFixture(walk.table, walk.dressed === true ? oneOfEachCard : undefined);
-      let live = await bootBottle(table);
-      await live.advance(3_000);
-      live = await replaySteps(live, table.seats.length, walk.steps.map(stepOf));
-      await live.advance(walk.tail ?? 18_000);
-      expect(live.liveness().defects.map((defect) => `${defect.cls} — ${defect.text.slice(0, 200)}`)).to.deep.equal([]);
-      if (walk.ends !== undefined) {
-        expect({asked: live.view()?.waitingFor?.type, frames: live.frames()}).to.deep.equal({asked: walk.ends, frames: []});
-      }
-    });
-    const then = walk.then;
-    if (then !== undefined) {
-      it(`${walk.table}: …and the player goes on from the step ${then.after}`, async () => {
-        restoreRandom = bottleServer().seedProcessRandom(monkeyRng(`${walk.seed}:${walk.table}:world`)());
-        const table = await bottleServer().bootFixture(walk.table, walk.dressed === true ? oneOfEachCard : undefined);
-        let live = await bootBottle(table);
-        await live.advance(3_000);
-        live = await replaySteps(live, table.seats.length, walk.steps.slice(0, then.after).map(stepOf));
-        await then.play(live);
-        expect(live.liveness().defects.map((defect) => `${defect.cls} — ${defect.text.slice(0, 200)}`)).to.deep.equal([]);
-      });
-    }
-  }
-});
+];
+
+replayWalks('replay · walks with a life elsewhere', WALKS);

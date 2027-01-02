@@ -3431,6 +3431,26 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
        beat of the scenes it unwound** (`workspace-outcome-beat`), and the question stands at once;
      - **the record says what came**: Preservation Program ate the Agenda's rating inside the funnel, and the journal, the record and the rail said «+1» (`payStep` measures);
      - **the points of a tile go to the rail beside the player's own screen**, whoever has promised the landing its board (#570).
+  35. *What nobody could see, and nobody said* (2 January 2027). The gate on the eighth landing named six walks more, the census of a storm one, and two finds came from
+     reading a story the bottle had filed as its own blindness.
+     - **a judge that is blind to a layout is not blind to the document** (`StoryWaitedOn: 'document'`): the Hydronetwork's ninth stage paid two animals onto a card it had
+       not stood up yet, on every landing of every game, and the bottle booked each as «no layout here» (#515). Where a thing stands is the layout's; whether it stands is
+       a fact of the page. The receiving card is rendered before its tokens leave (`receiverRendered`);
+     - **a table that was overtaken on its way is not shown** (`viewOvertaken`, the wire's weather `overtaken`): a re-fetch sent before a press and answered after it put the
+       page back by a move, and a sitting just closed stood live again (#591). Asked for NOW and older it is the server's word, and the page follows it;
+     - **what stood on the page at the press is no answer to it**: a second trade on one colony, on a page opened since the first, claimed the old trade's manifest for the
+       question the colony asked first (the census's question 171 of range 6);
+     - **a question of the workspace that stands is not put by with another's park** (`standingWorkspaceAsks`, #604); **a look over a question set aside is nobody's step**
+       (`openHandWorkspace`): the hand opened from the wheel stood inside the opening that had hidden with its question — the board on screen, the pad in the cards;
+     - **a reading page gives the stage to what is asked** («Your effects» inside the Parliament); **an answered choice folds though the chamber stays**;
+     - **a step that waits for the board waits for its question, not for its own fold** (`targetGone`, `targetOn`): a greenery placed on another device while a scene held the
+       placement here left the standard projects at «executing» with no verb lit — the one real stall of the six;
+     - **the player may give a beat back** (`giveFlowBeatLoanBack`): B in a chamber where the sitting had not risen yet is no workspace taken from under its flow;
+     - **two lawful waits are not one unlawful one** (`boardCoverWitness`), **a scene armed by a press waits for the wire** (the feed's starvation), **cards under a look at
+       their source are still cards to take** (`opening-outlived`), **a swing told on the strip says so** (`data-strip-told`): four times the judge was wrong, and each is
+       a row of its spec now.
+     **A frame that stands, accepts and serves may still be invisible.** A whole sitting was played on a Parliament at opacity 0 (the pictures of the 4K census, `tm-ui`), and
+     no law had looked: `unpaintedWitness.ts` asks it of the screen on the pad, as a shadow until a wide pass has shown which screens recede by design.
   *Two passes more, for what these had shown nobody looked at.* **Every lit button** (`litVerbs.bottle.ts`, the workflow «Lit verbs»): a random walk finds a
   dead button when it is lucky three times on one question, so this one is patient — every saved table, every screen it reaches, every row the cursor
   stands on, each command of the bar pressed and the page's own judge asked. **The menus** (`console-monkey.spec`, `menu-*`): the random walks stood on
