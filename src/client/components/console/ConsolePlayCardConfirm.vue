@@ -2799,7 +2799,9 @@ const listItems = computed((): ReadonlyArray<ListItem> => {
     const declineAt = choiceDecline(c)?.index;
     return buildOrItems(c.input as OrOptionsModel).filter((it) => it.optionIndex !== declineAt).map((it): ListItem => ({
       key: it.key, label: textOf(it.label), meta: '', disabled: it.disabled, reason: textOf(it.reason),
-      chosen: chosen === String(it.optionIndex), color: it.playerColor, chips: it.chips,
+      // (An option over the player's own stock stands on what the card's price leaves of it — another player's is nobody's price.)
+      chosen: chosen === String(it.optionIndex), color: it.playerColor,
+      chips: it.playerColor === undefined ? effectsAfterPrice(it.chips, stockPrice.value) : it.chips,
       warnings: it.warnings, orItem: it,
     }));
   }

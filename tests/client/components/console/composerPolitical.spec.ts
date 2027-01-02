@@ -146,6 +146,7 @@ describe('ConsoleActionComposer — the Industrialists and Unity in the card com
     vm.pickListItem(0);
     await wrapper.vm.$nextTick();
     expect([...vm.heroCost, ...vm.heroGain].map((e: any) => `${e.current} → ${e.resulting}`), 'and the formula says the same').to.deep.eq(['3 → 2', '2 → 4']);
+    expect(vm.allChoices.map((c: any) => vm.chosenImpact(c)), 'and the two answered rows').to.deep.eq(['3 → 2', '2 → 4']);
     wrapper.unmount();
   });
 
