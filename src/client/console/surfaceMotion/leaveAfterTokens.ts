@@ -24,6 +24,19 @@ import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
 /** The mark of a surface waiting for its tokens before its leave (the fold's witness reads it: no fold here). */
 export const LEAVE_WAITS_TOKENS_ATTR = 'data-leave-waits-tokens';
 
+/** The leave each surface is waiting to play. Absent: nothing waits, or the surface was shown again and its leave taken back. */
+const waiting = new WeakMap<Element, symbol>();
+
+/**
+ * THE SURFACE STANDS AGAIN: the leave that waited for its tokens is never played. (The wait ran on by itself: a section folded under a flying token and brought
+ * back before it landed was dissolved on the landing, standing, with the pad on it.)
+ */
+export function takeBackWaitingLeave(el: Element): void {
+  if (waiting.delete(el)) {
+    el.removeAttribute(LEAVE_WAITS_TOKENS_ATTR);
+  }
+}
+
 /**
  * Run `go` (the surface's ordinary leave) once no token stands on `el`. `pin` — the surface is a member of the main
  * row (a section): it is frozen at its leaving rect so the row's new owner has its whole home from the first frame.
@@ -44,8 +57,14 @@ export function leaveAfterTokens(el: Element, pin: boolean, go: () => void): voi
     el.style.pointerEvents = 'none';
     el.setAttribute(LEAVE_WAITS_TOKENS_ATTR, '1');
   }
+  const mine = Symbol('a leave that waits for its tokens');
+  waiting.set(el, mine);
   noteTransferTrail('surface:leave-waits', {surface: `${el.tagName.toLowerCase()}.${Array.from(el.classList).slice(0, 2).join('.')}`});
   void surfaceClear(el).then(() => {
+    if (waiting.get(el) !== mine) {
+      return;
+    }
+    waiting.delete(el);
     el.removeAttribute(LEAVE_WAITS_TOKENS_ATTR);
     go();
   });

@@ -6,7 +6,7 @@ import {
 } from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {causeOf} from '@/common/diagnostics/cause';
 import {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
-import {LEAVE_WAITS_TOKENS_ATTR, leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
+import {LEAVE_WAITS_TOKENS_ATTR, leaveAfterTokens, takeBackWaitingLeave} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {createManualClock, FlowClock, ManualFlowClock, setFlowClock} from '@/client/console/kernel/flowClock';
 import {__resetFrameWitnessForTesting} from '@/client/console/kernel/frameWitness';
 import {beginConsoleSession, endConsoleSession} from '@/client/console/session/consoleSession';
@@ -76,6 +76,28 @@ describe('surfaceClear — a surface never folds under its own token', () => {
     });
     expect(left).is.true;
     expect(surface.style.position, 'never pinned for nothing').eq('');
+  });
+
+  it('…and a surface shown again while its leave waits does not leave: the token pops, and the surface stands', async () => {
+    registerTransferEnds(5, gain, icon, rail);
+    let left = 0;
+    const leave = () => leaveAfterTokens(surface, true, () => {
+      left++;
+    });
+    leave();
+    takeBackWaitingLeave(surface);
+    expect(surface.hasAttribute(LEAVE_WAITS_TOKENS_ATTR), 'its mark went with the wait').is.false;
+    markTransferEndLeft(5);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(left, 'the leave it was waiting for is never played').eq(0);
+    // A LATER LEAVE IS ITS OWN: taken back once, folded again under another token, it leaves once.
+    registerTransferEnds(6, gain, icon, rail);
+    leave();
+    takeBackWaitingLeave(surface);
+    leave();
+    markTransferEndLeft(6);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(left).eq(1);
   });
 
   it('a PRICE drawn into an icon on the surface holds it to the ABSORB — its departure off the rail is no release', async () => {

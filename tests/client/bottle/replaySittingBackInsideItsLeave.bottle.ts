@@ -9,6 +9,10 @@
  * fourteen seconds there, and for good if nobody reloads the page.
  *
  * The control is the slow return, past the leave: the section is a new one, and publishes from its mount.
+ *
+ * …AND IT IS SEEN. The same return left the section under the fade of the leave it had cut short: the fade went on to nothing and held there, and the rest of
+ * the sitting — the enactment, the reward, the results — was played on a surface nobody saw, with its verbs on the bar and the delegates flying over the
+ * stars (five sittings of four whole games in a real browser at 4K, 2027-01-02). Nothing of a leave may stay on a surface that stands.
  */
 import {expect} from 'chai';
 import {bootBottle, BottleKey, ConsoleBottle, disposeLiveBottle} from './consoleBottle';
@@ -17,6 +21,18 @@ import {bottleServer} from './bottleNode';
 const sees = (selector: string): boolean =>
   (globalThis as unknown as {window: {document: Document}}).window.document.querySelector(selector) !== null;
 const STAGE = '.con-parl [data-embed-slot="parliament-stage"]';
+/** What a leave writes on the section and has to take back when the section stays: its fade, its frozen place, its deaf pointer. */
+function leftOnTheSection(): Array<string> {
+  const el = (globalThis as unknown as {window: {document: Document}}).window.document.querySelector<HTMLElement>('.con-parl');
+  if (el === null) {
+    return ['no section'];
+  }
+  return [
+    ...el.getAnimations().map(() => 'a fade'),
+    ...(['opacity', 'visibility', 'transform', 'position', 'pointerEvents'] as const).filter((name) => el.style[name] !== '').map((name) => `${name}: ${el.style[name]}`),
+    ...['data-motion-leaving', 'data-leave-waits-tokens'].filter((name) => el.hasAttribute(name)),
+  ];
+}
 type Wire = {waitingFor?: {type?: string, discardPrompt?: unknown}};
 
 describe('A SITTING BROUGHT BACK INSIDE ITS OWN LEAVE — its step has its zone again (#498)', function() {
@@ -96,6 +112,7 @@ describe('A SITTING BROUGHT BACK INSIDE ITS OWN LEAVE — its step has its zone 
       expect({hand: handStands(), frames: live.frames().join(';')}, `back after ${away} ms · ${told()}`)
         .to.deep.equal({hand: true, frames: 'parliament:committed;hand:browse'});
       expect(live.bar(), `${away} ms: its verbs are on the bar`).to.match(/Discard/);
+      expect(leftOnTheSection(), `${away} ms: the section is seen — nothing of the leave it cut short is left on it`).to.deep.equal([]);
     }
     const asked = server.seatTruth(viewer).promptId;
     for (let i = 0; i < 8 && server.seatTruth(viewer).promptId === asked; i++) {

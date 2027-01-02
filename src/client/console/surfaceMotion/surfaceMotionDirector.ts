@@ -32,7 +32,7 @@
 
 import {gateCursorDuringEntry, releaseEntryCursorGate} from '@/client/console/cursorArrival';
 import {gsap} from 'gsap';
-import {motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
+import {MOTION_EASE, motionCeilingMs, motionMs} from '@/client/components/motion/motionTokens';
 import {consoleReducedMotionActive} from '@/client/console/composables/useConsoleReducedMotion';
 import {conUiScale} from '@/client/console/consoleLayoutProfile';
 import {
@@ -61,7 +61,7 @@ import {EPISODE_NET_CEILING_MS, episodeNet, NetEpisode, playPromptArrive, playPr
 import {consoleSessionScope} from '@/client/console/session/consoleSession';
 import {stableRects} from '@/client/console/stableRect';
 import {leavingRectOf} from '@/client/console/surfaceMotion/rowLeaveRect';
-import {leaveAfterTokens} from '@/client/console/surfaceMotion/leaveAfterTokens';
+import {leaveAfterTokens, takeBackWaitingLeave} from '@/client/console/surfaceMotion/leaveAfterTokens';
 import {ownLeave, releaseLeave} from '@/client/console/surfaceMotion/tweenOwnership';
 import {LeaveScore, leaveScoreMs, LeaveVoice, playLeaveScore} from '@/client/console/surfaceMotion/leaveScore';
 
@@ -1253,6 +1253,7 @@ export function surfaceEnterCancelledHook(el: Element): void {
 
 export function surfaceLeaveCancelledHook(el: Element): void {
   const id = surfaceIdOf(el);
+  takeBackWaitingLeave(el);
   killLive(el);
   releaseLeave(el);
   // The surface STANDS again: it is no leaver any more — it answers the pointer, and a landing waiting for the
@@ -1269,4 +1270,35 @@ export function surfaceLeaveCancelledHook(el: Element): void {
   if (id !== undefined && mayAcquireShade(el, id)) {
     addShadeOwner(id);
   }
+}
+
+/** How long a surface brought back inside its own leave takes to stand whole again. */
+const TAKEN_BACK_MS = 160;
+
+/**
+ * A LEAVE TAKEN BACK BY WHOEVER PLAYED IT. Vue cancels the leaves of its own transitions and enters the surface anew; a leave played by hand over a mounted
+ * surface (the Parliament's: one instance through its whole leave) has nobody to do either, and its fade holds its last frame, at nothing, on a surface that
+ * stands and owns the pad: whole sittings were played unseen (2027-01-02, four games of a real browser at 4K).
+ *
+ * So everything the leave wrote goes at once: the fade, the wait for the tokens, the frozen place, the deaf pointer, the pose an unfinished entrance had left. From
+ * the strength it had faded to, the surface comes back in one short step. That step holds nothing at its end: cut, lost or never started, it leaves the surface seen.
+ */
+export function surfaceLeaveTakenBack(el: Element): void {
+  const panels = panelsOf(el);
+  const faded = panels.map((panel) => {
+    const style = getComputedStyle(panel);
+    return {opacity: Number(style.opacity), transform: style.transform};
+  });
+  surfaceLeaveCancelledHook(el);
+  gsap.set(panels, {clearProps: 'transform,transformOrigin,opacity,visibility'});
+  if (consoleReducedMotionActive()) {
+    return;
+  }
+  panels.forEach((panel, i) => {
+    const from = faded[i];
+    if (from.opacity < 1 && typeof panel.animate === 'function') {
+      panel.animate([{opacity: from.opacity, transform: from.transform === '' ? 'none' : from.transform}, {opacity: 1, transform: 'none'}],
+        {duration: motionMs(TAKEN_BACK_MS), easing: MOTION_EASE.enter});
+    }
+  });
 }
