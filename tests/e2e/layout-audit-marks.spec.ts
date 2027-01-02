@@ -321,6 +321,21 @@ test('a word whose ink hardly differs from its ground is read off the page — a
   expect(judgeLayout(read).filter((f) => f.kind === 'faint').map((f) => f.sig)).toEqual(['p.stepped-back', 'p.through', 'p.on-grey', 'p.on-the-hatch']);
 });
 
+/** A WORD MADE SMALL BY A `zoom` IS READ AT THAT SIZE; a card's face, and what a transform has made smaller, is a picture. (The floor here is 16 px.) */
+const SMALL = `<!doctype html><html class="con-profile-tv" style="font-size: 20px; --con-t-floor: .8rem"><body style="margin: 0; font: 16px/20px sans-serif; width: 1200px; height: 700px">
+  <div style="zoom: 1.1"><span class="band" style="zoom: .5">Выбрана</span></div>
+  <p><span class="pill" style="zoom: .9">Оплатить</span></p>
+  <div class="pcard" style="zoom: .4; width: 320px; height: 200px"><span class="printed">Птицы</span></div>
+  <div style="transform: scale(.5); transform-origin: 0 0; width: 300px"><span class="in-a-pile">Рыба</span></div>
+  <p class="whole">Домашние любимцы</p>
+</body></html>`;
+
+test('a word that a zoom has made smaller than the couch reads is tiny — a card\'s own print, a pile and a word over the floor are not', async ({page}) => {
+  await page.setContent(SMALL);
+  const read = await page.evaluate(layoutRead, {max: 400, units: LAYOUT_UNITS, unitsNotAsked: LAYOUT_UNITS_NOT_ASKED});
+  expect(judgeLayout(read).filter((f) => f.kind === 'tiny').map((f) => f.sig)).toEqual(['span.band']);
+});
+
 /** A ROW ON ITS WAY OUT is read by nobody: the length of a leave, its words are asked nothing. The same row standing there is cut. */
 const leaving = (cls: string): string => `<!doctype html><html><body style="margin: 0; font: 20px/24px sans-serif"><div class="list" style="width: 300px; height: 40px; overflow: hidden">
   <p style="margin: 0; height: 30px">Банкир</p><p class="row ${cls}" style="margin: 0">Теплотехник</p></div></body></html>`;
