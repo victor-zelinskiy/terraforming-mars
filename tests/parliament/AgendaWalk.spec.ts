@@ -66,6 +66,23 @@ describe('ChairmanSeat.walkAgenda — one walk for the three engines of the trac
       expect(events[0].source, 'the quest is the PARLIAMENT\'s deed').deep.eq({kind: 'parliament'});
     });
 
+    /* THE RECORD SAYS WHAT CAME (the gate's else19, 2027-01-02): Preservation Program eats the first rating of a generation inside the funnel, and the step was
+       journalled «gained 1 TR» and recorded as paid — the rail held a point that never arrived. Whoever refuses it, the step is refused. */
+    it('a rating the seat\'s own Preservation Program eats is recorded REFUSED, and the track says no gain', () => {
+      const {game, p1, parliament} = table(1);
+      p1.preservationProgram = true;
+      const tr = p1.terraformRating;
+      const at = game.gameLog.length;
+      const walk = ChairmanSeat.walkAgenda(p1, parliament, 1, {reason: 'quest'});
+      expect(walk).deep.eq({from: 1, to: 2, steps: [{to: 2, bonus: 'tr', vetoed: true}]});
+      expect(p1.terraformRating).eq(tr);
+      expect(linesOf(game, at)).deep.eq([ADVANCE]);
+      // …the one it eats is the generation's first: the next step that pays is paid.
+      parliament.agenda.set(p1.id, 1);
+      expect(ChairmanSeat.walkAgenda(p1, parliament, 1, {reason: 'quest'})?.steps[0].vetoed).is.undefined;
+      expect(p1.terraformRating).eq(tr + 1);
+    });
+
     it('an influence step pays nothing on the spot — the level is read off the position', () => {
       const {game, p1, parliament} = table(0);
       const tr = p1.terraformRating;

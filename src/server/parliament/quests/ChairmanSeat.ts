@@ -53,7 +53,6 @@ import {CardReactionCause} from '../../../common/models/CardReactionModel';
 import {CardName} from '../../../common/cards/CardName';
 import type {Parliament} from '../Parliament';
 import {chooseSeatSlot} from '../BotVoteChooser';
-import {ratingVetoed} from '../ratingVetoGate';
 import {probeStandardMoves, standardMovesSince} from '../standardMoves';
 import {AutomaTurnLog} from '../../automa/AutomaTurnLog';
 import {AutomaCorporations} from '../../automa/corps/AutomaCorporations';
@@ -193,15 +192,16 @@ export class ChairmanSeat {
 
   /**
    * The step's own bonus, paid the moment the marker lands on it — before the next step is taken. Returns whether a
-   * rating step was VETOED (RX42: the funnel refuses the whole event for a seat first by rating — read off the same
-   * gate the funnel reads, so the record and the refusal can never disagree; the law's own line replaces the track's).
+   * rating step was REFUSED — MEASURED, never asked of one refuser: the law (RX42 — a seat first by rating) and the seat's own Preservation Program (the
+   * first rating of a generation) both stop it inside the one funnel, each with a line of its own. Asked of the law alone, a step the Program had eaten was
+   * journalled «gained 1 TR from the Agenda track» and recorded as paid, and the rail held a point that never came (the gate's else19, 2027-01-02).
    */
   private static payStep(player: IPlayer, bonus: 'tr' | 'card' | undefined, step: number): boolean {
     const game = player.game;
     if (bonus === 'tr') {
-      const vetoed = ratingVetoed(player);
+      const was = player.terraformRating;
       player.increaseTerraformRating(1, {trAttribution: {sourceType: 'other', sourceName: 'Agenda track'}});
-      if (vetoed) {
+      if (player.terraformRating === was) {
         return true;
       }
       game.log('${0} gained ${1} ${2} from the Agenda track', (b) => b.player(player).number(1).tr());
