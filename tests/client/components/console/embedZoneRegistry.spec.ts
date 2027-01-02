@@ -1,3 +1,4 @@
+import {computed, nextTick} from 'vue';
 import {expect} from 'chai';
 import {embedZoneMounted, resetEmbedZones, vEmbedZone} from '@/client/console/embedZoneRegistry';
 import {
@@ -80,10 +81,42 @@ describe('embedZoneRegistry — the outcome zones that actually exist', () => {
     expect(workspaceOutcomeZone()).to.eq('');
   });
 
-  it('an undeclared zone that IS in the document degrades to the old behaviour (never a held-forever surface)', () => {
-    zone({slot: 'hydro'});
-    setWorkspaceOutcomeSlot('[data-embed-slot="hydro"]');
-    expect(workspaceOutcomeZone()).to.eq('[data-embed-slot="hydro"]');
+  it('an undeclared zone that IS in the document is judged when the flush is over: no zone in it, and the old behaviour after (never a held-forever surface)', async () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (line: string) => said.push(line);
+    try {
+      zone({slot: 'hydro'});
+      setWorkspaceOutcomeSlot('[data-embed-slot="hydro"]');
+      const readings = computed(() => workspaceOutcomeZone());
+      expect(readings.value, 'this flush may be taking it down').to.eq('');
+      await nextTick();
+      expect(readings.value, 'it stands, and has never declared itself').to.eq('[data-embed-slot="hydro"]');
+      expect(said.filter((line) => line.includes('UNREGISTERED ZONE'))).to.have.length(1);
+    } finally {
+      console.warn = warn;
+    }
+  });
+
+  /* A zone ON ITS WAY OUT (the gate's dense4, 2027-01-02): the directive lets it go, the node leaves a step later in the same flush. */
+  it('a zone being taken down is no zone, and nothing is said of it', async () => {
+    const said: Array<string> = [];
+    const warn = console.warn;
+    console.warn = (line: string) => said.push(line);
+    try {
+      const el = zone({slot: 'colonies-reveal'});
+      mount(el);
+      setWorkspaceOutcomeSlot('[data-embed-slot="colonies-reveal"]');
+      expect(workspaceOutcomeZone()).to.eq('[data-embed-slot="colonies-reveal"]');
+      unmount(el);
+      expect(workspaceOutcomeZone(), 'still in the document, and no place for a surface').to.eq('');
+      el.remove();
+      await nextTick();
+      expect(workspaceOutcomeZone()).to.eq('');
+      expect(said).to.deep.eq([]);
+    } finally {
+      console.warn = warn;
+    }
   });
 
   it('retractWorkspaceOutcomeSlot clears only the caller\'s OWN selector', () => {

@@ -27,6 +27,8 @@ import {
   workspaceOutcomeState,
 } from '@/client/console/consoleWorkspaceOutcome';
 import {enterWorkspace, resetWorkspaceStack} from '@/client/console/consoleWorkspaceStack';
+import {announceSubmitTicket, SubmitSettle} from '@/client/console/transport/submitTicket';
+import {pressesCanBeMade, unwindUnlandedPress} from '@/client/console/transport/pressUnwind';
 import {CardName} from '@/common/cards/CardName';
 import {CardDrawRevealSource} from '@/common/models/CardDrawRevealModel';
 
@@ -348,6 +350,32 @@ describe('consoleWorkspaceOutcome — the EMBEDDED claim', () => {
    * there would point at an empty slot and accept a press for a card that has
    * not landed.
    */
+  /* THE ANSWER CAME UNREADABLE (the gate's wire5, 2027-01-02): the move was made, the claim waits on for it — and the scene whose beat withholds its surface
+     has been unwound with the press. Nothing would say that beat is over but its own backstop, two and a half seconds of a question on no surface. */
+  describe('the beat of a press whose scene was unwound', () => {
+    const sendsAs = async (id: string, answered: boolean): Promise<void> => {
+      pressesCanBeMade(() => true);
+      claimWorkspaceOutcome('hand', CardName.WG_PROJECT, ['draw', 'pick']);
+      let settle: (result: SubmitSettle) => void = () => {};
+      const settled = new Promise<SubmitSettle>((resolve) => {
+        settle = resolve;
+      });
+      announceSubmitTicket({accepted: true, id, settled});
+      unwindUnlandedPress({submit: id, answered});
+      settle({id, status: 'refused'});
+      await settled;
+      await Promise.resolve();
+      pressesCanBeMade(undefined);
+    };
+    it('an answer that arrived unreadable keeps the claim and ends the beat; a refusal takes the claim', async () => {
+      await sendsAs('unreadable', true);
+      expect({card: workspaceOutcomeState.sourceCard, pending: workspaceOutcomeBeatPending()}).to.deep.eq({card: CardName.WG_PROJECT, pending: false});
+      releaseWorkspaceOutcome('spec', {force: true});
+      await sendsAs('refused', false);
+      expect(workspaceOutcomeState.sourceCard).to.eq('');
+    });
+  });
+
   describe('the arrival gate', () => {
     it('opens closed for a CARD outcome and only the arrival opens it', () => {
       claimWorkspaceOutcome('card-actions', AI_CENTRAL, ['draw', 'pick'], 0, 2);

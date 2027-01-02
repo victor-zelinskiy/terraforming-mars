@@ -140,7 +140,7 @@
   "src/client/console/consoleStdProjects.ts": 1,
   "src/client/console/consoleSystemAlertState.ts": 1,
   "src/client/console/consoleTextMeasure.ts": 1,
-  "src/client/console/consoleWorkspaceOutcome.ts": 2,
+  "src/client/console/consoleWorkspaceOutcome.ts": 1,
   "src/client/console/consoleWorkspaceStack.ts": 1,
   "src/client/console/cursorArrival.ts": 1,
   "src/client/console/deckDraw/consoleDeckDraw.ts": 2,

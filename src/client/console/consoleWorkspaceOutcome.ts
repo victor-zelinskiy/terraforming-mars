@@ -32,7 +32,7 @@
  * is its own — generalized so any workspace can be the claimant.
  */
 import {submitInFlight} from '@/client/console/session/pressState';
-import {reactive} from 'vue';
+import {nextTick, reactive, shallowReactive} from 'vue';
 import {CardDrawRevealSource, CardIntakeBatchRef, intakeBatchSources} from '@/common/models/CardDrawRevealModel';
 import type {ZoomOrigin} from '@/client/console/consoleCardZoom';
 import type {WorkspaceFrameKind} from '@/client/console/consoleWorkspaceStack';
@@ -44,7 +44,7 @@ import {CLAIM_HOST_GONE_GRACE_MS, claimMachine} from '@/client/console/consoleWo
 import {partyTileKey, resolutionTileKey} from '@/client/console/parliament/partyActionKey';
 import {embedZoneMounted} from '@/client/console/embedZoneRegistry';
 import {registerLivenessRelease} from '@/client/console/consoleLiveness';
-import {onPressUnanswered} from '@/client/console/transport/pressUnwind';
+import {onPressUnanswered, onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import {registerAnimationHoldSupplier} from '@/client/components/presentation/animationHold';
 
 /**
@@ -553,8 +553,35 @@ export function retractWorkspaceOutcomeSlot(selector: string): void {
   }
 }
 
-/** Each undeclared zone is reported once (see `workspaceOutcomeZone`). */
-const unregisteredWarned = new Set<string>();
+/** The zones that stand in the document and never declare themselves — each said once, and read as standing from then on (see `workspaceOutcomeZone`). */
+const undeclaredZones = shallowReactive(new Set<string>());
+/** …and those met undeclared in this very flush: looked at again at its end. */
+const suspectedZones = new Set<string>();
+
+function resetZoneSuspicions(): void {
+  undeclaredZones.clear();
+  suspectedZones.clear();
+}
+
+/**
+ * A NODE IN THE DOCUMENT AND NOT IN THE REGISTRY is, nine times in ten, a zone ON ITS WAY OUT: its block is being taken down in this very flush — the directive
+ * has let it go, the node goes a step later (the colonies' zone as the player opens a colony's own view, the gate's dense4, 2027-01-02). Handing it out put
+ * the surface into a node about to die. So it is no zone NOW, and it is judged when the flush is over: still standing, still silent — a host that forgot
+ * `v-embed-zone`; it is said, and read as before the registry (a surface held for ever would be worse than the old race).
+ */
+function suspectUndeclared(slot: string): void {
+  if (suspectedZones.has(slot)) {
+    return;
+  }
+  suspectedZones.add(slot);
+  void nextTick(() => {
+    suspectedZones.delete(slot);
+    if (!undeclaredZones.has(slot) && !embedZoneMounted(slot) && document.querySelector(slot) !== null) {
+      undeclaredZones.add(slot);
+      console.warn(`[workspace-outcome] UNREGISTERED ZONE ${slot} — the element exists but carries no v-embed-zone`);
+    }
+  });
+}
 
 /**
  * THE ZONE A SURFACE MAY BE TELEPORTED INTO RIGHT NOW — the published selector,
@@ -571,16 +598,13 @@ export function workspaceOutcomeZone(): string {
   if (slot === '' || embedZoneMounted(slot)) {
     return slot;
   }
-  // A zone that IS in the document but never declared itself (`v-embed-zone`
-  // missing on a new host): behave as before the registry — a held surface
-  // forever would be worse than the old race — and say so once. The static
-  // guard (`tests/console/embedZoneGuard.spec.ts`) keeps this branch dead.
-  if (typeof document !== 'undefined' && document.querySelector(slot) !== null) {
-    if (!unregisteredWarned.has(slot)) {
-      unregisteredWarned.add(slot);
-      console.warn(`[workspace-outcome] UNREGISTERED ZONE ${slot} — the element exists but carries no v-embed-zone`);
-    }
+  // A zone that IS in the document but never declared itself: leaving it, or a host that forgot (`suspectUndeclared`).
+  // The static guard (`tests/console/embedZoneGuard.spec.ts`) keeps the second from shipping.
+  if (undeclaredZones.has(slot)) {
     return slot;
+  }
+  if (typeof document !== 'undefined' && document.querySelector(slot) !== null) {
+    suspectUndeclared(slot);
   }
   return '';
 }
@@ -660,6 +684,7 @@ export function claimWorkspaceOutcome(
   workspaceOutcomeState.answerIn = false;
   workspaceOutcomeState.lastRelease = '';
   claimArm.raise(); // (for THIS press, when a press makes it — pressUnwind.ts)
+  beatArm.raise();
   // A new claim is a new RUN (`startClaim`): its execution beat starts owing its minimum time from the confirm — not
   // from when the answer happens to land, or a fast server would shorten the very beat that explains what the action
   // is doing; its «claimed and nothing came» safety starts now; and its input gate starts shut only for a CARD
@@ -906,6 +931,19 @@ export function unwindUnlandedClaim(): boolean {
 // unreadable — the move was made, the re-fetched view brings the claimed artifact by its own road.)
 // (Many claims are made with no press: adopted from a view, taken as a bonus is entered.)
 const claimArm = onPressUnanswered('workspace-outcome-claim', unwindUnlandedClaim, 216, {withoutPress: true});
+
+/**
+ * …AND THE BEAT IT WAITED BEHIND IS OVER WITH THE PRESS. The claim outlives an answer that arrived unreadable (above) — but every scene armed for that
+ * press has just been unwound, so the «this action is happening» beat its surface is withheld for will never play, nor say it has. Left to the beat's
+ * own backstop the question stood on no surface for two and a half seconds, under a hand that offered to play its cards (the gate's wire5, 2027-01-02:
+ * the play of WG Project, its answer cut in the middle).
+ */
+function endUnplayedBeat(): void {
+  if (workspaceOutcomeBeatPending()) {
+    markWorkspaceOutcomeBeatDone();
+  }
+}
+const beatArm = onPressUnlanded('workspace-outcome-beat', endUnplayedBeat, 217, {withoutPress: true});
 
 /** The kinds a claim holds for a QUESTION the press's chain may still ask — never an artifact already on its way. */
 const CHAIN_QUESTION_KINDS: ReadonlySet<WorkspaceOutcomeKind> = new Set<WorkspaceOutcomeKind>(['pick', 'effect', 'venus-bonus']);
@@ -1254,3 +1292,4 @@ export function workspaceSourceZoomOrigin(name: string): ZoomOrigin {
 // THE GAME SCREEN LEAVES: this state goes with it — declared here, taken down by the session's ordered pass
 // (architecture v2 — PLAN §10 · C5; the number is its place in that pass — `leaveConsoleSession`).
 sessionState('workspace-outcome', resetWorkspaceOutcome, 370);
+sessionState('workspace-outcome-zones', resetZoneSuspicions, 371);
