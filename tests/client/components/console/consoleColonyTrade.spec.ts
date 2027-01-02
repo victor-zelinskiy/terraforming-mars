@@ -87,6 +87,15 @@ describe('consoleColonyTrade', () => {
     expect(detectColonyTrade(view(manifest()))).eq(undefined);
   });
 
+  it('a manifest that stood on the page at the press is an earlier trade\'s: the colony\'s question is no answer to this one', () => {
+    armColonyTrade(ColonyName.TRITON, 'red', {}, 1, manifest().tradeId);
+    // (The server asks how far to move the track first: the view it answers with still carries the last trade.)
+    expect(detectColonyTrade(view(manifest()))).eq(undefined);
+    noticeColonyTradeCommit(view(manifest()));
+    expect({phase: colonyTradeState.phase, trackHold: colonyTradeState.trackHold}, 'the press is still waiting for its own').deep.eq({phase: 'armed', trackHold: false});
+    expect(detectColonyTrade(view(manifest({tradeId: 'Triton:g3:a131'})))?.tradeId).eq('Triton:g3:a131');
+  });
+
   it('detect is a no-op on desktop (never armed) and for a foreign colony', () => {
     expect(detectColonyTrade(view(manifest()))).eq(undefined);
     armColonyTrade(ColonyName.LUNA, 'red');

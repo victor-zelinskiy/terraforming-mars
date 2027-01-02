@@ -2001,7 +2001,7 @@ export function createColonyController(shell: ColonyPort) {
       // trade-offset card moves the track forward before the reward is
       // read). Server truth as of the press; the manifest names where it
       // lands.
-      armColonyTrade(selected.name as ColonyName, shell.thisPlayer.color, {}, selected.trackPosition);
+      armColonyTrade(selected.name as ColonyName, shell.thisPlayer.color, {}, selected.trackPosition, shell.playerView.colonyTradeManifest?.tradeId);
       armTradeFleet(selected.name as ColonyName, shell.thisPlayer.color);
       // STRUCTURAL, like the build path beside it: a colony that pays in
       // production or plants has no follow-up stage to stand. `pick` rides
@@ -2206,7 +2206,7 @@ export function createColonyController(shell: ColonyPort) {
     // MOVE the player watches instead of a number that changed (see the
     // overview path above).
     armColonyTrade(colonyName, shell.thisPlayer.color, targets,
-      coloniesForRail.value.find((c) => c.name === colonyName)?.trackPosition);
+      coloniesForRail.value.find((c) => c.name === colonyName)?.trackPosition, shell.playerView.colonyTradeManifest?.tradeId);
     armTradeFleet(colonyName, shell.thisPlayer.color);
     // EMBEDDED OUTCOMES (north star): the player confirmed the trade INSIDE
     // the colony workspace, so its drawn payout (Pluto's income / colony

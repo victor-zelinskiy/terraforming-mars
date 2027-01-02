@@ -884,9 +884,17 @@ export function armColonyTrade(
    *  from here to the manifest's `preTradeTrackPosition`). Omit and the
    *  advance is skipped rather than guessed. */
   trackPosition?: number,
+  /** The trade whose manifest the page shows AS THE PLAYER PRESSES: it was made before this press. */
+  standing?: string,
 ): void {
   if (!pressArm.mayArm()) {
     return; // (a press while another is on its way: the funnel refuses it, so it arms — and overwrites — nothing)
+  }
+  // WHAT STOOD ON THE PAGE AT THE PRESS IS NO ANSWER TO IT. The seat's last manifest rides every view until the next trade replaces it, and a page opened since has
+  // told none: a second trade on the same colony, whose own track is asked about first, was answered by that question — and the old trade's manifest was claimed
+  // for it. The fleet docked, the track ran to the end, and the rail held a unit nobody had paid (the census's question 171, 2027-01-02).
+  if (standing !== undefined) {
+    seenTradeIds.add(standing);
   }
   releasePreviousRun();
   const run = ++tradeRun;
