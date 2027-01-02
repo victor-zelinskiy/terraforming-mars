@@ -1537,7 +1537,24 @@ html.con-profile-tv {
            reproduces the queue pill's rendered px at every scale (the pill's
            font-size is already root-rem; multiplying by --con-ui-scale here
            would square the TV factor — the documented overshoot). */
-        &__buy-meta .con-start__slot-a { zoom: 0.76; position: static; transform: none; }
+        &__buy-meta .con-start__slot-a { zoom: 1; position: static; transform: none; }
+        /* (A plate's button has no card's zoom over it to divide out: «A ПОЛУЧИТЬ» of a compensation was 17 px of the 4K, «A ОПЛАТИТЬ» 26 —
+           the one thing to press on its screen, in its smallest print.) */
+        &__slot-a--inline { zoom: 1; }
+        /* THE GROUPS HAVE THE STAGE (`startGroupsAloneZoom`): the purchase of a game without preludes, a campaign's legacy, the compensation of its
+           tenders. Their cards GROW into the size on the queue's own clock, and their words with them. */
+        &__queue[data-queue-alone] {
+            .con-start__buy { padding: 1.1rem 1.3rem; gap: .9rem; }
+            .con-start__buycard > :is(.card-container, .pcard) {
+                zoom: var(--con-start-gzoom);
+                transition: zoom calc(340ms * var(--motion-scale, 1)) @con-ease-standard;
+            }
+            .con-start__buy-cap { font-size: 1.05rem; b { font-size: 1.3rem; } }
+            .con-start__buy-amount { font-size: 1.4rem; }
+            .con-start__legacy-note { font-size: 1.05rem; }
+            .con-start__buy-meta .con-start__slot-a { font-size: 1.05rem; padding: .3rem .8rem; }
+            .con-start__bonusplate { zoom: 1.5; }
+        }
         /* (The old ceremony centre-column zooms — __corp / __prelude /
            __cands — are gone with the columns themselves: the deployment is
            the queue row (`__qcard`, its own BASE·--con-ui-scale zoom) beside

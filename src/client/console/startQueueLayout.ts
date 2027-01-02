@@ -168,6 +168,36 @@ export function startQueuePlan(
   return {...fitted, tight: true};
 }
 
+/** A group's mini card beside the queue's own, and the largest it stands at on a stage of its own (both × uiScale). */
+export const GROUP_ZOOM = 0.34;
+export const GROUP_ALONE_MAX_ZOOM = 0.62;
+/** What a group's plate adds to its cards, in root rem: its two sides · its head, its foot and its line of words · the gap between two cards. */
+export const GROUP_PLATE_W_REM = 2.6;
+export const GROUP_PLATE_H_REM = 4.6;
+export const GROUP_CARD_GAP_REM = 0.45;
+/** The room kept for a plate with no cards of its own (a campaign's bonus, the tenders' compensation), in root rem. */
+export const GROUP_BARE_PLATE_REM = 26;
+
+/**
+ * THE GROUPS STAND ALONE. With no corporation and no prelude left in the row, the purchase (a game without preludes), the legacy, the compensation ARE
+ * the step — and stood as they stand beside the queue's cards: a plate a fifth of its stage wide, in the middle of nothing. Their cards take the
+ * largest size at which every group stands in ONE line of the row; `undefined` — no larger than beside the cards, and nothing changes.
+ *
+ * `groups` — the cards of each group; `bare` — the plates with none.
+ */
+export function startGroupsAloneZoom(
+  box: {width: number, height: number}, groups: ReadonlyArray<number>, bare: number, remPx: number, uiScale: number,
+): number | undefined {
+  const s = uiScale > 0 ? uiScale : 1;
+  const plates = groups.length + bare;
+  const cards = groups.reduce((sum, n) => sum + n, 0);
+  const width = box.width - (Math.max(0, plates - 1) * QUEUE_GAP_REM + groups.length * GROUP_PLATE_W_REM + bare * GROUP_BARE_PLATE_REM +
+    (cards - groups.length) * GROUP_CARD_GAP_REM) * remPx;
+  const height = box.height * QUEUE_AIR - GROUP_PLATE_H_REM * remPx;
+  const zoom = Math.min(GROUP_ALONE_MAX_ZOOM * s, height / CARD_NATURAL_H, cards > 0 ? width / (cards * CARD_NATURAL_W) : Number.POSITIVE_INFINITY);
+  return zoom > GROUP_ZOOM * s ? Math.floor(zoom * 1000) / 1000 : undefined;
+}
+
 /** The height a queue of `rows` rows needs to stand at its FLOOR card with its reserves (px). */
 export function startQueueFloorHeight(rows: number, remPx: number, uiScale: number): number {
   const s = uiScale > 0 ? uiScale : 1;
