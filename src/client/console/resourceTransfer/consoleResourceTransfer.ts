@@ -2221,9 +2221,11 @@ function targetPointFor(spec: ResourceTransferSpec, skipped?: Array<SkippedEnd>,
   }
   // …else the ДОП. РЕСУРСЫ satellite — ONLY while it is painted (the law of visible ends): under a band surface's
   // opaque glass it is a box, not a place, and the transfer degrades to its tick instead of flying into the glass.
-  const aux = measure(`.con-res-aux__cell[data-aux-resource="${cardResourceKey(spec.resource)}"]`);
-  if (aux !== undefined) {
-    return centerOf(aux);
+  for (const cell of auxCellSelectors(spec.resource, spec.targetCard)) {
+    const aux = measure(cell);
+    if (aux !== undefined) {
+      return centerOf(aux);
+    }
   }
   // …else, a REACTOR RISEN AT THE STAGE answering ITSELF with no other place painted («СРАБАТЫВАНИЕ КАРТЫ»: TR81 Lotus
   // Innovations' data for a rating paid off an event still standing in the composer, P84 · DU — no receiving stage, no
@@ -2237,6 +2239,22 @@ function targetPointFor(spec: ResourceTransferSpec, skipped?: Array<SkippedEnd>,
 /** Does the run NAME the elements its tokens are born on? (A bare point nobody measured is no element missing from the document: a cell's hex, on a page with no layout.) */
 function namesItsSource(run: ResourceTransferRun): boolean {
   return (run.source.selectors ?? []).length > 0;
+}
+
+/**
+ * THE SATELLITE'S CELLS OF A CARD RESOURCE, best first — «your cards with data / animals», the home of a card that is not on screen. A resource whose holders SPLIT
+ * by role keys its cells `<resource>:<role>[:…]` (`holderRoles.holderGroupKey`): the card's OWN cell first (`data-aux-cards` — a card goes home to the chip that
+ * counts it, never to its neighbour's), then the bare key, then the first cell of that resource.
+ *
+ * ONE LADDER FOR EVERY SCENE. The city's payout had learned the split (TR53) and the engine had not: Arwind's fighters are a payment and the Army Ships' are
+ * delegates, no cell is called «fighter», and every fighter a reaction paid ticked in silence (the gate's dense4 and dense5, 2027-01-02).
+ */
+export function auxCellSelectors(resource: string, card?: string): ReadonlyArray<string> {
+  const key = cardResourceKey(resource);
+  const cell = (match: string): string => `.con-res-aux__cell[data-aux-resource${match}]`;
+  const own = card === undefined || typeof document === 'undefined' ? undefined :
+    [...document.querySelectorAll<HTMLElement>(cell(`^="${key}"`))].find((el) => (el.dataset.auxCards ?? '').split('|').includes(card))?.dataset.auxResource;
+  return [...(own === undefined ? [] : [cell(`="${own}"`)]), cell(`="${key}"`), cell(`^="${key}:"`)];
 }
 
 /** Every way a stage names the place of a card it shows (the ladder of `targetPointFor` reads the capsule inside it). */

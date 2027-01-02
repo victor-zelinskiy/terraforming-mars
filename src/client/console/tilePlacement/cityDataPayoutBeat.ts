@@ -46,7 +46,7 @@ import {
 import {
   playOceanActivation, playOceanCoinMaterialize, playOceanCoinHandoff, killOceanTweens,
 } from '@/client/console/tilePlacement/tilePlacementDirector';
-import {noteTransferTrail, transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
+import {auxCellSelectors, noteTransferTrail, transferEndPointNow} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {acceptSeatIntake, openSeatIntake, seatIntakeEnd} from '@/client/console/statusIntake';
 import {preloadPremiumCardArt} from '@/client/cards/cardArt';
 import {boardStoryProgress, boardStorySettling, waitConsoleQuiet} from '@/client/console/rewardPayoutQuiet';
@@ -270,29 +270,15 @@ export function seatChipPoint(color: Color | undefined, ui: number): TransferPoi
   return {x: window.innerWidth / 2, y: Math.round(72 * ui)};
 }
 
-/**
- * The satellite's cell of a card resource — «your cards with data / animals», the receiving card's home. A resource
- * whose holders SPLIT by role keys its cells `<resource>:<role>[:…]` (`holderRoles.holderGroupKey` — Dirigibles'
- * floaters are tender, `floater:payment`); the bare key is tried first, then the first cell of that resource
- * (TR53 iteration: the home was looked up by the bare key only, so a split resource had NO home — the board scene
- * degraded and the live pick's card had nowhere to go).
- */
+/** The satellite's cell of a card resource: the receiving card's home while it is not on screen (`auxCellSelectors` — the one ladder). */
 export function auxCellRect(resource: string, card?: string): Rect | undefined {
-  const key = cardResourceKey(resource);
-  // THE CARD'S OWN CELL first — the chip that counts it (`data-aux-cards`): a resource split by role has a cell per
-  // role, and a card goes home to the one it lives in, never to its neighbour's.
-  if (card !== undefined && typeof document !== 'undefined') {
-    for (const el of document.querySelectorAll<HTMLElement>(`.con-res-aux__cell[data-aux-resource^="${key}"]`)) {
-      if ((el.dataset.auxCards ?? '').split('|').includes(card)) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 2 && r.height > 2) {
-          return {x: r.left, y: r.top, w: r.width, h: r.height};
-        }
-      }
+  for (const cell of auxCellSelectors(resource, card)) {
+    const rect = measure(cell);
+    if (rect !== undefined) {
+      return rect;
     }
   }
-  return measure(`.con-res-aux__cell[data-aux-resource="${key}"]`) ??
-    measure(`.con-res-aux__cell[data-aux-resource^="${key}:"]`);
+  return undefined;
 }
 
 function centre(r: Rect): TransferPoint {

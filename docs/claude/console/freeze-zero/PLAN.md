@@ -3437,6 +3437,9 @@ suspect and no artifact read. Read with the walks in hand they were nine causes,
        not stood up yet, on every landing of every game, and the bottle booked each as «no layout here» (#515). Where a thing stands is the layout's; whether it stands is
        a fact of the page. The receiving card is rendered before its tokens leave (`receiverRendered`). (Not every absence is: a row draws its faces once it is solved, and a host may
        measure the landing itself — where the card's PLACE stands the word is the layout's, `placeStandsUnmeasured`. The eye was wrong in two scenes before it knew that);
+     - **…and it was worth opening**: of 5 508 walks that had it, one real find — a resource whose holders split by role has no cell of its bare name, so every fighter a
+       reaction paid to a card off the screen ticked in silence, in the browser too. One scene had learned the split two months before; the ladder is one for all now
+       (`auxCellSelectors`);
      - **a table that was overtaken on its way is not shown** (`viewOvertaken`, the wire's weather `overtaken`): a re-fetch sent before a press and answered after it put the
        page back by a move, and a sitting just closed stood live again (#591). Asked for NOW and older it is the server's word, and the page follows it;
      - **what stood on the page at the press is no answer to it**: a second trade on one colony, on a page opened since the first, claimed the old trade's manifest for the

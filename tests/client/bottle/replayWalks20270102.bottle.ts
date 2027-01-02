@@ -162,6 +162,18 @@ const WALKS: ReadonlyArray<WalkRow> = [
       {elsewhere: [4688960, 1524399695, 217062773, 1036427091, 1919062635, 1939515061]}, ['KeyX', 1135], 'seats', ['Escape', 219],
     ],
   },
+  {
+    seed: 'dense5',
+    table: 'arwind-sitting-win',
+    dressed: true,
+    what: 'a fighter of Arwind\'s reaction goes to a card that is not on screen: it lands on that card\'s own extra-resource cell, split by role (`token:card-reaction/no-destination`)',
+    steps: [
+      ['Period', 1347], {elsewhere: [577716566, 1899267116, 1790135367, 1069663852]}, ['Escape', 439], ['ArrowDown', 166], ['Enter', 385],
+      {elsewhere: [1530114625, 1371199801, 1535873669, 1641564081]}, {elsewhere: [34266678]}, ['ArrowDown', 223], ['ArrowRight', 394],
+      ['KeyX', 1193], {elsewhere: [1112576137, 1717710471]}, 'seats', ['ArrowDown', 946], {elsewhere: [284151133, 227602992, 99160788, 1931422341]},
+      ['ArrowRight', 346], ['Escape', 333], {elsewhere: [1475491567, 19002034, 268496928, 568148832, 1438728646]}, ['Enter', 387], ['Comma', 183],
+    ],
+  },
 ];
 
 replayWalks('replay · the walks of the gate of 2027-01-02', WALKS);
