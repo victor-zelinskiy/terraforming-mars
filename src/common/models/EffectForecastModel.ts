@@ -216,6 +216,12 @@ export type EffectForecastPaymentValue = {
   count: number;
 };
 
+export type EffectForecastPick = {
+  branchPos: number;
+  step: number;
+  byCard: Partial<Record<CardName, ReadonlyArray<EffectForecastFact>>>;
+};
+
 export type EffectForecast = {
   /** Facts that do not depend on the composer's branch choice. */
   facts: ReadonlyArray<EffectForecastFact>;
@@ -226,6 +232,11 @@ export type EffectForecast = {
    * auto-resolved branch and so cannot be a key).
    */
   byBranch?: Readonly<Record<number, ReadonlyArray<EffectForecastFact>>>;
+  /**
+   * WHAT THE TABLE ANSWERS TO A COPIED PRODUCTION, by the card whose box is copied: the pick is made in the composer, so no fact above can hold it (#547 —
+   * Robotic Workforce on Spin-off Department: two M€ steps at once, and Development Manager's 2 M€ in no word of the sheet). `branchPos` / `step` — the picking step.
+   */
+  byPick?: ReadonlyArray<EffectForecastPick>;
   discounts: EffectForecastDiscounts;
   paymentValues: ReadonlyArray<EffectForecastPaymentValue>;
   /** `partial` when at least one live hook stayed uncomputed (an `unknown`). */

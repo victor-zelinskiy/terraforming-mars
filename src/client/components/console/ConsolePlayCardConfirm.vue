@@ -830,7 +830,7 @@ import {EffectForecast, EffectForecastFact, forecastSourceIsCardless} from '@/co
 import {EffectOverlayStat} from '@/common/events/aggregate';
 import {
   DiscountTail, ForecastBranchInfo, VariantReaction,
-  discountTail, forecastForFixedBranch, forecastLayerAvailable, forecastRowPresent, forecastWithAnswers, variantReactionChips,
+  discountTail, forecastForFixedBranch, forecastLayerAvailable, forecastRowPresent, forecastWithAnswers, forecastWithPicks, variantReactionChips,
 } from '@/client/console/effectForecastModel';
 import {
   closeEffectForecastLayer, effectForecastOpen, forecastExplorerUi, openEffectForecastLayer,
@@ -1280,8 +1280,9 @@ const settleSuspended = computed((): boolean => {
   return sub.value?.kind === 'playedTarget';
 });
 // ── THE EFFECT FORECAST (rides inside the preview) ──────────────────
+// (A card whose production is COPIED is chosen here, and what the table answers to that box joins the forecast with the choice — #547.)
 const forecast = computed((): EffectForecast | undefined => {
-  return preview.value?.forecast;
+  return forecastWithPicks(preview.value?.forecast, selectedPos.value ?? 0, capturedCardNameAt);
 });
 /**
  * THE ROW AFTER THE ANSWER (TR51): a table question answered in this composer is no longer a question — its chip

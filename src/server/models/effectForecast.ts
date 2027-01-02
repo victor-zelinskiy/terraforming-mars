@@ -31,7 +31,7 @@ import {
   EffectForecastCertainty,
   EffectForecastDiscountItem,
   EffectForecastDiscounts,
-  EffectForecastFact,
+  EffectForecastFact, EffectForecastPick,
   EffectForecastPaymentValue,
   EffectForecastRecipient,
   EffectForecastSource,
@@ -47,6 +47,7 @@ import * as forecast from '../cards/effectForecastPreviews';
 import {GREENS_MEGACREDITS_PER_TR} from '../parliament/parties/PartyEffects';
 import {CARD_FOR_SPENDABLE_RESOURCE, SPENDABLE_CARD_RESOURCES, SpendableCardResource} from '../../common/inputs/Spendable';
 import {DEFAULT_PAYMENT_VALUES} from '../../common/inputs/Payment';
+import {Units} from '../../common/Units';
 import {WorldParameterMove} from '../../common/parliament/parameterMove';
 
 /**
@@ -666,6 +667,38 @@ function ratingFacts(
  */
 export function grantReactionFacts(player: IPlayer, card: ICard | undefined, effects: ReadonlyArray<ActionEffect>): Array<EffectForecastFact> {
   return forecast.oncePerOperation(grantFacts(player, player, card, grantsOf(effects), {operation: 'play', ...(card !== undefined ? {card} : {}), tiles: []}));
+}
+
+/**
+ * …AND TO A PRODUCTION BOX THE PLAY COPIES, by the card it is copied from: the step states each candidate's box (`copyProductionBox`), and each is asked of the
+ * same reactors, parties and laws as a box of the play's own. Read-only.
+ */
+function copiedBoxFacts(player: IPlayer, card: ICard, branches: ReadonlyArray<ActionPreviewBranch>, own: ReadonlyArray<ActionEffect>): Array<EffectForecastPick> {
+  const ctx: EffectForecastContext = {operation: 'play', card, tiles: []};
+  const answersTo = (box: Units): Array<EffectForecastFact> => {
+    const effects = Units.keys.filter((key) => box[key] !== 0).map((key): ActionEffect =>
+      ({direction: box[key] > 0 ? 'gain' : 'cost', icon: key, amount: Math.abs(box[key]), note: 'production'}));
+    const grants = grantsOf(effects);
+    const first = grantFacts(player, player, card, grants, ctx);
+    first.push(...cascadeFacts(player, card, first, ctx));
+    const sum = [...grants, ...grantsOfAnswers(first)];
+    const laws = [...partyFacts(player, sum, [], effects), ...resolutionFacts(player, sum, [], effects)];
+    const all = [...first, ...laws, ...cascadeFacts(player, card, laws, ctx)];
+    return forecast.oncePerOperation(stripTouchedPools(all.map((f) => stampHosts(f, card)), [...own, ...effects], card));
+  };
+  return branches.flatMap((branch, branchPos) => !branch.available ? [] : branch.steps.flatMap((step, index): Array<EffectForecastPick> => {
+    if (step.kind !== 'input' || step.copyProductionBox === undefined) {
+      return [];
+    }
+    const byCard: EffectForecastPick['byCard'] = {};
+    for (const [name, box] of Object.entries(step.copyProductionBox) as Array<[CardName, Units]>) {
+      const facts = answersTo(box).map((fact) => ({...fact, id: `pick:${index}:${name}:${fact.id}`}));
+      if (facts.length > 0) {
+        byCard[name] = facts;
+      }
+    }
+    return Object.keys(byCard).length === 0 ? [] : [{branchPos, step: index, byCard}];
+  }));
 }
 
 /** …and what the tables answer to a RATING of `steps` the placement brings — the rating pass's own reactors, every seat's. */
@@ -1511,9 +1544,11 @@ function buildForecast(player: IPlayer, card: ICard, preview: ActionPreview, ope
   }
   const all = [...stripped, ...Object.values(strippedByBranch).flat()];
   const modifiers = operation === 'play' && isIProjectCard(card) ? armedPlayForecastOf(player, card) : undefined;
+  const byPick = operation === 'play' ? copiedBoxFacts(player, card, branches, ownEffects) : [];
   return {
     facts: stripped,
     byBranch: Object.keys(strippedByBranch).length > 0 ? strippedByBranch : undefined,
+    ...(byPick.length > 0 ? {byPick} : {}),
     discounts: discountsOf(player, card, operation),
     paymentValues: paymentValuesOf(player, card, operation),
     coverage: coverageOf(all),

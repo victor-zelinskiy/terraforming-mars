@@ -420,6 +420,16 @@ export function forecastWithAnswers(forecast: EffectForecast | undefined, answer
 }
 
 /**
+ * THE FORECAST AFTER A PICK THAT COPIES A PRODUCTION (`EffectForecast.byPick`, #547): what the table answers to the chosen card's box stands among the play's own
+ * facts — the row, the layer and the landing scene's promise read one forecast. `picked` — the card answered at a step of the branch under the cursor. Pure.
+ */
+export function forecastWithPicks(forecast: EffectForecast | undefined, branchPos: number, picked: (step: number) => string | undefined): EffectForecast | undefined {
+  const facts = (forecast?.byPick ?? []).filter((pick) => pick.branchPos === branchPos)
+    .flatMap((pick) => pick.byCard[picked(pick.step) as CardName] ?? []);
+  return forecast === undefined || facts.length === 0 ? forecast : {...forecast, facts: [...forecast.facts, ...facts]};
+}
+
+/**
  * The forecast of an operation whose option is FIXED — a variant the player
  * picked in the browse grid, one branch of several. That option's facts ARE
  * the operation's, restored to what they are once it is chosen
