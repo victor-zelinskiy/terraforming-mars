@@ -160,7 +160,9 @@ jobs:
           TM_E2E_AUTOPILOT_CAMPAIGN: ${{ matrix.campaign }}
           TM_E2E_MOTION: '1'
           TM_E2E_VISUAL_CENSUS: '1'
-          TM_E2E_SCREEN_CENSUS_MAX: '400'
+          # (A game of sixteen generations spent four hundred looks by the seventh: half the games' last generations, where the tables are fullest, were
+          #  never looked at, and nothing said so — 2027-01-02.)
+          TM_E2E_SCREEN_CENSUS_MAX: '1200'
           # (A REVIEW BY EYE — `shots: yes`: the game stands on the page `raster` names, every screen photographed. Its late generations — a full hand, a
           # table of thirty cards, a journal of ten — are on no saved table; the nightly's own games keep the small page and its pace.)
           TM_E2E_TV_RASTER: ${{ inputs.shots == 'yes' && inputs.raster != '1080' && '2160' || '' }}
