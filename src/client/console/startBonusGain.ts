@@ -507,7 +507,9 @@ function turnOnScreen(facts: BonusGainFacts): BonusGainTurn {
   // the earlier claim's own wave (`console-bonus-action-handoff`, test 2: claim, claim, and A on the CTA at once).
   const playing = !facts.claim && facts.playing.length > 0 ? `a scene of the same press holds the screen: ${facts.playing.join('+')}` : undefined;
   const scene = facts.scene;
-  if (scene === undefined) {
+  // (THE STACK IS ASKED BEFORE THE SCENE: a start the player has just set aside is still registered and still says «not yielded» — a child takes its props
+  // later in the flush — and the tokens left a shelf that was gone by the next frame.)
+  if (scene === undefined || facts.start === 'parked' || facts.start === 'aside') {
     switch (facts.start) {
     case 'parked': return {is: 'covered', by: 'the player set the start workspace aside'};
     case 'aside': return playerWait('the start workspace stands aside for the board');

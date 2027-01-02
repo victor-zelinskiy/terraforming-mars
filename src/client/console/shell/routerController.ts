@@ -239,7 +239,7 @@ export function createRouterController(shell: RouterPort) {
       return `the task host's ${hostTask.value.kind}`;
     }
     if (shell.startSceneServes && !workspaceFrameParked('start') &&
-        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined)) {
+        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined, workspaceStackTop()?.kind !== 'start')) {
       return 'the start scene';
     }
     return shell.govSupportActive ? 'the World Government\'s panel' :

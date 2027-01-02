@@ -867,7 +867,8 @@ export function createCommandBarController(shell: CommandBarPort) {
       noteBarRung('draft');
       // The workspace publishes its live contract (consoleDraftUi); the bar
       // mirrors it verbatim so it can never diverge from the buttons.
-      return consoleDraftUi.commands.length > 0 ?
+      // (An empty row said by it stands empty: «B Back» over the receipt was a lit verb no press was taken for — the gate's else19, 2027-01-02.)
+      return consoleDraftUi.said ?
         [...consoleDraftUi.commands] :
         [{control: 'back', label: 'Minimize'}];
     }

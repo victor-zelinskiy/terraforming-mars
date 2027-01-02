@@ -115,9 +115,15 @@ export function startServesSomething(serves: StartServes | undefined): boolean {
  * of 10 runs on clean main; `replayStartWaitLease`).
  *
  * With a live question the claim stays whatever the start serves: a start that serves nothing over a question is a
- * strand, and its witness has to see it. A scene not mounted yet has given no answer, and claims as before. PURE.
+ * strand, and its witness has to see it. A scene not mounted yet has given no answer, and claims as before.
+ *
+ * `handedOver` — it has YIELDED, and another frame stands over it: that frame has the screen, and what is asked under it is asked behind it (the draft's
+ * receipt read over an opening not yet over, the gate's else19 2027-01-02: three seconds of it, and the watchdog expired the start's claim). PURE.
  */
-export function startPresents(serves: StartServes | undefined, asked: boolean): boolean {
+export function startPresents(serves: StartServes | undefined, asked: boolean, handedOver = false): boolean {
+  if (serves === 'yielded' && handedOver) {
+    return false;
+  }
   return asked || serves === undefined || startServesSomething(serves);
 }
 

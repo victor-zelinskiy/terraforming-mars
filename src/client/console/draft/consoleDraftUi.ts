@@ -128,12 +128,16 @@ export function draftCommands(s: DraftCommandState): Array<DraftCommand> {
 export const consoleDraftUi = reactive({
   /** The workspace's live footer hints, ready for the command bar. */
   commands: [] as ReadonlyArray<DraftCommand>,
+  /** …said by a workspace that stands: an EMPTY row is its word too — the receipt is being read, and no press is taken. */
+  said: false,
 });
 
 export function setConsoleDraftCommands(commands: ReadonlyArray<DraftCommand>): void {
   consoleDraftUi.commands = commands;
+  consoleDraftUi.said = true;
 }
 
 export function resetConsoleDraftUi(): void {
   consoleDraftUi.commands = [];
+  consoleDraftUi.said = false;
 }

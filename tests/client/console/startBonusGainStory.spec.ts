@@ -91,6 +91,9 @@ describe('#161 · the bonus gain\'s turn (bonusGainTurn — PURE)', () => {
 
   it('the start on top, nothing of the press on the screen: DUE', () => {
     expect(bonusGainTurn(facts())).to.deep.eq({is: 'due'});
+    // …nor one of a start the player has just set aside: the stack knows it a flush before the scene does.
+    expect(bonusGainTurn(facts({start: 'parked'}))).to.deep.eq({is: 'covered', by: 'the player set the start workspace aside'});
+    expect(bonusGainTurn(facts({start: 'aside'})).is).to.eq('waits');
   });
 
   it('the frame the press was made in still on top (the hand, executing): it leaves by itself — waits', () => {

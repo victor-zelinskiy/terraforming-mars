@@ -86,6 +86,12 @@ describe('startPresents — the start claims the foreground by the answer its wi
     }
   });
 
+  it('…but one that has HANDED THE SCREEN OVER, with another frame on it, claims nothing: what is asked is asked behind that frame', () => {
+    expect(startPresents('yielded', true, true)).to.be.false;
+    expect(startPresents('yielded', true, false), 'nobody took the screen: the strand is its own').to.be.true;
+    expect(startPresents('none', true, true), 'it did not yield: it stands empty over a question').to.be.true;
+  });
+
   it('a scene not mounted yet has given no answer, and claims as before', () => {
     expect(startPresents(undefined, false)).to.be.true;
     expect(startPresents(undefined, true)).to.be.true;
