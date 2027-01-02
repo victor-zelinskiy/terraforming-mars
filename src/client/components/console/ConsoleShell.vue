@@ -221,7 +221,7 @@
            the hand is ending WITH a step that was its whole screen (the staged
            vote) — then the workspace dissolves over the returning board as one
            surface instead of cutting from a full Parliament to the planet. -->
-      <transition :css="false" @leave="handLeaveHook">
+      <transition :css="false" @leave="handLeaveHook" @leave-cancelled="surfaceLeaveCancelledHook">
       <ConsoleHandSection v-if="workspaceFrameRenders('hand')"
                           v-show="!handCoveredByHydro"
                           :ref="surfaces.bind.handSection"
