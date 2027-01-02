@@ -894,7 +894,7 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       file: path.basename(testInfo.file), title: testInfo.title, id: testInfo.testId, project: testInfo.project.name,
       path: testInfo.titlePath.slice(1, -1), retry: testInfo.retry, repeat: testInfo.repeatEachIndex, status: testInfo.status,
       // (A census is no verdict and its job stays green: what the test itself said is kept beside what it saw — `scripts/ci/censusReds.mjs`.)
-      ...(testInfo.errors.length === 0 ? {} : {said: stripVTControlCharacters(testInfo.errors[0].message ?? '').replace(/\s+/g, ' ').trim().slice(0, 400)}),
+      ...(testInfo.errors.length === 0 ? {} : {said: stripVTControlCharacters(testInfo.errors[0].message ?? '').replace(/\s+/g, ' ').trim().slice(0, 1200)}),
       // «armed, saw nothing» is told from «never armed»: `armed` says whether a witness stood, `errors` why not.
       armed: witness !== undefined, page: page !== undefined,
     };
@@ -940,6 +940,16 @@ export const test = base.extend<{buildAnnotation: void, rawTemplateGuard: void, 
       }
     } catch (e) {
       said('truth', e);
+    }
+    try {
+      // What the laws still being measured counted on a pilot's page (`supervisor/shadowBook.ts`): a census of whole games is where a word about the SCREEN is
+      // weighed against the screen itself, for its picture lies beside it.
+      const shadows = page === undefined ? undefined : (await within('shadows', readCoverage(page.context().pages())))?.shadows;
+      if (shadows !== undefined) {
+        census.shadows = shadows;
+      }
+    } catch (e) {
+      said('shadows', e);
     }
     try {
       if (page !== undefined && !page.isClosed()) {
