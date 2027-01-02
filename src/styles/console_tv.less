@@ -1044,7 +1044,9 @@ html.con-profile-tv {
         &__gains .hydro-reward,
         &__summary .hydro-reward { zoom: calc(1.3 * var(--con-ui-scale, 1)); }
         /* (…and beside a rival's name on the stage, in a line of its own size.) */
-        &__roster .hydro-reward__mini { font-size: var(--con-t-floor); }
+        /* (What a rival took there: pictures and figures in px — «2» was painted at 14 px beside a word of 32.) */
+        &__roster .hydro-reward { zoom: calc(1.15 * var(--con-ui-scale, 1)); }
+        &__roster .hydro-reward__mini { font-size: 14px; } /* keep-px: inside the ui-scale zoom */
         &__summary-body { font-size: var(--con-t-secondary); }
         &__delta-note { font-size: var(--con-t-floor); }
         /* THE REWARD OF A STAGE, ONE OF TWO — the whole decision of its screen, and it stood as two small plates in the middle of an
@@ -1116,6 +1118,8 @@ html.con-profile-tv {
            desktop density — on the TV the slot has grown with the rem base,
            the glyph must follow. */
         &__build-slot .benefit-glyph__production { transform: scale(1.05); }
+        /* («×3» — how much a settlement brings — stood at 24 px of the couch's 32.) */
+        &__build-slot .benefit-glyph__num { font-size: 19px; right: 1px; bottom: 0; } /* keep-px: inside the ui-scale zoom */
         /* (The occupied build-slot PlayerCube deliberately gets NO tv bump:
            its 32/46 slot fraction is shared with the build hero's flying proxy
            — see console.less — and already scales via the ui-scale zoom.) */
@@ -1684,6 +1688,13 @@ html.con-profile-tv {
         &__contract-ask { font-size: var(--con-t-body); }
         &__tab { font-size: var(--con-t-secondary); }
         &__ownername { font-size: 1.15rem; }
+        &[data-bar='beside'] .con-ptsel__ownername { font-size: 1.05rem; }
+        /* THE BOT'S TILE KEEPS ITS WORDS READABLE AT ANY SIZE OF THE SLOT (it is zoomed like a face: «Цель без карты» was painted at 11 px in a
+           small one). Its name is the band's own — said beside it or over it. */
+        &__bot { gap: 14px; padding: 18px 12px; } /* keep-px: inside the slot's zoom */
+        &__bot-kicker { font-size: max(19px, calc(.8rem / var(--con-ptsel-zoom, .58))); letter-spacing: 0; line-height: 1.1; text-wrap: balance; } /* keep-px */
+        &__bot-delta { font-size: max(46px, calc(1rem / var(--con-ptsel-zoom, .58))); } /* keep-px */
+        &[data-mode='board'] .con-ptsel__bot-name { display: none; }
         /* (The cursor's ring round a card at the row's end stands 6.4 px out of it at 4K, and the viewport clips at the zone's edge.) */
         &__zone { padding-right: .25rem; }
         &__ownercount { font-size: var(--con-t-floor); b { font-size: 1.1rem; } }
@@ -2462,11 +2473,10 @@ html.con-profile-tv {
        and gives «+N» the rest. A short list stands in wider tiles (`--dact-wide`, the fit's own reading). */
     .con-dacts { --dact-wide: 6.2; }
     /* …AND A NAME OF THREE LINES TAKES THE THIRD OF ITS PICTURE: «Договор попечитель-…» was cut in a plate with room to spare. The tile keeps its
-       height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed. */
+       height — the name's own box is two lines, and its text grows UP from the box's foot, over the picture, only where a third line is needed — or a fourth: «Бактерии, выделяющие парниковые
+       газы» and «Гражданские истребители» lost their last word. */
     .con-dact__name { display: flex; flex-direction: column; justify-content: flex-end; height: calc(2.3em + .55rem); box-sizing: border-box; padding: 0; overflow: visible; white-space: normal; line-height: 1.15; }
-    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
-    /* (In the wide tiles of a short list the picture has the height for a FOURTH line — «Бактерии, выделяющие парниковые газы» lost its last word.) */
-    .con-dacts:is([data-dacts-cols='1'], [data-dacts-cols='2'], [data-dacts-cols='3']) .con-dact__nametext { -webkit-line-clamp: 4; }
+    .con-dact__nametext { position: relative; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; box-sizing: border-box; min-height: calc(2.3em + .25rem); margin: 0 .1rem .3rem; padding: .25rem .25rem 0; overflow: hidden; overflow-wrap: anywhere; hyphens: manual; background: rgb(7, 11, 19); } /* (the clamp clips at the PADDING's edge: a fourth line's tops would stand in one at the foot; the sides stand clear of the tile's own hairline, which is drawn under its children) */
     .con-dact__art { aspect-ratio: 2.4 / 1; min-height: 0; }
 
     /* The attack's head: a measure of 34rem broke «Бот применяет карту «Инвазивные / виды»» with half the window free. */
@@ -2728,7 +2738,7 @@ html.con-profile-tv {
     .con-vpx__trrows, .con-vpx__trsum { max-width: none; }
     .con-vpx__rows:not(:has(.con-vpx__row:nth-child(7))) {
         .con-vpx__row { margin-bottom: .55rem; padding: .9rem 1.1rem; }
-        .con-vpx__row-name { font-size: 1.35rem; flex-basis: 18rem; }
+        .con-vpx__row-name { font-size: 1.35rem; flex-basis: 20rem; }
         .con-vpx__row-formula { font-size: 1.05rem; }
         .con-vpx__row-vp { font-size: 2rem; }
     }
