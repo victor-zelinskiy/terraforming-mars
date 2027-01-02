@@ -8,8 +8,10 @@
  * first, each chip over a pool the list has already moved goes on from where the one before it stopped.
  *
  * Such a reading is CHAINED: its «now» is not what the rail reads at this moment, and the display-truth promise of it is
- * its step (`chipPromiseOf`). Only the viewer's own STOCK rows are paid from and moved here — a production, a scale, a
- * rating, a card's pool and another player's are nobody's price. Pure; spec'd in `tests/console/afterPrice.spec.ts`.
+ * its step (`chipPromiseOf`). Only the viewer's own STOCK rows are paid from; a PRODUCTION is nobody's price, but two moves
+ * of one production in one press go on one from the other exactly alike (the Industrialists: «lower M€ production 1, raise
+ * it 2» read «3 → 2» beside «3 → 5», and the production then stood at 4). A scale, a rating, a card's pool and another
+ * player's are not moved here. Pure; spec'd in `tests/console/afterPrice.spec.ts`.
  */
 import {ActionEffect} from '@/common/models/ActionPreviewModel';
 import {PaymentSourceRow} from '@/client/console/paymentPlan';
@@ -79,10 +81,19 @@ export function priceWithCosts(price: StockPrice, costs: ReadonlyArray<{directio
   return out;
 }
 
-/** A chip that reads the viewer's own stock row — the one kind a price is taken from. */
-function readsStock(e: ActionEffect): boolean {
-  return STOCK_ROWS.has(e.icon) && e.note === undefined && e.host === undefined && (e.icons?.length ?? 0) <= 1 &&
-    e.diverted === undefined && e.vetoed === undefined && e.current !== undefined && e.resulting !== undefined;
+/**
+ * The viewer's own row a chip reads: its stock (the one kind a price is taken from) or its production — and the least it may
+ * stand at (only the production of M€ goes below nought, and the server's own floor is already in the chip's step).
+ */
+function rowOf(e: ActionEffect): {key: string, price: string | undefined, least: number} | undefined {
+  if (!STOCK_ROWS.has(e.icon) || e.host !== undefined || e.ofTarget === true || (e.icons?.length ?? 0) > 1 ||
+      e.diverted !== undefined || e.vetoed !== undefined || e.current === undefined || e.resulting === undefined) {
+    return undefined;
+  }
+  if (e.note === undefined) {
+    return {key: e.icon, price: e.icon, least: 0};
+  }
+  return e.note === 'production' ? {key: `${e.icon}/production`, price: undefined, least: e.icon === 'megacredits' ? -Infinity : 0} : undefined;
 }
 
 /** The chips of one press, each counted from what the price — and the chips before it — have left. */
@@ -91,26 +102,32 @@ export function effectsAfterPrice(effects: ReadonlyArray<ActionEffect>, price: S
   const moved = new Map<string, number>();
   let changed = false;
   const out = effects.map((e): ActionEffect => {
-    if (!readsStock(e)) {
+    const row = rowOf(e);
+    if (row === undefined) {
       return e;
     }
     const current = e.current as number;
     const step = (e.resulting as number) - current;
-    const first = live.get(e.icon);
+    const first = live.get(row.key);
     if (first === undefined) {
-      live.set(e.icon, current);
+      live.set(row.key, current);
     }
     // (A chip the server has already counted on from the one before it starts elsewhere — only the price is owed to it.)
-    const before = first === undefined || current === first ? moved.get(e.icon) ?? 0 : 0;
-    const shift = before - (price[e.icon] ?? 0);
-    moved.set(e.icon, before + step);
+    const before = first === undefined || current === first ? moved.get(row.key) ?? 0 : 0;
+    const shift = before - (row.price === undefined ? 0 : price[row.price] ?? 0);
+    moved.set(row.key, before + step);
     if (shift === 0) {
       return e;
     }
     changed = true;
-    return {...e, current: Math.max(0, current + shift), resulting: Math.max(0, (e.resulting as number) + shift), chained: true};
+    return {...e, current: Math.max(row.least, current + shift), resulting: Math.max(row.least, (e.resulting as number) + shift), chained: true};
   });
   return changed ? out : effects;
+}
+
+/** The chips of one more answer to the same press, counted on from the answers already given (`before` — theirs, in order). */
+export function effectsAfterAnswers(effects: ReadonlyArray<ActionEffect>, before: ReadonlyArray<ActionEffect>): ReadonlyArray<ActionEffect> {
+  return before.length === 0 ? effects : effectsAfterPrice([...before, ...effects], {}).slice(before.length);
 }
 
 /** What a step of this very press takes off the card that acts, when the player points at it. */

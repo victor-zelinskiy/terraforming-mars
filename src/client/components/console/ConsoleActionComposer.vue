@@ -1150,7 +1150,7 @@ import {buildOrItems, orItemResponse, nestedPickHostable, ConsoleOrItem} from '@
 import {TableTargetStand, isTableTargetStand, tableTargetBotStand, tableTargetCardPick, tableTargetOf} from '@/client/console/played/tableTargetZone';
 import {participantDisplayName} from '@/client/components/marsbot/marsBotDisplay';
 import {DeclineModel, declineIsButton, declineResponse, optionalChoiceOf, optionalPickInputOf} from '@/client/console/optionalChoice';
-import {effectsAfterOwnTarget, effectsAfterPrice, OwnTargetMove, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf, withPlayedCard} from '@/client/console/afterPrice';
+import {effectsAfterAnswers, effectsAfterOwnTarget, effectsAfterPrice, OwnTargetMove, priceWithCosts, stockAfterPrice, StockPrice, stockPriceOf, withPlayedCard} from '@/client/console/afterPrice';
 import {paymentLanes, megacreditsAvailable, paymentCovers, paymentFromCounts, initialCounts, dialLaneCount, buildPaymentView, PaymentView, PaymentSourceRow, editableRows, quickAdjustRow} from '@/client/console/paymentPlan';
 import ActionEffectChip from '@/client/components/actions/ActionEffectChip.vue';
 import ConsoleCountedWhy from '@/client/components/console/ConsoleCountedWhy.vue';
@@ -2931,10 +2931,12 @@ const heroGainLabel = computed((): string => {
     'If the card fits, you receive' : 'You will receive';
 });
 /** The chips of every ANSWERED part of a two-part pick — the option the player chose, read by the server. */
-const answeredPartChips = computed((): ReadonlyArray<ActionEffect> => {
+const answeredPartChips = computed((): ReadonlyArray<ActionEffect> => answeredPartChipsBefore(Infinity));
+/** …and of the parts that stand BEFORE one of them (`index`) — what its own options are counted on from. */
+function answeredPartChipsBefore(index: number): ReadonlyArray<ActionEffect> {
   const out: Array<ActionEffect> = [];
   for (const c of allChoices.value) {
-    if (c.scope !== 'option' || c.index < 0 || c.input.type !== 'or') {
+    if (c.scope !== 'option' || c.index < 0 || c.index >= index || c.input.type !== 'or') {
       continue;
     }
     const answer = capturedOptionParts.value[c.index] as {type?: string, index?: number} | undefined;
@@ -2945,7 +2947,7 @@ const answeredPartChips = computed((): ReadonlyArray<ActionEffect> => {
     out.push(...(item?.chips ?? []));
   }
   return out;
-});
+}
 /** The rail rows this formula touches (PL-139) — published to the rail while the stage stands. */
 const railFocusKeys = computed((): ReadonlyArray<string> => {
   const timeline = heroTimeline.value?.parts ?? [];
@@ -3290,6 +3292,8 @@ const listItems = computed((): ReadonlyArray<ListItem> => {
     const chosen = picks.value[c.id];
     // An OPTIONAL choice's decline is no row: it is the button (RT) and the plate in the question line.
     const declineAt = choiceDecline(c)?.index;
+    // The second part of a two-part pick goes on from the first one's answer («3 → 2», then «2 → 4» — never «3 → 5»).
+    const before = c.scope === 'option' ? answeredPartChipsBefore(c.index) : [];
     return buildOrItems(c.input as OrOptionsModel).filter((it) => it.optionIndex !== declineAt).map((it): ListItem => ({
       key: it.key,
       label: textOf(it.label),
@@ -3306,7 +3310,7 @@ const listItems = computed((): ReadonlyArray<ListItem> => {
       nested: it.nested !== undefined && nestedPickHostable(it),
       chosen: chosen === String(it.optionIndex),
       color: it.playerColor,
-      chips: it.chips,
+      chips: effectsAfterAnswers(it.chips, before),
       warnings: it.warnings,
       orItem: it,
     }));
