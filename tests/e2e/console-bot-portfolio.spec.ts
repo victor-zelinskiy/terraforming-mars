@@ -1,6 +1,7 @@
 import {Locator, Page, expect, test} from './consoleTest';
 import {bootFixture, bootSeededGame, fetchPlayerModel, openBotScreenHub, openInfoPlayedTable, press, soloGameConfig, visibleSurfaces} from './consoleStart';
 import {readSettled} from './settledRead';
+import {wordsOf} from './wordsOf';
 
 /**
  * THE BOT'S PORTFOLIO (docs/claude/prompts/marsbot-portfolio-dividends.md) —
@@ -180,7 +181,7 @@ for (const profile of PROFILES) {
       await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
       const rules = page.locator('.con-zoom-rules');
       await expect(rules).toBeVisible();
-      await expect(rules, 'the holding\'s printed boxes are marked as not acting').toContainText('Не действует, пока это дополнительная корпорация MarsBot');
+      await expect.poll(() => wordsOf(rules), {message: 'the holding\'s printed boxes are marked as not acting'}).toContain('Не действует, пока это дополнительная корпорация MarsBot');
       await expectLedgerReadsServer(page, rules, await fetchPlayerModel(request, players[0].id), 'C10');
       await page.screenshot({path: `screenshots/bot-portfolio-rules-${profile.id}.png`, fullPage: false});
 

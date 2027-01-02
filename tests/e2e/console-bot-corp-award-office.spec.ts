@@ -53,7 +53,7 @@ test.describe('console: the MarsBot corporation that runs on a schedule', () => 
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     expect(rulesText, 'the card its setup removes').toContain('Сверхдостижение');
     expect(rulesText, 'the printed award modifier').toContain('2');
     expect(rulesText, 'and that it is about awards').toContain('наград');

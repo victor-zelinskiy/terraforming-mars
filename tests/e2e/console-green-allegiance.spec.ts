@@ -5,6 +5,7 @@ import {bootFixtureSeats, closeZoomViewer, fetchPlayerModel, focusCard, openCons
 import {openParliament} from './parliamentDrive';
 import {readSettled} from './settledRead';
 import {armWitness, pageNow, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * TR42 «ВЕРНОСТЬ ЗЕЛЁНЫМ» — the walk of TR04 / TR37 with its length COUNTED
@@ -520,8 +521,8 @@ for (const preset of PRESETS) {
       await openZoomViewer(page);
       const forYou = page.locator('.con-zoom-rules [data-rules-group="group:you"]');
       await expect(forYou, 'the inspector reads the walk for the viewer').toHaveCount(1);
-      await expect(forYou).toContainText('Шаги Карьеры по РТ: РТ 33 · порог 20 · 2 полных набора · до следующего 2');
-      await expect(forYou).toContainText('Карьера — маркер пройдёт 2 шага в Парламенте');
+      await expect.poll(() => wordsOf(forYou)).toContain('Шаги Карьеры по РТ: РТ 33 · порог 20 · 2 полных набора · до следующего 2');
+      await expect.poll(() => wordsOf(forYou)).toContain('Карьера — маркер пройдёт 2 шага в Парламенте');
       await shoot(page, preset.id, '01-inspector-33');
       await closeZoomViewer(page);
 
@@ -629,7 +630,7 @@ for (const preset of PRESETS) {
 
       await openZoomViewer(page);
       const forYou = page.locator('.con-zoom-rules [data-rules-group="group:you"]');
-      await expect(forYou).toContainText('Маркер Карьеры не двинется: РТ 23 · порог 20 · ни одного полного набора по 5 · до первого 2');
+      await expect.poll(() => wordsOf(forYou)).toContain('Маркер Карьеры не двинется: РТ 23 · порог 20 · ни одного полного набора по 5 · до первого 2');
       await expect(forYou, 'no stage in the inspector either').not.toContainText('маркер пройдёт');
       await shoot(page, preset.id, '11-inspector-23');
       await closeZoomViewer(page);

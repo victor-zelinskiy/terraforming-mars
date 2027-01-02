@@ -6,6 +6,7 @@ import {
   armLeakWitness, awaitSittingUp, expectDossierIsRules, expectParliamentFits, openParliament, parliament, parliamentWire, passAs, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * GENEROUS FUNDING (Turmoil Redux, RX13) — the first counted term that reads
@@ -228,7 +229,7 @@ test.describe('Generous Funding · standard-1080', () => {
     await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(GENEROUS_CLASS);
     await expectDossierIsRules(page, 'generous');
     const rules = zoom.locator('.con-zoom-sidecol');
-    await expect(rules, 'the printed text: the threshold').toContainText(/за каждые полные 5 РТ сверх 15|per full 5 TR you have above 15/);
+    await expect.poll(() => wordsOf(rules), {message: 'the printed text: the threshold'}).toMatch(/за каждые полные 5 РТ сверх 15|per full 5 TR you have above 15/);
     await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
     await shoot(page, '03-fullscreen');
     await closeZoomViewer(page);

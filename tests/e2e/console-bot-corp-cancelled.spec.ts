@@ -68,7 +68,7 @@ test.describe('console: the MarsBot corporation that cancels the bot\'s own terr
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     expect(rulesText, 'what it replaces').toMatch(/температур/i);
     expect(rulesText, 'what it pays').toMatch(/6 M€/);
     expect(rulesText, 'and what does not happen').toMatch(/глобальный параметр/i);

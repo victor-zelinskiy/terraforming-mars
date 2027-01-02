@@ -7,6 +7,7 @@ import {
 } from './consoleStart';
 import {closeSittingAs, expectDossierIsRules, turnTo, waitSittingAtRest} from './parliamentDrive';
 import {readSettled} from './settledRead';
+import {wordsOf} from './wordsOf';
 
 /**
  * BIODOME CONTEST (Turmoil Redux, RX03) — «plants for everyone by influence +
@@ -223,9 +224,9 @@ for (const preset of PRESETS) {
       await expect(zoom.locator('.card-zoom-stage .pcard').first()).toHaveClass(BIODOME_CLASS);
       await expectDossierIsRules(page, preset.id);
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules).toContainText(/Получите по 2 растения за каждое влияние|Gain 2 plants for every point of your influence/);
-      await expect(rules).toContainText(/Разместите тайл озеленения|Place a greenery tile/);
-      await expect(rules).toContainText(/Разместите 2 озеленения|Place 2 greeneries/);
+      await expect.poll(() => wordsOf(rules)).toMatch(/Получите по 2 растения за каждое влияние|Gain 2 plants for every point of your influence/);
+      await expect.poll(() => wordsOf(rules)).toMatch(/Разместите тайл озеленения|Place a greenery tile/);
+      await expect.poll(() => wordsOf(rules)).toMatch(/Разместите 2 озеленения|Place 2 greeneries/);
       await expectFits(page, `${preset.id} fullscreen`, 'dialog.con-zoom[open]');
       await shoot(page, preset.id, '03-fullscreen');
       await closeZoomViewer(page);
@@ -292,7 +293,7 @@ for (const preset of PRESETS) {
       // board's dossier and the sitting's, never a row here.
       await expectDossierIsRules(page, `${preset.id} source`);
       const sourceRules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-      await expect(sourceRules).toContainText(/Разместите тайл озеленения|Place a greenery tile/);
+      await expect.poll(() => wordsOf(sourceRules)).toMatch(/Разместите тайл озеленения|Place a greenery tile/);
       await shoot(page, preset.id, '06-source-inspector');
       await closeZoomViewer(page);
       await expect.poll(async () => await placementState(page), {timeout: 10_000, message: 'inspection does not cancel the placement'}).not.toBe('none');
@@ -374,7 +375,7 @@ for (const preset of PRESETS) {
       // Парламент v8 (texts 2026-10-23): the dossier is the printed texts — the maxed oxygen reads on the board's dossier.
       await expectDossierIsRules(page, `${preset.id} maxed source`);
       const maxedRules = page.locator('dialog.con-zoom[open] .con-zoom-sidecol');
-      await expect(maxedRules).toContainText(/Разместите тайл озеленения|Place a greenery tile/);
+      await expect.poll(() => wordsOf(maxedRules)).toMatch(/Разместите тайл озеленения|Place a greenery tile/);
       await shoot(page, preset.id, '09-maxed-source');
       await closeZoomViewer(page);
       await expect.poll(async () => await placementState(page), {timeout: 10_000}).not.toBe('none');

@@ -6,6 +6,7 @@ import {
   armLeakWitness, awaitSittingUp, expectDossierIsRules, expectParliamentFits, openParliament, parliament, parliamentWire, passAs, sittingStage, strandedReports, waitSittingAtRest,
 } from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * COLONIZATION FUNDING (Turmoil Redux, RX08) — the first counted term that
@@ -210,7 +211,7 @@ test.describe('Colonization Funding · standard-1080', () => {
     await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(FUNDING_CLASS);
     await expectDossierIsRules(page, 'colonization');
     const rules = zoom.locator('.con-zoom-sidecol');
-    await expect(rules, 'the printed text names what a space city is').toContainText(/вне Марса|off Mars/i);
+    await expect.poll(() => wordsOf(rules), {message: 'the printed text names what a space city is'}).toMatch(/вне Марса|off Mars/i);
     await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
     await shoot(page, '03-fullscreen');
     await closeZoomViewer(page);

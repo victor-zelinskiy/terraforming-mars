@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {expectDossierIsRules} from './parliamentDrive';
 import {readSettled} from './settledRead';
+import {wordsOf} from './wordsOf';
 
 /**
  * CENTRAL POWER GRID (Turmoil Redux, RX04) — the second card of the «counter +
@@ -192,7 +193,7 @@ for (const preset of PRESETS) {
       await expect(zoom.locator('.card-zoom-stage .pcard').first(), 'the resolution on the stage').toHaveClass(GRID_CLASS);
       await expectDossierIsRules(page, preset.id);
       const rules = zoom.locator('.con-zoom-sidecol');
-      await expect(rules, 'the printed text names the tag').toContainText(/энергетическ|power tag/i);
+      await expect.poll(() => wordsOf(rules), {message: 'the printed text names the tag'}).toMatch(/энергетическ|power tag/i);
       await expect(page.locator('dialog.con-zoom.con-zoom--parliament[open]:not(.con-zoom--flight)')).toHaveCount(1, {timeout: 10_000});
       await shoot(page, preset.id, '03-fullscreen');
       // Paging to another resolution and back re-reads the grid's own text at once.

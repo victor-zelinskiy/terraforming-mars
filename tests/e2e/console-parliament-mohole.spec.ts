@@ -6,6 +6,7 @@ import {
 } from './consoleStart';
 import {armLeakWitness, closeSitting, closeSittingAs, enterSittingByPass, expectDossierIsRules, inspectWinningBill, mandatoryPlate, parliament, strandedReports, turnTo, waitSittingAtRest} from './parliamentDrive';
 import {armWitness, witnessOf} from './witness';
+import {wordsOf} from './wordsOf';
 
 /**
  * MOHOLE CONTEST (Turmoil Redux, RX23) — the ONE e2e of the new mechanic: a
@@ -118,8 +119,8 @@ test.describe(`Mohole Contest · ${PRESET.id}`, () => {
     await inspectWinningBill(page);
     const zoom = page.locator('dialog.con-zoom[open]');
     const rules = zoom.locator('.con-zoom-sidecol');
-    await expect(rules).toContainText(/Победителю голосования|For the winner of the vote/);
-    await expect(rules).toContainText(/Повысьте температуру на 2|Raise the temperature 2 steps/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Победителю голосования|For the winner of the vote/);
+    await expect.poll(() => wordsOf(rules)).toMatch(/Повысьте температуру на 2|Raise the temperature 2 steps/);
     // Парламент v8 (the owner's point 9): the dossier has no plate — and no «ДЛЯ ВАС» row either.
     await expectDossierIsRules(page, 'mohole');
     await shoot(page, '01b-inspect-winner');

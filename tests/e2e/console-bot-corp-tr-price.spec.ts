@@ -72,7 +72,7 @@ test.describe('console: the MarsBot corporation that pays for its deck in TR', (
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     expect(rulesText, 'the printed price').toMatch(/8 РТ/);
     expect(rulesText, 'what it buys').toMatch(/колод[уы] действий/i);
     expect(rulesText, 'and the late doubling').toMatch(/9-го поколения/);

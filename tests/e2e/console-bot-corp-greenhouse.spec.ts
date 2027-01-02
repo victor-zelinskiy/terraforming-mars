@@ -73,7 +73,7 @@ test.describe('console: the MarsBot corporation that grows plants on its own car
     await expect(page.locator('.con-zoom .card-zoom-stage .pcard')).toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     expect(rulesText, 'the three feeding tags').toMatch(/животного/i);
     expect(rulesText, 'the printed threshold').toMatch(/5/);
     expect(rulesText, 'and what it buys').toMatch(/трек растений/i);

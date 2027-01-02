@@ -106,7 +106,7 @@ test.describe('console: the MarsBot corporation whose whole rule is a bonus card
     await expect(zoomFace, 'the fullscreen premium corporation face').toBeVisible();
     const rules = page.locator('.con-zoom-rules');
     await expect(rules).toBeVisible();
-    const rulesText = (await rules.innerText()).replace(/\s+/g, ' ');
+    const rulesText = (await rules.innerText()).replace(/\u00ad/g, '').replace(/\s+/g, ' ');
     // Kickers render uppercase (text-transform) — match case-insensitively.
     expect(rulesText, 'the printed draft priority').toMatch(/приоритет драфта/i);
     expect(rulesText, 'where the card waits').toMatch(/дно бонусной колоды/i);
