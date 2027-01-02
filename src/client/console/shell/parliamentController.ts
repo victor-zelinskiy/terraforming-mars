@@ -896,6 +896,11 @@ export function createParliamentController(shell: ParliamentPort) {
       return;
     }
     onParliamentFlowComplete('answered elsewhere');
+    // …AND WHERE THE CHAMBER STAYS FOR SOMETHING OF ITS OWN (the marker's walk the same answers carried, waiting for the cards that stand before it), THE CHOICE
+    // FOLDS ALL THE SAME: «A Select» stood lit over a question nobody asks (`scenario-parliament`, the eighth landing's replays, 2027-01-02).
+    if (workspaceFrameMounted('parliament') && parliamentChoosing()) {
+      foldParliamentChoice();
+    }
   }
 
   function onParliamentFlowComplete(kind: string): void {

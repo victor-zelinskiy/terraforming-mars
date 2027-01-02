@@ -238,8 +238,10 @@ export function createRouterController(shell: RouterPort) {
     if (hostTask.value !== undefined && shell.taskSpacePending === undefined) {
       return `the task host's ${hostTask.value.kind}`;
     }
+    // (…nor one that has handed the screen to ANOTHER FRAME. Yielded to the BOARD — no frame on top of it — it claims as before: the question is its own.)
+    const over = workspaceStackTop();
     if (shell.startSceneServes && !workspaceFrameParked('start') &&
-        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined, workspaceStackTop()?.kind !== 'start')) {
+        startPresents(consoleStartState.serves, shell.playerView.waitingFor !== undefined, over !== undefined && over.kind !== 'start')) {
       return 'the start scene';
     }
     return shell.govSupportActive ? 'the World Government\'s panel' :
