@@ -2732,6 +2732,8 @@ html.con-profile-tv {
         .con-vpx__row-formula { font-size: 1.05rem; }
         .con-vpx__row-vp { font-size: 2rem; }
     }
+    /* (One card, one name, one size: the preview names the focused row's card as large as its row does.) */
+    .con-vpx__rows:not(:has(.con-vpx__row:nth-child(7))) ~ .con-vpx__preview .con-vpx__preview-name { font-size: 1.35rem; }
     .con-vpx__catbody:not(:has(.con-vpx__trrow:nth-child(6))) {
         .con-vpx__trrow { padding: .85rem 1.3rem; }
         .con-vpx__trrow-label { font-size: 1.5rem; }
@@ -2956,6 +2958,36 @@ html.con-profile-tv {
     .con-cmpov__seat:not(.con-cmpov__seat--tenders) { grid-template-columns: auto minmax(7rem, 18rem) calc(var(--cov-titles, 2) * 1.5rem + .4rem) 5.2rem minmax(0, 1fr) auto; }
     /* The back's one word is printed in the back's own measure, and on the registry's small stack that is no size to read. */
     .con-tender-back__word { font-size: max(1.05em, var(--con-t-floor)); }
+    /* THE PURCHASE'S LINE WITH A REQUIREMENT ON IT says three things — the card, what it still asks for, the sum — and one line held two of them:
+       «ПОДВОДНАЯ ИССЛЕДОВАТЕЛЬСК…», «Зелёные Н…». The row is three rem high: the requirement stands UNDER the name (whose size it does not
+       change), the sum beside both. */
+    .con-dread:has(> .con-dread__verdict):has(> .con-dread__wallet) {
+        display: grid;
+        grid-template-columns: minmax(0, auto) auto;
+        gap: 0 1.6rem;
+        > .con-dread__name { grid-area: 1 / 1; line-height: 1.1; }
+        > .con-dread__verdict { grid-area: 2 / 1; justify-self: start; max-width: 100%; }
+        > .con-dread__wallet { grid-area: 1 / 2 / 3 / 3; }
+    }
+    /* (The word in an empty place of the table stands alone in a card-sized box.) */
+    .con-played__seat-note { font-size: 1.05rem; }
+    /* THE WILD OF THE LAST VENUS STEP: two answers in the middle of an empty screen, and what each of them does — and why one of them is refused — in
+       the page's smallest print. */
+    .con-venus {
+        &__step, &__wild-lead { font-size: 1.05rem; }
+        &__wild { gap: .7rem; }
+        &__opt { padding: .9rem 1.1rem; }
+        &__opt-icon.resource_icon { width: 1.6rem; height: 1.6rem; }
+        &__opt-title { font-size: 1.3rem; }
+        &__opt-desc { font-size: 1.05rem; }
+        &__opt-reason { font-size: 1rem; }
+        &__wild-recap-value { font-size: 1.05rem; }
+    }
+    /* A TENDER'S SHEET IS A PAGE OF ONE DECISION: beside a certificate half the screen tall its rule was eleven lines' worth of small print with the
+       page dark round it. Every size of the panel is in em of it — one number (the tags' grid is wider, and takes less of it); `fitTenderSheetType`
+       starts from here and only ever makes it smaller. */
+    .con-tsheet { --tsheet-base: 1.3rem; gap: 4rem; }
+    .con-tsheet--tags { --tsheet-base: 1.1rem; gap: 3.4rem; }
     .con-cmpov__seat-corp-ord { width: 1.3rem; height: 1.3rem; font-size: var(--con-t-floor); }
     .cminsp__final, .cminsp__state, .cminsp__fact-label, .cminsp__fact-note { font-size: var(--con-t-floor); }
     .cminsp__party-chip { font-size: var(--con-t-caption); }
