@@ -19,7 +19,7 @@ import ConsoleSitTotals from '@/client/components/console/parliament/ConsoleSitT
 // (A render function, not a template string: the runtime compiler is not in this build.)
 const PartStub = defineComponent({
   name: 'ConsoleSitPayoutPart',
-  props: {part: Object, leadsColony: Boolean},
+  props: {part: Object, leadsColony: Boolean, reasonOnly: Boolean},
   render: () => h('i', {class: 'part-stub'}),
 });
 
@@ -123,6 +123,24 @@ describe('ConsoleSitTotals — what one seat got', () => {
     await w.setProps({fold: undefined});
     expect(w.findAll(TOKEN).length).to.eq(3);
     expect(w.find('[data-sit-total-fold]').exists()).to.eq(false);
+  });
+
+  it('three skips of one seat are ONE statement: their name once, every reason — and with no room for the words, their count', async () => {
+    const skip = (id: string, title: string, reason: string) => total({id, kind: 'skipped', unit: '', family: 'none', part: part({id, kind: 'skipped', skipped: {title, reason}})});
+    const totals = [
+      total({id: 'mc', amount: -10}), skip('a', 'Resolution effect', 'No tags'), skip('b', 'Resolution effect', 'No card for animals'), skip('c', 'Draw a card', 'The deck is empty'),
+    ];
+    const w = ledger({totals});
+    const row = w.find('.con-sit__skips');
+    expect(row.findAll('[data-sit-total-kind="skipped"]'), 'each is still a record of its own').to.have.length(3);
+    expect(row.findAllComponents(PartStub).map((p: {props(name: string): unknown}) => p.props('reasonOnly')), 'a run under one name says it once').to.deep.eq([false, true, false]);
+
+    await w.setProps({skipsFolded: true});
+    const folded = w.find('[data-sit-skips-fold] [data-sit-total-kind="skipped"]');
+    expect(folded.attributes('data-sit-total-records')).to.eq('3');
+    expect(folded.text()).to.include('×3');
+    expect(w.findAllComponents(PartStub), 'the words are behind X').to.have.length(0);
+    expect(w.findAll(TOKEN), 'the amounts stay').to.have.length(1);
   });
 
   it('the marks row says WHERE the totals came from, in icons only — and stands only when there are marks', () => {

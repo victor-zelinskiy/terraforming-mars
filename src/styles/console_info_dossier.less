@@ -767,6 +767,17 @@
         color: @con-text-dim;
     }
 }
+/* FIVE KINDS OF EFFECT AND MORE are three rows of medallions: at their full size the line under them («Срабатываний: 4») stood outside the plate, under
+   the command bar (a whole game on the couch's 4K, 2027-01-02). The plate has one height; a full one is drawn a size smaller. */
+.con-deffs:not(.con-deffs--bot):has(> .con-deffs__families > .con-deff:nth-child(5)) {
+    gap: .5rem;
+    .con-deffs__families { gap: .4rem .9rem; }
+    .con-deff__disc { width: 2.3rem; height: 2.3rem; }
+    .con-deff__glyph { font-size: 1.2rem; }
+    .con-deff__count { font-size: 1.35rem; }
+    .con-deff__label { line-height: 1.1; }
+    .con-deffs__coin { width: 2.5rem; height: 2.5rem; }
+}
 
 /* ── THE PARLIAMENT PLATE — influence, the career ladder, the delegates as tokens ───────────────────────────── */
 .con-dparl {

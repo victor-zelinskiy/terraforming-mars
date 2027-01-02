@@ -599,13 +599,24 @@
 /* THE FOLD reads as «⋯ +N» — «N more, X shows them», never a bare number a player could take for an amount. */
 .con-sit__total--fold { font-size: .7em; font-weight: 700; opacity: .8; gap: .15em; }
 .con-sit__total-fold-mark { letter-spacing: .05em; }
-/* A SKIP is one line: what was skipped and why — the amber seam of every named skip. */
+/* THE SKIPS ARE ONE STATEMENT — what was skipped once, then why, reason after reason in one wrapping line of print — under the amber seam of every
+   named skip. (Each a plate of its own, three of them took seven lines of a seat's row and lay over the next seat's.) Its words are whole (law 4),
+   never cut; `resultsLayout` budgets their letters. */
+.con-sit__skips {
+    display: block;
+    padding-left: .5rem;
+    box-shadow: inset .16rem 0 0 rgba(230, 195, 74, 0.7);
+    font-size: .82rem;
+    line-height: 1.35;
+}
 .con-sit__total--skipped {
-    /* A skip WRAPS inside its row — its label and its reason are the whole statement (law 4), never cut (the Deck). */
+    display: inline;
     white-space: normal;
-    max-width: 100%;
-    .con-sit__part--skipped { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: .1rem .45rem; font-size: .82rem; min-width: 0; max-width: 100%; }
-    .con-parl__chip-dim, .con-sit__part-reason { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
+    .con-sit__part--skipped { display: inline; padding-left: 0; box-shadow: none; font-size: 1em; }
+    .con-parl__chip-dim, .con-sit__part-reason { white-space: normal; overflow: visible; text-overflow: clip; }
+    .con-sit__part-reason { font-size: 1em; }
+    .con-parl__chip-dim { margin-right: .5em; }
+    & + .con-sit__total--skipped::before { content: ' · '; opacity: .6; }
 }
 /* THE MARKS — where the totals came from: a planet with its «×k», a party's seal, the crown. Icons only, quiet. */
 .con-sit__marks { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; opacity: .8; }
@@ -634,7 +645,8 @@ html.con-profile-tv .con-sit__payout-winner { font-size: .8rem; letter-spacing: 
 /* Three gains of one seat on one line: at the standing gap «+2 +2 / +2» broke with half the row free beside a seat whose «+1 +1 +1» fitted. */
 html.con-profile-tv .con-sit__totals-tokens { column-gap: .6em; }
 html.con-profile-tv .con-sit__total-card, html.con-profile-tv .con-sit__mark-times { font-size: .82rem; }
-html.con-profile-tv .con-sit__total--skipped .con-sit__part--skipped { font-size: .9rem; }
+html.con-profile-tv .con-sit__skips { font-size: .84rem; }
+html.con-profile-handheld .con-sit__skips { font-size: .68rem; }
 html.con-profile-handheld .con-parl[data-sitting-stage="results"] .con-sit {
     &__results { gap: .35rem .7rem; padding: .5rem .6rem .45rem; }
     &__enacted { padding-right: .6rem; gap: .3rem; }

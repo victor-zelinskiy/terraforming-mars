@@ -721,6 +721,7 @@ html.con-profile-tv {
     .con-hand__empty,
     .con-exr__void,
     .con-dgal__void,
+    .con-info__na,
     .con-cardactions__empty,
     .con-efx__empty { zoom: 1.6; }
     .con-exr__void-body { text-wrap: balance; }
@@ -1558,6 +1559,9 @@ html.con-profile-tv {
            tenders. Their cards GROW into the size on the queue's own clock, and their words with them. */
         &__queue[data-queue-alone] {
             .con-start__buy { padding: 1.1rem 1.3rem; gap: .9rem; }
+            /* (One line: the size was solved for it. The width that folds a purchase beside the queue's cards is the small cards' own.) */
+            .con-start__buy-row { flex-wrap: nowrap; max-width: none; }
+            .con-start__legacy .con-start__buy-meta { max-width: none; }
             .con-start__buycard > :is(.card-container, .pcard) {
                 zoom: var(--con-start-gzoom);
                 transition: zoom calc(340ms * var(--motion-scale, 1)) @con-ease-standard;
@@ -1863,6 +1867,10 @@ html.con-profile-tv {
         /* The slot-anatomy tokens at couch sizes — ONE definition (`.con-act-slot-tokens-tv()`, the head of this file),
            shared with the Information zone's read-only gallery (TR60). The values and their budgets are explained there. */
         .con-act-slot-tokens-tv();
+        /* A FEW ACTIONS (`fewActions`) — one column, as large as three of them may be. */
+        &__list--few .con-cardactions__list-body:not(:has(> .con-cardactions__empty)) { grid-template-columns: minmax(0, 46rem); gap: 1.1rem; }
+        &__list--few .con-cardactions__group { zoom: 1.4; }
+        &__list--few .con-cardactions__list-body:has(> .con-cardactions__group:nth-child(3)) > .con-cardactions__group { zoom: 1.2; }
         /* The inspector's card THUMBNAIL — couch-readable, but bounded so the
            dossier column's tail (next-step + the X-history hint) never clips
            below the panel fold. */
@@ -2705,9 +2713,21 @@ html.con-profile-tv {
     .con-composer__opt-impact { gap: .4rem; font-size: 1.3rem; }
     .con-composer__opt-impact-icon { width: 1.6rem; height: 1.6rem; }
     .con-composer__opt-warn { font-size: 1.05rem; }
+    /* THE VENUS BONUS IN A TRADE'S COLUMN: the scale's two values, the budget and the finish are two lines there — in one the finish was cut
+       («Последнее деление · 30»), and it is the finish that says a card may be chosen. */
+    .con-colfocus__venusrow { flex-wrap: wrap; row-gap: .25rem; }
     /* WHERE THE POINTS CAME FROM — A PAGE OF ONE, TWO OR THREE LINES. The sizes are a full table's, and most of a game the table is three medals or one
        city: a strip of small print under the ceiling of an empty screen. A short page takes the panel's width and the words of a page; a long one
        keeps its rows. */
+    .con-vpx__trrows, .con-vpx__trsum { max-width: none; }
+    .con-vpx__catbody:not(:has(.con-vpx__trrow:nth-child(6))) {
+        .con-vpx__trrow { padding: .85rem 1.3rem; }
+        .con-vpx__trrow-label { font-size: 1.5rem; }
+        .con-vpx__trrow-gen { font-size: 1.1rem; }
+        .con-vpx__trrow-value { font-size: 2rem; }
+        .con-vpx__trrow-run { font-size: 1.3rem; min-width: 5.4rem; }
+        .con-vpx__trsum { padding: .85rem 1.3rem; font-size: 1.5rem; b { font-size: 2.2rem; } }
+    }
     .con-vpx__catbody:not(:has(.con-vpx__factrow:nth-child(5))) .con-vpx__factrow {
         max-width: none;
         margin-bottom: .6rem;

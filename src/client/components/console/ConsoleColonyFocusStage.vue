@@ -29,6 +29,9 @@
             played-card selector (one level deeper, reversible: B returns and
             everything under the pose is untouched). The hero planet stays. */
          'con-colfocus--targeting': sub === 'targets',
+         /* THE FINISH OF THE VENUS SCALE — three zones one under another: the OR, its card, the six. The colony's berths are
+            no part of that question and lend it their room; the track, which says what the trade pays, stays. */
+         'con-colfocus--venus-finish': sub === 'venus' && venusBonusMetaOf(venusStepInput)?.kind === 'final',
          /* THE PRESENTED TARGETS — the chosen host card(s) stand while the
             reward physically lands on them. A TRADE yields its working area
             (the track and the configuration are spent); a BUILD may NOT —
