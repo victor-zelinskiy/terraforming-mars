@@ -65,6 +65,15 @@ describe('the deployment\'s queue on a low screen: it stands from its head, and 
     expect(sheet, 'the size never reads the queue\'s own zoom').to.not.match(/&__buycard[^{]*\{[^}]*--con-start-qzoom/);
   });
 
+  it('the groups take the stage only when no card of the queue stands beside them — and the couch\'s sheet reads the size the scene solved', () => {
+    expect(scene).to.match(/:data-queue-alone="groupZoom !== undefined \? '' : undefined"/);
+    expect(scene, 'never beside a card: its size is solved from what the groups leave').to.match(/count > 0 \|\| others\.length === 0 \? undefined :\s*startGroupsAloneZoom\(/);
+    const couch = read('src', 'styles', 'console_tv.less');
+    const at = couch.indexOf('&__queue[data-queue-alone] {');
+    expect(at, 'the couch\'s rule').to.be.greaterThan(0);
+    expect(couch.slice(at, at + 900)).to.match(/\.con-start__buycard > :is\(\.card-container, \.pcard\) \{\s*zoom: var\(--con-start-gzoom\);\s*transition: zoom /);
+  });
+
   it('a tight queue keeps the head room its solver reserved: the box\'s padding IS `QUEUE_CARD_HEAD_REM`', () => {
     const room = Number(/&__queue\[data-queue-tight\] \{ padding-top: ([\d.]+)rem; \}/.exec(sheet)?.[1] ?? NaN);
     expect(room, 'the sheet\'s room over a tight queue\'s lines').to.equal(QUEUE_CARD_HEAD_REM);
