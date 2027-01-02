@@ -105,7 +105,7 @@ import GamepadGlyph from '@/client/components/gamepad/GamepadGlyph.vue';
 import {useConsoleViewport} from '@/client/console/composables/useConsoleViewport';
 import {commandWidthRem, contextWidthRem, handDockBayRem} from '@/client/console/consoleHandDock';
 import {
-  commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, labelReserve, LabelReserve, planCommandRunWithReserve, spineOrder,
+  COMMAND_SPINE, commandKeeps, commandKeys, ConsoleCommand, defaultDropPriority, labelReserve, LabelReserve, planCommandRunWithReserve, spineOrder,
 } from '@/client/console/consoleCommandModel';
 import {$t, translateText, translateTextWithParams} from '@/client/directives/i18n';
 import {holdConfirmState} from '@/client/console/consoleHoldConfirm';
@@ -207,13 +207,15 @@ function keyOf(cmd: ConsoleCommand): string {
  * its own words. The reserve is written as the label arrives (a sync reaction: the same patch draws it).
  */
 const aReserve = ref<LabelReserve | undefined>(undefined);
+/** The longest A label worth a reserve, rem («Подтвердить выполнение» is fourteen): a longer one is a sentence of one page. */
+const RESERVED_WORD_REM = 15;
 const aLabelPx = computed((): number | undefined => {
   const a = run.value.find((cmd) => cmd.control === 'confirm');
   const font = labelFont.value;
   return a === undefined || font === undefined ? undefined : measureTextPx(cmdLabel(a), font);
 });
 watch(() => [props.context, aLabelPx.value] as const, ([context, px]) => {
-  aReserve.value = labelReserve(aReserve.value, context, px);
+  aReserve.value = labelReserve(aReserve.value, context, px, RESERVED_WORD_REM * 20 * (uiScale.value || 1));
 }, {immediate: true, flush: 'sync'});
 /** The second half of a gesture in two keys — the pair never stands on both sides of the dock. */
 const PAIRED_WITH: Partial<Record<ConsoleCommand['control'], ConsoleCommand['control']>> = {bumperL: 'bumperR', triggerL: 'triggerR'};
@@ -293,6 +295,7 @@ const runPlan = computed((): {kept: ReadonlyArray<number>, splitIndex: number, r
         commandWidthRem('', {...opts, labelRem: 0}) * wScale + measured;
     })(),
     keep: commandKeeps(c),
+    spine: COMMAND_SPINE.includes(c.control),
     dropPriority: c.priority ?? defaultDropPriority(c.control),
   }));
   if (!props.bay) {
