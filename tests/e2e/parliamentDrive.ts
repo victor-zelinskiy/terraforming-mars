@@ -547,26 +547,6 @@ export async function strandedReports(page: Page): Promise<Array<string>> {
   return page.evaluate(() => (window as unknown as {__stranded?: Array<string>}).__stranded ?? []);
 }
 
-/**
- * THE SECTION'S NEXT LEAVE GOES AT A TWENTIETH OF ITS RATE, so that a press «inside the leave» is inside it on any machine — the browser's own animation, slowed;
- * nothing of the product's is touched. The standing section is marked (`data-e2e-same`): brought back inside its leave it is the same element, and a section
- * mounted anew is not.
- */
-export async function slowSectionLeave(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const root = document.querySelector('.con-parl');
-    if (root === null) {
-      throw new Error('slowSectionLeave: no Parliament stands');
-    }
-    root.setAttribute('data-e2e-same', '');
-    new MutationObserver(() => {
-      if (root.hasAttribute('data-motion-leaving')) {
-        root.getAnimations({subtree: true}).forEach((animation) => animation.updatePlaybackRate(0.05));
-      }
-    }).observe(root, {attributes: true, attributeFilter: ['data-motion-leaving']});
-  });
-}
-
 /** Open the Parliament workspace from the quick wheel (RT → down): the direction press IS the activation. */
 export async function openParliament(page: Page): Promise<void> {
   // A LEAVING root is not an open Parliament: the section stays mounted for its whole leave (v3 В1), so
