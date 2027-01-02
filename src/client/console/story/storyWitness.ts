@@ -35,6 +35,8 @@ export type Untold = {
   /** THE ENGINE'S OWN PROOF that the page did not give this flight its time (`TransferFlightReport.behindTheWall`) — read off a report here
    *  alone, never a teller's word (diagnostics law 23). */
   readonly starved?: string,
+  /** …AND THAT THE PLACE WAS NOT IN THE DOCUMENT (the engine asked its whole ladder and no element answered): a fact of the page, judged with a layout or without. */
+  readonly absent?: true,
 };
 /** What a witness answers — the only value a story's unit takes. */
 export type StoryVerdict = Told | Untold;

@@ -56,7 +56,7 @@ import {flowClock} from '@/client/console/kernel/flowClock';
 import {beginCeilingWait, endedByBudget} from '@/client/console/waitGraph/ceilingWait';
 import {pageStarvedNow} from '@/client/console/kernel/frameWitness';
 import {
-  PLACE_NOT_MOUNTED,
+  PLACE_NOT_MOUNTED, saysNotInDocument,
   firstVisibleEnd, fullscreenOverlayOf, paintsOver, TransferEndOptions, TransferEndVerdict, transferEndVerdict, unpaintedUnder,
 } from '@/client/console/resourceTransfer/transferEndVisible';
 import {createWaveOrigins} from '@/client/console/resourceTransfer/waveOrigin';
@@ -1175,7 +1175,15 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
   if (sourceRef === undefined && !specEntries.some((e) => e.origin !== undefined)) {
     releaseAll(specEntries);
     const unseen = unseenEnds(skipped).join('; ');
-    specEntries.forEach((e) => run.onDegrade?.(e.spec, 'no-source', unseen === '' ? undefined : unseen));
+    // (WHICH END IS MISSING FROM THE DOCUMENT is asked here too: a source that stands and cannot be seen is a matter of layout, a landing that is not there at
+    //  all is the game's — and the bottle, whose every rect is empty, never came as far as asking, #515.)
+    specEntries.forEach((e, i) => {
+      if (unseen !== '' && homeNotMounted(run, e.spec, i)) {
+        run.onDegrade?.(e.spec, 'no-destination', PLACE_NOT_MOUNTED);
+      } else {
+        run.onDegrade?.(e.spec, 'no-source', unseen !== '' ? unseen : namesItsSource(run) ? PLACE_NOT_MOUNTED : undefined);
+      }
+    });
     trail(runId, 'run:earlyreturn', {why: 'no-source-geometry', skipped: coveredEnds(skipped)});
     warnCoveredEnds(skipped, 'source');
     leftOnce();
@@ -1225,8 +1233,12 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
       warnCoveredEnds(skippedHere, 'destination');
       noteCardResourceLanding(e.spec); // degraded, but the amount HAS arrived
       run.onArrive?.(e.spec);
-      const unseen = unseenEnds(sourcePoint === undefined ? skipped : skippedHere);
-      run.onDegrade?.(e.spec, sourcePoint === undefined ? 'no-source' : 'no-destination', unseen.length > 0 ? unseen.join('; ') : PLACE_NOT_MOUNTED);
+      // (A source that stands and cannot be seen is the layout's word; a landing that is not in the document at all is the game's, and it speaks first.)
+      const landingAbsent = row === undefined && explicit === undefined && unseenEnds(skippedHere).length === 0;
+      const sourceLost = sourcePoint === undefined && !(landingAbsent && !saysNotInDocument(unseenEnds(skipped).join('; ')));
+      const unseen = unseenEnds(sourceLost ? skipped : skippedHere);
+      run.onDegrade?.(e.spec, sourceLost ? 'no-source' : 'no-destination',
+        unseen.length > 0 ? unseen.join('; ') : sourceLost && !namesItsSource(run) ? undefined : PLACE_NOT_MOUNTED);
     } else if (e.spec.direction === 'loss') {
       flights.push({spec: e.spec, from: row, to: sourcePoint, fromRef: rowRef, toRef: srcRef ?? sourcePoint, fromEl: rowEl, toEl: srcEl});
     } else {
@@ -2219,6 +2231,20 @@ function targetPointFor(spec: ResourceTransferSpec, skipped?: Array<SkippedEnd>,
   const risen = spec.targetCard === undefined ? undefined :
     measure(`.con-reaction__face[data-reaction-card="${escapeName(spec.targetCard)}"] .pcard__res`);
   return risen !== undefined ? centerOf(risen) : undefined;
+}
+
+/** Does the run NAME the elements its tokens are born on? (A bare point nobody measured is no element missing from the document: a cell's hex, on a page with no layout.) */
+function namesItsSource(run: ResourceTransferRun): boolean {
+  return (run.source.selectors ?? []).length > 0;
+}
+
+/** Its own home's whole ladder answers with no element: the place is not in the document. (A host that named its own end answers for it.) */
+function homeNotMounted(run: ResourceTransferRun, spec: ResourceTransferSpec, index: number): boolean {
+  if ((run.destinationOf?.(spec, index) ?? run.destination) !== undefined) {
+    return false;
+  }
+  const seen: Array<SkippedEnd> = [];
+  return targetPointFor(spec, seen) === undefined && unseenEnds(seen).length === 0;
 }
 
 /** Is there a place on screen for this spec's token to land RIGHT NOW (its own home ladder, the law of visible ends)? */

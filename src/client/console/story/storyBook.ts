@@ -156,7 +156,7 @@ export type StoryEnd =
  * painted pose, an animation's end (on a page with no layout that wait can only run out: the end is booked `blind`);
  * `logical` — the game's own state (a screen not standing, a scene never back): judged in every world.
  */
-export type StoryWaitedOn = 'measured' | 'logical';
+export type StoryWaitedOn = 'measured' | 'logical' | 'document';
 
 export interface Story {
   readonly id: StoryId;
@@ -396,10 +396,11 @@ const SKIPPED_BY_PLAYER: StoryEnd = Object.freeze({is: 'cut', by: 'look'});
 
 /**
  * A measured class, a reason a page with no layout produces by itself, a world declared so: not judged. (A net's
- * `ceiling` / `safety` over the game's OWN state — `logical` — is no such reason: that wait never asked for a rect.)
+ * `ceiling` / `safety` over the game's OWN state — `logical` — is no such reason: that wait never asked for a rect. Nor is a place that is NOT IN THE
+ * DOCUMENT at all — `document`: no rect was asked for, and a page with no layout knows it as well as a browser, #515.)
  */
 function blindHere(traits: StoryTraits, reason: UntoldReason, on: StoryWaitedOn = 'measured'): boolean {
-  return !world.layout && traits.measured && LAYOUT_REASONS.has(reason) && !(on === 'logical' && (reason === 'ceiling' || reason === 'safety'));
+  return !world.layout && traits.measured && LAYOUT_REASONS.has(reason) && on !== 'document' && !(on === 'logical' && (reason === 'ceiling' || reason === 'safety'));
 }
 
 /** …and a TOLD end of a measured class there: a landing on a made-up rect is no landing — never counted as told. */
@@ -769,7 +770,7 @@ class StoryRecord implements Story {
       return this.settle({is: 'told', by: this.unitWitness ?? 'edge', ...(this.unitLate ? {late: true as const} : {})});
     }
     const what = lost.what ?? '';
-    return this.endUntold(lost.untold, lost.shown, this.units > 1 ? `${this.unitsTold} of ${this.units} units told${what === '' ? '' : ` — ${what}`}` : what, undefined, true, 'measured', lost.starved);
+    return this.endUntold(lost.untold, lost.shown, this.units > 1 ? `${this.unitsTold} of ${this.units} units told${what === '' ? '' : ` — ${what}`}` : what, undefined, true, lost.absent === true ? 'document' : 'measured', lost.starved);
   }
 
   private endUntold(reason: UntoldReason, shown: StoryInstead, what: string, net?: string, print = true, on: StoryWaitedOn = 'measured',

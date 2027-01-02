@@ -43,6 +43,14 @@ export const TRANSFER_END_MIN_OPACITY = 0.5;
 export const PLACE_NOT_MOUNTED = 'no element of the place is mounted';
 
 /**
+ * Do a degrade's words say the place is NOT IN THE DOCUMENT — nothing of it mounted, or the very element handed taken out? A fact a page with no layout knows
+ * as well as a browser (#515), where a box that is empty, hidden or covered is the layout's.
+ */
+export function saysNotInDocument(detail: string | undefined): boolean {
+  return detail === PLACE_NOT_MOUNTED || (detail !== undefined && detail !== '' && detail.split('; ').every((end) => end.endsWith('(unmounted)')));
+}
+
+/**
  * THE FULL-SCREEN OVERLAYS — scenes the player calls up OVER the whole frame, standing above the flight layer by
  * contract: the card viewer's veil, the system menu, the legacy card zoom, and the MarsBot TURN REVIEW («Разбор хода»,
  * a body-level full cover — FLAKE ZERO, `console-notification-bonus-attack`: the review raised from the live card by

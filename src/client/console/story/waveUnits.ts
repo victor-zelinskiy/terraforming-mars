@@ -13,7 +13,7 @@ import {asideFrameIdentities, foldedSince, liveFrameIdentities, takenUpSince} fr
 import {playersOwnScreen} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferDegradeReason} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import type {TransferFlightReport} from '@/client/console/resourceTransfer/resourceTransferDirector';
-import {PLACE_NOT_MOUNTED} from '@/client/console/resourceTransfer/transferEndVisible';
+import {PLACE_NOT_MOUNTED, saysNotInDocument} from '@/client/console/resourceTransfer/transferEndVisible';
 import type {ResourceTransferSpec} from '@/client/console/resourceTransfer/resourceTransferModel';
 import type {Story} from '@/client/console/story/storyBook';
 import type {PlayerCut} from '@/common/diagnostics/stories';
@@ -105,7 +105,9 @@ export function waveUnits(story: Story, specs: ReadonlyArray<ResourceTransferSpe
         return;
       }
       const verdict = transferDegraded(why);
-      end(spec, detail === undefined || isTold(verdict) ? verdict : {...verdict, what: `${verdict.what ?? verdict.untold} (${detail.slice(0, 220)})`});
+      end(spec, detail === undefined || isTold(verdict) ? verdict : {
+        ...verdict, what: `${verdict.what ?? verdict.untold} (${detail.slice(0, 220)})`, ...(saysNotInDocument(detail) ? {absent: true} : {}),
+      });
     },
     touchedDown: (spec, report, safetyFired) => {
       const under = report.paintedUnder?.[0]?.under;
