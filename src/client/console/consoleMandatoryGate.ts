@@ -759,6 +759,21 @@ export function settleReturnedFlowBeatLoan(beat: MandatoryBeat | undefined, how:
   return true;
 }
 
+/**
+ * …AND THE PLAYER MAY GIVE IT BACK. A look of their own stood in the chamber as the sitting began, and lent it the beat; they left with their B before it had
+ * risen there (it was waiting for the card still flying into their dock). Nothing took the workspace from under the flow: the beat is plainly held again, its
+ * plate the way back, and no defect is named (the gate's dense4, 2027-01-02). Idempotent; a beat on no loan is not touched.
+ */
+export function giveFlowBeatLoanBack(beat: MandatoryBeat | undefined): void {
+  if (beat?.flow === undefined || mandatoryGateState.loanKey !== beat.key || mandatoryGateState.acknowledgedKey !== beat.key) {
+    return;
+  }
+  mandatoryGateState.loanKey = '';
+  mandatoryGateState.acknowledgedKey = '';
+  endAnnounceRun('the player left before it rose');
+  startAnnounceRun(beat.key);
+}
+
 /** Record that the player OPENED (acknowledged) the beat with this key. */
 export function acknowledgeMandatoryBeat(key: string): void {
   mandatoryGateState.acknowledgedKey = key;

@@ -4,7 +4,7 @@ import {createManualClock, ManualFlowClock, setFlowClock} from '@/client/console
 import {dumpFlowTree} from '@/client/console/kernel/flowScope';
 import {
   acknowledgeMandatoryBeat, endTaskBeatLoan, FlowBeatWorkspace, heldBeatServedInPlace, isMandatoryBeatHeld, MandatoryBeat, mandatoryGateState,
-  markMandatoryBeatPresented, noteFlowBeatLoan, noteMandatoryBeatIdentity, noteTaskBeatLoan, registerAnnounceDoor, registerFlowBeatHolder,
+  markMandatoryBeatPresented, giveFlowBeatLoanBack, noteFlowBeatLoan, noteMandatoryBeatIdentity, noteTaskBeatLoan, registerAnnounceDoor, registerFlowBeatHolder,
   registerTaskBeatHome, resetMandatoryGate, settleReturnedFlowBeatLoan,
 } from '@/client/console/consoleMandatoryGate';
 import {announceSubmitTicket} from '@/client/console/transport/submitTicket';
@@ -94,6 +94,17 @@ describe('mandatory gate · the loan of a flow beat (#200)', () => {
     standing.add('draft');
     noteFlowBeatLoan(draft);
     expect({held: isMandatoryBeatHeld(draft), loan: mandatoryGateState.loanKey}).to.deep.equal({held: false, loan: 'draft:gen2'});
+  });
+
+  it('the player leaves the look that held it before the flow rose there: given back, plainly held, and not a word', () => {
+    openedByItsDoor(draft, 'draft');
+    giveFlowBeatLoanBack(draft);
+    standing.delete('draft');
+    expect(settleReturnedFlowBeatLoan(draft, elsewhere), 'nothing is left to settle').to.equal(false);
+    expect({ack: mandatoryGateState.acknowledgedKey, loan: mandatoryGateState.loanKey, held: isMandatoryBeatHeld(draft), said: said()})
+      .to.deep.equal({ack: '', loan: '', held: true, said: []});
+    giveFlowBeatLoanBack(draft);
+    expect(runOf('draft:gen2'), 'a beat on no loan is not touched').to.not.contain('acknowledged');
   });
 
   it('THE LINE NAMES THE ENDING that took the workspace — the stack\'s trail, as the shell hands it over (the next sighting says who)', () => {

@@ -71,7 +71,7 @@ import {beginLawPlayLanding, lawPlayLandingOf, lawPlayStagedDoor, type LawPlayDe
 import {resolutionTileKey} from '@/client/console/parliament/partyActionKey';
 import {handoffPendingEntries} from '@/client/console/shell/shellFlowState';
 import {motionMs} from '@/client/components/motion/motionTokens';
-import {MandatoryBeat, acknowledgeMandatoryBeat, noteFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
+import {MandatoryBeat, acknowledgeMandatoryBeat, giveFlowBeatLoanBack, noteFlowBeatLoan} from '@/client/console/consoleMandatoryGate';
 import {PromptSurface} from '@/client/console/consolePromptAdmission';
 import {screenHandoffOwed, waitScreenHandoff} from '@/client/console/screenHandoff';
 import {stagedPlayState, stagedPlayActive, stagedVoteOf, stagedStepHost, clearStagedPlay} from '@/client/console/stagedPlay';
@@ -761,6 +761,7 @@ export function createParliamentController(shell: ParliamentPort) {
    */
   function onParliamentClose(): void {
     shell.deferShellTask('board');
+    giveFlowBeatLoanBack(shell.mandatoryBeat); // (a sitting that has not risen in it yet goes back to its plate)
     leaveWorkspace();
   }
 

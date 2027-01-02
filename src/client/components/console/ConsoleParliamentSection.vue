@@ -4176,8 +4176,10 @@ watch(() => grantCursorInstance.value, (instance: string | undefined): void => {
  * a seat, a grant — the moment one is asked. Under the step nothing rose and nothing said so: the frame is the question's own home, so no plate announces it,
  * and the player read their effects beside a law that waited for them (the gate's else20, 2027-01-02: `question:held-by-nobody`). It folds, and the overview's
  * own doors take the stage from there.
+ * (Never under an action opened from one of its own tiles: that one is still concluding, and its answer's question is asked once it has gone.)
  */
-watch(() => parliamentFlow.stage === 'effects' && !props.leaving && (sitting.value !== undefined || standingDoorOwed() && overviewServesQuestion()), (owed: boolean): void => {
+watch(() => parliamentFlow.stage === 'effects' && !props.leaving && !workspaceFrameHasNested('parliament') &&
+  (sitting.value !== undefined || standingDoorOwed() && overviewServesQuestion()), (owed: boolean): void => {
   if (owed) {
     closeEffectsStep();
   }
