@@ -8,7 +8,7 @@ import {onPressUnlanded} from '@/client/console/transport/pressUnwind';
 import type {UnwrapRef} from 'vue';
 import type {HandStep} from '@/client/console/shell/handController';
 import {ExposedOf} from '@/client/components/exposedOf';
-import {computed, nextTick, ref} from 'vue';
+import {computed, nextTick, onMounted, ref, watch} from 'vue';
 import type {FlowScope} from '@/client/console/kernel/flowScope';
 import {scopedState} from '@/client/console/session/scopedState';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -1093,6 +1093,14 @@ export function createColonyController(shell: ColonyPort) {
       }
       return;
     }
+    // A GUEST STANDS ON IT — the server's next question opened its screen inside this step in the very response that ended it. The step has nothing left to
+    // say, and it is not the top's to be popped for it (the top is the guest: the espionage of the Hydronetwork was taken off the screen and asked again,
+    // and the finished step stood under the opening for the rest of the turn, its B taken by nobody — the gate's dense4, `scenario-delta`, 2027-01-02).
+    // It leaves when the guest has (`colonyStepUncovered`).
+    colonySettleOwed.value = workspaceFrameHasNested('colonies');
+    if (colonySettleOwed.value) {
+      return;
+    }
     const host = workspaceFrameHost('colonies');
     // THE COMPLETION SETTLE (standalone only). Popping on the same frame the
     // last physical change lands means the player never sees what it was: the
@@ -1174,6 +1182,19 @@ export function createColonyController(shell: ColonyPort) {
       consoleParliamentUi.stepFrameLeftAt = pageNow();
     }
   }
+
+  /** A finished step held under a guest (`settleColonyFollowUp`) — and the guest has gone: the step leaves now. */
+  const colonySettleOwed = scopedState('colony-settle-owed', false, () => workspaceFrameScope('colonies'));
+  const colonyStepUncovered = computed((): boolean => colonySettleOwed.value && !colonyFollowUpLive.value &&
+    workspaceFramePushedByPrompt('colonies') && workspaceFrameMounted('colonies') && !workspaceFrameHasNested('colonies'));
+  // (The controller's own watcher, never a row of the table: nothing else reacts to a guest's leave here, so its place in the tick does not matter.)
+  onMounted(() => {
+    watch(colonyStepUncovered, (uncovered) => {
+      if (uncovered) {
+        settleColonyFollowUp();
+      }
+    });
+  });
 
   /**
    * THE HOSTED STEP'S HAND-OVER (see `colonySettleDwell`): wait out the build's tokens (bounded, `transfer` only — a
