@@ -1,7 +1,8 @@
 import {test, expect, Page} from './consoleTest';
 import {bootFixtureSeats, openMandatoryAnnounce, press, pressUntil, settle} from './consoleStart';
 import {armWitness, witnessOf} from './witness';
-import {closeSitting, closeSittingAs, enterSittingByPass, focusParliamentZone, mandatoryPlate, openParliament, parliament, sittingStage, waitSittingAtRest} from './parliamentDrive';
+import {closeSitting, closeSittingAs, enterSittingByPass, focusParliamentZone, mandatoryPlate, openParliament, parliament, sittingStage, slowSectionLeave, waitSittingAtRest} from './parliamentDrive';
+import {readSettled} from './settledRead';
 
 /**
  * THE PARLIAMENT LEAVES AS ONE SURFACE (v2 § Б5, v3 § В1). From the flow's end to the root's unmount every
@@ -192,6 +193,27 @@ test.describe('the parliament leaves as one surface (standard-1080)', () => {
     await expect(parliament(page), 'the workspace parked').toHaveCount(0, {timeout: 20_000});
     await expect(mandatoryPlate(page), 'the return card').toHaveCount(1, {timeout: 15_000});
     await expectWholeLeave(page, 0, 'B «свернуть»');
+  });
+
+  /*
+   * A LEAVE TAKEN BACK IS TAKEN BACK WHOLE (`surfaceMotionDirector.surfaceLeaveTakenBack`). The section is one instance through its leave; brought back inside
+   * it, it kept the fade it had cut short, which holds its last frame, at nothing: the sitting went on to its results on a surface nobody saw, its verbs on the
+   * bar (four games of a real browser at 4K, 2027-01-02).
+   */
+  test('B, then A inside the leave: the same surface stands again, and it is seen', async ({page, request}) => {
+    test.setTimeout(240_000);
+    const {playerId} = await bootFixtureSeats(page, request, 'parliament-climate-assembly', {query: '&consoleProfile=auto'});
+    await enterSittingByPass(page, request, playerId);
+    await slowSectionLeave(page);
+    await press(page, 'Escape', 0);
+    await expect(page.locator('.con-parl[data-e2e-same][data-motion-leaving]'), 'the section is on its way out').toHaveCount(1, {timeout: 20_000});
+    await press(page, 'Enter', 0, {absorbed: 'allow'});
+    await expect(page.locator('.con-parl[data-e2e-same]:not([data-motion-leaving])'), 'the road walked: brought back inside its leave, never mounted anew').toHaveCount(1, {timeout: 20_000});
+    const seen = await readSettled(page, () => parliament(page).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {opacity: Number(style.opacity), visibility: style.visibility, pointer: style.pointerEvents, held: el.getAnimations().filter((a) => a.effect?.getTiming().fill === 'forwards').length};
+    }));
+    expect(seen).toEqual({opacity: 1, visibility: 'visible', pointer: 'auto', held: 0});
   });
 
   /*
