@@ -30,6 +30,9 @@ export type DossierActionsBox = {
 
 export type DossierActionsLayout = {columns: number, max: number};
 
+/** A tile of a short list grows this far past the width its name reads whole at, and no further: past it the picture is a banner, not a tile. */
+const WIDEST_TILE = 1.8;
+
 /** As many columns as tiles of `tile` px stand in (never more than `cap`), and the rows the height holds of them. */
 function gridOf(box: DossierActionsBox, tile: number, cap: number): {columns: number, rows: number} {
   const columns = Math.max(1, Math.min(cap, Math.floor((box.width + box.gap) / (tile + box.gap))));
@@ -45,8 +48,14 @@ export function dossierActionsFit(box: DossierActionsBox, count: number, maxColu
   }
   if (box.wideTile !== undefined && box.wideTile > box.minTile) {
     const wide = gridOf(box, box.wideTile, cap);
-    if (wide.columns * wide.rows >= count && maxTiles >= count) {
-      return {columns: wide.columns, max: Math.max(1, Math.floor(maxTiles))};
+    // THE FEWER, THE LARGER: one or two actions stood at the plate's left in tiles of a third of it, the rest dark. The fewest columns
+    // that still hold them all take it — while a tile is a tile (`WIDEST_TILE`).
+    for (let columns = 1; columns <= wide.columns && maxTiles >= count; columns++) {
+      const tile = (box.width - (columns - 1) * box.gap) / columns;
+      const stands = tile <= box.wideTile * WIDEST_TILE && tile * box.artRatio + box.nameH <= box.height;
+      if ((stands || columns === wide.columns) && columns * gridOf(box, tile, columns).rows >= count) {
+        return {columns, max: Math.max(1, Math.floor(maxTiles))};
+      }
     }
   }
   const {columns, rows} = gridOf(box, box.minTile, cap);

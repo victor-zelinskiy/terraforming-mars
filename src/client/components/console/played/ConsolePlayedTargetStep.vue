@@ -122,8 +122,10 @@
                only count this step owes is «сколько целей», which the contract
                line already states once. The eligible-per-owner count survives
                ONLY with several owners, where it answers «where are they»
-               instead of repeating the contract's total. -->
-          <span v-if="showsOwnerTargets" class="con-ptsel__ownercount">
+               instead of repeating the contract's total — and only over a group
+               of several cards: «Доступно 1» over the one card under it says
+               nothing, and it took the room of the owner's NAME (the couch). -->
+          <span v-if="showsOwnerTargets && owner.candidates.length > 1" class="con-ptsel__ownercount">
             <i>{{ $t('Selectable') }}</i><b class="con-ptsel__ownercount-live">{{ selectableIn(owner.candidates) }}</b>
           </span>
           <!-- THE BAND'S PAGE (the owner, 2026-11-02 — «the player must see where to turn»): its range and the album's

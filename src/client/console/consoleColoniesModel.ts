@@ -9,9 +9,9 @@
  * tile) and the viewer's fleet docks (TR06 / TR26 / TR27) are further CELLS
  * of the same grid, so the MAIN layouts are designed per CELL count: 1–3 =
  * one centred row of large tiles, 4 = 2×2, 5 = a deliberate 3+2, 6 = 3×2,
- * 7 = 4+3, 8 = 4×2, 9 = 3×3. The rare "add a new colony tile" catalog
- * (Aridor — possibly >6 candidates) keeps a compact wrap grid and is visually
- * a different mode.
+ * 7 = 4+3, 8 = 4×2, 9 = 3×3. A pick of a NEW colony tile (Aridor, the Outer
+ * Rim Colony — the game's reserve) stands in the same layouts; only past eight
+ * cells does it keep a compact wrap grid, visually a different mode.
  */
 
 import {reactive} from 'vue';
@@ -29,14 +29,17 @@ export type ColonyGridLayout = 'solo' | 'duo' | 'trio' | 'four' | 'five' | 'six'
  * the composition is chosen by the TOTAL (`colonyGridCols`): 1–3 = one centred
  * row, 4 = a 2×2 block, 5 = the deliberate 3+2, 6 = 3×2, 7 = 4+3, 8 = 4×2,
  * 9 = 3×3. Designed Steam-Deck-first (1280×800) — every in-game count fits
- * WITHOUT clipping. The rare add-a-tile catalog (> 6 COLONIES offered — the
- * docks never make a pick a catalog) is its own compact mode.
+ * WITHOUT clipping. The rare add-a-tile catalog of more than EIGHT cells (the
+ * docks never make a pick of six colonies a catalog) is its own compact mode:
+ * seven stood in it too, small tiles over an empty half of the stage, while
+ * the board's own seven are laid in the same four columns at full size.
  */
 export function colonyGridLayout(count: number, catalogMode: boolean, docks = 0): ColonyGridLayout {
-  if (catalogMode && count > 6) {
+  const cells = Math.max(1, count + Math.max(0, docks));
+  if (catalogMode && count > 6 && cells > 8) {
     return 'catalog';
   }
-  switch (Math.max(1, count + Math.max(0, docks))) {
+  switch (cells) {
   case 1: return 'solo';
   case 2: return 'duo';
   case 3: return 'trio';
