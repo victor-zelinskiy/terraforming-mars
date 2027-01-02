@@ -580,6 +580,7 @@
     align-items: center;
     gap: .22em;
     min-width: 0;
+    max-width: 100%;
     white-space: nowrap;
 }
 .con-sit__total-amount { font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
@@ -587,8 +588,9 @@
 .con-sit__total-unit { display: inline-block; width: 1.15em; height: 1.15em; background-size: contain; background-repeat: no-repeat; background-position: center; flex-shrink: 0; }
 .con-sit__total-unit.con-iyield__unit--prod { background-size: 70% 70%; }
 .con-sit__total-discard { font-size: .62em; font-weight: 700; color: fade(@con-amber, 92%); }
-/* A resource onto a card: the card's mini name — quiet, beside the icon, never cut (it is the target the seat chose). */
-.con-sit__total-card { display: inline-flex; gap: .5em; font-family: @con-font-read; font-size: .42em; font-weight: 600; opacity: .8; }
+/* A resource onto a card: the card's mini name — quiet, beside the icon, never cut (it is the target the seat chose). A long one takes a second line, which the
+   row's own height holds: on one it ran out of the seat's plate and under the faces of the next vote («Бактерии, выделяющие парниковые газы»). */
+.con-sit__total-card { display: inline-flex; gap: .5em; min-width: 0; font-family: @con-font-read; font-size: .42em; font-weight: 600; line-height: 1.1; white-space: normal; opacity: .8; }
 /* An OBJECT is one record (the record renderer's chip without its plate), at the tier's scale. */
 .con-sit__total--object {
     font-size: .6em;
