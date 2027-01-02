@@ -224,6 +224,10 @@ describe('THE AUTOPILOT IN THE BOTTLE — whole games through the real console, 
               `         stands ${page.frames().join('>') || 'the board'} · holds ${page.ready().holds.join(' ') || 'none'} · view age ${view?.game.gameAge} g${view?.game.generation} · ${view?.thisPlayer.megacredits} M€ · asked ${bottleServer().seatTruth(viewer).waitingFor ?? 'nothing'} · tableau ${view?.thisPlayer.tableau.map((card) => card.name).join(', ')}`,
               `         the question «${asked.title}» · ${asked.answers} answers of the seat · the log: ${asked.log.join(' ¦ ').slice(0, 900)}`,
               ...(word.startsWith('truth/promise/') ? [`         the sections: ${sectionsSaid()}`] : []),
+              // (By what road it came to stand here — the stack's own verbs — and where the sitting is, of its walk and of its trips to the board: #591, #592.)
+              `         the road: ${page.pageModules.consoleWorkspaceStack.workspaceVerbTrail().slice(-900)}`,
+              `         the sitting: ${page.pageModules.consoleParliamentFlow.parliamentSittingUp() ? 'up' : 'not up'} · ${JSON.stringify(page.pageModules.sittingWalkOwed.sittingWalkState)} · awaits ${page.pageModules.sittingWalkOwed.sittingAwaitsPlayer() ?? 'nobody'} · ` +
+              `the board's trip ${JSON.stringify(page.pageModules.parliamentWorldBeat.parliamentWorldBeatState).slice(0, 300)}`,
               // (Who holds the rail back, and what the chain of reactions waits for — a figure that will not move names neither.)
               `         held ${page.pageModules.consoleResourceTransfer.heldRowsSaid() || 'nothing'} · ${page.pageModules.cardReactionStage.cardReactionWords()} · the player's own screen: ${page.pageModules.consoleResourceTransfer.playersOwnScreen() ?? 'none'}`,
               // (…the points held for a scene that shows their cause, by the scene that owes them.)

@@ -109,6 +109,8 @@ jobs:
           TM_BOTTLE_AUTOPILOT_WEATHER: ${{ matrix.part == 5 && '0' || '2' }}
           TM_BOTTLE_AUTOPILOT_BLIND: ${{ matrix.part == 5 && 'silent' || '' }}
           TM_BOTTLE_AUTOPILOT_NAME: storm
+          # (What stood when a class was named goes into the log of the part: a storm is hours from its replay.)
+          TM_BOTTLE_AUTOPILOT_DEBUG: '1'
           TM_BOTTLE_AUTOPILOT_OUT: .e2e-remote/storm
           RUN: ${{ inputs.run || github.run_number }}
           PART: ${{ matrix.part }}
@@ -165,7 +167,7 @@ jobs:
           [ -s fault-storm.txt ] && { echo '```'; cut -c1-300 fault-storm.txt | head -60; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ -f fault-storm.json ]; then
             node scripts/ci/findings.mjs from-monkey fault-storm.json --source fault-census --context "storm · run ${{ inputs.run || github.run_number }}" ${{ steps.storm.outcome != 'success' && '--gate-red' || '' }} \
-              --repro "TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_WEATHER=2 TM_BOTTLE_AUTOPILOT_NAME=storm TM_BOTTLE_AUTOPILOT_SEEDS=<the part's two games> NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
+              --repro "TM_BOTTLE_AUTOPILOT=1 TM_BOTTLE_AUTOPILOT_WEATHER=2 TM_BOTTLE_AUTOPILOT_NAME=storm TM_BOTTLE_AUTOPILOT_SEEDS=$((7000000 + 10 * ${{ inputs.run || github.run_number }}))-$((7000009 + 10 * ${{ inputs.run || github.run_number }})) TM_BOTTLE_AUTOPILOT_DEBUG=1 NODE_ENV=development node scripts/client-tests.mts tests/client/bottle/autopilot.bottle.ts" \
               --out ci-findings/fault-storm.json
           else
             node scripts/ci/findings.mjs broken --source fault-census --context "storm" --what "The storm left no report (the build, or every part failed)" --out ci-findings/fault-storm.json
