@@ -752,6 +752,17 @@ function checkHydroPromise(before: PlayerViewModel | undefined, after: PlayerVie
   }
 }
 
+/**
+ * THE CARD THE STAGE PAYS IS ON SCREEN BEFORE ITS TOKENS LEAVE (#515 — Autopilot, game 357001). Stage 9 stands the chosen card up as the glide ends, and the
+ * wave left in the glide's very last step — one render too early: it measured a place not in the document, and the two animals ticked onto the card in
+ * silence, on every landing there. One render, and only for a card: a rail's row stands already.
+ */
+async function receiverRendered(rewards: ReadonlyArray<ResourceTransferSpec>): Promise<void> {
+  if (rewards.some((spec) => spec.channel === 'card-resource' && spec.targetCard !== undefined)) {
+    await nextTick();
+  }
+}
+
 /** The reward beat: the granted resources emerge from the just-reached stop
  *  and pay out onto the panel — each touchdown releases its metric, firing
  *  that delta chip at the contact. Fire-and-forget; degrades honestly. */
@@ -762,13 +773,13 @@ function runHydroRewardWave(stopPosition: number, rewards: ReadonlyArray<Resourc
     clearPanelRewardHold();
     return;
   }
-  hydroMarkerState.wavesActive++;
-  void runToldTransfers(HYDRO_REWARD_STORY, `stage ${stopPosition}`, {
+  hydroMarkerState.wavesActive++; // (raised in the glide's own last step: the landing is never «quiet» between the two)
+  void receiverRendered(rewards).then(() => runToldTransfers(HYDRO_REWARD_STORY, `stage ${stopPosition}`, {
     specs: rewards,
     source: {selectors: [`[data-hydro-marker="${stopPosition}"]`]},
     arrival: 'auto',
     onArrive: (spec) => releasePanelRewardHold(spec),
-  }).then(() => {
+  })).then(() => {
     // Belt-and-braces: any hold a degraded transfer left snaps to truth now.
     clearPanelRewardHold();
   }).finally(() => {

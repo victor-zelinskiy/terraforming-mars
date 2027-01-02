@@ -111,4 +111,43 @@ describe('A RESOURCE PAID ONTO A CARD IS SEEN LANDING ON THAT CARD', function() 
     expect(untold(), 'nothing ticked in silence').to.deep.equal([]);
     expect(flown('token:hydro-reward')).to.deep.equal({opened: 1, untold: 0});
   });
+
+  it('stage 9 pays two animals onto the chosen card: it stands on the stage before they leave the cell (#515)', async () => {
+    const table = await bottleServer().bootFixture('hydro-terminal', (game) => {
+      const seat = game.players[0] as unknown as Seat;
+      seat.deltaProject.position = 8;
+      // (Social Heating answers the move with heat: the wave has a unit for the rail and one for the card, as the pilot's game had.)
+      const own = (seat.tableau ?? seat.playedCards)!;
+      for (const name of [CardName.PETS, CardName.BIRDS, CardName.SOCIAL_HEATING]) {
+        if (!own.some((c) => c.name === name)) {
+          own.push({name, resourceCount: 0});
+        }
+      }
+    });
+    bottle = await bootBottle(table, {layout: 'synthetic', onscreen: PLACES});
+    await bottle.advance(12_000);
+    for (let i = 0; i < 10 && bottle.frames().some((f) => f.startsWith('start')); i++) {
+      await press('Enter', 4_000);
+    }
+    await bottle.advance(3_000);
+    await openWheel();
+    await press('ArrowLeft', 2_500);
+    expect(bottle.frames(), where()).to.deep.equal(['hydro:browse']);
+    const before = held(CardName.PETS) ?? 0;
+    for (let i = 0; i < 6 && !bottle.frames().includes('hydro:executing'); i++) {
+      await press('Enter', 0);
+      await bottle.advance(bottle.frames().includes('hydro:executing') ? 0 : 1_500);
+    }
+    const stage = (): HTMLElement | null => document.querySelector('.con-hydro__cardland');
+    const count = (): string => stage()?.querySelector('.pcard__res-count')?.textContent?.trim() ?? '—';
+    expect(await bottle.until(() => stage() !== null, 6_000, 50), `the chosen card is presented — ${where()}`).to.equal(true);
+    expect(stage()!.querySelector('[data-played-key]')?.getAttribute('data-played-key')).to.equal(CardName.PETS);
+    expect(count(), 'as the animals leave').to.equal(String(before));
+    expect(await bottle.until(() => count() === String(before + 2), 6_000, 50), `they land on it — ${count()}`).to.equal(true);
+    await bottle.advance(6_000);
+    expect(held(CardName.PETS)).to.equal(before + 2);
+    const ready = (window as unknown as {__conReady: () => {transfer: {trail: Array<{ev: string, detail?: {channel?: string, targetCard?: string}}>}}}).__conReady();
+    expect(ready.transfer.trail.filter((e) => e.ev === 'run:no-dest'), 'every token had a place to land').to.deep.equal([]);
+    expect(untold(), 'nothing ticked in silence').to.deep.equal([]);
+  });
 });
