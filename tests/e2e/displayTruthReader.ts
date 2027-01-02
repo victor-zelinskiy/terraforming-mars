@@ -450,10 +450,13 @@ export function displayTruthReader(args: TruthConfig): TruthLie | null {
   const strip = document.querySelector('.con-status');
   if (strip !== null) {
     const param = (name: string): Element | null => strip.querySelector(`.con-status__param--${name} .con-status__value`);
-    compare('strip/temperature', param('temperature'), all, view.game?.temperature);
-    compare('strip/oxygen', param('oxygen'), all, view.game?.oxygenLevel);
-    compare('strip/oceans', param('oceans'), all, view.game?.oceans);
-    compare('strip/venus', param('venus'), all, view.game?.venusScaleLevel);
+    // (A SWING OF THE SCALES IS TOLD ON THE STRIP TOO: up to twelve and back to eleven, leg by leg. The strip says so, as the rail and the deck do — and a
+    //  swing that never ends is still a lie, by the longer bound of what is held: the census's question 146 of range 7, 2027-01-02.)
+    const planet = strip.hasAttribute('data-strip-told') ? 'held' : 'strip';
+    compare(`${planet}/temperature`, param('temperature'), all, view.game?.temperature);
+    compare(`${planet}/oxygen`, param('oxygen'), all, view.game?.oxygenLevel);
+    compare(`${planet}/oceans`, param('oceans'), all, view.game?.oceans);
+    compare(`${planet}/venus`, param('venus'), all, view.game?.venusScaleLevel);
     // (A drawn card has not left the pile yet: the scene that earned the draw is told first, nine seconds of it at most.)
     compare(strip.querySelector('[data-deck-held]') === null ? 'strip/deck' : 'held/deck', strip.querySelector('.con-deckstack__count'), all, view.game?.deckSize);
     // (A sitting belongs to the generation it closes: the server names it per seat, and the strip turns over with it.)

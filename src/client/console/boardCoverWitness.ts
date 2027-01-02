@@ -40,7 +40,9 @@ export const GAME_ONLY_TAIL_MS = 5000;
  * scene is inside its designed life, and a wait whose ceiling comes first ends as designed — the tile revealed without
  * its flight. (The box's whole games in a real browser, 2026-11-24 — game 181: «held by the game's own scenes for
  * the last 13 s: sitting-rise», a sitting waiting behind its plate, filed as a defect of the landing's wait.) Past
- * its bound the cover no longer exists; beside any other scene of the game's the tail is judged as before.
+ * its bound the cover no longer exists; beside another scene of the game's that one answers for the time IT has stood (a
+ * card the player took flew into the dock for a second under a sitting on its way up, and the two read as one scene of seven —
+ * the gate's dense3, 2027-01-02).
  */
 export const SELF_BOUNDED_COVERS: ReadonlyMap<string, number> = new Map([['sitting-rise', 15_000]]);
 
@@ -110,11 +112,17 @@ export function watchBoardCover(): BoardCoverWitness {
   /** Since when nothing of the player's has covered the board (`undefined` — a player's cover stands). */
   let gameOnlySince: number | undefined;
   const gameTerms = new Set<string>();
+  /** Since when each cover has stood without a break. */
+  const standing = new Map<string, number>();
   const playerTerms = new Set<string>();
   let last: ReadonlyArray<string> = [];
   return {
     look: (terms, now) => {
       last = terms;
+      for (const term of [...standing.keys()].filter((one) => !terms.includes(one))) {
+        standing.delete(term);
+      }
+      terms.filter((term) => !standing.has(term)).forEach((term) => standing.set(term, now));
       const players = terms.filter((term) => PLAYER_COVER_TERMS.has(term));
       for (const term of players) {
         playerTerms.add(term);
@@ -135,9 +143,11 @@ export function watchBoardCover(): BoardCoverWitness {
       if (tailMs >= GAME_ONLY_TAIL_MS) {
         const held = [...gameTerms];
         const detail = `held by the game's own scenes for the last ${Math.round(tailMs / 1000)} s: ${held.join(' + ')}`;
-        const bound = held.length === 1 ? SELF_BOUNDED_COVERS.get(held[0]) : undefined;
-        if (bound !== undefined && tailMs < bound) {
-          return {planned: `${held[0]} kept the board inside its own bound of ${Math.round(bound / 1000)} s`, detail};
+        const bounded = last.find((term) => SELF_BOUNDED_COVERS.has(term));
+        const bound = SELF_BOUNDED_COVERS.get(bounded ?? '') ?? 0;
+        const age = (term: string): number => now - (standing.get(term) ?? now);
+        if (bounded !== undefined && age(bounded) < bound && last.every((term) => term === bounded || age(term) < GAME_ONLY_TAIL_MS)) {
+          return {planned: `${bounded} kept the board inside its own bound of ${Math.round(bound / 1000)} s`, detail};
         }
         return {planned: undefined, detail};
       }

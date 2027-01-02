@@ -44,6 +44,7 @@ import {initialIntentSpell, observeUnansweredIntent} from '@/client/console/supe
 import {initialCursorSpell, observeCursor, readCursors} from '@/client/console/supervisor/cursorWitness';
 import {CEREMONIES, initialCrumbSpell, observeCrumb, painted, readCrumb} from '@/client/console/supervisor/crumbWitness';
 import {initialTwinSpell, observeTwin} from '@/client/console/supervisor/twinWitness';
+import {initialUnpaintedSpell, observeUnpainted} from '@/client/console/supervisor/unpaintedWitness';
 import {initialHiddenSpell, observeHiddenCards, readHiddenCards} from '@/client/console/supervisor/hiddenCardWitness';
 import {noteLooked, noteShadow} from '@/client/console/supervisor/shadowBook';
 import {consoleEndgameUi} from '@/client/console/endgame/consoleEndgameState';
@@ -78,7 +79,7 @@ import {isPlayedHeroActive} from '@/client/console/played/consolePlayedHero';
 import {consoleStartState, releaseStartScene} from '@/client/console/consoleStartState';
 import {isResourceTransferActive} from '@/client/console/resourceTransfer/consoleResourceTransfer';
 import {resetConsoleActionComposerUi} from '@/client/console/consoleActionComposerUi';
-import {currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
+import {cardsWaitForPlayer, currentRevealEvent} from '@/client/components/drawnCards/drawnCardsState';
 import {ConsoleTask, corpFirstActionInStartFlow, taskFor} from '@/client/console/consoleTaskRouter';
 import {leakDetectorState, runScreenCure} from '@/client/console/consoleLeakDetector';
 import {expectedScreenOwners, ScreenCurePlan} from '@/client/console/screenDirector';
@@ -217,6 +218,7 @@ export function createSupervisorController(shell: SupervisorPort) {
   /** …and since when that statement has held, unbroken — its grace is counted on the STATUS itself (`observeStatusStanding`). */
   let statusStanding = initialStatusStanding();
   let statusIdleStanding = initialStatusStanding();
+  let unpaintedSpell = initialUnpaintedSpell();
   /** A VERB THAT PROMISES WHAT THE SERVER DOES NOT ASK (`screenPromise.ts`) — the broken promise standing, and the one said. */
   let promiseSpell = initialPromiseSpell();
   /** AN OFFERED A THAT IS TAKEN AND DOES NOTHING (`unansweredIntent.ts`) — the question's book of A presses. */
@@ -395,6 +397,7 @@ export function createSupervisorController(shell: SupervisorPort) {
     statusSpellTold = '';
     statusStanding = initialStatusStanding();
     statusIdleStanding = initialStatusStanding();
+    unpaintedSpell = initialUnpaintedSpell();
     promiseSpell = initialPromiseSpell();
     intentSpell = initialIntentSpell();
     cursorSpell = initialCursorSpell();
@@ -789,8 +792,8 @@ export function createSupervisorController(shell: SupervisorPort) {
         parliamentChoiceOutlived(parliamentPromptBridge(shell.playerView.waitingFor)); // (a staged door stands on no question's anchor)
       const outlivedLook = observeOutlived(outlivedSpell, {
         frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`,
-        // (Cards the opening drew and the player has not taken keep it: it leaves with the last of them.)
-        over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView) && !drawnRevealOffersTake() ? 'opening' :
+        // (Cards the opening drew and the player has not taken keep it: it leaves with the last of them — while their source is being read, too.)
+        over: cursorFrame.kind === 'start' && !corpFirstActionInStartFlow(shell.playerView) && !cardsWaitForPlayer() ? 'opening' :
           choiceOver ? 'choice' : undefined,
         // (Whoever has the pad: the plate of the next question was already up under the dead opening, and every other law read «the pad is elsewhere».)
         rest: accepting && inFlight.length === 0 && quietMs >= 1_000 && activeAnimationHoldLabels().length === 0,
@@ -798,6 +801,20 @@ export function createSupervisorController(shell: SupervisorPort) {
       outlivedSpell = outlivedLook.state;
       if (outlivedLook.say !== undefined) {
         lawBroken(outlivedLook.say.law, outlivedLook.say.what);
+      }
+      //  · THE SCREEN THAT TAKES THE PAD IS PAINTED (`unpaintedWitness.ts` — measured). The opening steps behind the board with a question put by: then it is not
+      //    the screen the pad is on, and the bar says so itself.
+      const unpaintedLook = observeUnpainted(unpaintedSpell, {
+        frame: `${cursorFrame.kind}#${workspaceFrameStand(cursorFrame.kind)}`, painted: !rest || painted(cursorRoot),
+        rest: rest && !(cursorFrame.kind === 'start' && consoleState.task.deferred),
+      });
+      unpaintedSpell = unpaintedLook.state;
+      if (rest) {
+        noteLooked('unpainted');
+      }
+      if (unpaintedLook.say) {
+        noteShadow(`unpainted:${workspaceStackState.frames.map((frame) => frame.kind).join('>')}:${cursorFrame.phase}`,
+          `bar «${barWords(bar)}» · ${cursorRoot.className.toString().slice(0, 120)} · asked ${asked === '' ? 'nothing' : asked}`);
       }
       //  · ONE STAGE, ONE INSTANCE (`twinWitness.ts` — stage 9): a surface of the stack painted more often than it has frames.
       const kinds = [...new Set(workspaceStackState.frames.map((frame) => frame.kind))];

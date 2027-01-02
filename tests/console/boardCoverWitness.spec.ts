@@ -106,6 +106,18 @@ describe('boardCoverWitness — whose time a covered board was', () => {
     }
     expect(beside.verdict(20_000).planned, 'a wave beside it is not the rise').to.eq(undefined);
 
+    // A card the player took flies into the dock for a second beside the rise: each is inside its own time.
+    const landing = watchBoardCover();
+    for (let t = 0; t <= 20_000; t += 140) {
+      landing.look(t <= 13_000 ? ['reveal', 'sitting-rise'] : t <= 14_400 ? ['sitting-rise', 'hand-delivery'] : ['sitting-rise'], t + 6_000);
+    }
+    expect(landing.verdict(26_000).planned, 'past its own net by then').to.eq(undefined);
+    const brief = watchBoardCover();
+    for (let t = 0; t <= 20_000; t += 140) {
+      brief.look(t <= 11_000 ? ['reveal'] : t <= 12_400 ? ['sitting-rise', 'hand-delivery'] : ['sitting-rise'], t);
+    }
+    expect(brief.verdict(20_000).planned).to.eq('sitting-rise kept the board inside its own bound of 15 s');
+
     const past = watchBoardCover();
     for (let t = 0; t <= 20_000; t += 140) {
       past.look(['sitting-rise'], t);

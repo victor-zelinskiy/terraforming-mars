@@ -1,5 +1,6 @@
 <template>
-  <div class="con-status">
+  <div class="con-status" :data-strip-told="swingTold ? '' : undefined">
+    <!-- `data-strip-told`: the planet's figures are a swing's own, leg by leg — said on the element, as the rail says what it holds (`data-rail-held`). -->
     <!-- P27: player chips = IDENTITY + live TURN STATUS. P27b: they sit on
          the LEFT (desktop parity — the player panels live on the left);
          the global parameters moved to the right flank. The cards/actions
@@ -399,11 +400,13 @@ const intakes = computed((): ReadonlyArray<SeatIntake> => {
 const maxima = computed((): Readonly<GlobalParameterMaximums> => {
   return getGlobalParameterMaximums(props.playerView.game.gameOptions.boardName);
 });
+/** A swing of the scales is being told on a board in view: its figures stand on the strip. */
+const swingTold = computed((): boolean => boardBeatParkState.swingParams !== undefined && boardBeatBoardWatchable());
 const game = computed((): GameModel => {
   // A SWING'S PEAK BELONGS TO ITS SCENE, and the scene stands on the board in view: over a hand, a workspace, a sitting the strip is an instrument
   // and says what IS. (The peak of Ecological Experiment stood in it for as long as the player kept the board covered — a card's own condition was
   // weighed against scales that were already back; the night's Autopilot, 2026-12-26.)
-  if (boardBeatParkState.swingParams === undefined || !boardBeatBoardWatchable()) {
+  if (!swingTold.value) {
     return props.playerView.game;
   }
   return {

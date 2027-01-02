@@ -20,6 +20,7 @@ import {
 } from '@/client/components/presentation/presentationFlow';
 import {activeAnimationHoldDetails, activeAnimationHoldLabels, activeAnimationHoldWaits, holdWaitsForPlayer, playerOwnedHolds} from '@/client/components/presentation/animationHold';
 import {FrameWatch, watchFrames} from '@/client/console/kernel/frameWitness';
+import {submitInFlight} from '@/client/console/session/pressState';
 import {PendingQueueSummary, pendingQueueSummary} from '@/client/components/presentation/presentationPolicy';
 import {ackBotTurn} from '@/client/components/marsbot/botTurnAck';
 import {invariantBroken} from '@/client/diagnostics/invariant';
@@ -328,7 +329,9 @@ export function promoteFromQueue(): void {
       const owned = playerOwnedHolds();
       // …and A PAGE THAT IS NOT PAINTING ends no animation at all (behind another window, a hidden tab): every hold on
       // it outlives twelve seconds, and none of them leaked — read over the whole span the queue stood blocked.
-      const starved = queueBlocked.painted.starved();
+      // …and A SCENE THE PLAYER'S OWN PRESS ARMED WAITS FOR THE SERVER while its answer is on the wire (a lost one is a minute: the fleet stood before its
+      // colony, and a card's news was held «behind a leaked hold» — the gate's wire6, 2027-01-02). The answer has its own bound, and the scene its ceiling.
+      const starved = queueBlocked.painted.starved() ?? (submitInFlight() ? 'the answer to the press is on the wire, and its scene waits for it' : undefined);
       if (owned !== undefined) {
         console.warn(
           `[notifications] ${notificationState.queue.length} queued event(s) held behind an ANIMATION ` +
