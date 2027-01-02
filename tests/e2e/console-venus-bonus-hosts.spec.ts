@@ -328,6 +328,46 @@ test.describe(`the Venus bonus is a step of its host · ${PRESET.id}`, () => {
     expect(w.band, 'no standalone bonus band').toBe(0);
   });
 
+  test('H4′ «КОЛОНИИ» at 28 %: the trade finishes the scale — the OR, its card and the six stand whole on the trade stage, over the command bar', async ({page, request}) => {
+    test.setTimeout(300_000);
+    // THE DIFFERENCE: the scale stands a step under its finish, and blue has a card that takes the wild.
+    await bootFixtureSeats(page, request, 'venus-bonus-trade', {query: PRESET.query, keepColony: 'Venus Redux', arrange: (save) => {
+      const table = save as unknown as {venusScaleLevel: number, players: Array<{playedCards: Array<{name: string, resourceCount: number}>}>};
+      table.venusScaleLevel = 28;
+      table.players[0].playedCards.push({name: 'Dirigibles', resourceCount: 3});
+    }});
+    const colonies = page.locator('.con-colonies');
+    for (let i = 0; i < 4 && await colonies.count() === 0; i++) {
+      await press(page, 'Period', 1100);
+      await press(page, 'ArrowRight', 1300);
+    }
+    await expect(colonies, 'the colonies open').toHaveCount(1, {timeout: 15_000});
+    const tile = page.locator('.con-coltile--focused[data-test="con-colony-Venus Redux"]');
+    expect(await pressUntil(page, 'ArrowRight', async () => await tile.count() > 0, {tries: 10, settleMs: 380}), 'the Venus colony is focused').toBe(true);
+    await press(page, 'Enter', 2000);
+    const row = page.locator('.con-colfocus__steprow', {hasText: /бонус венеры/i});
+    await expect(row.locator('.con-venusrow__final'), 'the row says the finish').toBeVisible({timeout: 15_000});
+    const said = await readSettled(page, () => row.evaluate((el) => {
+      const [line, last] = [el.getBoundingClientRect(), el.querySelector('.con-venusrow__final')!.getBoundingClientRect()];
+      return {over: Math.round(last.right - line.right)};
+    }), {message: 'the bonus row of the trade'});
+    expect(said.over, 'its last words stand inside it').toBeLessThanOrEqual(0);
+    await shoot(page, 'H4f-row');
+    const focusedRow = page.locator('.con-colfocus__steprow--focused', {hasText: /бонус венеры/i});
+    expect(await pressUntil(page, 'ArrowDown', async () => await focusedRow.count() > 0, {tries: 8, settleMs: 300}), 'the cursor reaches the bonus row').toBe(true);
+    const inner = page.locator('.con-colfocus [data-venus-inner]');
+    expect(await pressUntil(page, 'Enter', async () => await inner.count() > 0, {tries: 3, settleMs: 700}), 'A opens the inner step').toBe(true);
+    await expect(inner.locator('[data-venus-wild-option]'), 'the premise: the trade finishes the scale').toHaveCount(2);
+    await press(page, 'Enter', 700); // «on a card» — the sole holder is the answer
+    await expect(inner.locator('[data-venus-card="Dirigibles"][data-chosen]'), 'the three zones are at their fullest').toHaveCount(1);
+    const stands = await readSettled(page, () => page.evaluate(() => {
+      const foot = (selector: string) => Math.round(Math.max(...[...document.querySelectorAll(selector)].map((el) => el.getBoundingClientRect().bottom)));
+      return {step: foot('.con-colfocus [data-venus-inner], .con-colfocus .con-wildstep__status'), stage: foot('.con-colfocus__surface')};
+    }), {message: 'the finish on the trade stage'});
+    expect(stands.step, `the last lane and the count of what is left stand on the stage (${stands.step} of ${stands.stage})`).toBeLessThanOrEqual(stands.stage);
+    await shoot(page, 'H4f-step');
+  });
+
   test('H5 the 30 % finish (P89 at 28 %): the inner step asks the OR first — «on a card» puts the wild on the sole holder, the grid takes the base unit', async ({page, request}) => {
     test.setTimeout(300_000);
     const id = await bootFixture(page, request, 'venus-bonus-final', {query: PRESET.query});

@@ -105,8 +105,8 @@ export type StageGeometryHosts = {
  * that is about to open. Re-publishing on the same tick the state changes keeps
  * the first painted frame correct.
  *
- * `overTheRail` — a workspace stands OVER the right rail without taking it away (the opening): the rail is laid out, and nobody sees it. The
- * notices' corner is the screen's then: kept a rail's width off the edge, they lay on the words of the workspace under them.
+ * `overTheRail` — a surface stands OVER the right rail without taking it away (the opening, «Действия карт», «Информация»): the rail is laid out, and
+ * nobody sees it. The notices' corner is the screen's then: kept a rail's width off the edge, they lay on the very tile the cursor stood on.
  */
 export function useWorkspaceBandGeometry(
   hosts: StageGeometryHosts,

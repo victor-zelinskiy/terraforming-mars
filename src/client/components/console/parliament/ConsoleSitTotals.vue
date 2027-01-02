@@ -27,8 +27,16 @@
       <!-- THE FOLD (a theoretical edge the solver names): what does not fit is COUNTED, and X shows it. -->
       <span v-if="hidden > 0" class="con-sit__total con-sit__total--fold" data-sit-total-fold :data-sit-total-fold-count="hidden"><span class="con-sit__total-fold-mark" aria-hidden="true">⋯</span>+{{ hidden }}</span>
     </span>
-    <span v-for="total in skips" :key="total.id" class="con-sit__total con-sit__total--skipped" data-sit-total data-sit-total-kind="skipped" data-sit-total-records="1">
-      <ConsoleSitPayoutPart v-if="total.part !== undefined" :part="total.part" />
+    <!-- THE SKIPS ARE ONE STATEMENT: what was skipped once, then every reason. (No room for the words: how many, and X says which.) -->
+    <span v-if="skipsFolded && skips.length > 0" class="con-sit__skips" data-sit-skips-fold>
+      <span class="con-sit__total con-sit__total--skipped" data-sit-total data-sit-total-kind="skipped" :data-sit-total-records="skips.length">
+        <span class="con-parl__chip-dim"><span class="con-sit__total-fold-mark" aria-hidden="true">⋯</span> {{ $t('Skipped') }} ×{{ skips.length }}</span>
+      </span>
+    </span>
+    <span v-else-if="skips.length > 0" class="con-sit__skips">
+      <span v-for="(total, i) in skips" :key="total.id" class="con-sit__total con-sit__total--skipped" data-sit-total data-sit-total-kind="skipped" data-sit-total-records="1">
+        <ConsoleSitPayoutPart v-if="total.part !== undefined" :part="total.part" :reasonOnly="i > 0 && skipLabelOf(total) === skipLabelOf(skips[i - 1])" />
+      </span>
     </span>
     <span v-if="marks.length > 0" class="con-sit__marks" data-sit-total-sources>
       <span v-for="mark in marks" :key="markKey(mark)" class="con-sit__mark" data-sit-total-source :data-sit-total-source-kind="mark.kind"
@@ -73,6 +81,8 @@ const props = defineProps({
   brief: {type: Boolean, default: false},
   /** The solver's fold: show only this many tokens, count the rest (undefined = all). */
   fold: {type: Number as PropType<number | undefined>, default: undefined},
+  /** The solver's word: the skips' reasons have no room in the row — they are counted. */
+  skipsFolded: {type: Boolean, default: false},
 });
 
 const tokens = computed((): ReadonlyArray<ResultsTotal> => {
@@ -87,6 +97,10 @@ const hidden = computed((): number => {
 const skips = computed((): ReadonlyArray<ResultsTotal> => {
   return props.totals.filter((t) => t.kind === 'skipped');
 });
+/** What a skip is called — two in a row under one name say it once. */
+function skipLabelOf(total: ResultsTotal): string | undefined {
+  return total.part?.none ?? total.part?.skipped?.title;
+}
 function signedAmount(amount: number | undefined): string {
   const n = amount ?? 0;
   return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';

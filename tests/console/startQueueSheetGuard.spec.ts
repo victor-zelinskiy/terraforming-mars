@@ -71,7 +71,8 @@ describe('the deployment\'s queue on a low screen: it stands from its head, and 
     const couch = read('src', 'styles', 'console_tv.less');
     const at = couch.indexOf('&__queue[data-queue-alone] {');
     expect(at, 'the couch\'s rule').to.be.greaterThan(0);
-    expect(couch.slice(at, at + 900)).to.match(/\.con-start__buycard > :is\(\.card-container, \.pcard\) \{\s*zoom: var\(--con-start-gzoom\);\s*transition: zoom /);
+    expect(couch.slice(at, at + 900), 'the size is solved for ONE line: nothing folds it').to.match(/\.con-start__buy-row \{ flex-wrap: nowrap; max-width: none; \}/);
+    expect(couch.slice(at, at + 1200)).to.match(/\.con-start__buycard > :is\(\.card-container, \.pcard\) \{\s*zoom: var\(--con-start-gzoom\);\s*transition: zoom /);
   });
 
   it('a tight queue keeps the head room its solver reserved: the box\'s padding IS `QUEUE_CARD_HEAD_REM`', () => {

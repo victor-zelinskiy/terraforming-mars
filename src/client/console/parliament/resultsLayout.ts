@@ -30,8 +30,13 @@ export type ResultsLayoutSeat = {
   numbers: ReadonlyArray<number>;
   /** The objects (a tile, a parameter's step, a walk) — each a record drawn whole. */
   objects: number;
-  /** The skips — each one line of the row. */
+  /** The skips («Нет награды» is one): a line each where their words are not given. */
   skips: number;
+  /**
+   * The letters of everything the skips say, as the row prints them (the label once, then each reason). A skip WRAPS: counted as a line each, three
+   * refusals of one seat took seven, and two seats' plates lay over each other (a whole game on the couch's 4K, 2027-01-02).
+   */
+  skipChars?: number;
   /** A marks row under the tokens (planets ×k, a seal, the crown). */
   marks: boolean;
   /** The seat's name, as printed. */
@@ -78,6 +83,8 @@ export type ResultsLayout = {
   payoutsWidth: number;
   /** Per seat: how many tokens are shown — the rest fold into «+N» (undefined = everything is shown). */
   fold: ReadonlyArray<number | undefined>;
+  /** Per seat: the skips are COUNTED, their reasons behind the X door — no tier holds the words in the seat's row. */
+  skipsFolded: ReadonlyArray<boolean>;
 };
 
 /** A premium face at zoom 1 is 320 × 460 px = 16 × 23 rem (one rem = 20 px × `--con-ui-scale`). */
@@ -166,12 +173,19 @@ export function whoWidth(seats: ReadonlyArray<ResultsLayoutSeat>, profile: Resul
   return Math.max(name, role, profile === 'deck' ? 4 : 6);
 }
 
+/** A skip's type (rem) per profile — the sheet's own. */
+const SKIP_TYPE: Readonly<Record<ResultsProfile, number>> = {fhd: .82, tv: .84, deck: .68};
+/** The height (rem) of a seat's skips in `room`: the words of them all in one wrapping line of print. */
+function skipsNeed(seat: ResultsLayoutSeat, room: number, type: number): number {
+  return seat.skipChars === undefined ? seat.skips * 1.45 : Math.ceil(seat.skipChars * type * .56 / (room * .92)) * type * 1.35 + .25;
+}
+
 /** The height (rem) one seat's row needs at tier `t` in a totals cell `room` wide. */
-function rowNeed(seat: ResultsLayoutSeat, t: number, pad: number, room: number, marksH = 1.25): number {
+function rowNeed(seat: ResultsLayoutSeat, t: number, pad: number, room: number, marksH = 1.25, skipType = .84): number {
   const widths = [...seat.numbers.map((n) => numberWidth(n, t)), ...Array.from({length: seat.objects}, () => objectWidth(t))];
   const tokenLines = linesFor(widths, room);
   const tokens = tokenLines * t * 1.4 + Math.max(0, tokenLines - 1) * .35 * t;
-  const skips = seat.skips * 1.45;
+  const skips = skipsNeed(seat, room, skipType);
   const marks = seat.marks ? marksH : 0;
   const who = 1.15 * 1.25 + (seat.winner ? .8 * 1.5 : 0);
   return Math.max(who, tokens + skips + marks) + 2 * pad;
@@ -260,29 +274,33 @@ export function resultsLayoutOf(input: ResultsLayoutInput, box: ResultsBox, prof
   // The totals cell: the ledger less the who column, the row's own side padding (2 × 1.1) and the column gap (1.4), and a tenth spare —
   // the 4K bot table measured the role line wider than its estimate and its tokens wrapped into a line nobody budgeted.
   const room = Math.max(4, (payoutsWidth - whoWidth(input.seats, profile) - WHO_TYPE[profile].sides) * .9);
+  const skipType = SKIP_TYPE[profile];
   for (const tier of TIER_ORDER) {
     const {total, pad} = tierOf(tier);
-    if (input.seats.every((seat) => rowNeed(seat, total, pad, room, CARD.marks) <= rowH)) {
+    if (input.seats.every((seat) => rowNeed(seat, total, pad, room, CARD.marks, skipType) <= rowH)) {
       return {
         tier, totalSize: total, rowPad: pad, enactedZoom: round(enacted), enactedWidth: round(enactedWidth),
         nextWidth: round(next.width), freshZoom: round(next.zoom), freshPerRow: next.perRow, payoutsWidth: round(payoutsWidth),
-        fold: input.seats.map(() => undefined),
+        fold: input.seats.map(() => undefined), skipsFolded: input.seats.map(() => false),
       };
     }
   }
-  // The theoretical edge: even `compact` does not hold a seat — its tail folds into «+N» (the X door shows it all).
+  // The edge: even `compact` does not hold a seat — the words of its skips become their count, and if that is not enough its tail folds into «+N»
+  // (the X door shows it all).
   const {total, pad} = tierOf('compact');
   const lineH = total * 1.75;
-  const fold = input.seats.map((seat) => {
-    if (rowNeed(seat, total, pad, room, CARD.marks) <= rowH) {
+  const skipsFolded = input.seats.map((seat) => seat.skipChars !== undefined && seat.skips > 0 && rowNeed(seat, total, pad, room, CARD.marks, skipType) > rowH);
+  const fold = input.seats.map((said, i) => {
+    const seat = skipsFolded[i] ? {...said, skips: 1, skipChars: undefined} : said;
+    if (rowNeed(seat, total, pad, room, CARD.marks, skipType) <= rowH) {
       return undefined;
     }
-    const lines = Math.max(1, Math.floor((rowH - 2 * pad - (seat.marks ? CARD.marks : 0) - seat.skips * 1.45) / lineH));
+    const lines = Math.max(1, Math.floor((rowH - 2 * pad - (seat.marks ? CARD.marks : 0) - skipsNeed(seat, room, skipType)) / lineH));
     return foldFor(seat, total, room, lines);
   });
   return {
     tier: 'compact', totalSize: total, rowPad: pad, enactedZoom: round(enacted), enactedWidth: round(enactedWidth),
-    nextWidth: round(next.width), freshZoom: round(next.zoom), freshPerRow: next.perRow, payoutsWidth: round(payoutsWidth), fold,
+    nextWidth: round(next.width), freshZoom: round(next.zoom), freshPerRow: next.perRow, payoutsWidth: round(payoutsWidth), fold, skipsFolded,
   };
 }
 

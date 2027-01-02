@@ -11,8 +11,10 @@
     <template v-if="part.skipped !== undefined">
       <!-- A LEVEL part at its target (Joint Research) is the rule working, not a skip: the calm
            phrase the band printed, then the server's reason. -->
-      <span v-if="part.none !== undefined" class="con-parl__chip-dim" data-sit-part-none>{{ $t(part.none) }}</span>
-      <span v-else class="con-parl__chip-dim">{{ $t('Skipped') }} · {{ $t(part.skipped.title) }}</span>
+      <template v-if="!reasonOnly">
+        <span v-if="part.none !== undefined" class="con-parl__chip-dim" data-sit-part-none>{{ $t(part.none) }}</span>
+        <span v-else class="con-parl__chip-dim">{{ $t('Skipped') }} · {{ $t(part.skipped.title) }}</span>
+      </template>
       <span class="con-sit__part-reason" data-sit-part-reason>{{ $t(part.skipped.reason) }}</span>
     </template>
     <template v-else>
@@ -110,6 +112,8 @@ defineProps({
   part: {type: Object as PropType<ResultsPayoutPart>, required: true},
   /** The first part of its colony among the seat's parts — it carries the tile's planet and name (the row groups by tile). */
   leadsColony: {type: Boolean, default: false},
+  /** A skip under the name of the one before it: its reason alone (one name for a run of them). */
+  reasonOnly: {type: Boolean, default: false},
 });
 
 function emblemUrl(party: ReduxParty): string {

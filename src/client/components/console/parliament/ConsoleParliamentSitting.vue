@@ -128,7 +128,8 @@
                   </span>
                 </span>
                 <span v-if="row.parts.length === 0" class="con-parl__chip-dim con-sit__payout-none" data-sit-payout-none>{{ $t('No reward') }}</span>
-                <ConsoleSitTotals v-else brief class="con-sit__payout-totals" :totals="row.totals" :marks="row.marks" :fold="layout?.fold[index]" />
+                <ConsoleSitTotals v-else brief class="con-sit__payout-totals" :totals="row.totals" :marks="row.marks" :fold="layout?.fold[index]"
+                                  :skipsFolded="layout?.skipsFolded[index] === true" />
               </div>
             </div>
           </div>
@@ -309,7 +310,7 @@ import {ColonyLedgerReading} from '@/client/console/parliament/colonyLedgerModel
 import {parliamentRewardState, rewardLanded} from '@/client/console/parliament/parliamentRewardBeat';
 import {sittingMotion} from '@/client/console/parliament/sittingDirector';
 import {playBodyFold, playZoneLayerEnter} from '@/client/console/parliament/parliamentStageMotion';
-import {ResultsReading, resultsReadingOf} from '@/client/console/parliament/parliamentResultsModel';
+import {ResultsReading, resultsReadingOf, ResultsTotal} from '@/client/console/parliament/parliamentResultsModel';
 import {FACE_PX, ResultsBox, ResultsLayout, resultsLayoutOf, ResultsProfile} from '@/client/console/parliament/resultsLayout';
 import {consoleLayoutState} from '@/client/console/consoleLayoutProfile';
 import ConsoleSitTotals from '@/client/components/console/parliament/ConsoleSitTotals.vue';
@@ -318,7 +319,7 @@ import {partyNameKey} from '@/client/console/parliament/partyNames';
 import {PremiumCardVM} from '@/client/components/premiumCard/premiumCardViewModel';
 import {resolutionPremiumVmById} from '@/client/components/premiumCard/resolutionPremiumVm';
 import {ParameterMoveId} from '@/common/parliament/parameterMove';
-import {$t} from '@/client/directives/i18n';
+import {$t, translateText} from '@/client/directives/i18n';
 import {PremiumCardFace} from '@/client/components/asyncComponents';
 
 defineOptions({name: 'ConsoleParliamentSitting'});
@@ -392,6 +393,7 @@ const layout = computed((): ResultsLayout | undefined => {
       numbers: row.totals.filter((t) => t.kind === 'unit' || t.kind === 'discard').map((t) => t.amount ?? 0),
       objects: row.totals.filter((t) => t.kind === 'object').length,
       skips: row.totals.filter((t) => t.kind === 'skipped').length + (row.parts.length === 0 ? 1 : 0),
+      ...(row.totals.some((t) => t.kind === 'skipped') ? {skipChars: skipCharsOf(row.totals)} : {}),
       marks: row.marks.length > 0,
       name: nameOfColor(row.player),
       winner: winner === row.player,
@@ -404,6 +406,20 @@ const layout = computed((): ResultsLayout | undefined => {
     inSitting: othersInSitting.value.length > 0,
   }, box, resultsProfile.value);
 });
+/** The letters of a seat's skips as its row prints them: a name once for the run that shares it, then the reasons (`ConsoleSitTotals`). */
+function skipCharsOf(totals: ReadonlyArray<ResultsTotal>): number {
+  let named = '';
+  return totals.reduce((sum, total) => {
+    const part = total.kind === 'skipped' ? total.part : undefined;
+    if (part?.skipped === undefined) {
+      return sum;
+    }
+    const name = part.none !== undefined ? translateText(part.none) : `${translateText('Skipped')} · ${translateText(part.skipped.title)}`;
+    const said = name === named ? 0 : name.length * 1.25; // (tracked capitals)
+    named = name;
+    return sum + said + translateText(part.skipped.reason).length + 3;
+  }, 0);
+}
 /** The solver's numbers as the card's CSS variables — one source for the type, the faces and the columns. */
 const resultsStyle = computed((): Record<string, string> => {
   const layoutNow = layout.value;

@@ -180,6 +180,11 @@ function shellMirrors() {
   };
 }
 
+/** A surface stands over the right rail, which stays laid out under it: the opening, and every workspace that is the screen. */
+function overTheRail(shell: {readonly startSceneVisible: boolean, readonly workspaceScreenUp: boolean}): boolean {
+  return shell.startSceneVisible || shell.workspaceScreenUp;
+}
+
 export function composeShellMembers(port: ShellPortSource<ShellProps>) {
   // THE CENTRAL STAGE'S ONE GEOMETRY. Every fixed band surface and the shared
   // dim read the LIVE opening between the four hull members instead of
@@ -203,7 +208,7 @@ export function composeShellMembers(port: ShellPortSource<ShellProps>) {
   useWorkspaceBandGeometry(
     {main: conMainEl, left: conRailEl, right: conStratEl},
     () => `${consoleState.section}|${consoleState.sheet ?? ''}`,
-    () => port.as<{readonly startSceneVisible: boolean}>().startSceneVisible);
+    () => overTheRail(port.as<{readonly startSceneVisible: boolean, readonly workspaceScreenUp: boolean}>()));
   // THE SURFACE REGISTRY (console/shell/surfaceRegistry.ts): the template stands each surface under its name
   // (`:ref="surfaces.bind.<name>"`), the controllers ask for it through their port — never `$refs`.
   const surfaces = createSurfaceRegistry();
