@@ -55,6 +55,20 @@ describe('a token whose place is not in the document, on a page with no layout',
     expect({untold: row()?.untold, blind: row()?.blind}).to.deep.equal({untold: {}, blind: 1});
   });
 
+  it('its place stands and its face is not drawn yet (a row draws them once it is measured): the layout\'s too', async () => {
+    document.body.innerHTML = `${stop}<div class="con-tans"><div data-receipt-card="${CardName.PETS}"></div></div>`;
+    await fly();
+    expect({untold: row()?.untold, blind: row()?.blind}).to.deep.equal({untold: {}, blind: 1});
+  });
+
+  it('a host that names the landing itself, and could measure none: the layout\'s, whatever other home the card has', async () => {
+    document.body.innerHTML = stop;
+    await runToldTransfers(WAVE, 'a receipt', {
+      specs: [animals], source: {selectors: ['[data-hydro-marker="9"]']}, arrival: 'auto', destinationOf: () => undefined,
+    });
+    expect({untold: row()?.untold, blind: row()?.blind}).to.deep.equal({untold: {}, blind: 1});
+  });
+
   it('the cell it is born on is nowhere: said as well', async () => {
     document.body.innerHTML = `<div class="con-hydro"><div data-played-key="${CardName.PETS}"><div class="pcard__res"></div></div></div>`;
     await fly();

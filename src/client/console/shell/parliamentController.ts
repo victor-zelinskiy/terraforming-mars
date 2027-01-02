@@ -761,7 +761,7 @@ export function createParliamentController(shell: ParliamentPort) {
    */
   function onParliamentClose(): void {
     shell.deferShellTask('board');
-    giveFlowBeatLoanBack(shell.mandatoryBeat); // (a sitting that has not risen in it yet goes back to its plate)
+    giveFlowBeatLoanBack(shell.mandatoryBeat, 'parliament'); // (a sitting that has not risen in it yet goes back to its plate)
     leaveWorkspace();
   }
 

@@ -762,10 +762,11 @@ export function settleReturnedFlowBeatLoan(beat: MandatoryBeat | undefined, how:
 /**
  * …AND THE PLAYER MAY GIVE IT BACK. A look of their own stood in the chamber as the sitting began, and lent it the beat; they left with their B before it had
  * risen there (it was waiting for the card still flying into their dock). Nothing took the workspace from under the flow: the beat is plainly held again, its
- * plate the way back, and no defect is named (the gate's dense4, 2027-01-02). Idempotent; a beat on no loan is not touched.
+ * plate the way back, and no defect is named (the gate's dense4, 2027-01-02). Idempotent; a beat on no loan is not touched — nor is one lent to ANOTHER
+ * workspace than the one that is left (the draft's, whose entry is owed while a stale chamber closes).
  */
-export function giveFlowBeatLoanBack(beat: MandatoryBeat | undefined): void {
-  if (beat?.flow === undefined || mandatoryGateState.loanKey !== beat.key || mandatoryGateState.acknowledgedKey !== beat.key) {
+export function giveFlowBeatLoanBack(beat: MandatoryBeat | undefined, left: FlowBeatWorkspace): void {
+  if (beat?.flow === undefined || FLOW_BEAT_WORKSPACE[beat.flow] !== left || mandatoryGateState.loanKey !== beat.key || mandatoryGateState.acknowledgedKey !== beat.key) {
     return;
   }
   mandatoryGateState.loanKey = '';

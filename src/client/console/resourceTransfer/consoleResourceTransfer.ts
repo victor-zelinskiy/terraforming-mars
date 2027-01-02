@@ -1177,8 +1177,8 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
     const unseen = unseenEnds(skipped).join('; ');
     // (WHICH END IS MISSING FROM THE DOCUMENT is asked here too: a source that stands and cannot be seen is a matter of layout, a landing that is not there at
     //  all is the game's — and the bottle, whose every rect is empty, never came as far as asking, #515.)
-    specEntries.forEach((e, i) => {
-      if (unseen !== '' && homeNotMounted(run, e.spec, i)) {
+    specEntries.forEach((e) => {
+      if (unseen !== '' && homeNotMounted(run, e.spec)) {
         run.onDegrade?.(e.spec, 'no-destination', PLACE_NOT_MOUNTED);
       } else {
         run.onDegrade?.(e.spec, 'no-source', unseen !== '' ? unseen : namesItsSource(run) ? PLACE_NOT_MOUNTED : undefined);
@@ -1234,11 +1234,12 @@ async function setOut(run: ResourceTransferRun): Promise<void> {
       noteCardResourceLanding(e.spec); // degraded, but the amount HAS arrived
       run.onArrive?.(e.spec);
       // (A source that stands and cannot be seen is the layout's word; a landing that is not in the document at all is the game's, and it speaks first.)
-      const landingAbsent = row === undefined && explicit === undefined && unseenEnds(skippedHere).length === 0;
+      const landingAbsent = row === undefined && !placeStandsUnmeasured(run, e.spec) && unseenEnds(skippedHere).length === 0;
       const sourceLost = sourcePoint === undefined && !(landingAbsent && !saysNotInDocument(unseenEnds(skipped).join('; ')));
       const unseen = unseenEnds(sourceLost ? skipped : skippedHere);
       run.onDegrade?.(e.spec, sourceLost ? 'no-source' : 'no-destination',
-        unseen.length > 0 ? unseen.join('; ') : sourceLost && !namesItsSource(run) ? undefined : PLACE_NOT_MOUNTED);
+        unseen.length > 0 ? unseen.join('; ') : sourceLost && !namesItsSource(run) ? undefined :
+          !sourceLost && placeStandsUnmeasured(run, e.spec) ? 'its place stands, and nothing in it has been measured' : PLACE_NOT_MOUNTED);
     } else if (e.spec.direction === 'loss') {
       flights.push({spec: e.spec, from: row, to: sourcePoint, fromRef: rowRef, toRef: srcRef ?? sourcePoint, fromEl: rowEl, toEl: srcEl});
     } else {
@@ -2238,9 +2239,23 @@ function namesItsSource(run: ResourceTransferRun): boolean {
   return (run.source.selectors ?? []).length > 0;
 }
 
-/** Its own home's whole ladder answers with no element: the place is not in the document. (A host that named its own end answers for it.) */
-function homeNotMounted(run: ResourceTransferRun, spec: ResourceTransferSpec, index: number): boolean {
-  if ((run.destinationOf?.(spec, index) ?? run.destination) !== undefined) {
+/** Every way a stage names the place of a card it shows (the ladder of `targetPointFor` reads the capsule inside it). */
+const CARD_PLACE_ATTRS = ['data-played-key', 'data-receipt-card', 'data-tans-card', 'data-zoom-slot', 'data-start-seat-card', 'data-reaction-card'] as const;
+
+/**
+ * THE PLACE STANDS, AND ITS LANDING IS THE LAYOUT'S TO GIVE. Two ways: the run's HOST says where its tokens land, and answers for it, measured and found empty too
+ * (a receipt's faces have no box on a page with no layout); or the card's own place is in the document with no capsule in it yet — a row draws its faces once it is
+ * solved, and a row nobody can measure is never solved. Neither is a place that is not there.
+ */
+function placeStandsUnmeasured(run: ResourceTransferRun, spec: ResourceTransferSpec): boolean {
+  const card = spec.targetCard;
+  return run.destinationOf !== undefined || run.destination !== undefined ||
+    card !== undefined && document.querySelector(CARD_PLACE_ATTRS.map((attr) => `[${attr}="${escapeName(card)}"]`).join(', ')) !== null;
+}
+
+/** Its own home's whole ladder answers with no element: the place is not in the document. */
+function homeNotMounted(run: ResourceTransferRun, spec: ResourceTransferSpec): boolean {
+  if (placeStandsUnmeasured(run, spec)) {
     return false;
   }
   const seen: Array<SkippedEnd> = [];

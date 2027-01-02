@@ -98,12 +98,14 @@ describe('mandatory gate · the loan of a flow beat (#200)', () => {
 
   it('the player leaves the look that held it before the flow rose there: given back, plainly held, and not a word', () => {
     openedByItsDoor(draft, 'draft');
-    giveFlowBeatLoanBack(draft);
+    giveFlowBeatLoanBack(draft, 'parliament');
+    expect(mandatoryGateState.loanKey, 'another workspace closes: the draft\'s loan is the draft\'s').to.equal(draft.key);
+    giveFlowBeatLoanBack(draft, 'draft');
     standing.delete('draft');
     expect(settleReturnedFlowBeatLoan(draft, elsewhere), 'nothing is left to settle').to.equal(false);
     expect({ack: mandatoryGateState.acknowledgedKey, loan: mandatoryGateState.loanKey, held: isMandatoryBeatHeld(draft), said: said()})
       .to.deep.equal({ack: '', loan: '', held: true, said: []});
-    giveFlowBeatLoanBack(draft);
+    giveFlowBeatLoanBack(draft, 'draft');
     expect(runOf('draft:gen2'), 'a beat on no loan is not touched').to.not.contain('acknowledged');
   });
 

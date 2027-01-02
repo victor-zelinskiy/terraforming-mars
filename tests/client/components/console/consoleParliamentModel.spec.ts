@@ -435,7 +435,7 @@ describe('the Parliament leaves for the board — the wiring of «set aside»', 
 
   it('the section\'s close goes through the shell\'s deferral BEFORE the leave, and the section says when a question of its own stands', () => {
     const controller = read('console', 'shell', 'parliamentController.ts');
-    expect(controller).to.match(/function onParliamentClose\(\): void \{\s+shell\.deferShellTask\('board'\);\s+leaveWorkspace\(\);\s+\}/);
+    expect(controller).to.match(/function onParliamentClose\(\): void \{\s+shell\.deferShellTask\('board'\);\s+giveFlowBeatLoanBack\(shell\.mandatoryBeat, 'parliament'\);[^\n]*\n\s+leaveWorkspace\(\);\s+\}/);
     const shellSfc = read('components', 'console', 'ConsoleShell.vue');
     expect(shellSfc, 'the Parliament\'s close is the controller\'s — never a bare leave').to.contain('@close="onParliamentClose()" />');
     const section = read('components', 'console', 'ConsoleParliamentSection.vue');
