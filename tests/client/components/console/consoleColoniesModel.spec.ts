@@ -68,7 +68,10 @@ describe('consoleColoniesModel — the COLONY WORKSPACE model', () => {
       expect(colonyGridLayout(6, false)).to.eq('six');
     });
 
-    it('the >6 add-a-tile catalog is its own compact mode', () => {
+    it('an add-a-tile pick of up to eight stands in the board\'s own layouts; past that it is the compact catalog', () => {
+      expect(colonyGridLayout(6, true)).to.eq('six');
+      expect(colonyGridLayout(7, true)).to.eq('seven');
+      expect(colonyGridLayout(8, true)).to.eq('eight');
       expect(colonyGridLayout(9, true)).to.eq('catalog');
     });
 
@@ -95,9 +98,11 @@ describe('consoleColoniesModel — the COLONY WORKSPACE model', () => {
       }
     });
 
-    it('the docks never make a pick a catalog — only more than six COLONIES do', () => {
+    it('the docks never make a pick of six colonies a catalog', () => {
       expect(colonyGridLayout(5, true, 2)).to.eq('seven');
-      expect(colonyGridLayout(7, true, 1)).to.eq('catalog');
+      expect(colonyGridLayout(6, true, 3)).to.eq('nine');
+      expect(colonyGridLayout(7, true, 1)).to.eq('eight');
+      expect(colonyGridLayout(7, true, 2)).to.eq('catalog');
       expect(colonyGridCols('catalog', 10)).to.eq(4);
     });
   });
