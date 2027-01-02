@@ -616,9 +616,9 @@ html.con-profile-tv {
     /* ═══ 8 · CARD BROWSER / PICK STRIPS / FULLSCREEN VIEWER ══════ */
     .con-cards {
         &__pickband { font-size: var(--con-t-caption); }
-        /* (IN A GRID the cards are small, and the band rode them down: «✓ ВЫБРАНА» over one of eight corporations — the first choice of every game —
-           was half the couch's floor. Never smaller than the floor; on a larger card it grows with it, as before.) */
-        &__strip--grid > .con-cards__slot > .con-cards__pickband { zoom: max(calc(1 / var(--con-ui-scale, 1)), calc(1 / var(--con-slot-z, var(--con-ui-scale, 1)))); }
+        /* (ON A SMALL CARD the band rode the card down: «✓ ВЫБРАНА» over one of eight corporations — the first choice of every game — was 22 px of the
+           4K, two thirds of the couch's floor. Never smaller than the floor; on a larger card it grows with it, as before.) */
+        &__strip > .con-cards__slot > .con-cards__pickband { zoom: max(calc(1 / var(--con-ui-scale, 1)), calc(1 / var(--con-slot-z, var(--con-ui-scale, 1)))); }
         &__verdict-name { font-size: 1.1rem; }
         &__verdict { font-size: var(--con-t-caption); }
         &__reason { font-size: var(--con-t-body); }
@@ -1541,6 +1541,19 @@ html.con-profile-tv {
         /* (A plate's button has no card's zoom over it to divide out: «A ПОЛУЧИТЬ» of a compensation was 17 px of the 4K, «A ОПЛАТИТЬ» 26 —
            the one thing to press on its screen, in its smallest print.) */
         &__slot-a--inline { zoom: 1; }
+        /* THE BAND OVER A CARD OF THE QUEUE SAYS WHAT IT COSTS — «ЗАПЛАТИТЕ 42 M€», «ЭФФЕКТ НЕ СРАБОТАЕТ»: it grows with its card and never goes under
+           the couch's floor with it (a row of six cards drew it at 28 px); what is longer than its card stands in two lines. */
+        &__qcard > .con-cards__pickband {
+            zoom: max(calc(1.15 / var(--con-ui-scale, 1)), calc(1 / var(--con-start-qzoom, calc(0.62 * var(--con-ui-scale, 1)))));
+            box-sizing: border-box;
+            width: max-content;
+            max-width: 100%;
+            border-radius: .55rem;
+            white-space: normal;
+            text-wrap: balance;
+            text-align: center;
+            line-height: 1.1;
+        }
         /* THE GROUPS HAVE THE STAGE (`startGroupsAloneZoom`): the purchase of a game without preludes, a campaign's legacy, the compensation of its
            tenders. Their cards GROW into the size on the queue's own clock, and their words with them. */
         &__queue[data-queue-alone] {
