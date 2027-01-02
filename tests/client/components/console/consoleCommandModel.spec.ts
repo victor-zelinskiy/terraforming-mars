@@ -211,6 +211,28 @@ describe('consoleCommandModel — the spine stands', () => {
     expect([one.dropped, one.reserve]).to.deep.equal([[0], false]);
   });
 
+  it('a reserve never carries a face button over the dock — where the words alone keep the verbs together, it is given up', () => {
+    const verb = (width: number): CommandFitEntry => ({...entry(width, true, 0), spine: true});
+    const hint = entry(6, false, 3);
+    // X · B · A: the three stand in the right zone by their words; with a sentence's room under A, X and B do not.
+    const bare = [verb(6), verb(5), verb(8)];
+    const reserved = [verb(6), verb(5), verb(30)];
+    const plan = planCommandRunWithReserve(reserved, bare, 30, 36);
+    expect([plan.splitIndex, plan.reserve, plan.dropped]).to.deep.equal([0, false, []]);
+    // (A hint that goes left for the reserve is where the hints go anyway: the reserve stands.)
+    const withHint = planCommandRunWithReserve([hint, verb(5), verb(14)], [hint, verb(5), verb(8)], 30, 20);
+    expect([withHint.splitIndex, withHint.reserve]).to.deep.equal([1, true]);
+    // …and verbs that do not stand together by their words either give nothing up.
+    expect(planCommandRunWithReserve(reserved, [verb(6), verb(5), verb(30)], 30, 36).reserve).to.equal(true);
+  });
+
+  it('a sentence is no word to reserve: its own cell is as wide as it is, the ones after it are not', () => {
+    const held = labelReserve(undefined, 'Start', 200, 600);
+    expect(labelReserve(held, 'Start', 1184, 600), 'the reserve stays the widest WORD').to.equal(held);
+    expect(labelReserve(undefined, 'Start', 1184, 600).px).to.equal(0);
+    expect(labelReserve(held, 'Start', 560, 600).px).to.equal(560);
+  });
+
   it('A\'s reserve only grows while its screen lasts, and is given back when the screen changes', () => {
     let held = labelReserve(undefined, 'Hand', 96);
     expect(held).to.deep.equal({context: 'Hand', px: 96});
