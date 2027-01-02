@@ -1267,6 +1267,17 @@ export function buildParliamentTile(source: ParliamentActionSource): ConsoleActi
  * fetched — a card with no preview yet shows the DSL graphic + card-level
  * status), the live card-resource counts, and the two-dimension filter.
  */
+/** Up to this many actions, each of a source of its own, are not a grid: they stand in one column at a scene's size. */
+export const FEW_ACTIONS = 3;
+/**
+ * A FEW ACTIONS ARE NO CORNER OF AN EMPTY GRID. A table with one to three of them stood as one to three tiles of a page made for a dozen — small print in the
+ * corner of an empty screen for the first generations of every game. (The TABLE's count, not the filter's: a filter that leaves one of a dozen keeps the
+ * grid. A source with variants keeps it too: its «или» joins two tiles of one row.)
+ */
+export function fewActions(totalTiles: number, sources: number): boolean {
+  return totalTiles > 0 && totalTiles <= FEW_ACTIONS && totalTiles === sources;
+}
+
 export function buildConsoleActionsModel(
   entries: ReadonlyArray<ActionEntry>,
   previews: ReadonlyMap<CardName, ActionPreview>,

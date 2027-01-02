@@ -121,6 +121,16 @@ describe('resultsLayout — the results card, solved', () => {
     expect(layout.fold.every((f) => f === undefined), JSON.stringify(layout)).is.true;
   });
 
+  it('a skip costs the lines its WORDS take: three refusals of a seat fit two rows, and where no tier holds them they are counted', () => {
+    // «Green Budget» on a table with no animals and no microbes (a whole game on the couch's 4K): a levy and three refusals for either seat.
+    const refused: Partial<ResultsLayoutSeat> = {numbers: [-10], skips: 3, skipChars: 150, marks: false};
+    const two = resultsLayoutOf(input({seats: seats(2, 1, refused)}), BOXES.tv, 'tv');
+    expect(two.skipsFolded, 'two seats have room for the words').to.deep.eq([false, false]);
+    const five = resultsLayoutOf(input({seats: [...seats(4, 1, refused), {...seats(1, 1)[0], name: 'player5'}]}), BOXES.tv, 'tv');
+    expect(five.skipsFolded, 'five do not — and a seat that refused nothing has nothing to count').to.deep.eq([true, true, true, true, false]);
+    expect(five.fold[0], 'its amount stays').to.eq(undefined);
+  });
+
   it('a theoretical edge — a seat with more than the card can hold — folds its tail into «+N», never silently', () => {
     const layout = resultsLayoutOf(input({seats: seats(4, 40)}), BOXES.deck, 'deck');
     expect(layout.tier).eq('compact');

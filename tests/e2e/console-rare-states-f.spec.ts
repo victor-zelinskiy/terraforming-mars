@@ -1,9 +1,9 @@
 import {test, expect, Page, APIRequestContext} from './consoleTest';
 import {
   cinematicBeat, bootFixtureSeats, fetchPlayerModel, fillPicks, focusInfoZone, loadFixtureSeats, openCardActions, openConsole, pickCalmCorporation, playQueueCard, press,
-  pressUntil, pressUntilVisible, queueCards, settle, submitSummary, waitQueueIdle, walkToSummary,
+  pressUntil, pressUntilVisible, queueCards, settle, soloGameConfig, submitSummary, waitQueueIdle, walkToSummary,
 } from './consoleStart';
-import {createTable, journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
+import {journeyToEndgame, waitWithFrames} from './consoleEndgameHarness';
 import {readSettled} from './settledRead';
 import {openColoniesSection} from './cardTradeDoor';
 import {createCampaign, openMapAs} from './campaignFixtures';
@@ -270,8 +270,9 @@ test.describe('the rare states · the quiet ends of the everyday screens', () =>
 
   test('a game without preludes: the purchase has the stage to itself, and its button is read from the couch', async ({page, request}) => {
     test.setTimeout(300_000);
-    const [seat] = await createTable(request, ['red']);
-    await openConsole(page, seat, COUCH.query);
+    const created = await request.post('/api/creategame', {data: soloGameConfig({players: [{name: 'Alice', color: 'red', beginner: false, handicap: 0, first: true}]})});
+    expect(created.ok(), `creategame: ${created.status()}`).toBe(true);
+    await openConsole(page, (await created.json() as {players: Array<{id: string}>}).players[0].id, COUCH.query);
     await walkToSummary(page, {onStep: async (p, kind) => {
       if (kind === 'corporation') {
         await pickCalmCorporation(p);

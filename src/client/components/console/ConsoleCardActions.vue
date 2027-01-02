@@ -269,7 +269,7 @@
                — a second copy inside the panel was pure duplication.) -->
         </aside>
 
-        <ConsoleScrollArea class="con-cardactions__list" :class="{'con-roomy': roomy}" content-class="con-cardactions__list-body" ref="list">
+        <ConsoleScrollArea class="con-cardactions__list" :class="{'con-roomy': roomy, 'con-cardactions__list--few': few}" content-class="con-cardactions__list-body" ref="list">
           <!-- Empty states — never a blank screen; names the hiding filter. -->
           <div v-if="model.tiles.length === 0" class="con-cardactions__empty">
             <span class="con-cardactions__empty-mark" aria-hidden="true">◇</span>
@@ -430,7 +430,7 @@ import {buildActionEntries, ActionEntry, ActionFilterState, ComposerEntry, Polit
 import {buildActionInspectHistory} from '@/client/components/actions/actionInspectHistory';
 import {
   actionWorkspaceRestorePlan,
-  buildConsoleActionsModel,
+  buildConsoleActionsModel, fewActions,
   buildParliamentTile,
   isResolutionActionSource,
   ParliamentActionSource,
@@ -915,9 +915,17 @@ const model = computed((): ConsoleActionsModel => {
   // The packed focus rows must mirror the CSS grid's live column count
   // (handheld collapses to one group per row) — reactive via the layout
   // profile store.
-  const columns = consoleLayoutState.profile === 'handheld' ? 1 : 2;
-  return buildConsoleActionsModel(entries.value, previewMap.value, cardResources.value, activeFilter.value, repeatAvailability.value, columns, parliamentActionSources.value);
+  const laidOut = (columns: 1 | 2) => buildConsoleActionsModel(
+    entries.value, previewMap.value, cardResources.value, activeFilter.value, repeatAvailability.value, columns, parliamentActionSources.value);
+  const model = laidOut(consoleLayoutState.profile === 'handheld' ? 1 : 2);
+  return isFew(model) ? laidOut(1) : model;
 });
+function isFew(model: ConsoleActionsModel): boolean {
+  return consoleLayoutState.profile === 'tv' &&
+    fewActions(model.totalTiles, entries.value.length + (repeatAvailability.value === undefined ? parliamentActionSources.value.length : 0));
+}
+/** One to three actions in all: one column, at the couch's own size (`fewActions`). */
+const few = computed((): boolean => isFew(model.value));
 /** Re-fetch previews when anything availability-relevant changes. */
 /**
  * THE STORE'S OWN KEY — never a second recipe. This watcher is what drives
@@ -1550,7 +1558,9 @@ function onNav(dir: NavDirection): void {
   }
   const current = focusKey.value !== '' && model.value.flatKeys.includes(focusKey.value) ?
     focusKey.value : model.value.flatKeys[0];
-  focusKey.value = stepActionRows(model.value.rows, current, dir);
+  // (A column of a few is walked by either axis: there is no second column a sideways press could mean.)
+  const along = few.value ? ({left: 'up', right: 'down', up: 'up', down: 'down'} as const)[dir] : dir;
+  focusKey.value = stepActionRows(model.value.rows, current, along);
   void nextTick(() => scrollFocusedIntoView());
 }
 // ── ACTION FOCUS transition hooks — the choreography lives in
